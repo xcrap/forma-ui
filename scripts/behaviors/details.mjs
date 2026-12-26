@@ -49,7 +49,7 @@ export async function openForm({ page, mode }, { html, jsx }, script) {
     route.fulfill({
       contentType: 'text/html; charset=utf-8',
       body: `<!doctype html><html lang="en"><title>Scene</title>
-        <link rel="icon" href="data:," /><link rel="stylesheet" href="/forma/styles/index.css" />
+        <meta name="viewport" content="width=device-width" /><link rel="icon" href="data:," /><link rel="stylesheet" href="/forma/styles/index.css" />
         <main>${mode === 'HTML' ? html : ''}</main><button type="button" id="outside">Outside</button>`,
     }),
   );
@@ -442,7 +442,9 @@ async function sentFromOutside(tools) {
   await expect(headline, 'and moves nothing').toBeFocused();
   await outside.focus();
   await outside.click();
-  await expect(outside).toBeFocused();
+  // In Safari a button that is clicked gives the focus away.
+  if (engine === 'webkit') await expect(headline).not.toBeFocused();
+  else await expect(outside).toBeFocused();
   // A question that is meant to be seen.
   await page.evaluate(() => window.loudly((form) => form.reportValidity()));
   await expect(page.locator('#slug')).toBeFocused();

@@ -96,7 +96,9 @@ export default {
     });
     await toggle.click();
     const jump = await toggle.evaluate((button) => button.jump);
-    assert.ok(Math.abs(jump) < 8, 'folding starts where the panel stands');
+    // Without a movement to no height, as in Firefox, the links of a section leave at once.
+    const glides = await page.evaluate(() => CSS.supports('interpolate-size', 'allow-keywords'));
+    if (glides) assert.ok(Math.abs(jump) < 8, 'folding starts where the panel stands');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect.poll(top).toBeLessThan(start - 60);
     await expect.poll(() => width(panel)).toBeLessThan(wide / 3);
@@ -725,7 +727,8 @@ export default {
     await has('kept', [30, 50, 20]);
     await app.getByRole('button', { name: 'Lock' }).click();
     await editor.press('Enter');
-    await drag(editor, 500);
+    // Not past the window, where the Firefox of Playwright loses the end of a press.
+    await drag(editor, 250);
     await page.mouse.up();
     await expect(app.locator('#kept-panel-Side'), 'a refusal holds').not.toHaveAttribute(
       'data-collapsed',

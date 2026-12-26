@@ -1,5 +1,4 @@
 import { build } from 'esbuild';
-import { engine } from '../engine.mjs';
 import { patience } from '../patience.mjs';
 import { mount } from './pickers.mjs';
 import { silent } from './standards.mjs';
@@ -76,8 +75,7 @@ async function readsDates(tools) {
   await text.blur();
   await native(page, 'release').evaluate((node) => node.focus());
   await expect(text).toBeFocused();
-  // Safari passes buttons with Tab, and stops at them with the option key.
-  await text.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await text.press('Tab');
   await expect(page.locator('[data-part="calendar-trigger"]')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(text).toBeFocused();
@@ -721,7 +719,8 @@ async function fromServer({ page, expect }) {
   await write(box(page, 'Period'), '1 - 4 aug 2026');
   await box(page, 'Period').press('Tab');
   await expect(box(page, 'Period')).toHaveValue('1 – 4 Aug 2026');
-  await expect(page.locator('p')).toHaveText('2026-08-01 2026-08-04');
+  // Without the words that a screen reader hears, which stay on the page for a while.
+  await expect(page.locator('p', { hasText: '2026-08' })).toHaveText('2026-08-01 2026-08-04');
   // The word around them can change as well.
   const shown = ['2027-01-01', '2026-09-01 08:00', '09:30', '1 – 4 Aug 2026'];
   await page.getByRole('button', { name: 'Format' }).click();

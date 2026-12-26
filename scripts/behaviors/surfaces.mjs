@@ -323,6 +323,8 @@ export default {
 
     const area = await root.locator('[data-part="frame"]').boundingBox();
     const at = (part) => [area.x + area.width * part, area.y + area.height * 0.7];
+    // Waits until the mouse can reach it. Firefox needs a moment after the page has scrolled.
+    await range.hover();
     await page.mouse.move(...at(0.5));
     await page.mouse.down();
     await page.mouse.move(...at(0.25), { steps: 5 });

@@ -76,6 +76,8 @@ export default {
     await thumbIsOn(option('Published'));
     assert.deepEqual(await inForm(group), { 'story-status': 'published' });
 
+    // Safari gives no focus to a choice that is clicked.
+    await option('Published').focus();
     await page.keyboard.press('ArrowLeft');
     await expect(option('Drafts')).toBeFocused();
     await expect(option('Drafts')).toBeChecked();
@@ -145,7 +147,9 @@ export default {
     await formats.getByRole('radio', { name: 'Audio' }).click({ force: true });
     await expect(formats.getByRole('radio', { name: 'Print' })).toBeChecked();
     await formats.getByRole('radio', { name: 'Web' }).check();
-    await page.keyboard.press('ArrowRight');
+    await formats.getByRole('radio', { name: 'Web' }).focus();
+    // Back, because Safari does not go on from the last choice to the first.
+    await page.keyboard.press('ArrowLeft');
     await expect(formats.getByRole('radio', { name: 'Print' })).toBeFocused();
 
     // Without a track nothing scrolls away: what does not fit goes on in the next line.
@@ -170,6 +174,7 @@ export default {
     const none = await ground('Letters');
     assert.notEqual(await ground('Harbor'), none, 'The choice stands on a ground of its own');
     await many.getByRole('radio', { name: 'Ferries' }).click();
+    await many.getByRole('radio', { name: 'Ferries' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(many.getByRole('radio', { name: 'Letters' })).toBeChecked();
     await expect.poll(() => ground('Letters')).not.toBe(none);
@@ -194,6 +199,7 @@ export default {
     await tile('Sunset').click({ position: { x: 2, y: 2 } });
     await expect(cover('Sunset')).toBeChecked();
     assert.equal(await framed('First light'), 'none');
+    await cover('Sunset').focus();
     await page.keyboard.press('ArrowRight');
     await expect(cover('Violet hour')).toBeChecked();
     await expect(cover('Violet hour')).toBeFocused();
@@ -440,6 +446,7 @@ export default {
     await page.mouse.move(0, 0);
     await expect.poll(lit).toBe(2);
     assert.deepEqual(await inForm(group), { 'photograph-rating': '2' });
+    await star('2 stars').focus();
     await page.keyboard.press('ArrowRight');
     await expect(star('3 stars')).toBeFocused();
     await expect(star('3 stars')).toBeChecked();
@@ -507,8 +514,7 @@ export default {
 
     // Whatever is focused sits above its neighbors, so they cannot cut into the ring.
     await buttons.nth(0).focus();
-    // Safari passes buttons with Tab, and stops at them with the option key.
-    await page.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab');
+    await page.keyboard.press('Tab');
     await expect(buttons.nth(1)).toBeFocused();
     const layers = await buttons.evaluateAll((nodes) =>
       nodes.map((node) => Number(getComputedStyle(node).zIndex) || 0),

@@ -1,3 +1,4 @@
+import { typeParts } from '../engine.mjs';
 import { build } from 'esbuild';
 import { showExample } from '../catalog-browser.mjs';
 
@@ -266,7 +267,7 @@ export default inSight({
     // Typing is left to the browser, and an open panel goes along with it.
     await trigger.click();
     await field.evaluate((node) => node.focus());
-    await page.keyboard.type('1105');
+    await typeParts(page, '11', '05');
     await expect(field).toHaveValue('11:05');
     await expect(panel).toBeVisible();
     await readsAsOneLine(tools, panel, [11, 5]);

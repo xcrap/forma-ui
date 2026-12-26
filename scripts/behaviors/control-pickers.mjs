@@ -9,7 +9,7 @@ import { engine } from '../engine.mjs';
  * Firefox has a calendar button of its own in every native date, and only the color of the field
  * reaches it. A field that cannot be changed has none, so the room for ours is all there.
  */
-async function noButtonOfFirefox({ assert }, input) {
+async function noButtonOfFirefox({ assert, page }, input) {
   const paint = () =>
     input.evaluate((element) => {
       const { color, webkitTextFillColor: text, paddingRight } = getComputedStyle(element);
@@ -18,6 +18,12 @@ async function noButtonOfFirefox({ assert }, input) {
   const { button, text, room } = await paint();
   assert.equal(button, 'rgba(0, 0, 0, 0)', 'the button of Firefox is out of sight');
   assert.notEqual(text, button, 'and the date is not');
+  // High contrast gives a color back to everything that does not refuse it.
+  await page.emulateMedia({ forcedColors: 'active' });
+  const contrast = await paint();
+  await page.emulateMedia({ forcedColors: 'none' });
+  assert.equal(contrast.button, button, 'nor in high contrast');
+  assert.notEqual(contrast.text, button, 'and there the date is not either');
   const last = input.locator('xpath=../..').locator('input').last();
   const locked = await last.evaluate((element) => {
     const open = parseFloat(getComputedStyle(element).paddingRight);

@@ -1,6 +1,7 @@
 // What people do with buttons, menus and navigation: menus inside menus, a filter, tabs that close,
 // many pages, a sidebar that remembers, and a tree that chooses several rows or loads them late.
 
+import { engine } from '../engine.mjs';
 import { selectLanguage, showExample } from '../catalog-browser.mjs';
 
 /** A variant mounts when it comes near the window. Keys go astray until its script has run. */
@@ -146,9 +147,17 @@ export default {
     const beside = await gap();
     await page.setViewportSize({ width: width - 120, height: height - 40 });
     await expect.poll(gap).toBe(beside);
+    // The mouse of Playwright leaves a Safari window that gets another size, and takes the row along.
+    const again = async () => {
+      if (engine !== 'webkit') return;
+      await page.waitForTimeout(300);
+      await root.getByRole('menuitemradio', { name: 'Issue 12' }).focus();
+    };
+    await again();
     await now('Issue 12');
     assert.equal(await openMenus(root), 2, 'A new size of the window closes no menu');
     await page.setViewportSize({ width, height });
+    await again();
     await page.keyboard.press('ArrowLeft');
     await expect.poll(() => openMenus(root)).toBe(1);
     await page.waitForTimeout(150);
@@ -716,7 +725,8 @@ export default {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(toggle).toBeFocused();
+    // Safari gives no focus to a button that is clicked.
+    if (engine !== 'webkit') await expect(toggle).toBeFocused();
     await expect(brand).toBeHidden();
     await expect.poll(async () => (await icon(toggle)) - (await icon(settings))).toBe(0);
     await expect.poll(async () => (await icon(search)) - (await icon(settings))).toBe(0);

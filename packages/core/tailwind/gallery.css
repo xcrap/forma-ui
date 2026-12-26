@@ -474,6 +474,12 @@
     --_none: inherit;
     display: var(--_none, grid);
   }
+  /* Safari does not hear that the variable has changed. */
+  @supports (-webkit-nbsp-mode: space) {
+    [data-fui='gallery']:has(> [data-part='items'] > *) > [data-part='empty'] {
+      @apply hidden;
+    }
+  }
   [data-fui='gallery'] > [data-part='empty']:not([data-fui]) {
     @apply place-items-center text-fui-muted text-center;
     min-block-size: 12rem;

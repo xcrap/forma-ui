@@ -1,3 +1,4 @@
+import { engine } from '../engine.mjs';
 import { openForm } from './details.mjs';
 import { mount } from './pickers.mjs';
 import { mount as mountReact } from './react.mjs';
@@ -492,7 +493,9 @@ async function checkStop(tools) {
   await draft.fill('sun');
   await page.goto(new URL('/forma/LICENSE', page.url()).href);
   await page.goBack();
-  await expect(pills).toHaveText(['harbor', 'sun']);
+  // Safari notes the fields before the page hears that it is left. It keeps the whole page instead,
+  // but not for Playwright.
+  await expect(pills).toHaveText(engine === 'webkit' ? ['harbor'] : ['harbor', 'sun']);
 
   // Once it stops, the field of the page is there again, for the keyboard and a screen reader too.
   await page.goto(new URL('/forma/LICENSE', page.url()).href);

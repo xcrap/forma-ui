@@ -210,34 +210,34 @@
     @apply wrap-anywhere;
   }
   /*
-    In a group the figure follows its column as well: any amount of five digits stays in one
-    piece, and the figures of a row keep one size. The value is the container, because a stat
-    that was one could not share the rows of its group.
+    In a group, and beside its trend, the figure follows its column as well: any amount of five
+    digits stays in one piece, and the figures of a row keep one size. The value is the container,
+    because a stat that was one could not share the rows of its group.
   */
-  [data-fui='stat-group'] > [data-fui='stat']:not([data-layout='split']) > [data-part='value'] {
+  [data-fui='stat-group'] > [data-fui='stat'] > [data-part='value'],
+  [data-fui='stat'][data-layout='split'] > [data-part='value'] {
     container-type: inline-size;
     > bdi {
-      font-size: min(1em, 21cqi);
+      font-size: min(1em, var(--_fit, 21cqi));
     }
   }
-  /* Beside its trend the column is narrower, and €88,888 just fits. */
-  [data-fui='stat-group'] > [data-fui='stat'][data-layout='split'] > [data-part='value'] {
-    container-type: inline-size;
-    > bdi {
-      font-size: min(1em, 23cqi);
-    }
+  /* This column is narrower, and €88,888 just fits. */
+  [data-fui='stat'][data-layout='split'] > [data-part='value'] {
+    --_fit: 23cqi;
   }
-  /*
-    A longer one gets smaller instead of breaking, where the browser can do that. With the trend
-    beside it, a figure in one piece would push that out of the stat.
-  */
-  @supports (text-fit: shrink) {
-    [data-fui='stat']:not([data-layout='split']) > [data-part='value'] > bdi {
+  /* An amount is never broken. A longer one gets smaller, where the browser can do that. */
+  [data-fui='stat'] > [data-part='value'] > bdi {
+    @apply wrap-normal;
+    @supports (text-fit: shrink) {
       min-inline-size: 0;
       /* Chrome on Linux rounds each letter to a whole pixel, so the line comes out a bit longer. */
       max-inline-size: calc(100% - 0.08em);
-      @apply wrap-normal;
       text-fit: shrink per-line-all 50%;
+    }
+    /* Elsewhere €8,888,888 has to fit from the start. A long word may get a hyphen, a number not. */
+    @supports not (text-fit: shrink) {
+      --_fit: 17cqi;
+      @apply hyphens-auto;
     }
   }
   [data-fui='stat'] [data-part='unit'] {

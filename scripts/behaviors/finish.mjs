@@ -1,6 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { openComponent, selectLanguage, showExample } from '../catalog-browser.mjs';
-import { inChromium } from '../engine.mjs';
+import { engine, inChromium } from '../engine.mjs';
 import { patience } from '../patience.mjs';
 
 /*
@@ -148,6 +148,13 @@ async function checkWithoutReset({ page, expect }) {
         element.showPopover();
       }
       await settle(300);
+      // On a busy machine something can still be on its way to its size.
+      await Promise.allSettled(
+        doc
+          .getAnimations()
+          .filter((animation) => animation.effect.getComputedTiming().endTime < Infinity)
+          .map((animation) => animation.finished),
+      );
       const sizes = Array.from(
         doc.querySelectorAll(
           'section :is([data-fui], [data-fui] :is([data-part], [data-card], [data-lane], li, label))',
@@ -849,7 +856,8 @@ export default {
     // does not come at all when the panel hands the focus on.
     const row = (await variant(tools, 'names-of-icon-buttons')).locator('[data-tips]');
     await row.scrollIntoViewIfNeeded();
-    await page.keyboard.press('Shift');
+    // Shift alone does not make a keyboard user in Firefox.
+    await page.keyboard.press('Tab');
     const hints = await row.evaluate(async (tools) => {
       const panel = tools.parentElement;
       const doc = panel.ownerDocument;
@@ -1007,8 +1015,11 @@ export default {
     await field.fill('1284000');
     assert.ok(
       await field.evaluate(
-        (input) =>
-          !CSS.supports('field-sizing', 'content') || input.scrollWidth <= input.clientWidth,
+        // Safari counts the place of the caret as well.
+        (input, caret) =>
+          !CSS.supports('field-sizing', 'content') ||
+          input.scrollWidth <= input.clientWidth + caret,
+        engine === 'webkit' ? 2 : 0,
       ),
       'seven digits fit',
     );

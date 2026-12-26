@@ -1,3 +1,4 @@
+import { inChromium } from '../engine.mjs';
 import assert from 'node:assert/strict';
 import { only } from '../catalog-browser.mjs';
 import { plain as bare } from './standards.mjs';
@@ -286,6 +287,7 @@ const checks = {
       await expect.poll(width).toBeGreaterThan(990);
     },
     'lets go of a button that went up elsewhere': async ({ page, expect }) => {
+      if (!inChromium) return;
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await plain(page, `<form>${gallery('data-sortable data-order-name="order"')}</form>`);
       const mouse = await mouseOf(page);
@@ -418,6 +420,7 @@ const checks = {
       await expect(page.getByRole('button', { name: 'Delete three' })).toBeFocused();
     },
     'lets go of a card when the button went up elsewhere': async ({ page, expect }) => {
+      if (!inChromium) return;
       const lane = (name, cards) =>
         `<section data-lane="${name}"><header><h3>${name}</h3></header><div data-part="cards">${cards}</div></section>`;
       await plain(

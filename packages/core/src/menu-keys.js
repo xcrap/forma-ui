@@ -1,3 +1,4 @@
+import { atRest } from './at-rest.js';
 import { composing } from './composing.js';
 import { fold } from './fold.js';
 import { focusedIn, focusInside } from './focus.js';
@@ -77,7 +78,7 @@ export function followPointer(panel, items, signal, heading) {
     'pointermove',
     (event) => {
       place = placeOf(event);
-      if (event.pointerType === 'touch') return;
+      if (event.pointerType === 'touch' || atRest(event)) return;
       // A menu inside this one follows the pointer by itself.
       if (heading) {
         const menu = event.target.closest('[role="menu"]');

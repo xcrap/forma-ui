@@ -183,8 +183,14 @@ export async function fitsViewport(page, root) {
       element.ownerDocument.documentElement.scrollWidth -
         element.ownerDocument.defaultView.innerWidth,
     );
-  assert.ok((await root.evaluate(overflow)) <= 1, 'Preview overflows its viewport');
-  assert.ok((await page.locator('html').evaluate(overflow)) <= 1, 'Catalog overflows its viewport');
+  // Safari still gives the width of the window before for a moment.
+  for (const [name, shown] of [
+    ['Preview', root],
+    ['Catalog', page.locator('html')],
+  ])
+    await expect
+      .poll(() => shown.evaluate(overflow), name + ' overflows its viewport')
+      .toBeLessThanOrEqual(1);
 }
 
 export async function selectLanguage(page, name) {

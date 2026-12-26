@@ -1,3 +1,4 @@
+import { typeParts } from '../engine.mjs';
 import { build } from 'esbuild';
 import { only as onlyIn } from '../catalog-browser.mjs';
 
@@ -23,7 +24,7 @@ export async function mount({ page }, body, before = '') {
         const host = document.createElement('div');
         host.id = 'scene';
         document.body.replaceChildren(host);
-        createRoot(host).render(<StrictMode><Scene /></StrictMode>);`,
+        change(() => createRoot(host).render(<StrictMode><Scene /></StrictMode>));`,
       loader: 'jsx',
       resolveDir: import.meta.dirname,
     },
@@ -65,7 +66,7 @@ const checkDates = async ({ page, expect }) => {
   // The browser has the fields of a date in the order of the system.
   const native = scene.locator('#native');
   await native.focus();
-  await page.keyboard.type('04042028');
+  await typeParts(page, '04', '04', '2028');
   await expect(native).toHaveValue('2028-04-04');
   await expect(kept).toHaveText('2028-04-04 2027-07-10 17:45');
   await native.fill('2027-01-01');

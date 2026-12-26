@@ -1,3 +1,4 @@
+import { atRest } from '../at-rest.js';
 import { enhanceAvatarPicture } from '../avatar.js';
 import { composing } from '../composing.js';
 import { localeOf } from '../locale.js';
@@ -169,7 +170,7 @@ export function followPointer(list, highlight, options) {
   list.addEventListener(
     'pointermove',
     (event) => {
-      if (event.pointerType === 'touch' || !(event.movementX || event.movementY)) return;
+      if (event.pointerType === 'touch' || atRest(event)) return;
       const row = event.target.closest('[role="option"]:not([aria-disabled="true"])');
       if (row) highlight(Number(row.dataset.index));
     },

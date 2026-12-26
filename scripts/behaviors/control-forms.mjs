@@ -139,10 +139,11 @@ export default {
   checkbox: async ({ page, example, expect, assert }) => {
     const root = example();
     const group = root.locator('[data-fui="checkbox-group"]');
-    const all = root.getByRole('checkbox', { name: 'All optional updates' });
-    const [reviews, publication] = ['Review requests', 'Publication updates'].map((name) =>
-      root.getByRole('checkbox', { name }),
-    );
+    // Looked up by its name each time, the Firefox of Playwright crashes further down.
+    const [all, reviews, publication] = [0, 1, 2].map((at) => group.getByRole('checkbox').nth(at));
+    await expect(all).toHaveAccessibleName('All optional updates');
+    await expect(reviews).toHaveAccessibleName(/^Review requests/);
+    await expect(publication).toHaveAccessibleName(/^Publication updates/);
     const mixed = (yes) => expect(all).toHaveJSProperty('indeterminate', yes);
     await group.evaluate((element) => {
       const form = element.ownerDocument.createElement('form');

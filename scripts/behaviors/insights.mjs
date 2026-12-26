@@ -1,5 +1,4 @@
 import { showExample } from '../catalog-browser.mjs';
-import { inChromium } from '../engine.mjs';
 
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
@@ -45,7 +44,7 @@ export default {
     // Four, two or one, by the room there is. Never three and one. A number is never broken in
     // two, and the figures of a row have one size.
     const figures = stats.locator('[data-part="value"] > bdi');
-    const amounts = ['€88,888', '98', '€1,234,567', '€00,000'];
+    const amounts = ['€88,888', '98', '€8,888,888', '€00,000'];
     await figures.evaluateAll(
       (all, texts) => all.forEach((figure, index) => (figure.textContent = texts[index])),
       amounts,
@@ -69,8 +68,7 @@ export default {
       );
       for (const [index, { lines, over, size }] of drawn.entries()) {
         const what = amounts[index] + ' in ' + room + 'rem';
-        // Safari and Firefox cannot make a longer one smaller yet, so it takes two lines there.
-        if (index !== 2 || inChromium) assert.equal(lines, 1, what + ' is in one piece');
+        assert.equal(lines, 1, what + ' is in one piece');
         assert.ok(over < 1, what + ' fits its column: ' + over);
         assert.equal(size, drawn[0].size, what + ' is as large as the first');
       }
@@ -134,7 +132,9 @@ export default {
 
   heatmap: async ({ page, example, expect, assert }) => {
     const root = example();
-    const grid = root.getByRole('grid', { name: 'Stories filed this quarter' });
+    // Asked for its name each time, the Firefox of Playwright crashes further down.
+    const grid = root.getByRole('grid');
+    await expect(grid).toHaveAccessibleName('Stories filed this quarter');
     const readout = root.locator('[data-part="readout"]');
     const stops = grid.locator('td[tabindex="0"]');
     await expect(stops).toHaveCount(1);

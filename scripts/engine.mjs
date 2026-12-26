@@ -20,7 +20,7 @@ export const inChromium = engine === 'chromium';
  */
 export const isHarmless = (text) =>
   !inChromium &&
-  /loading dynamically imported module|Importing a module script failed|NS_ERROR_FAILURE|^ResizeObserver loop/.test(
+  /loading dynamically imported module|Importing a module script failed|NS_ERROR_FAILURE|preloaded using link preload but not used|character encoding of the document was not declared|download failed .*status=2152398850|^ResizeObserver loop/.test(
     text,
   );
 
@@ -35,10 +35,53 @@ function keepClipboard() {
   };
 }
 
+/**
+ * Safari draws a frame that is out of view once in ten seconds, and Playwright waits for two frames
+ * before it touches something in there. So the element comes into view first, as it does anyway a
+ * moment later. And with Tab alone Safari passes buttons and links. It stops at them with Option.
+ */
+function followSafari(page) {
+  const { prototype: locator } = page.locator('html').constructor;
+  const { prototype: keyboard } = page.keyboard.constructor;
+  const withOption = (key) => key.replace(/(?<!Alt\+)Tab$/, 'Alt+Tab');
+  for (const name of ['click', 'dblclick', 'hover', 'tap', 'check', 'uncheck', 'dragTo']) {
+    const plain = locator[name];
+    locator[name] = async function (...given) {
+      await this.scrollIntoViewIfNeeded({ timeout: given.at(-1)?.timeout });
+      return plain.apply(this, given);
+    };
+  }
+  locator.scrollIntoViewIfNeeded = function (options) {
+    return this.evaluate((node) => node.scrollIntoViewIfNeeded(), undefined, options);
+  };
+  for (const keys of [locator, keyboard]) {
+    const plain = keys.press;
+    keys.press = function (key, ...rest) {
+      return plain.call(this, withOption(key), ...rest);
+    };
+  }
+}
+
+/**
+ * Types the parts of a native date or time. Safari stays in a part until a key goes on, and the
+ * others go on by themselves.
+ */
+export async function typeParts(page, ...parts) {
+  for (const [index, part] of parts.entries()) {
+    if (index && engine === 'webkit') await page.keyboard.press('ArrowRight');
+    await page.keyboard.type(part);
+  }
+}
+
 export async function launch() {
   const browser = await engines[engine].launch({
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
   });
+  if (engine === 'webkit') {
+    const page = await browser.newPage();
+    followSafari(page);
+    await page.close();
+  }
   if (engine !== 'firefox') return browser;
   // The rest of a phone, its size and its touch, works there. This one option is refused.
   for (const open of ['newContext', 'newPage']) {

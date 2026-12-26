@@ -7,7 +7,11 @@ import { only, previewRoot, selectLanguage, showExample } from '../catalog-brows
  */
 const sizes = (content) =>
   content.evaluate(async (node) => {
-    await node.ownerDocument.fonts.ready;
+    // Not fonts.ready, which waits in Safari for the code that is held back here. The layout asks
+    // for the fonts.
+    node.getBoundingClientRect();
+    const fonts = Array.from(node.ownerDocument.fonts).filter((font) => font.status === 'loading');
+    await Promise.all(fonts.map((font) => font.loaded));
     const parts = node.querySelectorAll(
       '[data-part="legend"], input[data-fui="input"]:not([data-behind]), [data-layout="button"]',
     );
@@ -27,7 +31,7 @@ async function keepsItsSize(page, expect, assert) {
     await arrived.promise;
     await route.continue();
   });
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   const examples = page.locator('[data-doc-example]');
   await expect(examples.first()).toBeVisible();
   const slugs = await examples.evaluateAll((sections) =>
@@ -83,12 +87,11 @@ async function opensEarly(tools) {
   await comesLate(tools);
   const { page, expect } = tools;
   const arrived = Promise.withResolvers();
-  await page.unrouteAll();
   await page.route(/\/forma\/src\/parts\/(?!shared-)/, async (route) => {
     await arrived.promise;
     await route.continue();
   });
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await showExample(page, 'overview');
   const root = previewRoot(page.locator('[data-doc-example="overview"]'), 'HTML');
   const palette = root.locator('dialog');

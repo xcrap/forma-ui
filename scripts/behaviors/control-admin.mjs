@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { engine } from '../engine.mjs';
 import { showExample } from '../catalog-browser.mjs';
 import { patience } from '../patience.mjs';
 
@@ -275,7 +276,9 @@ export default {
     await form.locator('[name="q"]').fill('nothing like this');
     await expect(said).toHaveText('0 stories');
     await expect(rows).toHaveText([/No stories found/]);
-    await clear.click();
+    // In Safari only a key finds the focus on the button.
+    if (engine === 'webkit') await clear.press('Enter');
+    else await clear.click();
     await expect(rows).toHaveCount(3);
     await expect(clear).toBeHidden();
     await expect(form.locator('[name="q"]')).toBeFocused();

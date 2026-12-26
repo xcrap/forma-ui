@@ -1,6 +1,7 @@
 // How far every component can be made one's own: the class of an author wins, every element has a name
 // to reach it by, props and refs arrive where they should, every built-in word can be replaced, and
 // each component works with nothing but its own behavior loaded.
+import { engine } from '../engine.mjs';
 import { readdir, readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { partProps } from '../../catalog/prop-types.ts';
@@ -99,8 +100,7 @@ const bundle = (mode) =>
 /** A page with one component on it, before anything has run. The names of days are not in English. */
 async function openScene(page, mode, id, markup = '') {
   const html = markup.replace('data-locale="en"', 'data-locale="ja"');
-  const url = new URL('/customize.html', page.url()).href;
-  await page.unroute(url);
+  const url = new URL('/customize-' + Math.random(), page.url()).href;
   await page.route(url, (route) =>
     route.fulfill({
       contentType: 'text/html; charset=utf-8',
@@ -282,7 +282,7 @@ const checks = {
       for (const { name } of there.seen) seen.add(name);
       for (const { name } of there.reached) reached.add(name);
 
-      const stubborn = await page.evaluate(() => {
+      const stubborn = await page.evaluate((inSafari) => {
         const wanted = {
           color: 'rgb(1, 2, 3)',
           backgroundColor: 'rgb(4, 5, 6)',
@@ -294,7 +294,10 @@ const checks = {
         const short = { borderTopLeftRadius: 'borderRadius', paddingTop: 'padding' };
         const all = [...document.querySelectorAll('main *')].filter(
           (element) =>
-            !element.closest('svg') && !element.matches('option, optgroup, script, style'),
+            !element.closest('svg') &&
+            !element.matches('option, optgroup, script, style') &&
+            // Safari tells the old styles of what is in a closed menu.
+            !(inSafari && !element.checkVisibility()),
         );
         for (const element of all) element.classList.add('author');
         const lost = new Set();
@@ -315,7 +318,7 @@ const checks = {
               );
         }
         return [...lost];
-      });
+      }, engine === 'webkit');
       assert.deepEqual(stubborn, [], 'Styles of the author that lose, in ' + name);
     }
 

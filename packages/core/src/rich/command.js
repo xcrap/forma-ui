@@ -1,3 +1,4 @@
+import { atRest } from '../at-rest.js';
 import { composing } from '../composing.js';
 import { closeDialog, followDialog } from '../dialog.js';
 import { focusInside, showInside } from '../focus.js';
@@ -268,6 +269,7 @@ export function enhanceCommand(root) {
     panel.addEventListener(
       type,
       (event) => {
+        if (type === 'pointermove' && atRest(event)) return;
         const item = event.target.closest('[data-command]');
         if (item && item !== active && !item.matches(':disabled')) activate(item);
       },

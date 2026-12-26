@@ -1,4 +1,4 @@
-import { inChromium } from '../engine.mjs';
+import { engine, inChromium } from '../engine.mjs';
 import { mount, said } from './react.mjs';
 import { plain } from './standards.mjs';
 
@@ -12,6 +12,13 @@ async function checkSending({ page, expect, assert }) {
   const sent = [];
   await page.route('**/answer?**', (route) => void sent.push(route.request().url()));
   await page.route('**/arrived', (route) => route.fulfill({ body: String(sent.length) }));
+  // While a page is on its way to another, Safari lets no request go, and Chrome hears no answer
+  // of Playwright.
+  if (engine === 'webkit') await page.exposeFunction('arrivals', () => sent.length);
+  else
+    await page.addInitScript(() => {
+      window.arrivals = async () => (await fetch('/arrived')).text();
+    });
   await plain(
     page,
     `<form action="/answer" data-busy="auto"><input name="title" required aria-label="Title">
@@ -34,7 +41,7 @@ async function checkSending({ page, expect, assert }) {
     const arrived = async (count) => {
       for (let tries = 0; tries < 50; tries++) {
         await pause();
-        if (Number(await (await fetch('/arrived')).text()) >= count) return;
+        if (Number(await window.arrivals()) >= count) return;
       }
     };
     const seen = {};

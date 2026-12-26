@@ -178,11 +178,8 @@ async function checkHeadline(browser, origin) {
 
 /** An even grid in the order of the sidebar, in which every tile is one link and nothing else. */
 async function checkGallery(page, origin, collection) {
-  const rail = page.getByRole('navigation', { name: 'Library navigation' });
-  await expect(rail.getByRole('link', { name: 'Components', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  const rail = page.locator('nav[aria-label="Library navigation"]:visible');
+  await expect(rail.locator('[aria-current="page"]')).toHaveText('Components');
   const names = (root) =>
     root.evaluate((element) =>
       [...element.querySelectorAll('section:has(> h2)')].map((section) => [
@@ -656,9 +653,17 @@ async function checkFirstPaint(browser, origin) {
     await page.route('**/assets/main-*.js', (route) =>
       release ? route.continue() : held.push(route),
     );
-    await page.goto(origin);
+    // Safari counts neither the page nor its fonts as ready while a script is held back.
+    await page.goto(origin, { waitUntil: 'commit' });
     await expect(page.locator('.front-headline h1')).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const states = Array.from(document.fonts, (font) => font.status);
+          return states.includes('loaded') && !states.includes('loading');
+        }),
+      )
+      .toBe(true);
     const before = await page.evaluate(parts);
     release = true;
     await Promise.all(held.map((route) => route.continue()));
@@ -1223,7 +1228,10 @@ await withCatalog(async (browser, origin) => {
   await page.goto(origin + '/#/overview?section=components');
   await expect(page).toHaveURL(origin + '/components/');
   await expect(page.getByRole('heading', { level: 1, name: 'Components' })).toBeVisible();
-  const collection = page.getByRole('region', { name: 'Components' });
+  // Looked up by their names, the Firefox of Playwright crashes further down.
+  const collection = page.locator('section.gallery');
+  await expect(collection).toHaveRole('region');
+  await expect(collection).toHaveAccessibleName('Components');
   if (!process.argv.slice(2).length)
     await expect(collection.locator('[data-catalog-entry]')).toHaveCount(all.length - 2);
   await checkGallery(page, origin, collection);

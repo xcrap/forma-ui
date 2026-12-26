@@ -1,3 +1,4 @@
+import { atRest } from './at-rest.js';
 import { made } from './enhance.js';
 import { focusedIn } from './focus.js';
 import { hideOnEscape, isWarm, noteHidden, noteShowing } from './tip-clock.js';
@@ -138,7 +139,7 @@ export function attachTips(root, { selector = NAMED, label, count, side, outside
   root.addEventListener(
     'pointermove',
     (event) => {
-      if (!keyed || !(event.movementX || event.movementY)) return;
+      if (!keyed || atRest(event)) return;
       keyed = false;
       enter(event);
     },

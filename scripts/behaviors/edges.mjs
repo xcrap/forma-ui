@@ -643,7 +643,8 @@ const checks = {
         document.body.append(dialog);
         dialog.showModal();
       });
-      await press();
+      // So the key belongs to the browser again.
+      if (inChromium) await press();
       await expect(page.getByRole('button', { name: 'Inside' })).toBeFocused();
     },
   },

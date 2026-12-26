@@ -1,3 +1,4 @@
+import { atRest } from '../at-rest.js';
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
 import { fold } from '../fold.js';
@@ -80,6 +81,7 @@ export function bindSuggest(root, input, { label, signal, onPick }) {
   listen(list, 'pointerdown', (event) => event.preventDefault());
   listen(list, 'mousedown', (event) => event.preventDefault());
   listen(list, 'pointermove', (event) => {
+    if (atRest(event)) return;
     const place = rowOf(event);
     if (event.pointerType === 'mouse' && place >= 0 && place !== index) mark(place);
   });

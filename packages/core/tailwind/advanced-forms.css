@@ -2063,21 +2063,32 @@
     one it is filled with, so without the first only the button goes. Ours stands in its place.
   */
   @supports (-moz-appearance: none) {
-    @media (forced-colors: none) {
-      :where(
-          :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker']):has(
-            [data-part='calendar-trigger']
-          ),
-          [data-fui='calendar']:has(> [data-part='month']:not(:empty))
-        )
-        input:is([type='date'], [type='datetime-local'], [type='time']) {
-        color: transparent;
-        -webkit-text-fill-color: var(--fui-field-text, var(--fui-text));
-      }
-    }
-    @media (forced-colors: active) {
-      [data-fui] [data-part='calendar-trigger']:enabled {
-        background: Field;
+    :where(
+        :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker']):has(
+          [data-part='calendar-trigger']
+        ),
+        [data-fui='calendar']:has(> [data-part='month']:not(:empty))
+      )
+      input:is([type='date'], [type='datetime-local'], [type='time']) {
+      color: transparent;
+      -webkit-text-fill-color: var(--fui-field-text, var(--fui-text));
+      /* The system would set both of them to one color, so here they are its colors by name. */
+      @media (forced-colors: active) {
+        &[data-fui][type] {
+          @apply forced-color-adjust-none;
+          border-color: ButtonBorder;
+          background: Field;
+          box-shadow: none;
+          -webkit-text-fill-color: FieldText;
+          &:focus {
+            border-color: Highlight;
+            outline-color: Highlight;
+          }
+          &:disabled {
+            border-color: GrayText;
+            -webkit-text-fill-color: GrayText;
+          }
+        }
       }
     }
     :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker'])

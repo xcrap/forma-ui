@@ -1,3 +1,4 @@
+import { engine } from '../engine.mjs';
 import { selectLanguage, showExample } from '../catalog-browser.mjs';
 import { patience } from '../patience.mjs';
 
@@ -486,7 +487,8 @@ export default {
     await checkDialogInside(context, { root, trigger, panel });
 
     const table = await variant(context, 'row-actions');
-    const row = table.getByRole('row', { name: /Tide tables/ });
+    // Asked for the name of a role each time, the Firefox of Playwright crashes further down.
+    const row = table.locator('tr', { hasText: 'Tide tables' });
     const button = row.getByRole('button', { name: 'Actions for Tide tables' });
     const menu = row.getByRole('menu');
     await checkLateRows(context, { trigger: button, menu: row.locator('[role="menu"]') });
@@ -699,7 +701,9 @@ export default {
           const marked = [...element.children].map((tab) => paint(tab) !== 'rgba(0, 0, 0, 0)');
           return { marked, scrollbar: getComputedStyle(element).scrollbarWidth };
         });
-      await expect.poll(look).toEqual({ marked: [false, true, false], scrollbar: 'thin' });
+      // Playwright hides every scrollbar of Firefox with a style of its own.
+      const scrollbar = engine === 'firefox' ? 'none' : 'thin';
+      await expect.poll(look).toEqual({ marked: [false, true, false], scrollbar });
     } finally {
       // Lazy previews may still be fetching CSS when the tab assertions finish.
       await page.unrouteAll({ behavior: 'wait' });

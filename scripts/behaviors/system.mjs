@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { selectLanguage, showExample } from '../catalog-browser.mjs';
-import { engine, inChromium } from '../engine.mjs';
+import { engine, inChromium, isHarmless } from '../engine.mjs';
 
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
@@ -154,7 +154,7 @@ async function checkReset({ mode, assert }, root, change, { controlled = false }
 async function checkFormField({ page, expect, assert }) {
   const warnings = [];
   page.on('console', (message) => {
-    if (message.type() === 'warning') warnings.push(message.text());
+    if (message.type() === 'warning' && !isHarmless(message.text())) warnings.push(message.text());
   });
   const field = (content) =>
     '<FormField label="Press" hint="Pico" error="Late">' + content + '</FormField>';
@@ -504,13 +504,16 @@ export default {
     const [light, dark] = await surface(['light', 'dark']);
     assert.notEqual(light, dark);
     assert.deepEqual(await surface(['dark', 'light']), [dark, light]);
+    // Firefox gives a frame the scheme of the page around it, so that one takes both.
+    await page.evaluate(() => (document.documentElement.style.colorScheme = 'light dark'));
     for (const [colorScheme, now] of [
       ['light', light],
       ['dark', dark],
       ['light', light],
     ]) {
       await page.emulateMedia({ colorScheme });
-      assert.deepEqual(await surface(['system', 'light']), [now, light]);
+      // It reaches a frame a moment later.
+      await expect.poll(() => surface(['system', 'light'])).toEqual([now, light]);
       assert.deepEqual(await surface(['dark', 'system']), [dark, now]);
     }
     await expect(card).toBeVisible();
