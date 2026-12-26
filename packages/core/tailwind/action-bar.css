@@ -179,6 +179,8 @@
     @media (width >= 40rem) {
       &:has(> [data-part='dismiss']:not([data-size])) {
         --_close: var(--fui-button-height, var(--fui-control-md));
+        /* The corner is the one of the bar, also where the bar is in its own place and not sticky. */
+        contain: layout;
         row-gap: var(--fui-space-1);
         @media (pointer: coarse) {
           --_close: max(3rem, var(--fui-button-height, var(--fui-control-md)));

@@ -660,7 +660,17 @@ async function checkMeasures(page, draw) {
       box(words).height < 40 && lines(root + ' [data-part="actions"] > *') === 1;
     const beside = (button) =>
       box(button + ' > span:last-of-type').left - box(button + ' > [data-fui="icon"]').right;
+    // In a very low window, and above the keyboard of a phone, the bar is not sticky.
+    const resting = (root) => {
+      const bar = find(root + ' [data-fui="action-bar"]');
+      bar.style.position = 'static';
+      const [close, around] = [root + ' [data-part="dismiss"]', root + ' [data-fui="action-bar"]'];
+      const inside = box(close).top >= box(around).top && box(close).bottom <= box(around).bottom;
+      bar.style.position = '';
+      return inside;
+    };
     return {
+      'what closes a bar that is not sticky': resting('#album') && resting('#rows'),
       'the bar of a narrow gallery': holds('#album [data-fui="action-bar"]', 'button'),
       'its words and its buttons in a line each': level('#album [data-part="message"]', '#album'),
       'the bar of a narrow table':
@@ -694,6 +704,7 @@ async function checkMeasures(page, draw) {
     };
   });
   assert.deepEqual(found, {
+    'what closes a bar that is not sticky': true,
     'the bar of a narrow gallery': true,
     'its words and its buttons in a line each': true,
     'the bar of a narrow table': true,

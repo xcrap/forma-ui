@@ -42,7 +42,7 @@ const storedPhotos = `<form data-fui="stack" method="post" action="/stories/7">
       <!-- The server writes one of these for each stored picture. -->
       <li data-part="item" data-value="horizon">
         <div data-part="picture">
-          <img src="/examples/html/art/horizon.webp" alt="An island at first light" />
+          <img src="/photos/horizon.webp" alt="An island at first light" />
         </div>
       </li>
     </ul>

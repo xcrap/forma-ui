@@ -773,6 +773,8 @@ async function checkSelectors(browser, origin) {
     const found = [];
     const walk = (rules, above) => {
       for (const rule of rules) {
+        // Without scripts nothing changes later, and in every other page these rules are not there.
+        if (rule.conditionText === '(scripting: none)') continue;
         const own = rule.selectorText?.replaceAll('&', above);
         if (own) found.push(own);
         if (rule.cssRules) walk(rule.cssRules, own ? `:is(${own})` : above);
