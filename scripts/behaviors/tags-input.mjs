@@ -425,6 +425,46 @@ async function checkPage({ page, expect }) {
   await page.evaluate(() => window.agree());
   await expect(pills).toHaveText(['a', 'b']);
   await expect(draft, 'the next word stays').toHaveValue('lightho');
+
+  // A page that writes the values in its own way, at once or a moment later.
+  for (const later of [false, true]) {
+    await mountReact(
+      { page },
+      `const [value, setValue] = useState(['fog']);
+       const small = (next) => setValue([...new Set(next.map((one) => one.toLowerCase()))]);
+       return <form><TagsInput label="Keywords" name="tags" value={value}
+         onValueChange={(next) => (${later} ? setTimeout(() => change(() => small(next)), 50) : small(next))} /></form>;`,
+    );
+    await draft.pressSequentially('Harbor,');
+    await expect(pills).toHaveText(['fog', 'harbor']);
+    await expect(draft, 'the page has taken it, in small letters').toHaveValue('');
+    await draft.pressSequentially('no,');
+    await expect(pills).toHaveText(['fog', 'harbor', 'no']);
+    await expect(draft).toHaveValue('');
+    await draft.pressSequentially('FOG,');
+    await expect(draft, 'it has that one already').toHaveValue('');
+    await expect(pills).toHaveCount(3);
+  }
+}
+
+/** The same with a script beside plain HTML. */
+async function checkTidy(tools) {
+  const { page, expect } = tools;
+  await openForm(tools, scene(['fog']), () => {
+    window.told = [];
+    addEventListener('input', ({ target }) => {
+      if (target.name) target.value = target.value.toLowerCase();
+    });
+    addEventListener('fui:tags-change', ({ detail }) => window.told.push(detail));
+  });
+  const { draft, pills } = partsOf(page);
+  await draft.pressSequentially('Harbor,no,');
+  await expect(pills).toHaveText(['fog', 'harbor', 'no']);
+  await expect(draft).toHaveValue('');
+  expect(await page.evaluate(() => window.told)).toEqual([
+    { value: ['fog', 'harbor'], added: ['harbor'], removed: [] },
+    { value: ['fog', 'harbor', 'no'], added: ['no'], removed: [] },
+  ]);
 }
 
 async function checkStop(tools) {
@@ -506,6 +546,8 @@ export default {
     for (const check of [checkTyping, checkKeys, checkPointer, checkPaste, checkRules, checkTouch])
       await check(tools);
     if (tools.mode === 'React') await checkPage(tools);
-    else for (const check of [checkStill, checkStop, checkMany, checkDraft]) await check(tools);
+    else
+      for (const check of [checkStill, checkStop, checkTidy, checkMany, checkDraft])
+        await check(tools);
   },
 };

@@ -617,6 +617,14 @@ export default {
     await page.locator('#size').press('End');
     await expect(page.locator('#size')).toHaveValue('80');
     await expect(page.locator('output'), 'the words follow the value').toHaveText('80%');
+
+    await openForm(tools, {
+      jsx: `return <form><Forma.Slider id="price" label="Price" defaultValue={[20, 60]}
+        ref={(thumb) => { if (thumb) (window.thumbs ??= []).push(thumb.id); }} />${saveIn}</form>;`,
+    });
+    await expect(page.locator('[data-fui="slider"] input')).toHaveCount(2);
+    const thumbs = await page.evaluate(() => [...new Set(window.thumbs)]);
+    expect(thumbs, 'the ref is the thumb with the id').toEqual(['price']);
   }),
 
   checkbox: only('React', async (tools) => {

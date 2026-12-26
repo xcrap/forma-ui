@@ -82,8 +82,10 @@ export function enhanceTags(root) {
     names.set(pill.dataset.value, pill.textContent.trim());
   // A text that could not be added, and why. It stays in the field until somebody changes it.
   let refused;
-  // What the page was asked for last, if it had not agreed by then, and the text it stands for.
+  // What the page was asked for last, if it had not agreed by then, and the text it stands for. It
+  // had these values at the time.
   let asked = [];
+  let askedOf = new Set();
   let askedText = '';
   let said = '';
   let searched = '';
@@ -108,6 +110,16 @@ export function enhanceTags(root) {
   const label = () => holder.labels[0];
   const send = (name, detail, cancelable) =>
     root.dispatchEvent(new CustomEvent('fui:' + name, { bubbles: true, cancelable, detail }));
+  /**
+   * Whether the page has taken what it was asked for. It may write a value in its own way, such as in
+   * small letters. A list without anything new is a refusal.
+   */
+  const answered = () => {
+    const now = new Set(values.map(fold));
+    return (
+      asked.every((value) => now.has(fold(value))) || values.some((value) => !askedOf.has(value))
+    );
+  };
 
   /** The suggestion with this name. One from a list that has the last word may be written loosely. */
   function optionFor(text) {
@@ -261,7 +273,7 @@ export function enhanceTags(root) {
       values.push(value);
     }
     // The page has agreed a little later, so the text is not needed any more. Another one is.
-    if (asked.length && asked.every((value) => values.includes(value))) {
+    if (asked.length && answered()) {
       if (draft.value === askedText) draft.value = '';
       asked = [];
     }
@@ -306,16 +318,22 @@ export function enhanceTags(root) {
     const removed = values.filter((value) => !after.has(value));
     const detail = { value: next, added, removed };
     if (!send('before-tags-change', detail, true)) return false;
+    asked = [];
     updateInput(holder, joinTags(next));
     sync();
     if (joinTags(values) !== joinTags(next)) {
       asked = added;
-      return false;
+      askedOf = before;
+      if (!added.length || !answered()) return false;
+      asked = [];
+      detail.value = values;
+      detail.added = values.filter((value) => !before.has(value));
+      detail.removed = [...before].filter((value) => !values.includes(value));
     }
     send('tags-change', detail);
     const calls = [
-      ['addedLabel', added],
-      ['removedLabel', removed],
+      ['addedLabel', detail.added],
+      ['removedLabel', detail.removed],
     ].filter(([, list]) => list.length);
     const callOf = ([call, list]) =>
       word(root, call, { count: list.length, name: names.get(list[0]) ?? list[0] });

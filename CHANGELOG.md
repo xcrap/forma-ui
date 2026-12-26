@@ -91,7 +91,12 @@
 37. Rich text editor: a link with a bold word in it is one link, the menu of further tools runs the tool that it shows, an address can be pasted into code, undo works in a text over its limit, and a reset closes the address field.
 38. Composer: text that was copied together with a picture is pasted as text, and adding the same file again keeps it.
 39. Names with `İ` and `ı` are found after @ and in the slash list. Table rows open inside a shadow root.
-40. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+40. React: a date or a time can be typed into a picker with `value` and `onValueChange`.
+41. React: Enter does not send a form again while its button is `loading`.
+42. React: the address of an `Icon` can hold quotes, and cannot add styles to the page.
+43. React: `data-remove-label` also names the remove buttons of the files in `items`. A disabled `Item` no longer hands your router's link an empty address.
+44. React: the `ref` of a `Slider` with two thumbs is the lower one, which also has the `id` and the `name`.
+45. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 

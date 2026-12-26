@@ -395,7 +395,8 @@ export function Slider({
   };
   const thumb = (index: 0 | 1) => (
     <input
-      {...join(parts?.input, { ...input, onChange: report })}
+      // The lower one has the id and the name, so it has the ref as well.
+      {...join(parts?.input, { ...input, ...(index && { ref: null }), onChange: report })}
       {...(range && {
         'aria-label': thumbLabels?.[index] ?? word(index ? 'highLabel' : 'lowLabel'),
       })}
