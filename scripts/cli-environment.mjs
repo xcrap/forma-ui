@@ -15,6 +15,18 @@ export const rustEnv = {
     .join(delimiter),
 };
 
+const cargoHome = process.env.CARGO_HOME || join(homedir(), '.cargo');
+const asked = process.env.RUSTFLAGS?.split(' ').filter(Boolean) ?? [];
+/** For the program that is published: its messages must not name the folders of who built it. */
+export const releaseEnv = {
+  ...rustEnv,
+  CARGO_ENCODED_RUSTFLAGS: [
+    ...(process.env.CARGO_ENCODED_RUSTFLAGS?.split('\x1f') ?? asked),
+    `--remap-path-prefix=${cargoHome}=/cargo`,
+    `--remap-path-prefix=${resolve('.')}=/forma-ui`,
+  ].join('\x1f'),
+};
+
 export const cliTarget = process.env.FUI_TARGET || process.env.CARGO_BUILD_TARGET;
 
 export function rustHost() {

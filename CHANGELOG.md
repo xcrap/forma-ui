@@ -10,7 +10,8 @@
 2. A table directly in a card with `data-layout="panel"` lines up with the title, without a body part around it.
 3. On a server, `<Words words>` counts only inside itself. Before, it changed the words of every request.
 4. A one-time code with `inputmode="numeric"` takes only digits.
-5. React: `title` of `TableFrame` is the title above the table, and no longer a tooltip. `onClick` of `Stat` makes the figure a button. The page size of `Pagination` is a `SelectMenu` in place of a native select.
+5. If a page without a build step has `formafui@0.1/` in its addresses, write the whole version there. Behind a short number, a new version could leave a returning visitor without the parts that load later, such as the date picker.
+6. React: `title` of `TableFrame` is the title above the table, and no longer a tooltip. `onClick` of `Stat` makes the figure a button. The page size of `Pagination` is a `SelectMenu` in place of a native select.
 
 ### New components
 
@@ -40,7 +41,10 @@
 5. `fui check` understands conditions and no longer reports an id that stands in two branches of a template.
 6. `fui build --watch` ends with Ctrl+C when it was started with `&`, and a typing mistake no longer empties the stylesheet.
 7. `fui skill install` updates a skill that nobody has edited. An older `fui` says so when the project has another version of `formafui`.
-8. `formafui init` keeps the encoding of a stylesheet, ignores comments, and explains Tailwind 3, locked files and a broken `package.json`.
+8. `formafui init` keeps the encoding of a stylesheet, ignores comments, and explains Tailwind 3, locked files and a broken `package.json`. In a monorepo it finds PostCSS in the package of the stylesheet.
+9. A folder that cannot be read no longer stops `fui build`, `fui check` or `--watch`. You get a warning with its name.
+10. `bunx formafui` answers a mistake in the command with one sentence, and writes nothing.
+11. The `fui` program no longer contains the path of the home folder where it was built.
 
 ### Components
 

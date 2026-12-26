@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { dependencies, parts } from '../packages/tailwind/detect.mjs';
 import { groups } from '../packages/tailwind/select.mjs';
-import { cliTarget, rustEnv, rustHost, notices, releaseBinary } from './cli-environment.mjs';
+import { cliTarget, releaseEnv, rustHost, notices, releaseBinary } from './cli-environment.mjs';
 import { stylesheet } from './fui-css.mjs';
 import { javascript } from './fui-javascript.mjs';
 import { agentCatalog } from './agent-catalog.mjs';
@@ -70,7 +70,7 @@ await writeFile(join(folder, 'assets.rs'), '&[\n' + definitions.join('\n') + '\n
 if (process.argv.includes('--prepare')) process.exit(0);
 const args = ['build', '--release', '--locked', '--manifest-path', 'cli/Cargo.toml'];
 if (cliTarget) args.push('--target', cliTarget);
-execFileSync(process.env.CARGO || 'cargo', args, { stdio: 'inherit', env: rustEnv });
+execFileSync(process.env.CARGO || 'cargo', args, { stdio: 'inherit', env: releaseEnv });
 const executable = releaseBinary();
 const name = basename(executable);
 console.log('Built ' + executable);

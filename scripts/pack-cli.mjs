@@ -12,6 +12,7 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -49,6 +50,8 @@ const windows = platform === 'windows-x64';
 const binary = releaseBinary();
 const executable = basename(binary);
 const name = `fui-${version}-${platform}` + (windows ? '.zip' : '.tar.gz');
+const program = await readFile(binary);
+assert.ok(!program.includes(homedir()), 'The program names the home folder of who built it');
 // Read the exact locked crates used on this platform, including their license texts.
 async function rustNotices() {
   const { packages } = JSON.parse(
