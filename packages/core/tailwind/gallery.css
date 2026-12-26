@@ -102,7 +102,8 @@
     /* How long it takes to make room for another one. */
     transition: opacity var(--fui-motion-duration) var(--fui-ease);
   }
-  [data-fui='gallery'] [data-part='picture'] {
+  /* Only its own parts: a dialog or card inside an item has a picture and a body too. */
+  [data-fui='gallery'] > :where([data-part='items']) > * > [data-part='picture'] {
     @apply relative block overflow-hidden;
     grid-area: 1 / 1;
     aspect-ratio: var(--fui-gallery-ratio, var(--_shape));
@@ -132,12 +133,21 @@
       font-size: 1.5rem;
     }
   }
-  [data-fui='gallery'][data-fit='contain'] [data-part='picture'] > :is(img, video, picture),
-  [data-fui='gallery'][data-fit='contain'] [data-part='picture'] > picture > img {
+  [data-fui='gallery'][data-fit='contain']
+    > :where([data-part='items'])
+    > *
+    > [data-part='picture']
+    > :is(img, video, picture),
+  [data-fui='gallery'][data-fit='contain']
+    > :where([data-part='items'])
+    > *
+    > [data-part='picture']
+    > picture
+    > img {
     @apply object-contain;
   }
   /* A line inside the edge, so a bright sky does not run into a white page. */
-  [data-fui='gallery'] [data-part='picture']::after {
+  [data-fui='gallery'] > :where([data-part='items']) > * > [data-part='picture']::after {
     content: '';
     @apply absolute pointer-events-none;
     inset: 0;
@@ -291,7 +301,7 @@
   }
 
   /* Under the picture. */
-  [data-fui='gallery'] [data-part='body'] {
+  [data-fui='gallery'] > :where([data-part='items']) > * > [data-part='body'] {
     @apply grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
@@ -321,7 +331,7 @@
     An item that goes somewhere has one link with data-part="link", which covers all of it. A picture
     that opens in the viewer, the box and the buttons work on top of it.
   */
-  [data-fui='gallery'] [data-part='link'] {
+  [data-fui='gallery'] [data-part='link']:not(:where(dialog, [popover], [data-fui='card']) *) {
     @apply text-inherit;
     text-decoration: none;
     &::after {
@@ -335,10 +345,17 @@
       outline: none;
     }
   }
-  [data-fui='gallery'] a[data-part='picture'] {
+  [data-fui='gallery'] > :where([data-part='items']) > * > a[data-part='picture'] {
     z-index: 1;
   }
-  [data-fui='gallery'] [data-part='body'] :is(a, button, input, select):not([data-part='link']) {
+  [data-fui='gallery']
+    > :where([data-part='items'])
+    > *
+    > [data-part='body']
+    :is(a, button, input, select):not(
+      [data-part='link'],
+      :where(dialog, [popover], [data-fui='card']) *
+    ) {
     @apply relative;
     z-index: 2;
   }
@@ -374,7 +391,7 @@
         outline: none;
       }
     }
-    [data-part='body'] {
+    > :where([data-part='items']) > * > [data-part='body'] {
       padding: var(--fui-space-3) var(--fui-space-4) var(--fui-space-4);
     }
   }
@@ -406,8 +423,8 @@
       --_seen: 1;
     }
     /* Once one is checked, the others are waiting for it too. */
-    [data-fui='gallery'][data-choosing] [data-part='select'],
-    [data-fui='gallery'] [data-part='select']:has(> :checked) {
+    [data-fui='gallery'][data-choosing] > [data-part='items'] > * > [data-part='select'],
+    [data-fui='gallery'] > [data-part='items'] > * > [data-part='select']:has(> :checked) {
       opacity: 1;
     }
     [data-fui='gallery'] > [data-part='items'] > * > [data-part='handle']:hover {
@@ -817,7 +834,7 @@
     [data-fui='gallery'] {
       --_over: #000;
     }
-    [data-fui='gallery'] [data-part='picture']::after {
+    [data-fui='gallery'] > :where([data-part='items']) > * > [data-part='picture']::after {
       box-shadow: inset 0 0 0 1px var(--fui-control-border);
     }
     [data-fui='dialog'][data-part='viewer'] {
@@ -834,11 +851,14 @@
     }
   }
   @media (forced-colors: active) {
-    [data-fui='gallery'] [data-part='picture']::after {
+    [data-fui='gallery'] > :where([data-part='items']) > * > [data-part='picture']::after {
       border: 1px solid CanvasText;
       background: none;
     }
-    [data-fui='gallery'][data-appearance='framed'] [data-part='picture']::after {
+    [data-fui='gallery'][data-appearance='framed']
+      > :where([data-part='items'])
+      > *
+      > [data-part='picture']::after {
       border-width: 0 0 1px;
     }
     [data-fui='gallery'] > [data-part='items'] > * > [data-part='handle'],

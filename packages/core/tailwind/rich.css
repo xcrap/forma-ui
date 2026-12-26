@@ -274,6 +274,25 @@
   [data-fui='carousel'] [data-kind='thumbnails'] > [aria-current='true']:focus-visible {
     box-shadow: 0 0 0 1px var(--fui-text);
   }
+  @media (forced-colors: active) {
+    [data-fui='carousel']
+      [data-part='markers']
+      > [data-slide-to][aria-current='true']:not(:focus-visible) {
+      outline: 2px solid Highlight;
+    }
+    [data-fui='carousel'] [data-kind='thumbnails'] > [aria-current='true']:not(:focus-visible) {
+      outline-offset: 2px;
+    }
+    [data-fui='carousel'] [data-kind='dots'] > [aria-current='true']:not(:focus-visible) {
+      outline: 0;
+    }
+    [data-fui='carousel'] [data-kind='dots'] > [data-slide-to]::before {
+      background: CanvasText;
+    }
+    [data-fui='carousel'] [data-kind='dots'] > [aria-current='true']::before {
+      background: Highlight;
+    }
+  }
   :where([data-fui='carousel']) [data-slide-to] {
     @apply min-inline-fui-control-xs;
     @apply min-block-fui-control-xs;
@@ -2121,6 +2140,9 @@
   :where([data-fui='editor']) [data-format][aria-pressed='true'] {
     background: var(--fui-accent-soft);
     @apply text-fui-text;
+    @media (prefers-contrast: more) {
+      box-shadow: inset 0 0 0 1px var(--fui-control-strong);
+    }
   }
   /* A hairline between marks, blocks, lists and alignment. The engine knows where one starts. */
   :where([data-fui='editor']) [data-part='toolbar'] > [data-divided] {
@@ -2462,7 +2484,7 @@
       }
     }
   }
-  :where([data-fui='editor'] [data-part='document'] *)::highlight(forma-link) {
+  :where([data-fui='editor'] [data-part='document'] *)::highlight(fui-link) {
     background-color: color-mix(in srgb, var(--fui-focus) 24%, transparent);
   }
   :where([data-fui='editor']:not([data-ready])) [data-part='toolbar'] {
@@ -2569,6 +2591,9 @@
     block-size: 0.5rem;
     border-radius: 50%;
     background: var(--_tint-solid, var(--fui-control-strong));
+    @media (forced-colors: active) {
+      background: CanvasText;
+    }
   }
   :where([data-fui='kanban']) [data-part='count'] {
     /* On the line of the name beside it. */
@@ -2616,6 +2641,9 @@
     @apply relative scroll-m-fui-3 grid gap-fui-1 wrap-anywhere cursor-grab;
     padding: var(--_inset);
     border: var(--fui-line-width) solid var(--fui-kanban-card-border, transparent);
+    @media (prefers-contrast: more) {
+      border-color: var(--fui-kanban-card-border, var(--fui-control-border));
+    }
     border-radius: var(--_corner);
     background: var(--fui-kanban-card-bg, var(--fui-overlay));
     box-shadow: var(--fui-shadow-sm);
@@ -2887,6 +2915,9 @@
       ) {
       outline: 2px dashed CanvasText;
       outline-offset: 2px;
+    }
+    [data-fui='editor'][data-appearance='frameless'] {
+      border-color: Canvas;
     }
     /* Beside the text there is room for a frame, which these colors ask for. */
     [data-fui='editor'][data-appearance='frameless']:has(

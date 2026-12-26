@@ -128,6 +128,7 @@ export function enhanceHeatmap(root) {
     else restoreRole();
     if (shown?.isConnected && shown.matches(dayCells)) show(shown);
     else hide();
+    nameMonths();
   }
 
   function neighbor(cell, [across, down]) {
@@ -241,7 +242,27 @@ export function enhanceHeatmap(root) {
     },
     { signal },
   );
-  scroller.addEventListener('scroll', () => shown && place(), { signal, passive: true });
+  /** A month that scrolls away keeps its name only while there is room for all of it. */
+  function nameMonths() {
+    const rtl = win.getComputedStyle(table).direction === 'rtl';
+    const corner = table.tHead.rows[0].cells[0].getBoundingClientRect();
+    for (const name of table.tHead.querySelectorAll('th > span')) {
+      const box = name.getBoundingClientRect();
+      const month = name.parentElement.getBoundingClientRect();
+      const [before, after] = [box.left - month.left, month.right - box.right];
+      const covered = rtl ? box.right > corner.left + 0.5 : box.left < corner.right - 0.5;
+      const leaves = rtl ? after > 1 && before < 6 : before > 1 && after < 6;
+      name.style.opacity = covered || leaves ? '0' : '';
+    }
+  }
+  scroller.addEventListener(
+    'scroll',
+    () => {
+      nameMonths();
+      if (shown) place();
+    },
+    { signal, passive: true },
+  );
 
   sync();
   const observer = new MutationObserver(sync);
@@ -255,6 +276,7 @@ export function enhanceHeatmap(root) {
     // Firefox goes back to the oldest one all the same.
     if (fitted && scrolls) scroller.scrollLeft = 0;
     fitted = !scrolls;
+    nameMonths();
   });
   resize.observe(scroller);
   resize.observe(table);
@@ -272,6 +294,7 @@ export function enhanceHeatmap(root) {
     resize.disconnect();
     root.removeAttribute('data-scrolls');
     scroller.style.scrollSnapType = '';
+    for (const name of table.querySelectorAll('thead th > span')) name.style.opacity = '';
     readout.remove();
     hide();
     restoreRole();

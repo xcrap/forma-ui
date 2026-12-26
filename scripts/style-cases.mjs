@@ -43,9 +43,72 @@ export async function checkStyles(browser, url) {
   await checkTogether(page, draw, css);
   await checkFades(page, draw);
   await checkRooms(page, draw);
+  await checkMeasures(page, draw);
+  await checkContrast(page, draw, css);
   await context.close();
   await checkTouch(browser, url);
   await checkWithoutScripts(browser, url);
+}
+
+/** What is chosen, or belongs together, is told apart by more than its ground. */
+async function checkForcedMarks(page, draw, css) {
+  const examples = await Promise.all(
+    [
+      'variants/table/rows-that-open',
+      'variants/carousel/thumbnails',
+      'variants/carousel/chapter-navigation',
+      'variants/kanban/limits-and-actions',
+      'variants/input/appearances',
+      'variants/navbar/bottom-of-a-phone',
+      'snippets/compare',
+    ].map(example),
+  );
+  await draw(
+    `${examples.join('')}<span data-fui="kbd" data-appearance="ghost"><kbd>Esc</kbd></span>
+    <div data-fui="editor" data-appearance="frameless"><div data-part="document"></div></div>
+    <p id="paper" style="border: 1px solid Canvas; color: CanvasText">Text</p>`,
+  );
+  await page.emulateMedia({ forcedColors: 'active' });
+  const paper = await css('#paper', 'borderTopColor');
+  const ink = await css('#paper', 'color');
+  const [marker, picture] = [':not([data-kind])', '[data-kind="thumbnails"]'].map(
+    (kind) => `[data-part="markers"]${kind} > [aria-current="true"]`,
+  );
+  assert.deepEqual(
+    {
+      'a row and its detail': await css(
+        'tr:has(+ [data-part="detail"]:not([hidden])) > td',
+        'borderBottomColor',
+      ),
+      'the top of an underlined field': await css(
+        '[data-appearance="underline"]',
+        'borderTopColor',
+      ),
+      'a key without a cap': await css('[data-fui="kbd"] > kbd', 'borderTopColor'),
+      'a bare editor': await css('[data-fui="editor"]', 'borderTopColor'),
+      'the number of a slide': await css(marker, 'outlineStyle'),
+      'the picture of a slide': await css(picture, 'outlineStyle'),
+      'the dot of a lane': await css('[data-lane][data-tone] > header', 'before::backgroundColor'),
+      'a bar over the page': await css('[data-placement="bottom"]', 'outlineStyle'),
+      'a word on a picture': await css(
+        '[data-fui="compare"] [data-part="label"]',
+        'backgroundColor',
+      ),
+    },
+    {
+      'a row and its detail': paper,
+      'the top of an underlined field': paper,
+      'a key without a cap': paper,
+      'a bare editor': paper,
+      'the number of a slide': 'solid',
+      'the picture of a slide': 'solid',
+      'the dot of a lane': ink,
+      'a bar over the page': 'solid',
+      'a word on a picture': paper,
+    },
+    'forced colors',
+  );
+  await page.emulateMedia({ forcedColors: 'none' });
 }
 
 /** A tick, a dot and an icon are backgrounds, which paper leaves out unless they ask. */
@@ -73,6 +136,7 @@ async function checkPaper(page, draw, css) {
 }
 
 async function checkForcedColors(page, draw, css) {
+  await checkForcedMarks(page, draw, css);
   await draw(
     (await example('snippets/tree')) +
       '<div data-fui="editor" data-appearance="frameless"><div data-part="document" contenteditable>A</div></div>',
@@ -407,6 +471,208 @@ async function checkRooms(page, draw) {
   await page.emulateMedia({ contrast: null });
 }
 
+/** Distances that the eye sees at once, each measured in the place where it was wrong before. */
+async function checkMeasures(page, draw) {
+  const [album, rows, places] = await Promise.all(
+    [
+      'variants/gallery/choose-several',
+      'variants/action-bar/selected-rows',
+      'variants/breadcrumbs/one-line',
+    ].map(example),
+  );
+  const figures = ['All orders', 'To pack', 'On the way', 'Delivered', 'Sent back']
+    .map((name) => `<dl data-fui="stat"><dt>${name}</dt><dd data-part="value">14</dd></dl>`)
+    .join('');
+  const pages = [1, 2, 3, 4, 5, 6].map((n) => `<li><a href="#${n}">${n}</a></li>`).join('');
+  const footer = (words) =>
+    `<section data-fui="table-frame"><div data-part="footer">${words}</div></section>`;
+  const place = (id, width, html) =>
+    `<div id="${id}" style="inline-size: ${width}px">${html}</div>`;
+  const row = '<div><dt>Island</dt><dd>Pico</dd></div>';
+  const card = `<div data-part="body"><a href="#a" data-fui="link">Read</a>
+    <dl data-fui="description-list">${row.repeat(3)}</dl></div>`;
+  await draw(
+    [
+      place('album', 288, album),
+      place('rows', 320, rows),
+      place('five', 900, `<div data-fui="stat-group">${figures}</div>`),
+      place('fewer', 560, `<div data-fui="stat-group">${figures}</div>`),
+      place(
+        'pages',
+        1120,
+        footer(`<nav data-fui="pagination"><p data-part="summary">1 to 20 of 425</p>
+          <div data-part="page-size"><label>Rows per page <select data-fui="select"><option>20</option></select></label></div>
+          <ol><li><a rel="prev" href="#p">Previous</a></li>${pages}<li><a rel="next" href="#n">Next</a></li></ol></nav>`),
+      ),
+      place(
+        'count',
+        343,
+        footer(`<span>425 orders</span><nav data-fui="pagination"><ol>
+          <li><a rel="prev" href="#p" aria-label="Previous"></a></li>${pages}<li data-part="status">1 of 6</li>
+          <li><a rel="next" href="#n" aria-label="Next"></a></li></ol></nav>`),
+      ),
+      place(
+        'words',
+        240,
+        `<div data-fui="cluster" data-align="between"><p style="inline-size: 200px; margin: 0">Text</p><button data-fui="button">Save</button></div>`,
+      ),
+      place(
+        'menu',
+        240,
+        `<div data-fui="dropdown"><button data-fui="button" popovertarget="list"><span data-fui="icon" data-icon="bell"></span><span>Alerts</span></button><div id="list" popover></div></div>
+        <button id="plain" data-fui="button"><span data-fui="icon" data-icon="bell"></span><span>Alerts</span></button>`,
+      ),
+      place('line', 240, '<input data-fui="input" data-appearance="underline" value="Horta">'),
+      place('crumbs', 120, places),
+      place('wait', 320, '<div data-fui="skeleton" data-shape="text"><span></span></div>'),
+      place(
+        'nested',
+        640,
+        `<div data-fui="gallery" data-appearance="framed"><ul data-part="items"><li>
+          <img data-part="picture" alt="" src="data:,"><div data-part="body">
+            <article data-fui="card">${card}</article>
+            <dl id="facts" data-fui="description-list">${row.repeat(3)}</dl>
+          </div></li></ul></div>
+        <article id="alone" data-fui="card">${card}</article>`,
+      ),
+    ].join(''),
+  );
+  const found = await page.evaluate(() => {
+    const find = (selector) => document.querySelector(selector);
+    const box = (selector) => find(selector).getBoundingClientRect();
+    const style = (selector, pseudo) => getComputedStyle(find(selector), pseudo);
+    const lines = (selector) =>
+      new Set([...document.querySelectorAll(selector)].map((n) => Math.round(n.offsetTop))).size;
+    const holds = (outer, inner) => {
+      const around = box(outer);
+      return [...document.querySelectorAll(`${outer} ${inner}`)].every((node) => {
+        const { left, right } = node.getBoundingClientRect();
+        return left >= around.left && right <= around.right;
+      });
+    };
+    const middle = (selector) => box(selector).y + box(selector).height / 2;
+    const card = (root) => {
+      const [body, link, row] = ['[data-part="body"]', 'a', 'dl > :nth-child(2)'].map((part) =>
+        getComputedStyle(find(`${root} ${part}`)),
+      );
+      return [body.display, body.padding, link.position, link.zIndex, row.padding].join(', ');
+    };
+    // The words of a bar are not broken, and its buttons stand beside each other.
+    const level = (words, root) =>
+      box(words).height < 32 && lines(root + ' [data-part="actions"] > *') === 1;
+    const beside = (button) =>
+      box(button + ' > span:last-of-type').left - box(button + ' > [data-fui="icon"]').right;
+    return {
+      'the bar of a narrow gallery': holds('#album [data-fui="action-bar"]', 'button'),
+      'its words and its buttons in a line each': level('#album [data-part="message"]', '#album'),
+      'the bar of a narrow table':
+        holds('#rows [data-fui="action-bar"]', 'button') &&
+        level('#rows [data-fui="action-bar"] > [data-part="message"]', '#rows'),
+      'rows of five figures': [
+        lines('#five [data-fui="stat"]'),
+        lines('#fewer [data-fui="stat"]'),
+      ].join(),
+      'pages beside the rows per page':
+        Math.abs(middle('#pages ol') - middle('#pages [data-part="page-size"]')) < 1,
+      'pages beside a count': Math.abs(middle('#count ol') - middle('#count span')) < 1,
+      'a button under the words': box('#words button').top - box('#words p').bottom,
+      'an icon before the words': beside('#menu [popovertarget]') === beside('#plain'),
+      'words over their line': style('#line input').borderInlineStartWidth,
+      'a letter and three dots': [...document.querySelectorAll('#crumbs a')]
+        .filter((node) => node.scrollWidth > node.clientWidth)
+        .map((node) => node.clientWidth >= 2 * parseFloat(getComputedStyle(node).fontSize) - 1)
+        .join(),
+      'the ends of a waiting line': style('#wait span').backgroundClip,
+      'facts in a gallery':
+        style('#facts > :nth-child(2)').padding === style('#alone dl > :nth-child(2)').padding,
+      'a card in a gallery': card('#nested li article') === card('#alone'),
+    };
+  });
+  assert.deepEqual(found, {
+    'the bar of a narrow gallery': true,
+    'its words and its buttons in a line each': true,
+    'the bar of a narrow table': true,
+    'rows of five figures': '1,2',
+    'pages beside the rows per page': true,
+    'pages beside a count': true,
+    'a button under the words': 16,
+    'an icon before the words': true,
+    'words over their line': '0px',
+    'a letter and three dots': 'true,true',
+    'the ends of a waiting line': 'padding-box',
+    'facts in a gallery': true,
+    'a card in a gallery': true,
+  });
+}
+
+/** With more contrast what is chosen, and what is a surface of its own, has a line around it. */
+async function checkContrast(page, draw, css) {
+  const examples = await Promise.all(
+    [
+      'variants/editor/more-formats',
+      'variants/kanban/limits-and-actions',
+      'variants/navbar/icon-navigation',
+      'variants/stat/links-to-the-lists',
+      'variants/table/quiet-fields',
+    ].map(example),
+  );
+  await draw(
+    `${examples.join('')}
+    <div data-part="presets"><button data-preset="week" aria-pressed="true">This week</button></div>
+    <fieldset data-fui="pillbox"><div data-part="pills"><button>Text</button></div></fieldset>
+    <div data-fui="select-menu" data-layout="inline"><button data-fui="select" data-part="trigger" data-active>Live</button></div>
+    <div data-fui="resizable" data-variant="framed"><div data-panel>Text</div></div>
+    <div data-fui="resizable" data-appearance="outline"><div data-panel>Text</div></div>`,
+  );
+  await page.emulateMedia({ contrast: 'more' });
+  const found = await page.evaluate(() => {
+    const drawn = (selector, side) => {
+      const node = document.querySelector(selector);
+      if (!node) return 'missing';
+      if (node.matches('[data-format]')) node.setAttribute('aria-pressed', 'true');
+      const style = getComputedStyle(node);
+      const line = side === 'shadow' ? style.boxShadow : style.borderTopColor;
+      return line !== 'none' && !/^rgba\(.*, 0(\.\d+)?\)$/.test(line);
+    };
+    const scroll = document.querySelector('[data-fui="table-scroll"]:has([data-fields])');
+    const last = [...scroll.querySelectorAll('tr:last-child input')].at(-1);
+    return {
+      preset: drawn('[data-preset]'),
+      pill: drawn('[data-part="pills"] button'),
+      filter: drawn('[data-part="trigger"][data-active]'),
+      format: drawn('[data-format]', 'shadow'),
+      card: drawn('[data-card]'),
+      link: drawn('[data-part="links"] > [aria-current="page"]', 'shadow'),
+      panels: ['[data-variant="framed"]', '[data-appearance="outline"]']
+        .map((look) => document.querySelector('[data-fui="resizable"]' + look))
+        .every(
+          (node, _, [, line]) =>
+            getComputedStyle(node).borderColor === getComputedStyle(line).borderColor,
+        ),
+      figure:
+        getComputedStyle(document.querySelector('dt > [aria-current]'), '::before').borderRadius !==
+        '0px',
+      field: last.getBoundingClientRect().right <= scroll.getBoundingClientRect().right,
+    };
+  });
+  assert.deepEqual(
+    found,
+    {
+      preset: true,
+      pill: true,
+      filter: true,
+      format: true,
+      card: true,
+      link: true,
+      panels: true,
+      figure: true,
+      field: true,
+    },
+    'more contrast',
+  );
+  await page.emulateMedia({ contrast: null });
+}
+
 /** What is drawn small still answers over 44 px, up and down, and neighbors are of one height. */
 async function checkTouch(browser, url) {
   const context = await browser.newContext({
@@ -481,5 +747,19 @@ async function checkWithoutScripts(browser, url) {
       .filter((box) => box.width > 1 && (box.left < left || box.right > right)).length;
   });
   assert.equal(outside, 0, 'the place for photographs without scripts');
+  // All pages of ours show there. Those of somebody else stay as they are.
+  for (const [pages, display] of [
+    ['<nav data-fui="pagination" data-page-target="#a"></nav>', 'block'],
+    ['', 'none'],
+  ]) {
+    await page.setContent(`<!doctype html>${link}<div data-page="2" hidden>Text</div>${pages}`, {
+      waitUntil: 'load',
+    });
+    assert.equal(
+      await page.locator('[data-page]').evaluate((node) => getComputedStyle(node).display),
+      display,
+      'a hidden page without scripts',
+    );
+  }
   await page.close();
 }

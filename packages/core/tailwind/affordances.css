@@ -391,8 +391,16 @@
     user-select: none;
     -webkit-touch-callout: none;
   }
+  /* The arrow has a distance of its own. An icon before the words keeps that of every button. */
   [data-fui='dropdown'] > button[popovertarget] {
-    gap: var(--fui-chevron-gap);
+    --_gap: var(--fui-button-gap, var(--fui-space-2));
+    gap: var(--_gap);
+    &[data-size='sm'] {
+      --_gap: var(--fui-button-gap, var(--fui-space-1-5));
+    }
+    &::after {
+      margin-inline-start: calc(var(--fui-chevron-gap) - var(--_gap));
+    }
   }
   [data-fui='dropdown']
     > button[popovertarget]:not([data-indicator='none'], [data-icon-only]:has(> *)) {

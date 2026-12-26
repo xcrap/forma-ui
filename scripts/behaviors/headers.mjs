@@ -123,7 +123,7 @@ export default {
       await edit.evaluate((node) => node.removeAttribute('data-size'));
       const { title, buttons } = await drawn(phone);
       assert.ok(buttons[0].bottom - buttons[0].y >= 44, 'A button for a finger');
-      assert.ok(Math.abs(middle(buttons[0]) - middle(title[0])) <= 3, 'In line on a phone');
+      assert.ok(Math.abs(middle(buttons[0]) - middle(title[0])) <= 1.5, 'In line on a phone');
     });
   },
 

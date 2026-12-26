@@ -312,6 +312,10 @@ main#main-content[data-front] {
   label:has(#front-window) {
     @apply flex items-center justify-between;
   }
+  /* The room that a box keeps before its words: here the words come first. */
+  #front-window {
+    margin: 0;
+  }
 }
 
 .front-night {

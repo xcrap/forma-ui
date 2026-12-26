@@ -148,6 +148,10 @@
       --_field-edge: transparent;
       --_field-edge-hover: transparent;
       --_field-shadow: none;
+      @media (prefers-contrast: more) {
+        --_field-edge: var(--fui-accent);
+        --_field-edge-hover: var(--fui-accent);
+      }
     }
     [data-part='picker'] {
       @apply inline-max;

@@ -55,6 +55,13 @@ async function checkFades({ expect }, scroller) {
   await expect.poll(() => fades(1), 'at the end').toEqual([28, 0]);
 }
 
+/** Scrolled to its end, a row that then has room for all of it does not stay faded in any browser. */
+export async function checkWhole({ expect }, row, whole = true) {
+  await expect
+    .poll(() => row.evaluate((element) => getComputedStyle(element).animationName === 'none'))
+    .toBe(whole);
+}
+
 /** A panel asked for at the side has no room there: it opens below or above, never over its trigger. */
 async function checkNoRoomBeside({ page, mode, expect }, root, trigger, panel, open, close) {
   // The frame of an HTML example is only as tall as the closed example.
@@ -363,6 +370,29 @@ export default {
     }
     await view.evaluate((element) => element.scrollTo({ left: -200, behavior: 'instant' }));
     await expect.poll(position).toBeGreaterThan(150);
+    // The name of a month is whole or not there: never half under the days, nor over the next one.
+    const names = () =>
+      root.evaluate((element) => {
+        const [corner, ...heads] = element.querySelectorAll('thead tr:first-child > *');
+        const box = (node) => node.getBoundingClientRect();
+        return heads
+          .filter((head) => head.querySelector('span') && box(head).right > box(corner).right)
+          .filter((head) => getComputedStyle(head.firstElementChild).opacity === '1')
+          .every((head) => {
+            const name = box(head.firstElementChild);
+            return name.left >= box(corner).right - 1 && name.right <= box(head).right + 0.5;
+          });
+      });
+    for (const left of [-200, -210, -220, -230, -240, -250]) {
+      await view.evaluate((element, left) => {
+        element.style.scrollSnapType = 'none';
+        element.scrollTo({ left, behavior: 'instant' });
+      }, left);
+      await expect.poll(names, 'the names of the months at ' + left).toBe(true);
+    }
+    await view.evaluate((element) => element.style.removeProperty('scroll-snap-type'));
+    await view.evaluate((element) => element.scrollTo({ left: -200, behavior: 'instant' }));
+    await expect.poll(position).toBeLessThan(230);
     const chosen = await position();
     for (const width of [360, 300, 330]) {
       await resize(width);
@@ -999,6 +1029,7 @@ export default {
     await narrow.evaluate((element) => (element.style.inlineSize = '7rem'));
     await checkFades(tools, narrow.locator('[data-part="track"]'));
     await narrow.evaluate((element) => element.style.removeProperty('inline-size'));
+    await checkWhole(tools, narrow.locator('[data-part="track"]'));
 
     const root = (await variant(tools, 'icon-toolbar')).locator('[data-fui="segmented"]');
     await checkTip(tools, root, root.locator('label').first(), 'List');

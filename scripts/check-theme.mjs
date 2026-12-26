@@ -264,6 +264,14 @@ async function checkLooks(page, url) {
           };
           check(text, 4.5);
           check(marks, 3);
+          // What is chosen is seen beside what is not, on a page and on a card.
+          check(
+            [
+              ['accent-soft', 'bg'],
+              ['accent-soft', 'surface'],
+            ],
+            1.08,
+          );
           for (const size of ['xs', 'sm', 'md', 'lg']) {
             child.style.cssText = `display: block; block-size: var(--fui-control-${size})`;
             if (height(child) < 24)

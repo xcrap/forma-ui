@@ -1201,6 +1201,7 @@
       --_field-edge: initial;
       --_field-edge-hover: initial;
       --_field-side: initial;
+      --_field-sides: initial;
       --_field-radius: initial;
       --_field-shadow: initial;
       --_field-pad: initial;
@@ -1234,6 +1235,10 @@
       --_field-edge: var(--fui-control-strong);
       --_field-edge-hover: var(--fui-text);
       --_field-side: transparent;
+      --_field-sides: 0px;
+      @media (forced-colors: active) {
+        --_field-side: Canvas;
+      }
       --_field-radius: 0px;
       --_field-shadow: none;
       --_field-pad: 0px;
@@ -1286,6 +1291,7 @@
     min-block-size: var(--_height);
     padding: var(--fui-space-1) var(--_pad);
     border: var(--fui-line-width) solid var(--_field-side, var(--_frame));
+    border-inline-width: var(--_field-sides, var(--fui-line-width));
     border-block-end-color: var(--_frame);
     border-radius: var(--_radius);
     background-color: var(--fui-field-bg, var(--_field-bg, var(--fui-field)));
@@ -2793,6 +2799,10 @@
     margin-inline: calc(var(--_reach) * -1);
     padding-inline: var(--_reach);
   }
+  /* Its fields stand out by their own line too, which would be cut off. */
+  [data-fui='table-scroll']:has(> [data-fields='quiet']):not(:has(> [data-appearance='framed'])) {
+    --_reach: calc(var(--fui-space-3) + var(--fui-line-width));
+  }
   [data-fui='table'] {
     --_line: var(--fui-table-border, var(--fui-border));
     --_row-line: initial;
@@ -3347,6 +3357,9 @@
   */
   [data-fui='table'] tr:has(> * > [data-part='expand'][aria-expanded='true']) {
     --_row-line: transparent;
+    @media (forced-colors: active) {
+      --_row-line: Canvas;
+    }
   }
   /* It starts under the name, not under the arrow. A table in it may want the whole width. */
   [data-fui='table']:has(> tbody > tr > :first-child > [data-part='expand']:only-child) {
@@ -3642,9 +3655,17 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* It takes all the room beside the words, so its pages stay in one row with "Rows per page". */
+  [data-fui='table-frame'] > [data-part='footer'] > [data-fui='pagination'] {
+    flex: 1 1 var(--_least, auto);
+    &:not(:only-child, :has(> [data-part='summary'], > [data-part='page-size'])) > ol {
+      justify-content: end;
+    }
+  }
+
   /* The words of a quiet button end where the table does, not the edge that it shows on hover. */
   [data-fui='table-frame']
-    > :is([data-part='toolbar'], [data-part='selection'])
+    > :is([data-part='toolbar'], [data-part='selection']:not([data-fui]))
     > [data-fui='button'][data-variant='ghost']:last-child {
     margin-inline-end: calc(var(--fui-space-1) * -2.5 - var(--fui-line-width));
   }

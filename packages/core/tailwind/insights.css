@@ -160,6 +160,9 @@
       background: var(--_ground, transparent);
       transition: background-color var(--fui-duration-fast) var(--fui-ease);
     }
+    &::after {
+      border-radius: var(--_ring-round, var(--_round, var(--fui-radius)));
+    }
     &:focus-visible::after {
       outline: var(--fui-ring-width) solid var(--fui-focus);
       outline-offset: var(--_ring, 0px);
@@ -356,7 +359,9 @@
     --_rows: var(--_gap);
     --_share: calc(25% - var(--_gap) * 0.75 - 0.1px);
     --_half: calc(50% - var(--_gap) * 0.5 - 0.1px);
+    --_part: var(--_half);
     --_wide: 42rem;
+    --_middle: 0px;
     --_narrow: 18rem;
     @apply grid;
     grid-template-columns: repeat(
@@ -364,7 +369,8 @@
       minmax(
         max(
           var(--_share),
-          min(var(--_half), (var(--_wide) - 100%) * 999),
+          min(var(--_part), (var(--_wide) - 100%) * 999),
+          min(var(--_half), (var(--_middle) - 100%) * 999),
           min(100%, (var(--_narrow) - 100%) * 999)
         ),
         1fr
@@ -379,6 +385,13 @@
     --_share: calc(100% / 3 - var(--_gap) * 2 / 3 - 0.1px);
     --_half: 100%;
     --_wide: 28rem;
+  }
+  /* "All" and four states: five beside each other, then three and two. */
+  [data-fui='stat-group']:not([data-columns]):has(> :nth-child(5):last-child) {
+    --_share: calc(20% - var(--_gap) * 0.8 - 0.1px);
+    --_part: calc(100% / 3 - var(--_gap) * 2 / 3 - 0.1px);
+    --_wide: 52.5rem;
+    --_middle: 32rem;
   }
   [data-fui='stat-group'][data-columns='2'] {
     --_share: var(--_half);
@@ -411,6 +424,8 @@
       --_out: 0px;
       --_round: 0px;
       --_ring: calc(var(--fui-ring-width) * -1);
+      /* The ring lies inside, and the corners of the frame would cut a square one. */
+      --_ring-round: calc(var(--fui-stat-radius, var(--fui-radius-lg)) - var(--fui-line-width));
     }
     /* Where the last row holds fewer stats, its line still runs to the end of the group. */
     > [data-fui='stat']:last-child {
@@ -1018,6 +1033,7 @@
     query. That would need size containment, and a contained list cannot shrink to fit.
   */
   [data-fui='description-list'] {
+    --_gap: var(--fui-space-2);
     --_term: max(var(--fui-term-width, 8rem), (24rem - 100%) * 999);
   }
   [data-fui='description-list']:is([data-layout='stacked'], [data-layout='grid']) {
@@ -1042,7 +1058,7 @@
     @apply flex flex-wrap items-baseline;
     gap: var(--fui-space-1) var(--fui-space-4);
     min-inline-size: 0;
-    padding-block: var(--fui-description-gap, var(--_gap, var(--fui-space-2)));
+    padding-block: var(--fui-description-gap, var(--_gap));
   }
   [data-fui='description-list'] dt {
     flex: 0 1 var(--_term);
@@ -1189,6 +1205,7 @@
         [aria-pressed='true'],
         [aria-current]:not([aria-current='false'])
       )::before {
+      border-radius: var(--_ring-round, var(--_round, var(--fui-radius)));
       outline: 1px solid var(--_tick);
       outline-offset: calc(var(--_ring, 0px) - 1px);
     }
@@ -1200,6 +1217,7 @@
         [aria-pressed='true'],
         [aria-current]:not([aria-current='false'])
       )::before {
+      border-radius: var(--_ring-round, var(--_round, var(--fui-radius)));
       outline: 2px solid Highlight;
       outline-offset: calc(var(--_ring, 0px) - 1px);
     }

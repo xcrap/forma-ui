@@ -89,7 +89,7 @@
 32. A card that holds a list or figures with links no longer acts as if all of it were one link.
 33. The bar with actions for chosen rows is no longer printed.
 34. Every step of a stepper answers a finger over 44 px. A figure beside its trend gets smaller in a narrow column instead of breaking. The name at the foot of a compact sidebar is no longer cut.
-35. A segmented control or tabs are no longer faded at the start once there is room for all of it.
+35. A segmented control or tabs are no longer faded once there is room for all of it, for example after a phone is turned.
 36. Tiles and cards are let go when the mouse button goes up outside the page.
 37. Rich text editor: a link with a bold word in it is one link, the menu of further tools runs the tool that it shows, an address can be pasted into code, undo works in a text over its limit, and a reset closes the address field.
 38. Composer: text that was copied together with a picture is pasted as text, and adding the same file again keeps it.
@@ -113,7 +113,12 @@
 56. React: `PhoneInput` can change between codes and your own list of countries, and chart targets and `TabLinks` may share a name or an address.
 57. React: the spoken numbers of `RatingValue` and of the trend of a `Stat` follow the language of `Words`.
 58. React: the legend of a `Chart` and the viewer of a gallery are as they were left when `<Activity>` shows a page again.
-59. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+59. The bar for chosen rows keeps its words and buttons whole in a narrow table. The pagination in the footer of a table uses the room beside the words.
+60. Five figures stand in one row, or three and two. What is chosen stands out more from the page in all four light looks.
+61. A heatmap shows the name of a month whole or not at all. Long country codes are whole in the comfortable phone field.
+62. With more contrast, chosen dates, filters, links and editor buttons, pills and kanban cards have an edge. In forced colors, the current slide, lane dots, named swatches and labels on pictures can be seen.
+63. Without JavaScript, hidden elements with `data-page` that are not ours stay hidden.
+64. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 

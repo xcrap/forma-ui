@@ -11,9 +11,10 @@
     gap: var(--fui-cluster-gap, var(--fui-space-2));
     min-inline-size: 0;
   }
+  /* A button that finds no room beside the words stands as far under them. */
   :where([data-fui='cluster'][data-align='between']) {
     @apply justify-between;
-    column-gap: var(--fui-cluster-gap, var(--fui-space-4));
+    gap: var(--fui-cluster-gap, var(--fui-space-4));
   }
   :where([data-fui='cluster'][data-align='end']) {
     @apply justify-end;

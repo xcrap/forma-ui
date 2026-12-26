@@ -546,7 +546,8 @@
     @apply inset-s-fui-3;
     max-inline-size: calc(50% - var(--fui-space-5));
     padding: var(--fui-space-half) var(--fui-space-2);
-    @apply overflow-hidden rounded-fui-sm;
+    @apply overflow-hidden;
+    border-radius: var(--fui-badge-radius, var(--fui-radius-full));
     background: color-mix(in srgb, var(--_shade) 72%, transparent);
     color: var(--_chrome);
     font: var(--fui-weight-medium) var(--fui-type-xs) / 1.25rem var(--fui-font);
@@ -797,6 +798,9 @@
   [data-fui='kbd'][data-appearance='ghost'] {
     --_cap-fill: none;
     --_cap-ink: var(--fui-kbd-text, var(--fui-muted));
+    @media (forced-colors: active) {
+      --_cap-line: Canvas;
+    }
     @apply gap-px;
     color: var(--fui-kbd-text, var(--fui-muted));
     &:not(:has(> kbd)),
@@ -934,6 +938,9 @@
   @media (forced-colors: active) {
     [data-fui='banner'] > [data-part='strip'] {
       border-block-end: 1px solid;
+    }
+    [data-fui='compare'] [data-part='label'] {
+      background: Canvas;
     }
   }
 

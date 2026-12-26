@@ -1,4 +1,4 @@
-import { reveal } from './reveal.js';
+import { reveal, unfade } from './reveal.js';
 
 const tabSelector = 'button[role="tab"]';
 
@@ -17,10 +17,15 @@ function panelFor(root, tab) {
 
 /** Links that look like tabs need nothing but the current one in view. */
 function enhanceLinks(root) {
-  const show = () => reveal(root, root.querySelector(':scope > [aria-current]'));
-  const observer = new root.ownerDocument.defaultView.ResizeObserver(show);
+  const observer = new root.ownerDocument.defaultView.ResizeObserver(() => {
+    unfade(root);
+    reveal(root, root.querySelector(':scope > [aria-current]'));
+  });
   observer.observe(root);
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    root.style.animationName = '';
+  };
 }
 
 export function enhanceTabs(root) {
@@ -34,9 +39,12 @@ export function enhanceTabs(root) {
 
   /** Once for each choice, or a list that someone scrolls would jump back. */
   function showActive() {
-    if (!activeTab?.offsetWidth || seen === activeTab) return;
+    if (!activeTab?.offsetWidth) return;
+    const list = activeTab.closest('[role="tablist"]');
+    unfade(list);
+    if (seen === activeTab) return;
     seen = activeTab;
-    reveal(activeTab.closest('[role="tablist"]'), activeTab);
+    reveal(list, activeTab);
   }
   const resize = new win.ResizeObserver(showActive);
 
@@ -194,5 +202,6 @@ export function enhanceTabs(root) {
     life.abort();
     observer.disconnect();
     resize.disconnect();
+    for (const list of root.querySelectorAll('[role="tablist"]')) list.style.animationName = '';
   };
 }

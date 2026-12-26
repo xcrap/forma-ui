@@ -1,5 +1,5 @@
 import { formScope } from '../advanced-forms/shared.js';
-import { reveal } from '../reveal.js';
+import { reveal, unfade } from '../reveal.js';
 import { attachTips } from '../tips.js';
 
 /** Options that do not fit scroll inside the track. This keeps the chosen one in view. */
@@ -14,6 +14,7 @@ export function enhanceSegmented(root) {
 
   function show() {
     revealed = chosen();
+    unfade(track);
     reveal(track, revealed);
   }
   // Rendering again must not take the track back from someone who scrolled it.
@@ -32,6 +33,7 @@ export function enhanceSegmented(root) {
   for (const box of [track, ...track.children]) observer.observe(box);
   return () => {
     observer.disconnect();
+    track.style.animationName = '';
     stopTips();
     scope.dispose();
   };

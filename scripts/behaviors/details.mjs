@@ -4,6 +4,7 @@
 import { build } from 'esbuild';
 import { showExample } from '../catalog-browser.mjs';
 import { engine, inChromium } from '../engine.mjs';
+import { checkWhole } from './finish.mjs';
 
 /** An example is mounted once it is near the window. */
 async function reveal(page, example, slug) {
@@ -565,6 +566,12 @@ export default {
     await page.waitForTimeout(100);
     expect(await glides()).toBe('');
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    const root = example().locator('[data-fui="tabs"]').first();
+    await root.evaluate((element) => (element.style.inlineSize = '7rem'));
+    await checkWhole(tools, list, false);
+    await list.evaluate((element) => element.scrollTo({ left: 999, behavior: 'instant' }));
+    await root.evaluate((element) => element.style.removeProperty('inline-size'));
+    await checkWhole(tools, list);
 
     // A form in tabs. The panel in view comes first, and the other opens when it holds the problem.
     const words = ['Enter a slug.', 'Enter a headline.'];

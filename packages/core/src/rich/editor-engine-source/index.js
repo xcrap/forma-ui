@@ -388,7 +388,7 @@ export function mountEditor(root, library) {
   function dropLink() {
     linkForm?.remove();
     linkForm = undefined;
-    doc.defaultView.CSS.highlights?.delete('forma-link');
+    doc.defaultView.CSS.highlights?.delete('fui-link');
   }
   function askLink() {
     const { from, to, href } = linkAt(editor.state);
@@ -446,7 +446,7 @@ export function mountEditor(root, library) {
     range.setStart(start.node, start.offset);
     range.setEnd(end.node, end.offset);
     const { Highlight, CSS } = doc.defaultView;
-    if (Highlight) CSS.highlights.set('forma-link', new Highlight(range));
+    if (Highlight) CSS.highlights.set('fui-link', new Highlight(range));
     field.focus();
     field.select();
     updateToolbar();

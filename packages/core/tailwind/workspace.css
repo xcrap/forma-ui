@@ -1283,6 +1283,9 @@
     border-radius: var(--fui-resizable-radius, var(--fui-radius-lg));
     background: var(--fui-resizable-bg, var(--fui-surface));
     box-shadow: var(--fui-shadow-sm);
+    @media (prefers-contrast: more) {
+      border-color: var(--fui-resizable-border, var(--fui-control-border));
+    }
   }
   [data-fui='resizable'][data-appearance='outline'] {
     border-color: var(--fui-resizable-border, var(--fui-control-border));

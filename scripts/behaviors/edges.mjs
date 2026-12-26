@@ -136,7 +136,7 @@ const checks = {
       await text.press('ControlOrMeta+a');
       await page.getByRole('button', { name: 'Link' }).click();
       await expect(page.locator('[data-part="link-form"]')).toBeVisible();
-      const marked = () => page.evaluate(() => CSS.highlights.has('forma-link'));
+      const marked = () => page.evaluate(() => CSS.highlights.has('fui-link'));
       assert.equal(await marked(), true);
       await page.locator('[data-fui="editor"]').evaluate((root) => root.remove());
       await expect.poll(marked).toBe(false);

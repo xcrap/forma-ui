@@ -728,6 +728,12 @@ async function checkStart(browser, origin, components) {
     assert.equal(looks.size, values.length, label + ': two words look the same');
   }
   await expect(form.getByRole('switch', { name: 'By the window' })).toBeChecked();
+  const ends = await form.evaluate((element) =>
+    ['input[data-fui="input"]', '[data-fui="switch"]', 'button'].map((part) =>
+      Math.round(element.querySelector(part).getBoundingClientRect().right),
+    ),
+  );
+  assert.equal(new Set(ends).size, 1, 'the switch ends where the field and the button do');
   await choose('Kind of the choice', 'checkbox');
   await expect(form.getByRole('checkbox', { name: 'By the window' })).toBeChecked();
   await expect(name).toHaveValue('Rui Melo');
@@ -908,8 +914,7 @@ function tooSmall(section) {
   const controls =
     'button, a[href], input, select, textarea, summary, [role="button"], [data-part="item"]';
   // A plain link is as tall as its line, and a press beside the draft of a tags input arrives in it.
-  // The steps of a stepper are still 24 px high.
-  const exempt = 'a:not([data-fui], [data-part], nav a), [data-part="draft"], [data-part="step"]';
+  const exempt = 'a:not([data-fui], [data-part], nav a), [data-part="draft"]';
   const fields =
     'select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])';
   const styleOf = (node) => inside.defaultView.getComputedStyle(node);

@@ -426,7 +426,7 @@
     --fui-control-strong: var(--_light, var(--fui-look-control-strong, #888890))var(--_dark, var(--fui-look-control-strong-dark, #72727b));
     --fui-accent: var(--_light, var(--fui-look-accent, #1b1b21))var(--_dark, var(--fui-look-accent-dark, #ececf1));
     --fui-on-accent: var(--_light, var(--fui-look-on-accent, #fff))var(--_dark, var(--fui-look-on-accent-dark, #17171b));
-    --fui-accent-soft: var(--_light, var(--fui-look-accent-soft, #f1f1f4))var(--_dark, var(--fui-look-accent-soft-dark, #26262d));
+    --fui-accent-soft: var(--_light, var(--fui-look-accent-soft, #ebebef))var(--_dark, var(--fui-look-accent-soft-dark, #26262d));
     --fui-focus: var(--_light, var(--fui-look-focus, #63636f))var(--_dark, var(--fui-look-focus-dark, #d4d4d9));
     --fui-rim: var(--_light, var(--fui-look-rim, #000))var(--_dark, var(--fui-look-rim-dark, #fff));
 

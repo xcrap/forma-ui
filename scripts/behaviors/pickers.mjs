@@ -944,5 +944,15 @@ export default inSight({
     await expect(input, 'nothing is rewritten under a word').toHaveValue('+351 912 345 678');
     await input.press('Enter');
     await expect(input, 'the code is on the button').toHaveValue('912 345 678');
+
+    // A long code is whole on the button, also where all of it is larger.
+    await input.evaluate(({ ownerDocument }) => {
+      ownerDocument.documentElement.dataset.density = 'comfortable';
+    });
+    await input.fill('+353 1 234 5678');
+    await input.press('Enter');
+    const code = example().locator('[data-fui="phone-input"] [data-part="value"]').first();
+    await expect(code).toHaveText('+353');
+    expect(await code.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   },
 });

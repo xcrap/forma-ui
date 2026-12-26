@@ -159,6 +159,19 @@
       @apply transform-none;
     }
   }
+  /*
+    A frame can be as wide as its table, so it cannot say how narrow it is. There the buttons go
+    under the words when they do not fit beside them.
+  */
+  [data-fui='table-frame'] > [data-fui='action-bar'][data-part='selection'] {
+    @apply flex-wrap;
+    > [data-part='message'] {
+      padding-block: var(--fui-space-1);
+    }
+    > [data-part='dismiss'] {
+      margin-inline-start: auto;
+    }
+  }
   /* The box ends with the bar, which keeps its distance from the edges of a frame. */
   [data-fui='table-frame'] > [data-fui='action-bar'] {
     --_edge: var(--fui-space-2);
@@ -214,6 +227,37 @@
     the bar beside them, and the icons before the words of a button leave.
   */
   @media (width < 40rem) {
+    [data-fui='action-bar'] {
+      --_gap: var(--fui-action-bar-gap, var(--fui-space-1));
+      @apply flex-wrap;
+      > [data-part='actions'] {
+        flex: 1 1 auto;
+        order: 1;
+        > * {
+          flex: 1 1 auto;
+        }
+        > [data-fui='button']:not([data-icon-only]) > [data-fui='icon'] {
+          @apply hidden;
+        }
+      }
+      &:has(> [data-part='dismiss']) {
+        > [data-part='message'] {
+          flex: 1 1 0;
+        }
+        > [data-part='actions'] {
+          @apply basis-full;
+        }
+      }
+    }
+  }
+  /* The same in a narrow gallery of a wide window. */
+  [data-fui='gallery']:has(> [data-fui='action-bar']) {
+    container: fui-gallery / inline-size;
+    /* Or it would be gone in a parent as wide as its content. */
+    contain-intrinsic-inline-size: min(20rem, 100cqi - 3rem);
+    min-inline-size: 0;
+  }
+  @container fui-gallery (width < 23rem) {
     [data-fui='action-bar'] {
       --_gap: var(--fui-action-bar-gap, var(--fui-space-1));
       @apply flex-wrap;

@@ -51,7 +51,7 @@ export const layout = {
       </CardBody>
       <CardFooter>
         <Cluster align="between">
-          <Badge appearance="frameless" variant="success" dot>
+          <Badge variant="success" dot>
             Published
           </Badge>
           <a href="/components/card/">Read it</a>

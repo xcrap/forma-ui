@@ -90,7 +90,7 @@ export const data = {
             <th scope="row">{title}</th>
             <td data-numeric="">{length}</td>
             <td>
-              <Badge appearance="frameless" variant={variant} dot>
+              <Badge variant={variant} dot>
                 {status}
               </Badge>
             </td>
@@ -179,7 +179,7 @@ export const data = {
   'description-list': (
     <DescriptionList dividers>
       <DescriptionItem term="Status">
-        <Badge appearance="frameless" variant="success" dot>
+        <Badge variant="success" dot>
           Approved
         </Badge>
       </DescriptionItem>

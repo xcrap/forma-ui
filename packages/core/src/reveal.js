@@ -13,3 +13,8 @@ export function reveal(row, item) {
   if (before < 0) row.scrollBy({ left: before });
   else if (after > 0) row.scrollBy({ left: after });
 }
+
+/** Safari and Firefox keep the fade of a row that was scrolled and then gets room for all of it. */
+export function unfade(row) {
+  row.style.animationName = row.scrollWidth > row.clientWidth ? '' : 'none';
+}
