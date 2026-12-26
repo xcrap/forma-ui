@@ -397,7 +397,7 @@
     tone is set.
   */
   [data-fui='empty-state'] {
-    --_pad: calc(var(--fui-space-6) * 2) min(var(--fui-space-6), 6.25vw);
+    --_pad: calc(var(--fui-space-6) * 2) min(var(--fui-space-6), 7.5vw);
     --_measure: 22rem;
     --_sign: var(--fui-muted);
     --_icon: 1.5rem;

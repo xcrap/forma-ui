@@ -1161,15 +1161,15 @@
     /* Empty after a pill, it only needs room for the caret, which can stand in the padding of the
        box. Otherwise a field at rest would show an empty line. */
     &:placeholder-shown:not(:first-child) {
-      --_caret: max(0.5rem, calc(var(--_pad) - var(--_side) + 2px));
       flex-basis: 0;
       inline-size: 0;
-      min-inline-size: var(--_caret);
+      min-inline-size: max(0.5rem, calc(var(--_pad) - var(--_side) + 2px));
       margin-inline-end: calc(-1 * var(--_slip, var(--_side)));
-      /* Without the caret it takes no room, also after a pill that fills its line. */
+      /* Without the caret it takes what is left of the line, and that can be nothing. */
       &:not(:focus) {
-        @apply grow-0;
-        margin-inline-end: calc(-1 * (var(--_caret) + var(--fui-space-1)));
+        min-inline-size: 0;
+        margin-inline-end: calc(-1 * var(--fui-space-1));
+        padding-inline: 0;
       }
     }
   }

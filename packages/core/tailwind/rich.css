@@ -993,7 +993,7 @@
     /* The amounts stay close to the names, however wide the chart is. */
     grid-template-columns: auto minmax(0, 14rem) auto auto;
     justify-content: start;
-    --_gap: min(var(--fui-space-4), 3.5vw);
+    --_gap: min(var(--fui-space-4), 5vw);
     gap: 0 var(--_gap);
     margin: 0;
     @apply text-fui-text text-fui-sm;
