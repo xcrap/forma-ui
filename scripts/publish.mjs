@@ -45,25 +45,43 @@ for (const name of names) {
   else run('npm', ['publish', './' + fileOf(name), '--access', 'public'], { cwd: release });
 }
 
-// npm takes some minutes before it gives a new package to anybody. Then install it as everybody does.
-if (!only)
-  for (const end = Date.now() + 30 * 60_000; ; await wait(15_000)) {
-    if ((await Promise.all(names.map(isThere))).every(Boolean)) break;
-    assert.ok(Date.now() < end, 'npm still does not give out ' + version);
+/** Installs it as everybody does, in an empty folder, and asks fui for its version. */
+async function install(...what) {
+  const place = await mkdtemp(join(tmpdir(), 'formafui-'));
+  try {
+    const cache = join(place, 'cache');
+    run('npm', [
+      'install',
+      '--prefix',
+      place,
+      '--cache',
+      cache,
+      '--no-audit',
+      '--no-fund',
+      ...what,
+    ]);
+    const said = execFileSync(join(place, 'node_modules/.bin/fui'), ['--version'], {
+      encoding: 'utf8',
+    });
+    assert.equal(said.trim(), 'fui ' + version);
+  } finally {
+    await rm(place, { recursive: true, force: true });
   }
-const system = { linux: 'linux', darwin: 'macos', win32: 'windows' }[process.platform];
-const here = ['formafui-' + system + '-' + process.arch, 'formafui'];
-const what = only ? here.map((name) => join(release, fileOf(name))) : ['formafui@' + version];
-const place = await mkdtemp(join(tmpdir(), 'formafui-'));
-try {
-  run('npm', ['install', '--prefix', place, '--no-audit', '--no-fund', ...what]);
-  const said = execFileSync(join(place, 'node_modules/.bin/fui'), ['--version'], {
-    encoding: 'utf8',
-  });
-  assert.equal(said.trim(), 'fui ' + version);
-} finally {
-  await rm(place, { recursive: true, force: true });
 }
-console.log(
-  only ? 'Everything is ready for npm. Nothing was published.' : `formafui ${version} is on npm`,
-);
+if (only) {
+  const system = { linux: 'linux', darwin: 'macos', win32: 'windows' }[process.platform];
+  const here = [`formafui-${system}-${process.arch}`, 'formafui'];
+  await install(...here.map((name) => join(release, fileOf(name))));
+  console.log('Everything is ready for npm. Nothing was published.');
+} else {
+  // npm takes some minutes until it gives a new version to everybody.
+  for (const end = Date.now() + 30 * 60_000; ; await wait(20_000)) {
+    try {
+      await install('formafui@' + version);
+      break;
+    } catch (error) {
+      if (Date.now() > end) throw error;
+    }
+  }
+  console.log(`formafui ${version} is on npm`);
+}
