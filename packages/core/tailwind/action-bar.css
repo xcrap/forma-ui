@@ -127,7 +127,11 @@
     --_frame-display: flex;
     --_frame-opacity: 1;
     --_frame-transform: none;
-    --_frame-time: var(--fui-duration-fade), var(--fui-motion-duration), var(--fui-duration-fade);
+    /*
+      It only waits to be gone on its way out. On the way in, a browser that has looked at the page
+      before the styles were here would show the bar as a plain block for half of that time.
+    */
+    --_frame-time: var(--fui-duration-fade), var(--fui-motion-duration), 0s;
   }
   :is([data-fui='table-frame'], [data-fui='gallery'])
     > [data-fui='action-bar'][data-part='selection']:not([data-empty], [hidden]) {

@@ -14,6 +14,7 @@
 
 1. In a filter bar with `data-layout="toolbar"`, a typed period stands in one row with the other filters. Its label is in the empty field, and with `data-format="iso"` it is only as wide as its dates.
 2. On a phone, the columns of a table stand closer together, so three small buttons in the last one fit.
+3. The bar of a gallery with photographs that are already selected no longer changes its shape right after the page has opened.
 
 ## 0.2.0 (2026-12-26)
 

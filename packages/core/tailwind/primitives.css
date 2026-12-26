@@ -2870,7 +2870,7 @@
     @apply text-start;
   }
   /* On a phone the room before a column is enough, and three buttons in a row still fit. */
-  @media (width < 40rem) {
+  @media (width < 30rem) {
     [data-fui='table'] :where(th, td) {
       padding-inline-end: var(--fui-table-column-padding, 0px);
     }

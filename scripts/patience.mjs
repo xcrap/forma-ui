@@ -13,6 +13,25 @@ export const expect = plain.configure({ timeout: patience });
 const inTime = (promise, time) =>
   Promise.race([promise, new Promise((resolve) => setTimeout(resolve, time))]).catch(() => {});
 
+/**
+ * How much of a processor the parts of the browser take, the busiest first. A page that stands still
+ * without a script is either going around in circles inside the browser, or waits for something.
+ */
+async function busiest(page) {
+  const session = await page.context().browser().newBrowserCDPSession();
+  const read = async () => {
+    const { processInfo } = await session.send('SystemInfo.getProcessInfo');
+    return new Map(processInfo.map(({ id, type, cpuTime }) => [`${type} ${id}`, cpuTime]));
+  };
+  const before = await read();
+  await new Promise((resolve) => setTimeout(resolve, 2_000));
+  return Array.from(await read(), ([name, time]) => [name, (time - (before.get(name) ?? time)) / 2])
+    .sort(([, one], [, other]) => other - one)
+    .slice(0, 3)
+    .map(([name, share]) => `${name} at ${Math.round(share * 100)} %`)
+    .join(', ');
+}
+
 /** Follows a page, to tell what it was doing in case it stops to answer. */
 export async function watch(page) {
   const session = inChromium && (await page.context().newCDPSession(page));
@@ -37,13 +56,13 @@ export async function watch(page) {
           ]),
           5_000,
         );
-        return 'answers and draws nothing any more: ' + state;
+        return `answers and draws nothing any more: ${state} (${await inTime(busiest(page), 5_000)})`;
       }
       if (!session) return 'froze';
       const paused = new Promise((resolve) => session.once('Debugger.paused', resolve));
       session.send('Debugger.pause').catch(() => {});
       const place = await inTime(paused, 5_000);
-      if (!place) return 'froze, and no script was running';
+      if (!place) return `froze, and no script was running (${await inTime(busiest(page), 5_000)})`;
       const steps = place.callFrames.slice(0, 12).map(({ functionName, url, location }) => {
         const file = url.split('/').pop() || 'inline';
         return `${functionName || '(anonymous)'} ${file}:${location.lineNumber + 1}:${location.columnNumber + 1}`;

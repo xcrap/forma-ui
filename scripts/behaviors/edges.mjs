@@ -137,6 +137,46 @@ const chosenRows = (count) =>
   '</tbody></table></div></section>';
 
 /** What only shows at the edge: HTML that changes while something is open, a second finger, half a word. */
+/**
+ * Something on the page can ask for its layout before the stylesheet is here. What stands on the page
+ * from the start has its own shape right after that, and not the one of a plain block for a moment.
+ */
+async function shapesOf({ page: catalog, expect }, name, markup) {
+  const { origin } = new URL(catalog.url());
+  const page = await catalog.context().browser().newPage({ reducedMotion: 'reduce' });
+  const styles = Promise.withResolvers();
+  await page.route(origin + '/forma/styles/index.css', async (route) => {
+    await styles.promise;
+    await route.continue();
+  });
+  const at = origin + '/early-' + name;
+  await page.route(at, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html lang="en" data-fui="page"><title>Early</title><script>
+        window.shapes = { before: [], after: [] };
+        setInterval(() => {
+          const part = document.querySelector('[data-fui="${name}"]');
+          if (!part) return;
+          const { display } = getComputedStyle(part);
+          const styled = getComputedStyle(document.documentElement).getPropertyValue('--fui-text');
+          const list = shapes[styled ? 'after' : 'before'];
+          if (list.at(-1) !== display) list.push(display);
+        }, 1);
+      </script><link rel="stylesheet" href="/forma/styles/index.css"><body>${markup}`,
+    }),
+  );
+  await page.goto(at, { waitUntil: 'commit' });
+  const shapes = (when) => page.evaluate((name) => window.shapes?.[name], when);
+  await expect.poll(() => shapes('before')).toEqual(['block']);
+  styles.resolve();
+  await expect.poll(async () => (await shapes('after'))?.length).toBeGreaterThan(0);
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
+  const after = await shapes('after');
+  await page.close();
+  return after;
+}
+
 const checks = {
   editor: {
     'takes the mark of an open link with it': async ({ page, expect, assert }) => {
@@ -595,6 +635,15 @@ const checks = {
       const any = page.locator('#text');
       await any.pressSequentially('a1-B2');
       await expect(any).toHaveValue('a1-B2');
+    },
+  },
+  gallery: {
+    'its bar has its shape from the start': async (tools) => {
+      const markup = `<div data-fui="gallery"><ul data-part="items"><li data-part="item">
+        <label data-part="select"><input type="checkbox" data-fui="checkbox" aria-label="One" checked></label>
+        </li></ul><div data-fui="action-bar" data-part="selection" data-layout="floating" role="group" aria-label="Photographs">
+        <p data-part="message">1 selected</p></div></div>`;
+      tools.expect(await shapesOf(tools, 'action-bar', markup)).toEqual(['flex']);
     },
   },
   'action-bar': {
