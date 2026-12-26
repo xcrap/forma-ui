@@ -529,6 +529,42 @@ export default {
       await expect(page.locator('[data-part="calendar-trigger"]')).toHaveCount(2);
       expect(await valid(page), overnight || 'on one day').toBe(fine);
     }
+
+    // A field without an end, or without any limit, has the times of one day.
+    const panel = page.getByRole('dialog');
+    for (const [step, min, max, count, first, last] of [
+      [900, '', '', 96, '00:00', '23:45'],
+      [1800, '', '', 48, '00:00', '23:30'],
+      [3600, '08:00', '', 16, '08:00', '23:00'],
+      [1800, '', '02:00', 5, '00:00', '02:00'],
+      [3600, '22:00', '02:00', 5, '22:00', '02:00'],
+    ]) {
+      const [limits, props] = [`step="${step}" min="${min}" max="${max}"`, `step={${step}}`];
+      await openForm(tools, {
+        html: `<form><div data-fui="time-picker"><label for="at">At</label>
+          <input data-fui="input" type="time" id="at" name="at" ${limits} /></div>${save}</form>`,
+        jsx: `return <form><Forma.TimePicker id="at" name="at" label="At" ${props} ${min && `min="${min}"`}
+          ${max && `max="${max}"`} />${saveIn}</form>;`,
+      });
+      await page.locator('[data-part="calendar-trigger"]').click();
+      const times = await panel
+        .locator('button[data-time]')
+        .evaluateAll((cells) => cells.map(({ dataset }) => dataset.time));
+      expect([times.length, times[0], times.at(-1)], limits).toEqual([count, first, last]);
+      await page.keyboard.press('Escape');
+    }
+    await openForm(tools, {
+      html: `<form><div data-fui="time-picker" data-hour-cycle="24"><label for="at">At</label>
+        <input data-fui="input" type="time" id="at" name="at" min="08:00" value="09:30" /></div>${save}</form>`,
+      jsx: `return <form><Forma.TimePicker id="at" name="at" label="At" min="08:00" hourCycle={24}
+        defaultValue="09:30" />${saveIn}</form>;`,
+    });
+    await page.locator('[data-part="calendar-trigger"]').click();
+    const hour = (name) =>
+      panel.getByRole('group', { name: 'Hour' }).getByText(name, { exact: true });
+    await expect(hour('07'), 'before the first one').toBeDisabled();
+    await expect(hour('08')).toBeEnabled();
+    await page.keyboard.press('Escape');
   },
 
   async 'file-upload'(tools) {

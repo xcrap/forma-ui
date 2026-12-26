@@ -122,7 +122,8 @@
 61. A heatmap shows the name of a month whole or not at all. Long country codes are whole in the comfortable phone field.
 62. With more contrast, chosen dates, filters, links and editor buttons, pills and kanban cards have an edge. In forced colors, the current slide, lane dots, named swatches and labels on pictures can be seen.
 63. Without JavaScript, hidden elements with `data-page` that are not ours stay hidden.
-64. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+64. A time picker without a last time lists the times of one day, each once, and nothing before its first one.
+65. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 

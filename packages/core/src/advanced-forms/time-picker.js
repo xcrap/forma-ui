@@ -62,7 +62,10 @@ function timeView(root, input, view, onComplete) {
   /** The first and the last moment. A night shift ends on the next day. */
   function limits() {
     const [low, high] = [read(input.min), read(input.max)];
-    return [low || -Infinity, (!dated && high < low ? high + DAY : high) || Infinity];
+    if (dated) return [low || -Infinity, high || Infinity];
+    // A field that only has a time to start from still ends with its day.
+    const end = Number.isNaN(high) ? DAY - 1 : high;
+    return [low || 0, end < low ? end + DAY : end];
   }
   /** The moment between `from` and `to` that the field takes and that is closest to this one. */
   function settle(moment, from = -Infinity, to = Infinity) {
@@ -117,7 +120,7 @@ function timeView(root, input, view, onComplete) {
     const times = [];
     const [low, high] = limits();
     if (step() >= 900 || (step() >= 60 && !dated && input.min && input.max)) {
-      const last = Math.min(high, midnight + (high >= DAY && !dated ? 2 : 1) * DAY - 1);
+      const last = Math.min(high, midnight + (dated ? 1 : 2) * DAY - 1);
       for (let at = onStep(Math.max(low, midnight), Math.ceil); at <= last; at += step()) {
         times.push(at);
         if (times.length > 96) break;

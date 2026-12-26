@@ -197,6 +197,7 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
   },
   card: {
     layout: "'media' | 'panel'",
+    level: '1 | 2 | 3 | 4 | 5 | 6',
     children: 'ReactNode',
     className: 'string',
     size: "'lg' | 'md' | 'sm'",
@@ -818,6 +819,7 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     reorderable: 'boolean',
     'cards[].details': 'ReactNode',
     'cards[].footer': 'ReactNode',
+    level: '2 | 3 | 4',
     'lanes[].description': 'ReactNode',
     'lanes[].footer': 'ReactNode',
     emptyText: 'string',
@@ -1040,6 +1042,7 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     state: "'complete' | 'current' | 'upcoming'",
     tone: "'accent' | 'danger' | 'info' | 'success' | 'warning'",
     icon: 'ReactNode',
+    level: '2 | 3 | 4',
     times: "'start'",
     size: "'lg' | 'md' | 'sm'",
     orientation: "'horizontal' | 'vertical'",
