@@ -10,19 +10,36 @@ export function setOverlayOrigin(surface, anchor, left, top) {
 }
 
 /**
+ * What can be seen of the window. A keyboard on the screen covers a part of it, of which neither
+ * the window nor the styles know. Someone who zooms in moves the page by hand.
+ */
+export function seenIn(win) {
+  const { clientHeight } = win.document.documentElement;
+  const { height, offsetTop, scale } = win.visualViewport;
+  const covered = clientHeight - height * scale > 100;
+  return {
+    covered,
+    top: covered ? offsetTop : 0,
+    bottom: covered ? offsetTop + height : clientHeight,
+  };
+}
+
+/**
  * Place a panel below or above its anchor: on the wanted side if it fits there, else on the one
  * with more room, where `cap` limits its height. With hardly any room on either side it keeps
- * its height and covers the anchor.
+ * its height and covers the anchor. `seen` leaves out what a keyboard on the screen covers.
  */
-export function placeBeside(surface, anchor, { gap, cap, rtl, above = false }) {
+export function placeBeside(surface, anchor, { gap, cap, rtl, above = false, seen }) {
   const edge = 4;
   const { clientWidth, clientHeight } = surface.ownerDocument.documentElement;
-  const over = anchor.top - gap - edge;
-  const under = clientHeight - anchor.bottom - gap - edge;
+  const { covered, top, bottom } = seen ?? { top: 0, bottom: clientHeight };
+  const over = anchor.top - top - gap - edge;
+  const under = bottom - anchor.bottom - gap - edge;
   // The height without a cap that is still there from the last time.
   const height = surface.scrollHeight + surface.offsetHeight - surface.clientHeight;
   if (height > (above ? over : under)) above = over > under;
-  const room = above ? over : under;
+  let room = above ? over : under;
+  if (covered && room < 96) room = bottom - top - edge * 2;
   if (height > room && room >= 96) surface.style.setProperty(cap, room + 'px');
   else surface.style.removeProperty(cap);
 
@@ -33,7 +50,7 @@ export function placeBeside(surface, anchor, { gap, cap, rtl, above = false }) {
   const y = above ? anchor.top - offsetHeight - gap : anchor.bottom + gap;
   return {
     x: Math.max(edge, Math.min(x, clientWidth - offsetWidth - edge)),
-    y: Math.max(edge, Math.min(y, clientHeight - offsetHeight - edge)),
+    y: Math.max(top + edge, Math.min(y, bottom - offsetHeight - edge)),
   };
 }
 
@@ -51,6 +68,41 @@ export function placementOf(root, { side, gap, align }) {
     gap: Math.max(0, Number(distance ?? gap) || 0) + (arrow ? ARROW.size : 0),
     arrow,
     rtl: root.ownerDocument.defaultView.getComputedStyle(root).direction === 'rtl',
+  };
+}
+
+/** What placementOf() reads, and what else says where a surface goes. */
+const attributeFilter = ['position', 'gap', 'align', 'arrow', 'width', 'tip-side'].map(
+  (name) => 'data-' + name,
+);
+
+/**
+ * Keeps an open surface in its place when a script or React writes another one on `root`, and when
+ * the surface or its anchor gets another size. Returns a function that takes these two parts while
+ * it is open, and nothing once it has closed.
+ */
+export function followPlace(root, place) {
+  const win = root.ownerDocument.defaultView;
+  let parts = [];
+  let known;
+  const sizes = () => parts.map((part) => [part.offsetWidth, part.offsetHeight]).join();
+  const watch = () => parts.forEach((part) => sized.observe(part));
+  const written = new win.MutationObserver(place);
+  const sized = new win.ResizeObserver(() => {
+    if (sizes() === known) return;
+    // The new place can bring another size, which the browser would report as an endless loop.
+    sized.disconnect();
+    place();
+    known = sizes();
+    win.requestAnimationFrame(watch);
+  });
+  return (...open) => {
+    written.disconnect();
+    sized.disconnect();
+    parts = open.filter(Boolean);
+    known = sizes();
+    if (open.length) written.observe(root, { attributeFilter });
+    watch();
   };
 }
 

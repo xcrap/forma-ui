@@ -1,6 +1,6 @@
 import { focusInside } from '../focus.js';
 import { checkRow, createMenuKeys, followPointer, pressLink } from '../menu-keys.js';
-import { placeAround, placementOf, setOverlayOrigin } from '../overlay-origin.js';
+import { followPlace, placeAround, placementOf, setOverlayOrigin } from '../overlay-origin.js';
 import {
   answersEscape,
   askOpen,
@@ -55,10 +55,12 @@ function floating(root, panel, triggerOf, { onOpen, onClose, onEscape, about } =
     panel.style.top = top + 'px';
     setOverlayOrigin(panel, { left: at, top: down, width: 0, height: 0 }, x, top);
   }
+  const follow = followPlace(root, place);
   /** Catch up with the panel, whoever opened or closed it. */
   function sync() {
     triggerOf()?.setAttribute('aria-expanded', String(isOpen()));
     place();
+    follow(...(isOpen() && !signal.aborted ? [panel, triggerOf()] : []));
     if (isOpen()) focus.remember();
     else focus.forget();
     if (signal.aborted || !report()) return;
@@ -139,6 +141,7 @@ function floating(root, panel, triggerOf, { onOpen, onClose, onEscape, about } =
     isReturning: () => returning,
     dispose() {
       life.abort();
+      follow();
       if (!root.isConnected) return focus.restoreLost();
       hide();
       if (panel.isConnected) return;

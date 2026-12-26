@@ -1,5 +1,5 @@
 import { composing } from '../composing.js';
-import { placeAround, placementOf } from '../overlay-origin.js';
+import { followPlace, placeAround, placementOf } from '../overlay-origin.js';
 import { because, trackOpen } from '../overlay-state.js';
 
 // One card is open at a time. Moving from its link to the next one skips the wait.
@@ -34,6 +34,7 @@ export function enhanceHoverCard(root) {
     const wanted = placementOf(root, { side: 'bottom', gap: 6, align: 'start' });
     placeAround(card, rect, { ...wanted, lines: whole, edge: 4, cap: 'max-height' });
   }
+  const follow = followPlace(root, place);
   function settle() {
     if (isOpen() || !whileOpen) return;
     whileOpen.abort();
@@ -65,8 +66,7 @@ export function enhanceHoverCard(root) {
     place();
     whileOpen = new AbortController();
     const options = { signal: whileOpen.signal };
-    const resized = new ResizeObserver(place);
-    resized.observe(card);
+    follow(card, link);
     // Once its link has left, the card would hang at the edge of the window. At first the link can
     // still be on its way in, when focus makes the page scroll smoothly.
     let arrived = false;
@@ -77,7 +77,7 @@ export function enhanceHoverCard(root) {
     });
     seen.observe(link);
     options.signal.addEventListener('abort', () => {
-      resized.disconnect();
+      follow();
       seen.disconnect();
     });
     win.addEventListener('resize', place, options);

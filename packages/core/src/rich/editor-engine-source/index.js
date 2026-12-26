@@ -323,6 +323,7 @@ export function mountEditor(root, library) {
         editor.focus();
       },
       leave: () => editor.focus(),
+      text: editor.dom,
     });
 
   // A slash at the start of an empty paragraph lists the blocks that can go there.

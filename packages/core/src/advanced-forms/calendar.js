@@ -486,8 +486,11 @@ export function bindCalendar(
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     const { shift: offset, date: value } = button.dataset;
-    if (button === title) browse(jump.hidden, byKey(event));
-    else if (offset) {
+    if (button === title) {
+      // Safari does not focus a button that is pressed, and Escape would not be heard here.
+      title.focus({ preventScroll: true });
+      browse(jump.hidden, byKey(event));
+    } else if (offset) {
       if (button.ariaDisabled === 'true') return;
       first = shift(first, Number(offset));
       cursor = clamp(iso(monthFrom(parseDay(cursor), Number(offset))));

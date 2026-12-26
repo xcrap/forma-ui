@@ -2,7 +2,7 @@ import { atRest } from '../at-rest.js';
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
 import { fold } from '../fold.js';
-import { placeBeside, setOverlayOrigin } from '../overlay-origin.js';
+import { placeBeside, seenIn, setOverlayOrigin } from '../overlay-origin.js';
 
 let sequence = 0;
 
@@ -63,6 +63,7 @@ export function bindSuggest(root, input, { label, signal, onPick }) {
       cap: '--_cap',
       rtl: doc.defaultView.getComputedStyle(root).direction === 'rtl',
       above,
+      seen: seenIn(doc.defaultView),
     });
     list.style.left = x + 'px';
     list.style.top = y + 'px';

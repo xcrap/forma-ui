@@ -1,6 +1,7 @@
 import { atRest } from './at-rest.js';
 import { made } from './enhance.js';
 import { focusedIn } from './focus.js';
+import { followPlace } from './overlay-origin.js';
 import { hideOnEscape, isWarm, noteHidden, noteShowing } from './tip-clock.js';
 import { placeHint } from './tooltip.js';
 
@@ -65,6 +66,7 @@ export function attachTips(root, { selector = NAMED, label, count, side, outside
     const gap = 6 + (rtl ? row.left - edge.left : edge.right - row.right);
     placeHint(tip, anchor, rtl ? 'left' : 'right', { gap });
   }
+  const follow = followPlace(root, place);
   function ownerOf(target) {
     const element = target.closest?.(selector);
     return element && root.contains(element) ? element : undefined;
@@ -104,12 +106,14 @@ export function attachTips(root, { selector = NAMED, label, count, side, outside
     noteShowing(tip, atOnce || isOpen());
     if (!isOpen()) tip.showPopover();
     place();
+    follow(tip, anchor);
   }
 
   function hide() {
     win.clearTimeout(timer);
     anchor = undefined;
     keyed = false;
+    follow();
     if (!isOpen()) return;
     noteHidden(tip);
     tip.hidePopover();

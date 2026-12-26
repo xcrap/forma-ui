@@ -24,7 +24,7 @@ let count = 0;
  * in the page, and its row presses it, so the page can bring and take tools as it likes.
  */
 export function bindToolbar(root, toolbar, options) {
-  const { library, own, signal, commands, state, isOn, choose, leave } = options;
+  const { library, own, signal, commands, state, isOn, choose, leave, text } = options;
   const { word, made, share, enhanceDropdown, keysOf, labelOf } = library;
   const doc = root.ownerDocument;
   const win = doc.defaultView;
@@ -56,6 +56,50 @@ export function bindToolbar(root, toolbar, options) {
     return outer;
   }
 
+  /*
+   * The keyboard of a phone goes with the focus, and then the page jumps. So a finger that presses a
+   * menu leaves the focus in the text. A screen reader moves it to what it presses, in the same
+   * moment, and gets it back.
+   */
+  let byFinger = false;
+  let taken = false;
+  const isWriting = () =>
+    (byFinger || win.matchMedia('(pointer: coarse)').matches) &&
+    (taken || root.getRootNode().activeElement === text);
+  toolbar.addEventListener(
+    'pointerdown',
+    ({ pointerType }) => (byFinger = pointerType === 'touch'),
+    { signal },
+  );
+  toolbar.addEventListener(
+    'mousedown',
+    (event) => {
+      if (event.target.closest('[data-fui="dropdown"]') && isWriting()) event.preventDefault();
+    },
+    { signal },
+  );
+  toolbar.addEventListener(
+    'focusin',
+    ({ relatedTarget }) => {
+      if (relatedTarget !== text) return;
+      taken = true;
+      setTimeout(() => (taken = false));
+    },
+    { signal },
+  );
+
+  /** The open menu that has left the focus in the text, which would keep this key for itself. */
+  const beside = () => toolbar.querySelector('[data-aside] > :popover-open');
+  text.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape' || !beside()) return;
+      event.preventDefault();
+      beside().hidePopover();
+    },
+    { capture: true, signal },
+  );
+
   /** A menu of the toolbar. The page hears nothing of it but what it does to the text. */
   function addMenu(place, { label, fill, onPick }) {
     const menu = made(create('div'));
@@ -79,7 +123,14 @@ export function bindToolbar(root, toolbar, options) {
         },
         { signal },
       );
-    on('fui:before-open-change', ({ open }) => open && panel.replaceChildren(...fill()));
+    on('fui:before-open-change', ({ open, reason }) => {
+      if (reason === 'trigger') {
+        const stays = isWriting();
+        menu.toggleAttribute('data-aside', stays);
+        if (stays) leave();
+      }
+      if (open) panel.replaceChildren(...fill());
+    });
     on('fui:open-change', ({ open }) => {
       // A key opens a menu on its first row. In a list with a choice that is the chosen one.
       const chosen = panel.querySelector('[role="menuitemradio"][aria-checked="true"]');
@@ -361,6 +412,7 @@ export function bindToolbar(root, toolbar, options) {
   });
   arrange();
 
+  let written;
   return {
     fit,
     focus() {
@@ -370,6 +422,9 @@ export function bindToolbar(root, toolbar, options) {
     /** What the caret stands in has changed, or whether anyone can write. */
     update() {
       const off = !isOn();
+      // Whoever writes on is done with the menu.
+      if (written !== state().doc) beside()?.hidePopover();
+      written = state().doc;
       if (holder) {
         const name = nameOf(commands.styleOf(state()));
         if (current.textContent !== name) current.textContent = name;

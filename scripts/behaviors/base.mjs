@@ -507,8 +507,6 @@ const checks = {
       const more = page.getByRole('button', { name: 'More' });
       await more.click();
       await expect(more).toHaveAttribute('aria-expanded', 'true');
-      // Safari gives no focus to a button that is clicked.
-      await more.focus();
       await page.keyboard.press('Escape');
       await expect(more).toHaveAttribute('aria-expanded', 'false');
     },

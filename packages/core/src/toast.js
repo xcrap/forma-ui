@@ -17,6 +17,8 @@ const LONGEST = 2 ** 31 - 1;
 const CONTROLS = 'button, a[href]';
 /** A message that the server has written into a region, see enhanceToast(). */
 export const WRITTEN = '[data-fui="toast-region"] > [data-fui="toast"]:not([data-made])';
+/** A region that has only just come, here or in React. */
+const NEW = 'data-new';
 const toneIcons = {
   success: 'circle-check',
   warning: 'triangle-alert',
@@ -487,15 +489,18 @@ function createStack(region) {
   }
 
   /** The region of the page speaks for itself. Its place in a dialog came together with the words. */
-  function announce(message, { description }) {
-    if (host !== region) speak(host, [message, description].filter(Boolean).join('. '));
+  function announce({ silent }, message, { description }) {
+    if (silent || host !== region) speak(host, [message, description].filter(Boolean).join('. '));
   }
 
   function add(message, options) {
     const element = made(doc.createElement('div'));
     element.dataset.fui = 'toast';
     element.setAttribute('aria-atomic', 'true');
-    const entry = { element };
+    // Nobody has listened to a region that comes together with its first words, so those are said.
+    const silent = region.hasAttribute(NEW);
+    if (silent) element.setAttribute('aria-live', 'off');
+    const entry = { element, silent };
     entry.id = options.id;
     fill(entry, message, options);
     followFinger(entry);
@@ -529,7 +534,7 @@ function createStack(region) {
       for (const extra of leaving.slice(0, -limit)) remove(extra);
     }
     raise();
-    announce(message, options);
+    announce(entry, message, options);
     start(entry);
     repeated?.onDismiss?.('program');
     return entry;
@@ -616,7 +621,7 @@ function createStack(region) {
       win.clearTimeout(entry.timer);
       entry.timer = undefined;
       reflow(() => fill(entry, next, changes));
-      announce(next, changes);
+      announce(entry, next, changes);
       start(entry);
     };
     if (known) dismiss.update(message, options);
@@ -638,6 +643,8 @@ function regionOf(doc) {
   const region = made(doc.createElement('div'));
   region.dataset.fui = 'toast-region';
   region.setAttribute('role', 'status');
+  region.setAttribute(NEW, '');
+  setTimeout(() => region.removeAttribute(NEW), SETTLED);
   doc.body.append(region);
   return region;
 }

@@ -692,8 +692,19 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
     Two fingers that scroll there move a picture that is zoomed, and step through the others.
   */
   let pushedAt = 0;
-  const hasSteps = ({ deltaMode, deltaX, deltaY, wheelDeltaY }) =>
-    deltaMode === 1 || (!deltaX && Boolean(wheelDeltaY) && wheelDeltaY !== -3 * deltaY);
+  let turnedAt = -Infinity;
+  let steps = false;
+  /**
+   * On a Mac both say the same of themselves. But a wheel turns by lines of 40 pixels, whole ones or
+   * parts that are no whole pixels, and fingers begin with a pixel or two. So the first event of a
+   * turn says what it is.
+   */
+  function hasSteps({ deltaMode, deltaX, deltaY, wheelDeltaY, timeStamp }) {
+    if (timeStamp - turnedAt > 160)
+      steps = !deltaX && (wheelDeltaY !== -3 * deltaY || !(deltaY % 40)) && Boolean(wheelDeltaY);
+    turnedAt = timeStamp;
+    return deltaMode === 1 || steps;
+  }
   /** The words below a picture that do not fit, when there is still something of them that way. */
   function captionTo(event) {
     const { caption } = here() ?? {};
@@ -706,13 +717,15 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
   stage.addEventListener(
     'wheel',
     (event) => {
+      // Asked of every one, or a turn that starts on the words below would begin in its middle.
+      const inSteps = hasSteps(event);
       if (!event.ctrlKey && captionTo(event)) return;
       event.preventDefault();
       if (leaving || points.size || !here()) return;
       const { deltaX, deltaY, ctrlKey, timeStamp } = event;
       const point = { x: event.clientX, y: event.clientY };
       if (ctrlKey) return zoomTo(state.scale * Math.exp(-deltaY * 0.01), point, true);
-      if (hasSteps(event)) {
+      if (inSteps) {
         const now = motion.goal?.scale ?? state.scale;
         return zoomTo(now * (deltaY < 0 ? 1.35 : 1 / 1.35), point);
       }
@@ -729,10 +742,10 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
     },
     { signal, passive: false },
   );
-  // Safari on a Mac has an event of its own for that pinch.
+  // Safari on a Mac has an event of its own for that pinch. Over a button it would zoom the page.
   let base = 1;
   for (const type of ['gesturestart', 'gesturechange'])
-    stage.addEventListener(
+    dialog.addEventListener(
       type,
       (event) => {
         event.preventDefault();

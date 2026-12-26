@@ -10,6 +10,21 @@ const savedNotice = `<div data-fui="toast-region" role="status">
 </div>
 <form id="undo" method="post" action="/stories/7/restore"></form>`;
 
+const writtenNotice = `import { Icon, ToastRegion } from 'formafui/react';
+
+export function Notices({ message }: { message?: string }) {
+  return (
+    <ToastRegion>
+      {message && (
+        <div data-fui="toast" data-tone="success">
+          <Icon name="circle-check" />
+          <div data-part="content">{message}</div>
+        </div>
+      )}
+    </ToastRegion>
+  );
+}`;
+
 const sortedTable = `<form action="/stories">
   <input type="hidden" name="status" value="published" />
   <table data-fui="table">
@@ -131,24 +146,15 @@ export function ServerHtml() {
                 button when there is nothing to undo.
               </p>
               <p>
-                In React, call <code>notify()</code> when the page has the message, for example from
-                a cookie that your server reads. A message in the HTML of the server cannot be taken
-                over there, because React would still count it as its own.
+                In React, put the same message into <code>ToastRegion</code>, for example from a
+                cookie that your server reads. React writes it on the server, and in the browser the
+                region takes it over as it is. A message that comes later, with a page that the
+                router fetches, shows as well. The same one twice in a row needs another{' '}
+                <code>id</code>, or it is taken for the first. It stays plain HTML, so its button
+                can send a form and its link can lead somewhere, but it has no <code>onClick</code>.
+                For that, call <code>notify()</code>.
               </p>
-              <CodeBlock
-                label="Notice.tsx"
-                collapsible={false}
-                source={`'use client';
-import { useEffect } from 'react';
-import { notify } from 'formafui/toast';
-
-export function Notice({ message }: { message?: string }) {
-  useEffect(() => {
-    if (message) notify(message, { tone: 'success' });
-  }, [message]);
-  return null;
-}`}
-              />
+              <CodeBlock label="Notices.tsx" collapsible={false} source={writtenNotice} />
             </>
           ),
         },

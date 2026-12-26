@@ -2,7 +2,7 @@ import { atRest } from '../at-rest.js';
 import { enhanceAvatarPicture } from '../avatar.js';
 import { composing } from '../composing.js';
 import { localeOf } from '../locale.js';
-import { around, openLayers } from '../overlay-state.js';
+import { around, followKeys, openLayers } from '../overlay-state.js';
 import { judgeTogether } from '../validation.js';
 import { word } from '../words.js';
 import { formScope } from '../form-scope.js';
@@ -31,33 +31,25 @@ export function unmarkEmpty(inputs) {
 }
 
 /**
- * Let Escape close a panel in `root` and nothing behind it, until `signal` ends. Focus can be in
- * the panel, or on what is around it: a press on plain text leaves it there, and in Safari so does
- * a press on a button. The document hears the key before a dialog or a popover does.
+ * Let Escape close a panel in `root` and nothing behind it, until `signal` ends. The document hears
+ * the key before a dialog or a popover does.
  */
 export function closeOnEscape(root, close, signal) {
   const doc = root.ownerDocument;
   // What is open now, or around the panel, is behind it.
   const behind = [...openLayers(doc), ...around(root)];
-  const options = { capture: true, signal };
-  let pressed = true;
-  doc.addEventListener(
-    'pointerdown',
-    (event) => (pressed = event.composedPath().includes(root)),
-    options,
-  );
+  const isMine = followKeys(root, signal);
   doc.addEventListener(
     'keydown',
     (event) => {
       // An input method closes its own list with it.
       if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return;
-      const path = event.composedPath();
-      if (!path.includes(root) && !(pressed && around(root).includes(path[0]))) return;
+      if (!isMine(event)) return;
       if (openLayers(doc).some((layer) => !behind.includes(layer))) return;
       event.preventDefault();
       close();
     },
-    options,
+    { capture: true, signal },
   );
 }
 

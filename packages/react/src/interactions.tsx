@@ -8,6 +8,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentPropsWithRef,
   type ElementType,
   type ReactNode,
@@ -609,17 +610,76 @@ export type ToastRegionProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & 
   limit?: number | undefined;
   /** `solid` is ink, or the full color of a message with a tone. */
   appearance?: 'outline' | 'solid' | undefined;
+  /**
+   * Messages that the page already has when it is rendered, such as “Saved” after a redirect, each
+   * as `<div data-fui="toast">`. They are plain HTML, so what their buttons and links do is up to
+   * the browser. For anything else call `notify()`.
+   */
+  children?: ReactNode;
 };
 
-export function ToastRegion({ position, stack, limit, appearance, ...props }: ToastRegionProps) {
+/** React looks at nothing inside an element with this, and never writes into it again. */
+const unwatched = { __html: '' };
+const never = () => () => {};
+
+export function ToastRegion({
+  position,
+  stack,
+  limit,
+  appearance,
+  children,
+  ref,
+  ...props
+}: ToastRegionProps) {
+  const region = useBehavior<HTMLDivElement>(toastBehaviors);
+  useImperativeHandle(ref, () => region.current!, [region]);
+  const source = useRef<HTMLTemplateElement>(null);
+  const isTaken = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const [wasWritten] = useState(!isTaken);
+  // The messages of the page that have been dealt with, and what they said.
+  const [known, setKnown] = useState<ReactNode>();
+  const said = useRef<string[] | undefined>(undefined);
+  const hasNews = isTaken && children !== known && Boolean(children);
+  // Before the effects of the page, because a message in one comes together with this region.
+  useLayoutEffect(() => {
+    if (wasWritten) return;
+    const element = region.current!;
+    element.setAttribute('data-new', '');
+    const timer = setTimeout(() => element.removeAttribute('data-new'), 500);
+    return () => clearTimeout(timer);
+  }, [region, wasWritten]);
+  // The messages belong to notify(), which moves them and takes them away. So React makes its own
+  // somewhere else, for as long as it takes to put a copy of each new one into the region.
+  useLayoutEffect(() => {
+    if (!isTaken || (children && !hasNews)) return;
+    const messages = Array.from(source.current?.children ?? []);
+    const now = messages.map(({ outerHTML }) => outerHTML);
+    // Those of the server are in the region already.
+    const before = said.current ?? (wasWritten ? now : []);
+    said.current = now;
+    const news = messages.filter(({ outerHTML }) => !before.includes(outerHTML));
+    region.current!.append(...news.map((message) => message.cloneNode(true)));
+    setKnown(children);
+  }, [region, isTaken, wasWritten, children, hasNews]);
   return (
-    <div
-      {...props}
-      {...styleOptions({ position, stack, limit, appearance })}
-      data-fui="toast-region"
-      role="status"
-      aria-atomic="true"
-    />
+    <>
+      <div
+        {...props}
+        {...styleOptions({ position, stack, limit, appearance })}
+        ref={region}
+        data-fui="toast-region"
+        role="status"
+        aria-atomic="true"
+        {...(typeof document === 'undefined'
+          ? { children }
+          : { dangerouslySetInnerHTML: unwatched, suppressHydrationWarning: true })}
+      />
+      {hasNews && <template ref={source}>{children}</template>}
+    </>
   );
 }
 

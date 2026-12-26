@@ -1085,10 +1085,10 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Mount the live region before posting messages. In HTML, add role="status" and aria-atomic="true".',
     },
     {
-      react: 'notify(text) in an effect',
+      react: '<ToastRegion>{message}</ToastRegion>',
       html: '[data-fui="toast"] in the region',
       detail:
-        'A message that the server has written, such as “Saved” after a redirect, with its words in data-part="content". The page shows it without a script. With it, the message gets a button to close it, goes after data-duration, and does not come again after Back. In React, call notify() when the page has the message. The guide on HTML from a server has both.',
+        'A message that the server has written, such as “Saved” after a redirect, with its words in data-part="content". The page shows it without a script. With it, the message gets a button to close it, goes after data-duration, and does not come again after Back. In React it is a child of the region, with the same attributes, and also shows when it comes later. The guide on HTML from a server has both.',
     },
     {
       react: 'notify(ref.current, text, options)',

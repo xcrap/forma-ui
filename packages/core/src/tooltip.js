@@ -1,4 +1,4 @@
-import { placeAround, placementOf } from './overlay-origin.js';
+import { followPlace, placeAround, placementOf } from './overlay-origin.js';
 import { focusedIn } from './focus.js';
 import { followWarmth, hideOnEscape, isWarm, noteHidden, noteShowing } from './tip-clock.js';
 
@@ -24,6 +24,7 @@ export function enhanceTooltip(root) {
     const { side, ...options } = placementOf(root, { side: 'top', gap: 6, align: 'center' });
     placeHint(tip, anchor, side, options);
   }
+  const follow = followPlace(root, place);
   function display(open) {
     if (open === isOpen()) return;
     if (open) tip.showPopover();
@@ -118,6 +119,7 @@ export function enhanceTooltip(root) {
       if (anchor.hasAttribute('popovertarget'))
         anchor.setAttribute('aria-expanded', String(isOpen()));
       place();
+      follow(...(isOpen() ? [tip, anchor] : []));
     },
     { signal },
   );
@@ -125,6 +127,7 @@ export function enhanceTooltip(root) {
   win.addEventListener('resize', place, { signal });
   return () => {
     life.abort();
+    follow();
     display(false);
     noteHidden(tip);
   };

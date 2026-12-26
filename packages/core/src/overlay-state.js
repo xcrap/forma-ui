@@ -87,6 +87,25 @@ export function answersEscape(event, element, surface = element) {
   return !dialog || around(surface).includes(dialog);
 }
 
+/**
+ * Says whether a key is meant for a part that is open, until `signal` ends. Focus can be in it, or
+ * on what is around it: a press on plain text leaves it there, and in Safari so does a press on a
+ * button.
+ */
+export function followKeys(part, signal) {
+  // It has opened by a press on it, or by a key.
+  let pressed = true;
+  part.ownerDocument.addEventListener(
+    'pointerdown',
+    (event) => (pressed = event.composedPath().includes(part)),
+    { capture: true, signal },
+  );
+  return (event) => {
+    const path = event.composedPath();
+    return path.includes(part) || (pressed && around(part).includes(path[0]));
+  };
+}
+
 /** Returns a function that reports a change once and says whether there was one. */
 export function trackOpen(element, { isOpen, floats = isOpen, show, hide, signal, about }) {
   // One in a frame hears nothing of the page around it.
