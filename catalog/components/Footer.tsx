@@ -11,6 +11,7 @@ const library = [
   ['Themes', '/themes/'],
   ['Design tokens', '/tokens/'],
   ['Showcase', '/showcase/'],
+  ['Changelog', '/changelog/'],
 ];
 const finished = sites.map((site) => [site.name, siteAddress(site)]);
 const elsewhere = new Set<string>([
@@ -20,6 +21,7 @@ const elsewhere = new Set<string>([
   'themes',
   'tokens',
   'showcase',
+  'changelog',
 ]);
 const read = guides
   .filter(({ id }) => !elsewhere.has(id))

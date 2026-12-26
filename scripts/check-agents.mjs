@@ -152,7 +152,12 @@ try {
   }
   assert.equal(json(['search', 'aabsnook']).results.length, 0);
   // Every page of the site that explains something is here as the same text.
-  const { pages } = await guidePages();
+  const { pages, files } = await guidePages();
+  // A dev server that runs while the library is updated draws the pages with the new one.
+  assert.ok(
+    files.some((file) => file.replaceAll('\\', '/').endsWith('/packages/core/src/behaviors.js')),
+    'The library is read again for the pages',
+  );
   assert.ok(guideIds.every((id) => Object.hasOwn(pages, id)));
   for (const id of Object.keys(pages)) {
     const { name, description } = data.guides.find((guide) => guide.id === id);

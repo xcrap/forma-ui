@@ -1,8 +1,8 @@
 # Forma UI changelog
 
-## 0.2.0
+## 0.2.0 (2026-12-26)
 
-1. The components, the guides and the showcase are online at https://xcrap.github.io/forma-ui/.
+Four new components, dates as `2026-08-30`, uploads that go on after a lost connection, and a long list of fixes. Read what to look at when you update, because a few names and defaults are different.
 
 ### Look at these when you update
 
@@ -58,7 +58,7 @@
 14. `fui docs stack`, `theming` and `control` print the whole guide. Add `--format` or `--code` for just the example.
 15. `fui check` warns about an icon that does not exist, such as `data-icon="trash"`, and suggests the nearest names, in HTML and in React.
 
-### Components
+### Fixed in components
 
 1. The count on the corner of a button no longer hides its icon. The size of a filter bar reaches every control in it, and on phones its selects fill the row.
 2. Callouts, tables, a kanban and fields with a side label keep their shape in narrow places. Lists, meters, dates, trees and settings rows hold together with large text.
@@ -141,7 +141,7 @@
 79. A pile of messages follows the height of the one in front, also after a phone was turned.
 80. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
-### React
+### Fixed in React
 
 1. Components follow a new `<Words lang>` without a reload. Autocomplete and SelectMenu keep working when their `id` changes.
 2. Select and SelectMenu take a new `defaultValue` after a form action. Compare and Resizable keep working when their default changes.
@@ -154,7 +154,7 @@
 9. A Calendar or DateButton follows a new `size` in its title, Tooltip a new `openDelay` and Popover a new `narrow`.
 10. A Carousel stays on the `index` that you set: when somebody swipes and you keep the index, it goes back. `onIndexChange` no longer repeats an index that you have set yourself, and quick presses no longer send it back and forth on a slow page.
 
-## 0.1.0
+## 0.1.0 (2026-12-25)
 
 The first version on npm. One plain number from here on, without previews.
 

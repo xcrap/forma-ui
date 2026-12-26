@@ -37,5 +37,16 @@ This is the first rule, and it has no exceptions.
 
 - One plain number for everything: the npm package `formafui`, the `fui` command and the docs. A fix is `bun run bump patch` (0.1.1), something new is `bun run bump minor` (0.2.0).
 - No previews, no suffixes such as `-preview.5`, no Git tags and no GitHub releases.
-- Write what changed under `## Next` in [CHANGELOG.md](CHANGELOG.md) as part of the change itself. Bump only when the owner asks for a new version.
+- Bump only when the owner asks for a new version. It gives `## Next` in the changelog its number and the day.
 - Everything is one package, `formafui`. The project is called Forma UI, and `data-fui`, `--fui-` and `fui` stay. Only the owner publishes to npm.
+
+## Changelog
+
+The site shows [CHANGELOG.md](CHANGELOG.md) at `/changelog/`. It is the only place to write, and the page follows by itself.
+
+- Every change that somebody who uses Forma UI can notice gets a line under `## Next`, in the same commit: a new component or option, a fix, another look, default or name, and anything new in the `fui` command. Work on the docs site, the checks and the inside of the code gets none. If there is no `## Next` at the top, add it.
+- Put the line in its group. The groups, in this order: `### Look at these when you update`, `### New components`, `### New in components`, `### Tailwind and the fui command`, `### Fixed in components`, `### Fixed in React`.
+- Something that can break a page or look different after an update goes in the first group, and says what to do.
+- One or two plain sentences: what is different for the reader, not how it was built. Write the name of a new component in bold, so the page links to it.
+- Before a bump, write one or two sentences that sum up the version, right under its heading.
+- A new component also gets its day in [additions.ts](catalog/additions.ts). The site then marks it as new for a month. A check fails without it.

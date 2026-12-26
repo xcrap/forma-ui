@@ -155,6 +155,7 @@ await withCatalog(async (browser, origin) => {
     'guides/installation.md',
     'patterns/sign-in.md',
     'tokens.md',
+    'changelog.md',
     'forma-ui-catalog.json',
     'skills/forma-ui/SKILL.md',
   ]) {

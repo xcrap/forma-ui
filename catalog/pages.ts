@@ -22,6 +22,7 @@ const files = {
   },
   tokens: async () => page((await import('./components/Tokens')).Tokens),
   patterns: async () => page((await import('./components/Patterns')).Patterns),
+  changelog: async () => page((await import('./components/Changelog')).Changelog),
 };
 export type PageName = keyof typeof files;
 

@@ -197,7 +197,9 @@ export function Masthead({ route, dark }: { route: string; dark: boolean }) {
       <div className="brand-group">
         <PhoneMenu route={route} />
         <Brand />
-        <span className="version">v{shortVersion}</span>
+        <a className="version" href="/changelog/" aria-label={`v${shortVersion}, what is new`}>
+          v{shortVersion}
+        </a>
       </div>
       <nav className="top-links" aria-label="Sections">
         {menu.map(([name, id]) => (

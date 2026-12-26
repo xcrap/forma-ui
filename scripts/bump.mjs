@@ -4,7 +4,7 @@
   bun run bump 1.0.0       any other step
 
   One plain number for the package, the fui command and the docs. It also closes the "Next" part of
-  the changelog. Commit the result, then see RELEASE.md for the way to npm.
+  the changelog, with the day. Commit the result, then see RELEASE.md for the way to npm.
 */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -36,6 +36,8 @@ const changes = {
 // index.js would ask the next version for parts that only the old one has.
 const address = `formafui@${version}/`;
 for (const file of ['README.md', 'packages/README.md']) changes[file] = [address];
+// The day by the clock of whoever publishes.
+const today = new Date().toLocaleDateString('sv-SE');
 // All or nothing: read and check every file before the first one is written.
 const written = Object.entries(changes).map(([file, places]) => {
   let text = readFileSync(file, 'utf8');
@@ -45,7 +47,8 @@ const written = Object.entries(changes).map(([file, places]) => {
       place === address ? times : times === 1,
       `${file} has ${times} times ${JSON.stringify(place)}`,
     );
-    const now = file === 'CHANGELOG.md' ? `## ${next}\n` : place.replaceAll(version, next);
+    const now =
+      file === 'CHANGELOG.md' ? `## ${next} (${today})\n` : place.replaceAll(version, next);
     text = text.replaceAll(place, () => now);
   }
   return [file, text];

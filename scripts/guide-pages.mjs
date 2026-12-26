@@ -39,18 +39,28 @@ const drawPlain = (page) =>
     .replace(/<p[^>]* aria-live=[^>]*>[^]*?<\/p>/g, '')
     .replaceAll(' id="doc-', ' id="');
 
-/** What the pages are called, and the HTML of the guides and lists as they are without a script. */
+/**
+ * What the pages are called, and the HTML of the guides and lists as they are without a script. And
+ * the files that were read for it, without those that Node keeps.
+ */
 export async function guidePages(mode = 'production') {
-  const { module } = await runnerImport(plain('pages.tsx'), {
+  const { module, dependencies } = await runnerImport(plain('pages.tsx'), {
     configFile: false,
     mode,
     resolve: { alias },
+    // Read from the files each time. Node keeps what it imports, so a server that runs for days would
+    // draw the pages with the library as it was when it started.
+    environments: { inline: { resolve: { noExternal: [/^formafui(?:\/|$)/] } } },
     plugins: [plainParts],
   });
-  const { intros, guides, pages } = module;
+  const { intros, guides, pages, shortPages } = module;
+  const drawn = (all) =>
+    Object.fromEntries(Object.entries(all).map(([id, page]) => [id, drawPlain(page)]));
   return {
     intros,
     guides,
-    pages: Object.fromEntries(Object.entries(pages).map(([id, page]) => [id, drawPlain(page)])),
+    files: dependencies,
+    pages: drawn(pages),
+    shortPages: drawn(shortPages),
   };
 }

@@ -1,0 +1,82 @@
+@reference 'formafui/tokens.css';
+
+/* The changelog: the number and the day at the side, what changed at a reading measure. */
+.release {
+  @apply grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem 2.5rem;
+  max-inline-size: 58rem;
+  scroll-margin-block-start: calc(var(--mast) + 1.5rem);
+}
+.doc-heading + .release {
+  margin-block-start: 3.5rem;
+}
+.release + .release {
+  margin-block-start: 6rem;
+}
+@media (width >= 64rem) {
+  .release {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+  /* The number stays while its changes go by. */
+  .release > header {
+    @apply sticky self-start;
+    inset-block-start: calc(var(--mast) + 1.5rem);
+  }
+}
+.release > header h2 {
+  margin: 0;
+  font: var(--fui-weight-medium) var(--fui-type-2xl) / 1.2 var(--fui-font);
+  letter-spacing: var(--fui-tracking-xl);
+}
+.release > header :is(time, p) {
+  @apply block text-fui-muted text-fui-base;
+  margin: 0.375rem 0 0;
+}
+.release-body .release-about {
+  margin: 0;
+  color: var(--fui-text);
+  font-size: var(--fui-type-lg);
+  line-height: 1.55;
+}
+.release-body .release-about + .release-about {
+  margin-block-start: 1rem;
+}
+.release-body section {
+  margin-block-start: 2.5rem;
+}
+.release-body section > h3 {
+  margin: 0;
+  font: var(--fui-weight-medium) var(--fui-type-md) / 1.5 var(--fui-font);
+}
+.release-body ul {
+  @apply grid text-fui-muted text-fui-md;
+  gap: 0.875rem;
+  max-inline-size: 64ch;
+  margin: 0.875rem 0 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.6;
+  @apply text-pretty;
+}
+.release-body code[data-short] {
+  white-space: nowrap;
+}
+.release-body strong {
+  color: var(--fui-text);
+  font-weight: var(--fui-weight-medium);
+}
+.release-more {
+  margin-block-start: 2.5rem;
+}
+.release-more ul {
+  margin: 0;
+  padding-block-end: 1rem;
+}
+/* How many changes a group holds. */
+.release-group > span {
+  @apply text-fui-muted;
+  margin-inline-start: 0.375rem;
+  font-weight: var(--fui-weight-regular);
+  font-variant-numeric: tabular-nums;
+}

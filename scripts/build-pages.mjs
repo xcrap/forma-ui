@@ -38,8 +38,9 @@ const exampleOf = async (route) =>
     : '';
 
 /** What follows the heading while there is no JavaScript. */
-async function withoutScript(route, { intros, pages, catalog }) {
+async function withoutScript(route, { intros, pages, shortPages, catalog }) {
   const list = '<a href="/components/">All components</a>';
+  if (Object.hasOwn(shortPages, route)) return shortPages[route];
   if (Object.hasOwn(pages, route)) return pages[route];
   if (route === 'showcase') return readSource('catalog/without-script/showcase.html');
   if (route === 'components') {
@@ -176,9 +177,9 @@ export function docsPages() {
   let outDir;
   /** All that the pages are written from, and the files for agents. */
   const read = async () => {
-    const { intros, pages, guides } = await guidePages(mode);
+    const { intros, pages, shortPages, guides } = await guidePages(mode);
     const catalog = await agentCatalog(pages);
-    const docs = { intros, pages, catalog };
+    const docs = { intros, pages, shortPages, catalog };
     const plainGuides = guides.flatMap(({ id, name, description }) => {
       const file = markdownOf(id, docs);
       return file ? [{ file, name, description, html: pages[id] }] : [];
@@ -199,12 +200,12 @@ export function docsPages() {
     },
     configureServer({ watcher, middlewares }) {
       watcher.on('all', (_, path) => {
-        if (/[\\/](catalog|skills)[\\/]/.test(path)) drawn = undefined;
+        if (/[\\/](?:(?:catalog|skills)[\\/]|CHANGELOG\.md$)/.test(path)) drawn = undefined;
       });
       middlewares.use(async (request, response, next) => {
         const path = request.url.split('?')[0].slice(1);
         if (
-          !/^(?:llms\.txt|forma-ui-catalog\.json|skills\/forma-ui\/SKILL\.md|(?:components|guides|patterns)\/[\w-]+(?:\/[\w-]+)?\.md|(?:tokens|themes|patterns)\.md)$/.test(
+          !/^(?:llms\.txt|forma-ui-catalog\.json|skills\/forma-ui\/SKILL\.md|(?:components|guides|patterns)\/[\w-]+(?:\/[\w-]+)?\.md|(?:tokens|themes|patterns|changelog)\.md)$/.test(
             path,
           )
         )

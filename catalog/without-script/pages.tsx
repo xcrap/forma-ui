@@ -6,6 +6,8 @@ import Guide from '../components/Guides';
 import { ready } from '../components/setup';
 import { behind, names, written } from '../components/token-names';
 import { uses } from '../components/token-uses';
+import { dayInWords, releases, type Release } from '../changelog';
+import { Changes, Words } from '../components/Changes';
 import { recipes } from '../recipes';
 import { entries } from '../registry';
 import { CodeBlock } from './parts';
@@ -120,6 +122,50 @@ const Tokens = () => (
   </>
 );
 
+const ReleaseText = ({ release, short = false }: { release: Release; short?: boolean }) => {
+  const { id, day, about, groups } = release;
+  return (
+    <section id={id}>
+      <h2>{id === 'next' ? 'Next, not on npm yet' : id}</h2>
+      {day && <p>{dayInWords(day)}</p>}
+      {about.map((line) => (
+        <p key={line}>
+          <Words text={line} />
+        </p>
+      ))}
+      {groups.map(({ title, items }) => (
+        <section key={title}>
+          {title && <h3>{title}</h3>}
+          {short && title.startsWith('Fixed') ? (
+            <p>
+              {items.length} fixes, all in the <a href="/changelog.md">text version</a>.
+            </p>
+          ) : (
+            <Changes items={items} />
+          )}
+        </section>
+      ))}
+    </section>
+  );
+};
+const Changelog = () =>
+  releases.map((release) => <ReleaseText key={release.id} release={release} />);
+
+/** The file of a page stays small, however many versions there are. */
+const ShortChangelog = () => (
+  <>
+    <ReleaseText release={releases[0]} short />
+    <p>
+      The changes of{' '}
+      {releases
+        .slice(1)
+        .map(({ id }) => id)
+        .join(', ')}{' '}
+      are in the <a href="/changelog.md">text version of this page</a>.
+    </p>
+  </>
+);
+
 /**
  * What follows the heading of a page while there is no JavaScript, from the texts, the examples and
  * the lists that the page itself is drawn from. scripts/build-pages.mjs writes it into the files,
@@ -130,5 +176,9 @@ export const pages: Record<string, ComponentType> = {
   patterns: Patterns,
   themes: Themes,
   tokens: Tokens,
+  changelog: Changelog,
   ...Object.fromEntries(guideIds.map((id) => [id, () => <Guide id={id} dark={false} />])),
 };
+
+/** Pages that say less in their file than in their Markdown. */
+export const shortPages: Record<string, ComponentType> = { changelog: ShortChangelog };

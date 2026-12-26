@@ -797,7 +797,7 @@ async function checkPlainPages(browser, origin) {
     return texts.get(file);
   };
   const plain = page.locator('.without-script');
-  const alone = ['tokens', 'themes', 'patterns'];
+  const alone = ['tokens', 'themes', 'patterns', 'changelog'];
   for (const { id } of guides) {
     if (!guideIds.includes(id) && !alone.includes(id)) continue;
     const markdown = await open(id);
@@ -815,7 +815,7 @@ async function checkPlainPages(browser, origin) {
         markdown.replace(/^ +/gm, '').includes(code.trim().replace(/^ +/gm, '')),
         `${id}.md: ${code.slice(0, 80)}`,
       );
-    assert.ok(!/--_/.test(markdown), id + ' names no private variable');
+    assert.ok(!/--_\w/.test(markdown), id + ' names no private variable');
   }
   // Both versions of every example of the guides are in the pages.
   const all = [...texts.values()].join('\n');
@@ -889,12 +889,14 @@ async function checkVersions() {
   const { version } = JSON.parse(await read('package.json'));
   const short = version.split('.').slice(0, 2).join('.');
   const written =
-    /(?:formafui@|Forma UI |Version |class="version">v|forma-ui-\w+-)(\d+(?:\.\d+)+)/g;
+    /(?:formafui@|Forma UI |Version |class="version"[^>]*>v|forma-ui-\w+-)(\d+(?:\.\d+)+)/g;
   let found = 0;
   for (const file of files('dist/**/*.{html,md,txt}').filter(
     (file) => !/dist.(?:forma|release)/.test(file),
   ))
     for (const [text, number] of (await read(file)).matchAll(written)) {
+      // The changelog tells how an address changed with a version.
+      if (/dist.changelog/.test(file) && text.startsWith('formafui@')) continue;
       found += 1;
       assert.ok(number === version || number === short, `${file}: ${text}`);
     }
@@ -924,6 +926,54 @@ async function checkGuideList(browser, origin) {
     }
     await page.close();
   }
+}
+
+/** /changelog/ has every version and every change of CHANGELOG.md, which is written as AGENTS.md says. */
+async function checkChangelog(browser, origin) {
+  const [text] = (await read('CHANGELOG.md')).split('## Before npm');
+  const versions = [...text.matchAll(/^## (.+)$/gm)].map(([, name]) => name);
+  assert.ok(versions.length > 1, 'The changelog has its versions');
+  for (const [index, name] of versions.entries())
+    assert.match(name, index ? /^\d+\.\d+\.\d+ \(\d{4}-\d\d-\d\d\)$/ : /^(Next|\d.+\))$/, name);
+  const order = [
+    'Look at these when you update',
+    'New components',
+    'New in components',
+    'Tailwind and the fui command',
+    'Fixed in components',
+    'Fixed in React',
+  ];
+  for (const part of text.split(/^## /m).slice(1)) {
+    const groups = [...part.matchAll(/^### (.+)$/gm)].map(([, name]) => name);
+    const known = order.filter((name) => groups.includes(name));
+    assert.deepEqual(groups, known, 'The groups of ' + part.split('\n')[0]);
+  }
+  const changes = text.match(/^\d+\. /gm).length;
+  // The text version has them all. The file for no JavaScript has the newest version, and a link.
+  const markdown = await (await fetch(origin + '/changelog.md')).text();
+  assert.equal(markdown.match(/^(?:\d+\.|-) /gm).length, changes, 'changes in changelog.md');
+  const file = await (await fetch(origin + '/changelog/')).text();
+  assert.ok(file.includes('href="/changelog.md"'), 'The plain page leads to the text version');
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.goto(origin + '/components/');
+  await page.getByRole('link', { name: /^v[\d.]+, what is new$/ }).click();
+  await expect(page).toHaveURL(origin + '/changelog/');
+  await expect(page.getByRole('heading', { level: 1, name: 'Changelog' })).toBeVisible();
+  const names = page.locator('.release > header h2');
+  await expect(names).toHaveText(versions.map((name) => name.split(' ')[0]));
+  await expect(page.locator('.release li')).toHaveCount(changes);
+  const marks = await page
+    .locator('.release li')
+    .evaluateAll((all) =>
+      all.map((item) => item.textContent).filter((words) => /`|\*\*|\]\(/.test(words)),
+    );
+  assert.deepEqual(marks, [], 'no Markdown is left in the text');
+  const more = page.locator('.release-more details').first();
+  await more.locator('summary').click();
+  await expect(more.locator('li').first()).toBeVisible();
+  await page.goto(origin + '/changelog/#0.1.0');
+  await expect(names.filter({ hasText: '0.1.0' })).toBeInViewport();
+  await page.close();
 }
 
 /** Addresses that somebody saved or sent before every page had its own still lead to the page. */
@@ -1512,6 +1562,7 @@ await withCatalog(async (browser, origin) => {
   await checkUnknownAddress(await open('components/nothing-here/'), origin);
   await checkFiles(browser, origin);
   await checkGuideList(browser, origin);
+  await checkChangelog(browser, origin);
   await checkPlainPages(browser, origin);
   await checkVersions();
   await checkDevelopment();

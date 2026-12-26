@@ -204,7 +204,9 @@ await withCatalog(async (browser, origin) => {
   // Only the first partition checks the shared site and showcase pages.
   if (!includeSite) return;
   const page = await browser.newPage({ reducedMotion: 'reduce' });
-  const routes = 'overview components patterns installation themes tokens showcase'.split(' ');
+  const routes = 'overview components patterns installation themes tokens showcase changelog'.split(
+    ' ',
+  );
   for (const theme of ['light', 'dark']) {
     await page.goto(origin + '/?check=theme-' + theme);
     await page.evaluate((value) => localStorage.setItem('forma-theme', value), theme);

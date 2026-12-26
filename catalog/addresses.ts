@@ -13,7 +13,7 @@ export const guideIds = [
   'uploads',
   'accessibility',
 ] as const;
-const alone = ['components', 'guides', 'patterns', 'themes', 'tokens', 'showcase'];
+const alone = ['components', 'guides', 'patterns', 'themes', 'tokens', 'showcase', 'changelog'];
 
 /**
  * Where the site stands on its host: / at the top of a domain, or /forma-ui/ on GitHub Pages. A

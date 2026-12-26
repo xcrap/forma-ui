@@ -47,6 +47,7 @@ const texts: Record<string, ReactNode> = {
       plain HTML, see the <a href="/showcase/">showcase</a>.
     </>
   ),
+  changelog: 'What is new in each version, and what to do when you update.',
   showcase: `${count} finished products in plain HTML. They share the same components, and each one is laid out for its own work.`,
 };
 /** The elements around a title, by page. They give it its place and its size. */

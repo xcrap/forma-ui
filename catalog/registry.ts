@@ -281,6 +281,11 @@ export const guides = [
     name: 'Showcase',
     description: 'Four finished pages made with one library.',
   },
+  {
+    id: 'changelog',
+    name: 'Changelog',
+    description: 'What is new in each version, and what to do when you update.',
+  },
 ] as const;
 
 /** The menu at the top, by name and page. index.html has the same links for the first paint. */

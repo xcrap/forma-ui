@@ -201,6 +201,9 @@ svg.lucide {
   @apply fill-fui-accent;
 }
 .version {
+  padding: 0.25rem;
+  margin: -0.25rem;
+  @apply rounded-fui-sm;
   color: var(--on-bar);
   @apply text-fui-xs;
   font-variant-numeric: tabular-nums;

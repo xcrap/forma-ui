@@ -10,7 +10,7 @@ One plain number for everything: the `formafui` package, the `fui` command and t
 
 ## 1. Bump the version
 
-While you work, write what changed under `## Next` at the top of the [changelog](CHANGELOG.md). Say what to do when an attribute, event or variable has another name. Then run the bump. It sets the number in both `package.json` files, the lock files and `cli/Cargo.toml`, and gives the `Next` part of the changelog its number.
+While you work, write what changed under `## Next` at the top of the [changelog](CHANGELOG.md). Say what to do when an attribute, event or variable has another name. The site shows the file at `/changelog/`. Then run the bump. It sets the number in both `package.json` files, the lock files and `cli/Cargo.toml`, and gives the `Next` part of the changelog its number and the day.
 
 ## 2. Check and pack
 
