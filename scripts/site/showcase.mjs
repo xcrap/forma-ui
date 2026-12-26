@@ -3,7 +3,8 @@
   typed or saved goes away or moves to another thing. `check-site` runs these.
 */
 import assert from 'node:assert/strict';
-import { expect } from './patience.mjs';
+import { expect } from '../patience.mjs';
+import { read } from './files.mjs';
 
 const now = '2026-12-24T13:37:00';
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
@@ -494,20 +495,131 @@ async function checkAsked(open) {
   await page.context().close();
 }
 
-export async function checkShowcase(open) {
-  await checkProducts(open);
-  await checkOrders(open);
-  await checkTasks(open);
-  await checkMoney(open);
-  await checkWeek(open);
-  await checkMarks(open);
-  await checkDays(open);
-  await checkTables(open);
-  await checkSheets(open);
-  await checkVariants(open);
-  await checkBoard(open);
-  await checkFocus(open);
-  await checkNoTask(open);
-  await checkSteps(open);
-  await checkAsked(open);
+/** Turno holds its place without a script and never waits for one. */
+async function checkWithoutScript(open) {
+  const plain = await open('examples/html/turno/', { javaScriptEnabled: false });
+  assert.equal(await plain.locator('html.js').count(), 0);
+  await plain.context().close();
+  assert.ok(
+    !/\.js\b(?!['"])/.test(await read('examples/html/turno/turno.css')),
+    'no class for scripts',
+  );
 }
+
+/** The board of Norte in windows of every width. */
+async function checkLanes(open) {
+  // Where a board does not fit, the lane that is cut off still shows where it begins.
+  // With a finger every card has two arrows, so two lanes and a large piece of the third are enough.
+  const boards = [
+    [390, 844],
+    [768, 1024],
+    [820, 1180],
+    [1024, 768],
+    [1180, 820],
+  ].flatMap(([width, height]) => [false, true].map((touch) => [width, height, touch]));
+  for (const [width, height, touch] of boards) {
+    const page = await open('examples/html/norte/?show=board', {
+      viewport: { width, height },
+      hasTouch: touch,
+      isMobile: touch,
+    });
+    await expect(page.locator('#board [data-card]').first()).toBeVisible();
+    const board = await page.locator('#board').evaluate((element) => {
+      const lanes = Array.from(element.querySelectorAll('[data-lane]'), (lane) =>
+        lane.getBoundingClientRect(),
+      );
+      const { right } = element.querySelector('[data-part="lanes"]').getBoundingClientRect();
+      const cut = lanes.find((lane) => lane.right > right + 1);
+      return {
+        lanes: lanes.length,
+        whole: lanes.filter((lane) => lane.right <= right + 1).length,
+        shows: cut ? right - cut.left : Infinity,
+        wide: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    assert.ok(board.lanes >= 4, 'the board has its lanes');
+    assert.ok(board.shows >= 40, width + ' px: the next lane shows ' + board.shows + ' px');
+    const least = width < 640 ? 0 : touch ? 2 : 3;
+    assert.ok(board.whole >= least, width + ' px: ' + board.whole + ' lanes are whole');
+    assert.ok(board.wide <= 0, width + ' px: the page is wider than the window');
+    await page.context().close();
+  }
+}
+
+/** The bar at the end of the window in Saldo, over the list of payments. */
+async function checkBar(open) {
+  // The first screen of a phone ends between two payments, and the bar cuts none of them in half. The
+  // next one waits behind the bar and does not hang out of it, where it would be too low to tap.
+  // The payments are made for the day and the hour, so one, two or none can be of today.
+  for (const [touch, now] of [
+    [true, '2026-12-24T07:30:00'],
+    [true, '2026-12-24T21:30:00'],
+    [false, '2026-12-27T13:00:00'],
+  ]) {
+    // Without motion, because a click on a row of a menu that still grows can miss it.
+    const page = await open('examples/html/saldo/', {
+      hasTouch: touch,
+      isMobile: touch,
+      reducedMotion: 'reduce',
+      now,
+    });
+    for (const [width, height] of [
+      [320, 568],
+      [360, 640],
+      [360, 740],
+      [360, 780],
+      [375, 667],
+      [390, 844],
+      [393, 659],
+      [402, 874],
+      [412, 823],
+      [412, 915],
+      [430, 932],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator('#payments li').first()).toBeAttached();
+      const cut = () =>
+        page.evaluate(() => {
+          const bar = document.querySelector('.dock').getBoundingClientRect();
+          const parts = '#range, #payments-title, #payments li > * > *';
+          const cut = Array.from(document.querySelectorAll(parts)).filter((part) => {
+            const { top, bottom } = part.getBoundingClientRect();
+            return top < bar.top && bottom > bar.top;
+          });
+          const low = Array.from(document.querySelectorAll('main a')).filter((link) => {
+            const { top, bottom, height } = link.getBoundingClientRect();
+            if (!height || top >= bar.bottom || bottom <= bar.top) return false;
+            if (top >= bar.top && bottom <= bar.bottom) return false;
+            return Math.max(bar.top - top, bottom - bar.bottom) < 24;
+          });
+          return [...cut, ...low].map((part) => part.textContent.trim().replace(/\s+/g, ' '));
+        });
+      const hand = (touch ? ' with a finger' : ' with a mouse') + ' at ' + now;
+      await expect.poll(cut, width + ' × ' + height + hand + ': the bar cuts these').toEqual([]);
+    }
+    await page.context().close();
+  }
+}
+
+export const showcase = Object.fromEntries(
+  Object.entries({
+    'showcase-products': checkProducts,
+    'showcase-orders': checkOrders,
+    'showcase-tasks': checkTasks,
+    'showcase-money': checkMoney,
+    'showcase-week': checkWeek,
+    'showcase-marks': checkMarks,
+    'showcase-days': checkDays,
+    'showcase-tables': checkTables,
+    'showcase-sheets': checkSheets,
+    'showcase-variants': checkVariants,
+    'showcase-board': checkBoard,
+    'showcase-focus': checkFocus,
+    'showcase-no-task': checkNoTask,
+    'showcase-steps': checkSteps,
+    'showcase-asked': checkAsked,
+    'showcase-without-script': checkWithoutScript,
+    'showcase-lanes': checkLanes,
+    'showcase-bar': checkBar,
+  }).map(([name, check]) => [name, ({ open }) => check(open)]),
+);
