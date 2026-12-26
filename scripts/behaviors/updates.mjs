@@ -3,6 +3,7 @@ import { mount } from './pickers.mjs';
 import { plain } from './standards.mjs';
 
 // A change to one part of a mounted control must not leave the rest with stale state.
+export const fixture = ['composer', 'select'];
 export default {
   async checkbox({ page, example, expect, assert }) {
     // A browser can suspend animation frames in an offscreen preview.

@@ -588,6 +588,7 @@ const both = (all) => async (tools) => {
   for (const run of Object.values(all ?? {})) await run(tools);
 };
 const inHtml = Object.entries(checks).map(([id, all]) => [id, only('HTML', both(all))]);
+export const fixture = true;
 export default Object.fromEntries([
   ...inHtml.filter(([id]) => !inReact[id]),
   ...Object.entries(inReact).map(([id, all]) => [

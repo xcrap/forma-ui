@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { runScene } from '../behavior-fixture.mjs';
 
 /**
  * The same scene in both formats: markup in the frame of the first example, or a component of its
@@ -10,9 +10,10 @@ async function put({ page, mode, example }, html, react) {
     await root.evaluate((element, html) => (element.innerHTML = html), html);
     return root;
   }
-  const { outputFiles } = await build({
-    stdin: {
-      contents: `
+  await runScene(
+    page,
+    'React',
+    `
         import { StrictMode, useState } from 'react';
         import { flushSync } from 'react-dom';
         import { createRoot } from 'react-dom/client';
@@ -23,15 +24,7 @@ async function put({ page, mode, example }, html, react) {
         host.id = 'scene';
         document.body.replaceChildren(host);
         createRoot(host).render(<StrictMode><Scene /></StrictMode>);`,
-      loader: 'jsx',
-      resolveDir: import.meta.dirname,
-    },
-    bundle: true,
-    write: false,
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
-  await page.addScriptTag({ content: outputFiles[0].text });
+  );
   return page.locator('#scene');
 }
 

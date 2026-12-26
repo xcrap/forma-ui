@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { runScene } from '../behavior-fixture.mjs';
 import { showExample } from '../catalog-browser.mjs';
 import { engine } from '../engine.mjs';
 
@@ -38,9 +38,11 @@ const reveal = async (page, example, slug) => {
 const width = (locator) => locator.evaluate((element) => element.getBoundingClientRect().width);
 /** Mounts a small React app over the page, for props that change and that no example changes. */
 const mount = async (page, source) => {
-  const { outputFiles } = await build({
-    stdin: {
-      contents: `
+  await page.evaluate(() => document.getElementById('app')?.remove());
+  await runScene(
+    page,
+    'React',
+    `
         import { StrictMode, useState } from 'react';
         import { createRoot } from 'react-dom/client';
         import { Resizable, Sidebar, Stepper, Tree } from 'formafui/react';
@@ -50,16 +52,7 @@ const mount = async (page, source) => {
         host.style = 'position: fixed; inset: 0; z-index: 99; overflow: auto; background: Canvas';
         document.body.append(host);
         createRoot(host).render(<StrictMode><App /></StrictMode>);`,
-      loader: 'jsx',
-      resolveDir: import.meta.dirname,
-    },
-    bundle: true,
-    write: false,
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
-  await page.evaluate(() => document.getElementById('app')?.remove());
-  await page.addScriptTag({ content: outputFiles[0].text });
+  );
   return page.locator('#app');
 };
 

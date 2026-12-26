@@ -230,6 +230,7 @@ async function checkInset({ page, assert }, markup) {
   }
 }
 
+export const fixture = true;
 export default {
   async button(tools) {
     const { page, mode, expect } = tools;

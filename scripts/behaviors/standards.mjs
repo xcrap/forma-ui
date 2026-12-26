@@ -470,6 +470,7 @@ const checks = {
   },
 };
 
+export const fixture = Object.keys(checks);
 export default Object.fromEntries(
   Object.entries(checks).map(([id, run]) => [id, only('HTML', run)]),
 );

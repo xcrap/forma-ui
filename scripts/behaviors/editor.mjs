@@ -481,6 +481,7 @@ async function menuInBubble({ page, expect }) {
   }
 }
 
+export const fixture = true;
 export default {
   async editor(tools) {
     await menuOfStyles(tools);

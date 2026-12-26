@@ -16,6 +16,10 @@ const site = join(root, 'dist');
 // Other engines are useful for focused runs. This gate includes Chromium-only coverage.
 const env = {
   ...rustEnv,
+  // A fresh Rust build shouldn't occupy every core while the browsers start.
+  CARGO_BUILD_JOBS: rustEnv.CARGO_BUILD_JOBS || String(Math.max(1, cores - lanes * pages)),
+  // Share compiled modules between Node processes in this run only. Every check still executes.
+  NODE_COMPILE_CACHE: join(root, 'node'),
   PLAYWRIGHT_BROWSER: 'chromium',
   CHECK_PART: '1/1',
   FUI_CHECK_WORKERS: String(pages),
@@ -23,6 +27,7 @@ const env = {
 delete env.FUI_CHECK_SITE;
 delete env.FUI_COMPONENT_EDIT;
 delete env.FUI_CHECK_CACHE;
+delete env.SCENE;
 const start = performance.now();
 const durations = [];
 const seconds = (since) => ((performance.now() - since) / 1000).toFixed(1);

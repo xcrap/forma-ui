@@ -16,6 +16,9 @@ process.on('exit', () => rmSync(store, { recursive: true, force: true }));
 process.env.UPLOADS = store;
 const { uploads, uploaded } = await import('../../examples/servers/uploads.mjs');
 
+// The local server usually receives each part in milliseconds. Keep the full patience for a busy machine.
+const progress = (expect, read) => expect.poll(read, { intervals: [10, 20, 40, 100, 250] });
+
 const art = new URL('../../examples/html/art/', import.meta.url);
 const photo = async (name) => ({
   name: name + '.webp',
@@ -41,8 +44,7 @@ async function shaOf(file) {
  * done, `twice`, a number for a status, a function that answers, or a promise that the answer waits
  * for.
  */
-async function serverFor(page) {
-  const site = new URL(page.url());
+async function serverFor(page, site) {
   const seen = [];
   const state = { rule: () => {}, seen, most: 0 };
   let open = 0;
@@ -92,7 +94,10 @@ async function serverFor(page) {
   const server = createServer(async (request, response) => {
     if (request.url.startsWith('/uploads')) {
       state.most = Math.max(state.most, ++open);
-      return take(request, response).finally(() => open--);
+      // A paused or interrupted request ends at the socket. The server may
+      // still be closing its file when the browser starts a replacement.
+      response.once('close', () => open--);
+      return take(request, response);
     }
     // Everything else is the site itself.
     const { method, headers, url } = request;
@@ -149,6 +154,8 @@ async function open(tools, { html = '', jsx = '', input = 'multiple', rows = '',
       });
     },
   );
+  // The form is loaded. Routing every subsequent request copies large PATCH bodies through Playwright.
+  await page.unroute(page.url());
   const files = page.locator('[data-part="files"]');
   return {
     ...scene,
@@ -184,9 +191,24 @@ async function losesNothing(tools, server) {
       characterData: true,
     });
   });
+  // Advance only the retry backoff. Each upload, connection loss, HEAD and PATCH still
+  // goes over HTTP, and every change to the progress bar is observed as it happens.
+  await page.clock.install();
+  async function finish(name) {
+    const item = row(name);
+    await progress(expect, async () => {
+      const [state, text] = await item.evaluate((node) => [
+        node.dataset.state,
+        node.querySelector('small')?.textContent,
+      ]);
+      if (text === 'Trying again…') await page.clock.fastForward(2_000);
+      return state;
+    }).toBe('done');
+  }
   const plan = { PATCH: ['cut', 'twice', 503, undefined, 'mute', 429], HEAD: [undefined, 'cut'] };
   server.rule = ({ method, before }) => plan[method]?.[before];
   await input.setInputFiles([file]);
+  await finish('horizon.webp');
   await expect(row('horizon.webp')).toHaveAttribute('data-state', 'done');
   const [id] = await ids();
   expect(await shaOf(join(server.folder, id)), 'every byte is there once').toBe(sha(file.buffer));
@@ -206,6 +228,7 @@ async function losesNothing(tools, server) {
   const last = server.count('PATCH') + 4;
   server.rule = ({ method, before }) => method === 'PATCH' && before === last && 'mute';
   await input.setInputFiles([{ ...(await photo('sunset')) }]);
+  await finish('sunset.webp');
   await expect(done).toHaveCount(2);
   expect((await server.files()).sort()).toEqual((await ids()).sort());
 
@@ -241,7 +264,7 @@ async function goesOn(tools, server) {
 
   let scene = await open(tools, parts);
   await scene.input.setInputFiles(path);
-  await expect.poll(() => server.count('PATCH')).toBe(3);
+  await progress(expect, () => server.count('PATCH')).toBe(3);
   const pause = page.getByRole('button', { name: 'Pause log.pdf' });
   await pause.focus();
   await page.keyboard.press('Enter');
@@ -267,7 +290,7 @@ async function goesOn(tools, server) {
   await writeFile(path, Buffer.concat([buffer, Buffer.alloc(20_000, 'b')]));
   await utimes(path, new Date(), new Date(Date.now() - 60_000));
   await scene.input.setInputFiles(path);
-  await expect.poll(() => server.count('PATCH')).toBe(from + 2);
+  await progress(expect, () => server.count('PATCH')).toBe(from + 2);
   await writeFile(path, Buffer.concat([buffer, Buffer.alloc(9_000, 'c')]));
   free.resolve();
   const changed = scene.rows.last();
@@ -283,7 +306,7 @@ async function goesOn(tools, server) {
   await writeFile(path, Buffer.concat([buffer, Buffer.alloc(9_000, 'd')]));
   scene = await open(tools, parts);
   await scene.input.setInputFiles(path);
-  await expect.poll(() => server.count('PATCH')).toBe(next + 2);
+  await progress(expect, () => server.count('PATCH')).toBe(next + 2);
   await page.evaluate(() => {
     for (const [name, text] of Object.entries(localStorage)) {
       const kept = JSON.parse(text);
@@ -394,7 +417,11 @@ async function endsInSilence(tools, server) {
   await page.clock.install();
   const row = page.locator('[data-part="files"] > li');
   server.rule = () => new Promise(() => {});
-  await page.locator('#files').setInputFiles([paper('map.pdf', 20_000_000)]);
+  // Let the browser read the full file from disk instead of encoding it in the automation protocol.
+  const path = join(await mkdtemp(join(store, 'disk-')), 'map.pdf');
+  await writeFile(path, paper('map.pdf', 20_000_000).buffer);
+  await page.unroute(page.url());
+  await page.locator('#files').setInputFiles(path);
   await expect.poll(() => server.count('POST')).toBe(1);
   await page.clock.fastForward(100_000);
   await expect(row).toHaveAttribute('data-state', 'uploading');
@@ -413,11 +440,11 @@ async function endsInSilence(tools, server) {
     });
   };
   await page.getByRole('button', { name: 'Retry map.pdf' }).click();
-  await expect.poll(() => Boolean(answer)).toBe(true);
+  await progress(expect, () => Boolean(answer)).toBe(true);
   for (const piece of ['m', 'a', 'p']) {
     const heard = await page.evaluate(() => window.heard);
     answer.write(piece);
-    await expect.poll(() => page.evaluate(() => window.heard)).toBeGreaterThan(heard);
+    await progress(expect, () => page.evaluate(() => window.heard)).toBeGreaterThan(heard);
     await page.clock.fastForward(100_000);
   }
   await expect(row).toHaveAttribute('data-state', 'uploading');
@@ -444,7 +471,7 @@ async function waitsForTheAnswer(tools, server) {
   const send = async (name) => {
     answer = undefined;
     await page.locator('#files').setInputFiles([paper(name + '.pdf', 200_000)]);
-    await expect.poll(() => Boolean(answer)).toBe(true);
+    await progress(expect, () => Boolean(answer)).toBe(true);
     await expect(row(name)).toContainText('Waiting for the server…');
   };
   await send('film');
@@ -732,7 +759,7 @@ async function drawnAgain(tools, server) {
   const rows = form.locator('[data-part="files"] > li');
   await page.locator('#files').setInputFiles([paper('one.pdf')]);
   await page.evaluate(() => window.render());
-  await expect.poll(() => server.count('PATCH')).toBe(2);
+  await progress(expect, () => server.count('PATCH')).toBe(2);
   await page.evaluate(() => window.render());
   await expect(rows).toHaveAttribute('data-state', 'uploading');
   await expect(rows.locator('progress')).toHaveCount(1);
@@ -874,7 +901,7 @@ async function goesOnFromMemory(tools, server) {
   const scene = await open(tools, { html: 'data-part-size="1000"', jsx: 'partSize={1000}' });
   const file = paper('log.pdf', 8000);
   await scene.input.setInputFiles([file]);
-  await expect.poll(() => server.count('PATCH')).toBe(4);
+  await progress(expect, () => server.count('PATCH')).toBe(4);
   await page.getByRole('button', { name: 'Pause log.pdf' }).click();
   free.resolve('cut');
   await page.getByRole('button', { name: 'Continue log.pdf' }).click();
@@ -999,9 +1026,17 @@ async function givesOnlyWhatItChecked({ page, assert }, server) {
   assert.equal(await uploaded({ headers }, idOf(bad.url)), undefined, 'whole, but never checked');
 
   // Two hundred that nobody finished are the most, until they are a week old.
-  let last;
-  for (let count = 0; count < 200; count++) last = await start(9);
-  assert.equal(last.status, 403);
+  // Two slots are already taken. Race the final requests for the remaining
+  // places and prove that none of them can take the count above the limit.
+  const statuses = [];
+  for (let batch = 0; batch < 25; batch++) {
+    const replies = await Promise.all(Array.from({ length: 8 }, () => start(9)));
+    statuses.push(...replies.map(({ status }) => status));
+  }
+  assert.equal(statuses.filter((status) => status === 201).length, 198);
+  assert.equal(statuses.filter((status) => status === 403).length, 2);
+  assert.equal((await start(9)).status, 403);
+  assert.equal((await server.files()).length, 200);
   const long = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
   for (const name of await readdir(server.folder))
     await utimes(join(server.folder, name), long, long);
@@ -1030,11 +1065,13 @@ const scenes = {
   takesThePlace,
 };
 
+export const fixture = true;
+
 export default {
   async 'file-upload'(tools) {
     const { page } = tools;
     // A server that says no is a line in the console of any browser.
-    const site = page.url();
+    const site = new URL(page.url());
     for (const [name, run] of Object.entries(scenes)) {
       // SCENE=many,large runs only these, while somebody works on them.
       if (process.env.SCENE && !process.env.SCENE.split(',').includes(name)) continue;
@@ -1043,8 +1080,7 @@ export default {
       tab.setDefaultTimeout(patience);
       const faults = [];
       tab.on('pageerror', (error) => faults.push(error.message));
-      await tab.goto(new URL('/forma/LICENSE', site).href);
-      const server = await serverFor(tab);
+      const server = await serverFor(tab, site);
       try {
         await run({ ...tools, page: tab }, server);
         tools.assert.deepEqual(faults, []);

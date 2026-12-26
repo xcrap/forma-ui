@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { loadScene } from '../behavior-fixture.mjs';
 import { only } from '../catalog-browser.mjs';
 
 /*
@@ -8,24 +8,6 @@ import { only } from '../catalog-browser.mjs';
   error in the console, and fails the check by itself.
 */
 
-const bundles = new Map();
-const scenes = (env) => {
-  if (!bundles.has(env))
-    bundles.set(
-      env,
-      build({
-        entryPoints: [new URL('late-scenes.jsx', import.meta.url).pathname],
-        bundle: true,
-        write: false,
-        format: 'iife',
-        jsx: 'automatic',
-        logLevel: 'silent',
-        define: { 'process.env.NODE_ENV': JSON.stringify(env) },
-      }).then(({ outputFiles }) => outputFiles[0].text),
-    );
-  return bundles.get(env);
-};
-
 const wait = (page, time) =>
   page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), time);
 
@@ -34,7 +16,7 @@ const checkLate = (steps) =>
   only('React', async (tools) => {
     const { page, expect } = tools;
     for (const env of ['development', 'production']) {
-      await page.addScriptTag({ content: await scenes(env) });
+      await loadScene(page, 'late-' + env);
       for (const [name, { before, after }] of Object.entries(steps)) {
         await page.evaluate((name) => window.show(name), name);
         const scene = page.locator('#scene');
@@ -65,6 +47,7 @@ const typed = (after) => ({
   },
 });
 
+export const fixture = true;
 export default {
   table: checkLate({
     table: {

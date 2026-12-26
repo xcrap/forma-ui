@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { compileFunction } from 'node:vm';
-import { expect } from './patience.mjs';
+import { expect, patience } from './patience.mjs';
 import { transform } from 'esbuild';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -66,7 +66,9 @@ async function compareMarkup(page, generated, expected, description) {
 }
 
 // Data attributes and allocated IDs are intentionally absent: changing an unused hook must fail.
-function observableState(container) {
+async function observableState(container, settle = false) {
+  if (settle)
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   if (!container.isConnected) throw new Error('Detached preview while reading observable state');
   const origin = container.getBoundingClientRect();
   const properties = [
@@ -215,7 +217,27 @@ function publicControls(root) {
   );
 }
 
-async function probe(root, family, group) {
+// Hover opens a native popover after its real delay. Wait for the browser to
+// report that change instead of sleeping through it between visibility retries.
+async function hoverPreview(trigger, surface) {
+  await trigger.hover();
+  await surface.evaluate((element, timeout) => {
+    if (element.matches(':popover-open')) return;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Hover did not open the preview')), timeout);
+      element.addEventListener(
+        'toggle',
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        { once: true },
+      );
+    });
+  }, patience);
+}
+
+async function probe(root, live, family, group) {
   if (family === 'accordion' && group === 'Opening') {
     for (const summary of await root.locator('summary').all()) await summary.click();
     return await root.locator('details[open]').count();
@@ -283,17 +305,17 @@ async function probe(root, family, group) {
     await root.getByRole('button', { name: 'Show notification' }).click();
     const notice = root.locator('[data-fui="toast"]');
     await expect(notice).toBeVisible();
-    return hash(await root.evaluate(observableState));
+    return hash(await live.evaluate(observableState));
   }
   if (family === 'hover-card') {
     const trigger = root.locator('[data-fui="hover-card"] a').first();
     const card = root.locator('[data-fui="hover-card"] [popover]').first();
-    await trigger.hover();
+    await hoverPreview(trigger, card);
     await expect(card).toBeVisible();
     await card.evaluate((el) =>
       Promise.allSettled(el.getAnimations({ subtree: true }).map((move) => move.finished)),
     );
-    const state = hash(await root.evaluate(observableState));
+    const state = hash(await live.evaluate(observableState));
     await trigger.press('Escape');
     await expect(card).toBeHidden();
     // The next sample has to see the pointer arrive again.
@@ -312,11 +334,12 @@ async function probe(root, family, group) {
   }[family];
   if (open) {
     const trigger = root.locator(open).first();
-    if (await trigger.count()) {
+    const target = await trigger.evaluateAll(([element]) => element?.getAttribute('popovertarget'));
+    if (target !== undefined) {
       let openedOnFocus = null;
       if (family === 'tooltip') {
-        if (await trigger.getAttribute('popovertarget')) await trigger.press('Enter');
-        else await trigger.hover();
+        if (target) await trigger.press('Enter');
+        else await hoverPreview(trigger, root.locator('[role="tooltip"]'));
         await expect(root.getByRole('tooltip')).toBeVisible();
       } else if (family === 'popover') {
         await trigger.focus();
@@ -325,10 +348,7 @@ async function probe(root, family, group) {
         if (!openedOnFocus) await trigger.press('Enter');
         await expect(panel).toBeVisible();
       } else await trigger.press('Enter');
-      await root.evaluate(
-        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-      );
-      const state = hash(await root.evaluate(observableState));
+      const state = hash(await live.evaluate(observableState, true));
       await trigger.press('Escape');
       return [openedOnFocus, state];
     }
@@ -338,21 +358,29 @@ async function probe(root, family, group) {
 
 async function readSample(page, lab, mode, renders, values, family, group, label) {
   const disclosure = lab.locator('.lab-code details').first();
-  const open = await disclosure.evaluate((element) => {
+  // Read the displayed source while clearing the previous click. Keep the strict
+  // locator for a closed fold, an unfinished render or an ambiguous source.
+  const [open, displayed] = await disclosure.evaluate((element) => {
     window.copiedExample = null;
-    return element.open;
+    const blocks = element.querySelectorAll('pre code');
+    return [element.open, element.open && blocks.length === 1 ? blocks[0].textContent : null];
   });
   if (!open) await disclosure.locator('summary').click();
-  const source = await disclosure.locator('pre code').textContent();
+  const source = displayed ?? (await disclosure.locator('pre code').textContent());
   const root = previewRoot(lab, mode);
   // Source rendering in Node and preview startup can proceed during the real clipboard click.
   async function checkCopy() {
     await disclosure.locator('.code-header button').click();
     // The HTML brings its layout styles along, as they are shown under the code.
-    const [rules] =
-      mode === 'HTML' ? await lab.locator('.lab-room ~ .lab-code pre code').allTextContents() : [];
+    const [copied, rules] = await lab.evaluate(
+      (element, html) => [
+        window.copiedExample,
+        html && element.querySelector('.lab-room ~ .lab-code pre code')?.textContent,
+      ],
+      mode === 'HTML',
+    );
     assert.equal(
-      await page.evaluate(() => window.copiedExample),
+      copied,
       rules ? '<style>\n' + rules.replace(/^(?=.)/gm, '  ') + '\n</style>\n\n' + source : source,
       label + ' clipboard text',
     );
@@ -383,7 +411,7 @@ async function readSample(page, lab, mode, renders, values, family, group, label
       live.evaluate(publicControls),
       live.evaluate(observableState),
     ]);
-    const behavior = await probe(root, family, group);
+    const behavior = await probe(root, live, family, group);
     return { source, controls, output: hash([state, behavior]) };
   } finally {
     await live.dispose();
@@ -392,30 +420,41 @@ async function readSample(page, lab, mode, renders, values, family, group, label
 
 async function waitForPreview(root, lab, mode, source, family, label) {
   if (mode === 'HTML') {
+    // Check the source against the very same frame that reported a fresh document.
     await expect
       .poll(
         () =>
-          lab.locator('iframe').evaluate((frame) => {
+          lab.locator('iframe').evaluate((frame, code) => {
             const doc = frame.contentDocument;
-            return (
-              frame.closest('[data-drawn]') !== null &&
-              !!doc?.[Symbol.for('forma-ui.theme')] &&
-              !doc.documentElement.hasAttribute('data-qa-stale')
-            );
-          }),
+            if (
+              !frame.closest('[data-drawn]') ||
+              !doc?.[Symbol.for('forma-ui.theme')] ||
+              doc.documentElement.hasAttribute('data-qa-stale')
+            )
+              return false;
+            if (!frame.getAttribute('srcdoc')?.includes(code))
+              throw new Error('HTML iframe does not use displayed source');
+            return true;
+          }, source),
         { message: 'Fresh native preview for ' + label, intervals: [16, 32, 64, 100] },
       )
       .toBe(true);
-    assert.ok(
-      (await lab.locator('iframe').getAttribute('srcdoc')).includes(source),
-      label + ' HTML iframe does not use displayed source',
-    );
   }
-  await expect(root.locator('[data-fui]').first()).toBeAttached();
-  if (family === 'editor') await expect(root.locator('.ProseMirror')).toBeAttached();
-  await root.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );
+  // Check and settle the same live root in one trip, retrying if it is still mounting.
+  await expect
+    .poll(
+      () =>
+        root.evaluate(async (element, editor) => {
+          if (!element.isConnected || !element.querySelector('[data-fui]')) return false;
+          if (editor && element.querySelectorAll('.ProseMirror').length !== 1) return false;
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+          return element.isConnected;
+        }, family === 'editor'),
+      { message: 'Ready preview for ' + label, intervals: [16, 32, 64, 100] },
+    )
+    .toBe(true);
 }
 
 /**
@@ -442,18 +481,23 @@ function optionControl(lab, { label, values }) {
   const menu = lab.locator('.lab-row[data-control=' + JSON.stringify(label) + ']');
   const trigger = (value) => menu.getByRole('button', { name: label + ': ' + value, exact: true });
   const switched = values.length === 2 && values.includes('Hidden') && values.some(isShown);
+  const expectValue = (value) =>
+    switched
+      ? expect(toggle).toBeChecked({ checked: isShown(value) })
+      : expect(trigger(value)).toBeVisible();
   return {
-    async expectValue(value) {
-      if (switched) await expect(toggle).toBeChecked({ checked: isShown(value) });
-      else await expect(trigger(value)).toBeVisible();
-    },
+    expectValue,
     async choose(from, value) {
+      if (from === value) return expectValue(value);
       // Locator.press focuses the target before sending the real key.
-      if (switched) return toggle.press('Space');
+      if (switched) {
+        await toggle.press('Space');
+        return expectValue(value);
+      }
       await trigger(from).press('Enter');
       const item = menu.getByRole('menuitemradio', { name: value, exact: true });
       await item.press('Enter');
-      await expect(item).toBeHidden();
+      await Promise.all([expect(item).toBeHidden(), expectValue(value)]);
     },
   };
 }
@@ -543,12 +587,20 @@ let options = 0;
 try {
   const { getLab } = await models.ssrLoadModule('/catalog/playground/index.ts');
   const { styling } = await models.ssrLoadModule('/catalog/styling/index.ts');
+  // Schedule within this shard only. The last workers should finish with
+  // short playgrounds, not an entire series of delayed hovers or screenshots.
+  const costs = new Map();
   for (const { id } of entries) {
     const model = await getLab(id);
+    const samples = model.choices.reduce((sum, choice) => sum + choice.values.length, 0);
+    const delayed = id === 'hover-card' || id === 'tooltip';
+    const screenshot = id === 'progress' || id === 'meter';
+    costs.set(id, samples * (delayed ? 3 : screenshot ? 1.5 : 1));
     const sample = memoize((values) => render(model.render(values, 'sample')));
     checkIdle(model, sample, id);
     checkHints(model, sample, id);
   }
+  entries.sort((a, b) => costs.get(b.id) - costs.get(a.id));
   await withCatalog(async (browser, origin) => {
     if (entries.some(({ id }) => id === 'checkbox')) await checkIdleControl(browser, origin);
     await visitEntries(browser, origin, entries, async (page, { id }) => {
@@ -622,17 +674,14 @@ try {
             const expected = [...defaults];
             expected[i] = value;
             const label = id + '/' + mode + '/' + field.label + '/' + value;
-            if (value !== current) {
-              if (mode === 'HTML')
-                await lab
-                  .locator('iframe')
-                  .evaluate((frame) =>
-                    frame.contentDocument.documentElement.setAttribute('data-qa-stale', ''),
-                  );
-              await control.choose(current, value);
-              current = value;
-            }
-            await control.expectValue(value);
+            if (value !== current && mode === 'HTML')
+              await lab
+                .locator('iframe')
+                .evaluate((frame) =>
+                  frame.contentDocument.documentElement.setAttribute('data-qa-stale', ''),
+                );
+            await control.choose(current, value);
+            current = value;
             const sample = await readSample(
               page,
               lab,
@@ -665,16 +714,21 @@ try {
             options++;
           }
           await reset.click();
-          await expect(reset).toBeDisabled();
-          await expect(lab.locator('pre code').first()).toHaveText(baseline.source, {
-            useInnerText: false,
-          });
+          await Promise.all([
+            expect(reset).toBeDisabled(),
+            expect(lab.locator('pre code').first()).toHaveText(baseline.source, {
+              useInnerText: false,
+            }),
+            control.expectValue(field.initial),
+          ]);
+          // A reset may navigate the native frame. Wait for the controls above
+          // to reflect it before inspecting the new document.
           await expect
             .poll(() => previewRoot(lab, mode).evaluate(publicControls), {
               message: id + '/' + mode + '/' + field.label + ' reset must restore real controls',
+              intervals: [16, 32, 64, 100],
             })
             .toEqual(baseline.controls);
-          await control.expectValue(field.initial);
         }
       }
     });

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { cp, glob, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,7 +55,34 @@ export async function catalogEntries() {
 export const site =
   process.env.FUI_CHECK_SITE ?? fileURLToPath(new URL('../dist/', import.meta.url));
 
-export async function withCatalog(run, { plugins = [] } = {}) {
+// The site under test is immutable. Serve its built assets byte for byte without
+// compressing each stylesheet and module again for every new browser context.
+// Routes, missing files and the loading checks keep Vite's normal preview server.
+function builtAssets(build) {
+  return {
+    name: 'built-check-assets',
+    async configurePreviewServer(server) {
+      const types = { js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
+      const files = new Map();
+      for await (const path of glob('{assets,forma}/**/*.{js,css,woff2}', { cwd: build })) {
+        const type = types[path.split('.').at(-1)];
+        files.set('/' + path.replaceAll('\\', '/'), { type, path: join(build, path) });
+      }
+      server.middlewares.use((request, response, next) => {
+        const file = files.get(request.url);
+        if (!file || request.method !== 'GET') return next();
+        file.body ??= readFile(file.path);
+        file.body.then((body) => {
+          response.setHeader('content-type', file.type);
+          response.setHeader('cache-control', 'public, max-age=3600, immutable');
+          response.end(body);
+        }, next);
+      });
+    },
+  };
+}
+
+export async function withCatalog(run, { plugins = [], assets = true } = {}) {
   const snapshot = !process.env.FUI_CHECK_SITE;
   const build = snapshot ? await mkdtemp(join(tmpdir(), 'forma-catalog-check-')) : site;
   let server;
@@ -65,7 +92,7 @@ export async function withCatalog(run, { plugins = [] } = {}) {
     server = await preview({
       configFile: false,
       appType: 'mpa',
-      plugins: [unknownPage(), ...plugins],
+      plugins: [unknownPage(), ...plugins, assets && builtAssets(build)],
       build: { outDir: build },
       preview: { host: '127.0.0.1', port: 0 },
     });
@@ -86,7 +113,11 @@ export async function withCatalog(run, { plugins = [] } = {}) {
 export async function openComponent(page, origin, id) {
   await page.goto(origin + addressOf(id));
   // Many pages start at once here. How fast one opens is a matter for check-loading.
-  await expect(page.locator(`.detail-stage[data-example="${id}"]`).first()).toBeAttached();
+  await page.waitForFunction(
+    (name) => Boolean(document.querySelector(`.detail-stage[data-example="${name}"]`)),
+    id,
+    { timeout: patience },
+  );
 }
 
 /** How many pages are open at once. The machines of GitHub have two processors. */

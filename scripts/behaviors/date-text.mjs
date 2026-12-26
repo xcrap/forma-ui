@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { runScene } from '../behavior-fixture.mjs';
 import { patience } from '../patience.mjs';
 import { mount } from './pickers.mjs';
 import { silent } from './standards.mjs';
@@ -691,9 +691,10 @@ const otherKinds = (kind, cases) => async (tools) => {
 
 /** React on a server: the text is there without a script, and the browser finds nothing to change. */
 async function fromServer({ page, expect }) {
-  const { outputFiles } = await build({
-    stdin: {
-      contents: `import { renderToString } from 'react-dom/server.browser';
+  await runScene(
+    page,
+    'React',
+    `import { renderToString } from 'react-dom/server.browser';
         import { hydrateRoot } from 'react-dom/client';
         import { useState } from 'react';
         import { DatePicker, DatetimePicker, TimePicker, Words } from 'formafui/react';
@@ -729,15 +730,7 @@ async function fromServer({ page, expect }) {
           });
           window.unmount = () => { root.unmount(); console.error = error; };
         };`,
-      loader: 'jsx',
-      resolveDir: import.meta.dirname,
-    },
-    bundle: true,
-    write: false,
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
-  await page.addScriptTag({ content: outputFiles[0].text });
+  );
   const values = () =>
     page
       .locator('[data-part="date-text"]')

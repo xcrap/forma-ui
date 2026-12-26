@@ -578,6 +578,7 @@ async function checkTouch({ page, mode, expect }) {
   }
 }
 
+export const fixture = ['tags-input'];
 export default {
   'tags-input': async (tools) => {
     for (const check of [checkTyping, checkKeys, checkPointer, checkPaste, checkRules, checkTouch])

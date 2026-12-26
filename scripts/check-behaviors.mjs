@@ -44,11 +44,19 @@ if (watching)
 if (filter) assert.ok(files.includes(filter), 'Unknown behavior suite ' + filter);
 const modules = await Promise.all((filter ? [filter] : files).map(suite));
 
+// A standalone suite (true) also works with a library-only build. Lists identify
+// cases that create their own scene but may still visit the docs in another tab.
 const wanted = modules.flatMap(({ file, fixture, default: checks }) =>
   Object.entries(checks)
     .filter(([id]) => !args.length || args.includes(id))
     .flatMap(([id, run]) =>
-      (run.modes ?? ['HTML', 'React']).map((mode) => ({ file, id, run, fixture, mode })),
+      (run.modes ?? ['HTML', 'React']).map((mode) => ({
+        file,
+        id,
+        run,
+        fixture: fixture === true || fixture?.includes(id),
+        mode,
+      })),
     ),
 );
 const known = new Set(wanted.map(({ id }) => id));
@@ -57,7 +65,10 @@ assert.ok(
   'No behavior check for ' + args.filter((id) => !known.has(id)),
 );
 const selected = share(wanted);
-const jobs = [...selected];
+// Start the longest checks early within each part so other workers needn't wait at the end.
+const priority = ({ file, id }) =>
+  file === 'uploads.mjs' || (file === 'finish.mjs' && id === 'dialog') ? 1 : 0;
+const jobs = [...selected].sort((a, b) => priority(b) - priority(a));
 const total = jobs.length;
 const measure = timings(total);
 const single = jobs.filter(({ run }) => run.modes).length;
@@ -96,13 +107,21 @@ await withCatalog(
         try {
           if (fixture) await page.goto(origin + '/__fixture');
           else {
+            // Start in the requested language so a throwaway Tailwind preview never mounts.
+            // Keep the real click and its checked-state assertion, and leave reloads untouched.
+            const seed = await page.addInitScript((language) => {
+              if (window === window.top) localStorage.setItem('forma-docs-language', language);
+            }, mode.toLowerCase());
             await openComponent(page, origin, id);
+            await seed.dispose();
             await selectLanguage(page, mode);
             await showExample(page, 'overview');
             await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
           }
-          const example = (slug = 'overview') =>
-            previewRoot(page.locator('[data-doc-example="' + slug + '"]'), mode);
+          const example = (slug = 'overview') => {
+            assert.ok(!fixture, 'A fixture cannot use a catalog example');
+            return previewRoot(page.locator('[data-doc-example="' + slug + '"]'), mode);
+          };
           await run({ page, mode, example, expect, assert });
         } catch (error) {
           report(error.message);
@@ -175,5 +194,5 @@ await withCatalog(
       watcher.close();
     }
   },
-  { plugins },
+  { plugins, assets: !watching },
 );

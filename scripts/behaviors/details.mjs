@@ -494,6 +494,7 @@ async function noBubble(tools) {
   }
 }
 
+export const fixture = ['accordion', 'number-input'];
 export default {
   async field(tools) {
     const { page, example, expect } = tools;

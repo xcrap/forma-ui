@@ -85,6 +85,7 @@ const slides =
   ['1', '2', '3'].map((id) => `<div style="flex:0 0 300px;block-size:200px">${id}</div>`).join('') +
   '</div></div>';
 
+export const fixture = true;
 export default {
   // The file itself, one that it imports, one that this imports, and so on.
   kanban: inBoth(async (page, expect) => {

@@ -6,7 +6,6 @@ import { addressOf } from '../catalog/addresses.ts';
 import { catalogData } from './catalog-data.mjs';
 import {
   catalogEntries,
-  fitsViewport,
   languageOption,
   openComponent,
   previewRoot,
@@ -90,18 +89,26 @@ async function checkSection(page, id, slug, mode) {
     .locator('a[href$="#' + key + '"]');
   const name = await link.innerText();
   await link.click();
-  await expect(page).toHaveURL(new RegExp('/#' + key + '$'));
-  await expect(section.getByRole('heading', { level: 2, name, exact: true })).toBeInViewport();
   const filename = (slug || id) + (mode === 'React' ? '.tsx' : '.html');
   const path = slug ? new URL(id + '/' + filename, variants) : new URL(filename, snippets);
-  const source = (await readFile(path, 'utf8')).trim();
   // Beside its own styles, when it has any.
   const code = section.locator('.doc-example-frame > .code-block');
-  await expect(code.locator('.code-header')).toContainText(filename);
+  const [file] = await Promise.all([
+    readFile(path, 'utf8'),
+    expect(page).toHaveURL(new RegExp('/#' + key + '$')),
+    expect(section.getByRole('heading', { level: 2, name, exact: true })).toBeInViewport(),
+    expect(code.locator('.code-header')).toContainText(filename),
+  ]);
+  const source = file.trim();
   // Both native modes use the same filename. Wait for the selected preview to
   // replace the previous frame before entering its document.
   if (mode !== 'React') {
-    await section.locator('.detail-stage').scrollIntoViewIfNeeded();
+    // The link already brought us here. Only move a stage that is still out of view.
+    await section.locator('.detail-stage').evaluate((stage) => {
+      const { top, bottom } = stage.getBoundingClientRect();
+      if (top < 0 || bottom > innerHeight)
+        stage.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
     await expect(
       section.locator(`.native-preview[data-drawn] iframe[aria-label$=" ${mode} example"]`),
     ).toBeAttached();
@@ -124,6 +131,45 @@ async function checkSection(page, id, slug, mode) {
     assert.ok(documentSource.includes(source), 'HTML source differs from live example ' + filename);
   }
   return root;
+}
+
+// The mounted previews share an origin. Measure the page and every frame in the
+// same layout pass, retrying the whole set while WebKit catches up with the resize.
+async function checkWidths(page, slugs, mode) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ({ keys, mode }) => {
+            const fits = (view) => view.document.documentElement.scrollWidth - view.innerWidth <= 1;
+            const faults = fits(window) ? [] : ['catalog'];
+            for (const key of keys) {
+              const sections = document.querySelectorAll(`[data-doc-section="${key}"]`);
+              if (sections.length !== 1) {
+                faults.push(key);
+                continue;
+              }
+              const [section] = sections;
+              const frames = section.querySelectorAll('iframe');
+              const roots =
+                mode === 'React'
+                  ? section.querySelectorAll('.react-example [data-preview-content]')
+                  : frames.length === 1 &&
+                    frames[0].contentDocument?.querySelectorAll('[data-preview-content]');
+              if (
+                roots?.length !== 1 ||
+                !roots[0].isConnected ||
+                !fits(roots[0].ownerDocument.defaultView)
+              )
+                faults.push(key);
+            }
+            return faults;
+          },
+          { keys: ['introduction', ...slugs], mode },
+        ),
+      'Previews and catalog fit ' + page.url() + ' in ' + mode,
+    )
+    .toEqual([]);
 }
 
 async function checkInteraction(page, root, id, slug) {
@@ -968,10 +1014,15 @@ async function checkOwnControls(browser, origin) {
   assert.deepEqual([...new Set(found)], [], 'The site uses its own components');
 }
 
-/** Every control of an example that is too low for a finger. */
-function tooSmall(section) {
-  const frame = section.querySelector('iframe');
-  const root = (frame?.contentDocument ?? section).querySelector('[data-preview-content]');
+/** Check the visible native controls and, on a phone, the area that answers a finger. */
+function inspectControls(root, { id, touch }) {
+  const lists = id === 'select' ? 'select:is([multiple], [size])' : 'select';
+  const faults = [...root.querySelectorAll('[title], ' + lists)]
+    .filter((node) => node.checkVisibility({ visibilityProperty: true }))
+    // A hidden list stays in the page for the form.
+    .filter((node) => node.title || node.getBoundingClientRect().width >= 4)
+    .map((node) => `the browser draws the hint or the list of a ${node.localName}`);
+  if (!touch) return faults;
   const inside = root.ownerDocument;
   const controls =
     'button, a[href], input, select, textarea, summary, [role="button"], [data-part="item"]';
@@ -1002,7 +1053,7 @@ function tooSmall(section) {
     const letters = parseFloat(styleOf(node).fontSize);
     if (node.matches(fields) && letters < 16) small.push(`${name} has letters of ${letters} px`);
   }
-  return [...new Set(small)];
+  return [...faults, ...new Set(small)];
 }
 
 /** Opens all that a click opens in an example, one after another, and tells what of it is covered. */
@@ -1012,6 +1063,8 @@ async function openAll(section) {
   const page = document;
   const inside = root.ownerDocument;
   const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
+  const painted = () =>
+    new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const opened = () => [...inside.querySelectorAll(':popover-open, dialog[open]')];
   /** Its corners and its middle: what is there on the page, and what is there in the example. */
   function hidden(surface) {
@@ -1063,7 +1116,10 @@ async function openAll(section) {
     trigger.focus({ preventScroll: true });
     // Some open as soon as they have the focus, and a click would close them again.
     if (!another()) trigger.click();
-    await wait(60);
+    // Under reduced motion, a synchronous open needs a layout and a paint.
+    // Keep the full observation window for anything that has yet to open.
+    if (another()) await painted();
+    else await wait(60);
     // Only a button that shows or hides something in the page itself opens nothing.
     const opens = trigger.matches(
       '[popovertarget], [commandfor], [data-dialog-open], [aria-haspopup]',
@@ -1087,7 +1143,7 @@ async function openAll(section) {
     for (const one of opened().reverse())
       if (one.localName === 'dialog') one.close();
       else one.hidePopover();
-    await wait(60);
+    await painted();
   }
   return { count, faults };
 }
@@ -1142,23 +1198,11 @@ async function checkOpens(browser, origin, ids) {
                 : root.locator('[data-fui]').first(),
             );
             await expect(root).toBeVisible();
-            const lists = id === 'select' ? 'select:is([multiple], [size])' : 'select';
-            const own = await root.evaluate(
-              (element, lists) =>
-                [...element.querySelectorAll('[title], ' + lists)]
-                  .filter((node) => node.checkVisibility({ visibilityProperty: true }))
-                  // A hidden list stays in the page for the form.
-                  .filter((node) => node.title || node.getBoundingClientRect().width >= 4)
-                  .map((node) => `the browser draws the hint or the list of a ${node.localName}`),
-              lists,
-            );
-            const small = touch ? await section.evaluate(tooSmall) : [];
+            const own = await root.evaluate(inspectControls, { id, touch });
             const { count, faults: found } = await section.evaluate(openAll);
             all += count;
             faults.push(
-              ...[...own, ...small, ...found].map(
-                (fault) => `${id}/${slug} ${mode} at ${width}px: ${fault}`,
-              ),
+              ...[...own, ...found].map((fault) => `${id}/${slug} ${mode} at ${width}px: ${fault}`),
             );
           }
         }
@@ -1258,7 +1302,8 @@ await withCatalog(async (browser, origin) => {
       page.getByRole('columnheader', { name: 'HTML', exact: true }).first(),
     ).toBeAttached();
     for (const [index, mode] of ['Tailwind', 'HTML', 'React'].entries()) {
-      await page.setViewportSize({ width: index === 0 ? 320 : 1366, height: 900 });
+      // Every mode ends at 1366 px, where the following mode starts.
+      if (index === 0) await page.setViewportSize({ width: 320, height: 900 });
       await selectLanguage(page, mode);
       lastLanguage.set(page, mode);
       // A revealed example stays mounted. Resize the page once per width, checking every
@@ -1271,7 +1316,7 @@ await withCatalog(async (browser, origin) => {
       }
       for (const width of [320, 741, 1366]) {
         await page.setViewportSize({ width, height: 900 });
-        await Promise.all(examples.map(({ root }) => fitsViewport(page, root)));
+        await checkWidths(page, slugs, mode);
       }
       for (const { slug, root } of examples) await checkInteraction(page, root, id, slug);
       const duplicateIds = await page.evaluate(() => {

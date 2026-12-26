@@ -221,6 +221,7 @@ async function checkDisabled(tools) {
   await expect(root.locator('[data-part="picker"]')).toBeHidden();
 }
 
+export const fixture = ['autocomplete', 'filter-bar'];
 export default {
   async select(tools) {
     const { page, example, expect } = tools;

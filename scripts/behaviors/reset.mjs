@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { loadScene } from '../behavior-fixture.mjs';
 import { only } from '../catalog-browser.mjs';
 
 /*
@@ -6,18 +6,6 @@ import { only } from '../catalog-browser.mjs';
   so a reset leaves it alone, as React does with a controlled text. Any other goes back to what it
   started with. Either way what is seen, what is sent and what the page holds are the same.
 */
-
-let bundle;
-const scenes = () =>
-  (bundle ??= build({
-    entryPoints: [new URL('reset-scenes.jsx', import.meta.url).pathname],
-    bundle: true,
-    write: false,
-    format: 'iife',
-    jsx: 'automatic',
-    logLevel: 'silent',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  }).then(({ outputFiles }) => outputFiles[0].text));
 
 /** The ways to reset a form, and what React hands the form for it. */
 const button = { reset: (page) => page.locator('[type="reset"]').first().click() };
@@ -30,21 +18,23 @@ const action = (does) => ({
 
 const checkReset = (id) =>
   only('React', async ({ page, expect }) => {
-    await page.addScriptTag({ content: await scenes() });
+    await loadScene(page, 'reset');
     const look = () => page.evaluate(() => window.look());
     const names = await page.evaluate((id) => window.namesOf(id), id);
     for (const { name, modes, keeps, tells } of names) {
       /** Change it, reset the form, and compare what there is then with what there was before. */
       async function run(what, how, { form, reset }, expected) {
-        await page.evaluate(
-          ([id, name, how]) => window.show(id, name, how),
+        const { first, last, resets } = await page.evaluate(
+          async ([id, name, how]) => {
+            window.show(id, name, how);
+            const first = await window.look();
+            window.change();
+            const last = await window.look();
+            return { first, last, resets: window.resets };
+          },
           [id, name, { ...how, ...form }],
         );
-        const first = await look();
-        await page.evaluate(() => window.change());
-        const last = await look();
         expect(how.refuse || last.seen, name + ': the change is seen').not.toBe(first.seen);
-        const resets = await page.evaluate(() => window.resets);
         await reset(page);
         await page.waitForFunction((before) => window.resets > before, resets);
         expect(await look(), [name, what].join(': ')).toEqual({
@@ -82,4 +72,5 @@ const ids =
   'input textarea checkbox radio switch segmented toggle rating slider select autocomplete pillbox ' +
   'tags-input calendar date-picker time-picker datetime-picker color-picker phone-input otp-input compare ' +
   'password-input number-input composer filter-bar pagination table gallery file-upload file-picker editor';
+export const fixture = true;
 export default Object.fromEntries(ids.split(' ').map((id) => [id, checkReset(id)]));

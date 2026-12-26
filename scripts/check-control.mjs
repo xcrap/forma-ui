@@ -100,15 +100,14 @@ function workbench(container, [id, carrier]) {
     for (const name of names) text += style.getPropertyValue(name) + ';';
     return text;
   };
-  /** Everything the browser computed for the component, its parts and their generated content. */
-  const look = () =>
-    [...container.querySelectorAll('*')]
-      .filter((element) => !element.closest('script, style, link'))
-      .map((element) => {
-        const { width, height } = element.getBoundingClientRect();
-        const own = parts.filter(([, those]) => element.matches(those));
-        return own.map(([part]) => read(element, part)).join('|') + width + 'x' + height;
-      });
+  /** All computed properties, including generated content, and the size on screen. */
+  function inspect(element) {
+    const own = parts.filter(([, those]) => element.matches(those));
+    return () => {
+      const { width, height } = element.getBoundingClientRect();
+      return own.map(([part]) => read(element, part)).join('|') + width + 'x' + height;
+    };
+  }
   const all = (name) => container.querySelectorAll(`[data-fui='${name}']`);
   const frames = () =>
     new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -138,27 +137,35 @@ function workbench(container, [id, carrier]) {
   /** The settings that change nothing here. */
   async function silent(settings) {
     const found = [];
-    // Consecutive settings often use exactly the same attributes. After undoing a variable
-    // we already have a full snapshot of that state. Reuse it only in the same synchronous turn.
-    let previous;
-    let before;
+    let previous, measures, before;
     for (const setting of settings) {
       const when = JSON.stringify(setting.when ?? {});
       if (previous !== when) {
         clear();
         await dress(setting);
-        before = look();
+        // No frames or DOM edits between settings in the same scene. Only their inline
+        // variable changes, so each element starts with the same computed properties.
+        measures = [...container.querySelectorAll('*')]
+          .filter((element) => !element.closest('script, style, link'))
+          .map(inspect);
+        before = measures.map((measure) => measure());
         previous = when;
       }
       const dressed = undo.length;
       put(setting);
-      const after = look();
+      // A single reversible difference proves the setting shows. Check the entire
+      // element again after restoring it, and keep looking if it moved on its own.
+      const shows = measures.some((measure, i) => {
+        if (measure() === before[i]) return false;
+        clear(dressed);
+        const again = measure();
+        if (again === before[i]) return true;
+        before[i] = again;
+        put(setting);
+        return false;
+      });
       clear(dressed);
-      const again = look();
-      // What moves by itself, such as a bar without an end, says nothing.
-      const shows = after.some((one, at) => one !== before[at] && before[at] === again[at]);
       if (!shows) found.push(setting);
-      before = again;
     }
     clear();
     return found;

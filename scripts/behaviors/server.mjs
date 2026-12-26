@@ -7,6 +7,10 @@ import { only, showExample } from '../catalog-browser.mjs';
  * time the component has to end up as it is on a new page.
  */
 async function change(_, [markup, part]) {
+  // The markup can be in the frame before the preview module starts watching it.
+  if (!window.drawn && document.readyState !== 'complete')
+    await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
+  await window.drawn;
   const { whenReady } = await import('/forma/src/index.js');
   const box = document.createElement('div');
   document.body.append(box);
@@ -17,10 +21,12 @@ async function change(_, [markup, part]) {
   // control that has come later with the first focus.
   const names = (element) => element.getAttributeNames().filter((name) => name !== 'aria-invalid');
   const settle = async () => {
-    for (let round = 0; round < 3; round++) {
-      await new Promise((resolve) => setTimeout(resolve, 60));
-      await whenReady();
-    }
+    // Let the mutation observer mount the new markup, then give measurements and
+    // ResizeObserver callbacks a paint and their follow-up frame before comparing.
+    await whenReady();
+    await document.fonts.ready;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await whenReady();
     return Array.from(box.querySelectorAll('*'), (element) =>
       [element.localName, element.dataset.part, ...names(element).sort()].join(' '),
     );

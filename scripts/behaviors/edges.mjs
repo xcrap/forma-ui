@@ -1337,6 +1337,8 @@ const checks = {
   },
 };
 
+export const fixture = Object.keys(checks);
+
 /** They are about the behaviors on the page, which are the same in React. */
 export default Object.fromEntries(
   Object.entries(checks).map(([id, all]) => [

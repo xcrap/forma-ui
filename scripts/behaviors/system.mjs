@@ -1,4 +1,4 @@
-import { build } from 'esbuild';
+import { runScene } from '../behavior-fixture.mjs';
 import { selectLanguage, showExample } from '../catalog-browser.mjs';
 import { engine, inChromium, isHarmless } from '../engine.mjs';
 
@@ -18,31 +18,33 @@ async function variant({ page, example }, slug) {
  * of the page, because generated ids start again in this copy of the library.
  */
 async function mount(page, { scene, html }) {
-  const { outputFiles } = await build({
-    stdin: {
-      contents: `
+  const host = `
+    const host = document.createElement('div');
+    host.id = 'scene';
+    document.body.replaceChildren(host);`;
+  if (html) {
+    await runScene(
+      page,
+      'HTML',
+      `
+        import { enhance } from 'formafui';
+        ${host}
+        host.innerHTML = ${JSON.stringify(html)};
+        enhance(host);`,
+    );
+  } else {
+    await runScene(
+      page,
+      'React',
+      `
         import { StrictMode } from 'react';
         import { createRoot } from 'react-dom/client';
-        import { enhance } from 'formafui';
         import * as Forma from 'formafui/react';
-        const { ${[...new Set((scene ?? '').match(/(?<=<)[A-Z]\w+/g))].join(', ')} } = Forma;
-        const host = document.createElement('div');
-        host.id = 'scene';
-        document.body.replaceChildren(host);
-        ${
-          html
-            ? 'host.innerHTML = ' + JSON.stringify(html) + '; enhance(host);'
-            : 'createRoot(host).render(<StrictMode>' + scene + '</StrictMode>);'
-        }`,
-      loader: 'jsx',
-      resolveDir: import.meta.dirname,
-    },
-    bundle: true,
-    write: false,
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
-  await page.addScriptTag({ content: outputFiles[0].text });
+        const { ${[...new Set(scene.match(/(?<=<)[A-Z]\w+/g))].join(', ')} } = Forma;
+        ${host}
+        createRoot(host).render(<StrictMode>${scene}</StrictMode>);`,
+    );
+  }
   return page.locator('#scene');
 }
 

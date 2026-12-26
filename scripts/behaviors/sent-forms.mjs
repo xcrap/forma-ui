@@ -491,6 +491,7 @@ async function checkFiles({ page, expect }) {
   await expect.poll(() => kept('one'), 'one takes the place of the other').toEqual(['file-4']);
 }
 
+export const fixture = true;
 export default {
   'file-upload': only('HTML', checkFiles),
   'action-bar': async (tools) => {

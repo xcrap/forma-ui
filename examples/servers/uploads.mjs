@@ -1,6 +1,4 @@
-// Takes files in parts, for Node and for Bun: node uploads.mjs. It speaks tus 1.0.0: POST starts an
-// upload, HEAD says how far it is, PATCH adds to it and DELETE drops it. The answer to the last byte
-// is the id that your form sends.
+// node uploads.mjs or bun uploads.mjs
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -8,9 +6,9 @@ import { basename, join } from 'node:path';
 
 const folder = process.env.UPLOADS ?? join(import.meta.dirname, 'uploads'); // Not one that is shown.
 const most = 2 * 1024 ** 3; // Bytes in one file.
-const files = 200; // Uploads that one person can have here.
-const days = 7; // How long an upload waits for the rest of it, or for its form.
-// The first bytes of a file say what it is, and not its name.
+const files = 200; // Per person.
+const days = 7; // Until cleanup.
+// Check the first bytes.
 const kinds = {
   'image/jpeg': /^\xff\xd8\xff/,
   'image/png': /^\x89PNG\r\n/,
@@ -19,15 +17,12 @@ const kinds = {
   'application/pdf': /^%PDF-/,
 };
 
-/** Stands in for your session: what tells people apart, or nothing for somebody who may not. */
+// Replace this with your session check.
 const personOf = (request) => /(?:^|; )session=([^;]+)/.exec(request.headers.cookie ?? '')?.[1];
 
 const placeOf = (person) => join(folder, createHash('sha256').update(person).digest('hex'));
 
-/**
- * The file behind an id that a form has sent: its path, name and type. Nothing when it belongs to
- * somebody else, is still on its way or has not been checked. Move it away from here to keep it.
- */
+// Only return a checked file of this person. Move it to keep it.
 export async function uploaded(request, id) {
   const person = personOf(request);
   if (!person || !/^[0-9a-f]{32}$/.test(id)) return undefined;
@@ -36,8 +31,42 @@ export async function uploaded(request, id) {
   return type && { path, name, type };
 }
 
-/** What one request adds to at the moment. With several processes, use a lock that all of them see. */
+// With several processes, use shared locks for files and slots.
 const busy = new Set();
+
+// Concurrent uploads share one cleanup.
+let cleaning;
+async function clean() {
+  const names = await readdir(folder, { recursive: true });
+  const cutoff = Date.now() - days * 86_400_000;
+  async function next() {
+    while (names.length) {
+      const path = join(folder, names.pop());
+      const old = await stat(path).catch(() => undefined);
+      if (old?.isFile() && old.mtimeMs < cutoff) await rm(path, { force: true });
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, next));
+}
+
+// Reserve one slot at a time per person. File transfers still run in parallel.
+const creating = new Map();
+function reserve(own, about) {
+  async function create() {
+    const waiting = (await readdir(own)).filter((name) => name.endsWith('.json'));
+    if (waiting.length >= files) return;
+    const id = randomBytes(16).toString('hex');
+    await writeFile(join(own, id), '');
+    await writeFile(join(own, id + '.json'), JSON.stringify(about));
+    return id;
+  }
+  const last = creating.get(own) ?? Promise.resolve();
+  const next = last.then(create, create);
+  creating.set(own, next);
+  return next.finally(() => {
+    if (creating.get(own) === next) creating.delete(own);
+  });
+}
 
 export async function uploads(request, response) {
   const { method, headers } = request;
@@ -51,7 +80,6 @@ export async function uploads(request, response) {
     });
     response.end(text);
   };
-  // Another site cannot send this header, so it also keeps out forms that are not yours.
   if (headers['tus-resumable'] !== '1.0.0') return answer(412, 'This address speaks tus 1.0.0.');
   const person = personOf(request);
   if (!person) return answer(401, 'Sign in first.');
@@ -67,20 +95,13 @@ export async function uploads(request, response) {
     if (!(size >= 0)) return answer(400, 'How large is it?');
     if (size > most) return answer(413, 'A file can have up to 2 GB.');
     await mkdir(own, { recursive: true, mode: 0o700 });
-    // What has waited too long goes first, also that of people who do not come back.
-    for (const name of await readdir(folder, { recursive: true })) {
-      const old = await stat(join(folder, name)).catch(() => undefined);
-      if (old?.isFile() && old.mtimeMs < Date.now() - days * 86_400_000)
-        await rm(join(folder, name), { force: true });
-    }
-    const waiting = (await readdir(own)).filter((name) => name.endsWith('.json'));
-    if (waiting.length >= files) return answer(403, 'Too many files are waiting.');
-    // The name is only something to show. The file is stored under an id that nobody can guess.
+    await (cleaning ??= clean().finally(() => {
+      cleaning = undefined;
+    }));
     const [, name = ''] = /(?:^|,)filename ([\w+/=]*)/.exec(headers['upload-metadata']) ?? [];
-    id = randomBytes(16).toString('hex');
     about = { size, name: basename(Buffer.from(name, 'base64').toString()).slice(0, 200) };
-    await writeFile(join(own, id), '');
-    await writeFile(join(own, id + '.json'), JSON.stringify(about));
+    id = await reserve(own, about);
+    if (!id) return answer(403, 'Too many files are waiting.');
   } else {
     if (!/^[0-9a-f]{32}$/.test(id)) return answer(404);
     const text = await readFile(join(own, id + '.json'), 'utf8').catch(() => undefined);

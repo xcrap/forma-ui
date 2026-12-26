@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { glob, readFile } from 'node:fs/promises';
-import { expect, quietOf, watch as watchPage } from './patience.mjs';
+import { expect, patience, quietOf, watch as watchPage } from './patience.mjs';
 import { addressOf } from '../catalog/addresses.ts';
 import { join } from 'node:path';
 import {
@@ -58,6 +58,7 @@ async function checkTitles(browser, origin, size) {
   const faults = [];
   async function worker() {
     const page = await context.newPage();
+    page.setDefaultTimeout(patience);
     let held;
     await page.route('**/assets/main-*.js', async (route) => {
       await held.promise;
@@ -68,14 +69,15 @@ async function checkTitles(browser, origin, size) {
       held = Promise.withResolvers();
       await page.goto('about:blank');
       await page.goto(origin + addressOf(route), { waitUntil: 'commit' });
-      await expect(page.locator('.still h1')).toBeVisible();
-      // The words are there before the stylesheets are, but nothing is drawn until then.
+      // Wait in the page for the first paint. The script stays on hold until we read the title.
       await page.waitForFunction(() => performance.getEntriesByName('first-paint').length);
+      await expect(page.locator('.still h1')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const early = await title(page);
       // What is there for a browser without JavaScript never shows in one that has it.
       await expect(page.locator('[class^="without-script"]'), route).toHaveCount(0);
       held.resolve();
+      await page.waitForFunction(() => !!document.querySelector('#main-content:not(.still) h1'));
       await expect(
         page.locator('#main-content:not(.still) h1').first(),
         route + ' at ' + size.width + 'px',
@@ -170,8 +172,10 @@ async function checkPage(browser, origin, id, next, size) {
 
 /** Opens the page of a component, and gives its examples once all of them are there. */
 async function allExamples(page, origin, id) {
-  await openComponent(page, origin, id);
-  // The first sections are drawn before the others. This is the last one.
+  await page.goto(origin + addressOf(id));
+  // Let the browser signal the last section on the frame it arrives, before checking the page.
+  await page.waitForFunction(() => !!document.querySelector('[data-doc-section="reference"]'));
+  await expect(page.locator(`.detail-stage[data-example="${id}"]`).first()).toBeAttached();
   await expect(page.locator('[data-doc-section="reference"]')).toBeAttached();
   await expect(
     page.locator('[data-doc-example]:not(:has(.native-preview))'),
@@ -314,6 +318,7 @@ async function checkExamples(browser, origin, size) {
   let all = 0;
   async function worker() {
     const page = await context.newPage();
+    page.setDefaultTimeout(patience);
     const watched = await watchPage(page);
     while (ids.length) {
       const id = ids.shift();
@@ -324,7 +329,12 @@ async function checkExamples(browser, origin, size) {
           await preview.evaluate((node) =>
             node.scrollIntoView({ block: 'center', behavior: 'instant' }),
           );
-          await expect(preview, id).toHaveAttribute('data-drawn', 'true');
+          // Many examples finish in a frame or two, before the next Playwright retry.
+          await page.waitForFunction(
+            (index) =>
+              document.querySelectorAll('.native-preview')[index]?.dataset.drawn === 'true',
+            at,
+          );
         } catch (error) {
           const frozen = await watched.frozen();
           const what = frozen ? 'the page ' + frozen : error.message;
@@ -400,13 +410,15 @@ async function checkShowcase(browser, origin, size) {
       await expect(page.locator('h1').first(), path + ' shows its content').toBeVisible();
       // What comes later than the page itself: a chart, and letters that nobody asked for early.
       await quiet();
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(500);
-      const { moved, faded, described } = await page.evaluate(() => ({
-        moved: window.moved,
-        faded: window.faded,
-        described: !!document.querySelector('meta[name="description"]')?.content,
-      }));
+      const { moved, faded, described } = await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        return {
+          moved: window.moved,
+          faded: window.faded,
+          described: !!document.querySelector('meta[name="description"]')?.content,
+        };
+      });
       faults.push(...moved.map((what) => `${path}: ${what}`));
       if (faded) faults.push(`${path}: ${faded} controls fade in from the look of the browser`);
       if (!described) faults.push(path + ' has no description');
@@ -869,11 +881,7 @@ const parts = {
   'examples-wide': (browser, origin) => checkExamples(browser, origin, wide),
   'examples-phone': (browser, origin) => checkExamples(browser, origin, phone),
   'showcase-wide': (browser, origin) => checkShowcase(browser, origin, wide),
-  async 'showcase-phone'(browser, origin) {
-    await checkList(browser, origin);
-    await checkRowMenu(browser, origin);
-    await checkShowcase(browser, origin, phone);
-  },
+  'showcase-phone': (browser, origin) => checkShowcase(browser, origin, phone),
   'titles-wide': (browser, origin) => checkTitles(browser, origin, wide),
   'titles-phone': (browser, origin) => checkTitles(browser, origin, phone),
 };
@@ -883,8 +891,26 @@ assert.ok(
   names.every((name) => name in parts),
   'The parts are ' + Object.keys(parts).join(', '),
 );
-await withCatalog(async (browser, origin) => {
-  // The style traces in rules count the whole browser. Keep unrelated pages out.
-  for (const name of names) await parts[name](browser, origin);
-  console.log('Passed: ' + names.join(', '));
-});
+await withCatalog(
+  async (browser, origin) => {
+    // Style traces count the entire browser. Finish them before any other pages open.
+    for (const name of names) {
+      if (name === 'rules') await parts.rules(browser, origin);
+      if (name === 'showcase-phone') {
+        await checkList(browser, origin);
+        await checkRowMenu(browser, origin);
+      }
+    }
+    // The slow connections spend most of their time waiting for files. Keep the rendering
+    // checks moving alongside them, with just one group of each kind open at a time.
+    const slow = (name) => name === 'pages' || name.startsWith('showcase-');
+    async function run(group) {
+      for (const name of group) await parts[name](browser, origin);
+    }
+    const rest = names.filter((name) => name !== 'rules');
+    if (workers === 1) await run(rest);
+    else await Promise.all([run(rest.filter(slow)), run(rest.filter((name) => !slow(name)))]);
+    console.log('Passed: ' + names.join(', '));
+  },
+  { assets: false },
+);

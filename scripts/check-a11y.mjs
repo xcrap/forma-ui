@@ -6,7 +6,6 @@ import { expect, patience } from './patience.mjs';
 import {
   catalogEntries,
   previewRoot,
-  revealPreview,
   selectLanguage,
   share,
   visitEntries,
@@ -35,83 +34,118 @@ const colorRules = ['color-contrast', 'link-in-text-block'];
 const violations = [];
 let scans = 0;
 
-/** `opened` is what somebody has just opened. The size of what it covers was read before that. */
-async function audit(target, name, selector = null, rules = null, opened = null) {
-  const found = await target.evaluate(
-    async ({ selector, runOnly, opened, axePath, checkLists }) => {
-      if (!window.axe) {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error('Cannot load axe from ' + axePath));
-          script.src = axePath;
-          document.head.append(script);
-        });
-      }
-      // The list can stand out of the element that opens.
-      const surfaces = opened ? Array.from(document.querySelectorAll(opened)) : [];
-      const covers = surfaces
-        .flatMap((surface) => [surface, ...surface.querySelectorAll('*')])
-        .map((part) => part.getBoundingClientRect());
-      const isCovered = ({ target }) => {
-        const node = document.querySelector(target);
-        if (!node || surfaces.some((surface) => surface.contains(node))) return false;
-        const { left, right, top, bottom } = node.getBoundingClientRect();
-        return covers.some(
-          (box) => left < box.right && right > box.left && top < box.bottom && bottom > box.top,
-        );
-      };
-      // Native previews are scanned in their own documents once their contents have mounted.
-      const context = selector ? document.querySelector(selector) : document;
-      const result = await window.axe.run(context, {
-        iframes: false,
-        resultTypes: ['violations'],
-        runOnly,
-      });
-      const issues = result.violations.flatMap((rule) =>
-        rule.nodes
-          .filter((node) => rule.id !== 'target-size' || !isCovered(node))
-          .map((node) => ({
-            rule: rule.id,
-            target: node.target,
-            reason: node.failureSummary,
-          })),
-      );
-      // Safari takes the role away from a list without markers unless it says so itself.
-      if (checkLists) {
-        for (const list of context.querySelectorAll('ul:not([role]), ol:not([role])')) {
-          if (
-            getComputedStyle(list).listStyleType === 'none' &&
-            !list.closest('nav, [aria-hidden="true"]')
-          )
-            issues.push({ rule: 'role="list"', target: list.cloneNode().outerHTML });
-        }
-      }
-      return issues;
-    },
-    {
-      selector,
-      runOnly: rules ?? { type: 'tag', values: tags },
-      opened,
-      axePath,
-      checkLists: !rules,
-    },
-  );
-  violations.push(...found.map((issue) => ({ page: name, ...issue })));
-  scans++;
-}
+const sectionSelector = '[data-playground], [data-doc-example]';
 
-async function nativeFrame(section) {
-  const iframe = await section.locator('iframe').elementHandle();
-  const frame = await iframe.contentFrame().finally(() => iframe.dispose());
-  // The page shows through a frame. Without this, its colors would be judged on white.
-  await frame.evaluate(() => {
-    let node = window.frameElement;
+// Wait for the preview and enter its same-origin document in one browser turn.
+// Each frame runs its own axe. A retry only waits for mounting, never repeats a scan.
+function scan({ selector, runOnly, opened, axePath, checkLists, preview, sectionSelector }) {
+  let view = window;
+  if (preview) {
+    const { index, mode, theme } = preview;
+    const section = window.document.querySelectorAll(sectionSelector)[index];
+    if (!section) return false;
+    if (!opened) section.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (mode === 'React')
+      return section.querySelector('.react-example [data-preview-content] [data-fui]') ? [] : false;
+    // The language radio can change while the Tailwind iframe is still on screen.
+    const frames = section.querySelectorAll('iframe');
+    const frame = frames[0];
+    if (
+      frames.length !== 1 ||
+      !frame.matches('.native-preview[data-drawn] iframe[aria-label$=" HTML example"]') ||
+      frame.contentDocument?.documentElement?.dataset.theme !== theme ||
+      !frame.contentDocument.querySelector('[data-preview-content] [data-fui]')
+    )
+      return false;
+    view = frame.contentWindow;
+    // The page shows through a frame. Without this, its colors would be judged on white.
+    let node = frame;
     const ground = () => getComputedStyle(node).backgroundColor;
     while (node.parentElement && ground() === 'rgba(0, 0, 0, 0)') node = node.parentElement;
-    document.body.style.backgroundColor = ground();
-  });
-  return frame;
+    view.document.body.style.backgroundColor = ground();
+  }
+  return collectIssues();
+
+  async function collectIssues() {
+    const document = view.document;
+    if (!view.axe) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('Cannot load axe from ' + axePath));
+        script.src = axePath;
+        document.head.append(script);
+      });
+    }
+    // A selected row fades its action bar in, even with reduced motion.
+    // Measuring a half-transparent bar gives the contrast of an intermediate frame.
+    for (const bar of document.querySelectorAll('[data-fui="action-bar"]')) {
+      const fades = bar.getAnimations().filter((move) => move.transitionProperty === 'opacity');
+      if (fades.length) await Promise.all(fades.map((move) => move.finished));
+    }
+    // The list can stand out of the element that opens.
+    const surfaces = opened ? Array.from(document.querySelectorAll(opened)) : [];
+    const covers = surfaces
+      .flatMap((surface) => [surface, ...surface.querySelectorAll('*')])
+      .map((part) => part.getBoundingClientRect());
+    const isCovered = ({ target }) => {
+      const node = document.querySelector(target);
+      if (!node || surfaces.some((surface) => surface.contains(node))) return false;
+      const { left, right, top, bottom } = node.getBoundingClientRect();
+      return covers.some(
+        (box) => left < box.right && right > box.left && top < box.bottom && bottom > box.top,
+      );
+    };
+    // Native previews are scanned in their own documents once their contents have mounted.
+    const context = selector ? document.querySelector(selector) : document;
+    const result = await view.axe.run(context, {
+      iframes: false,
+      resultTypes: ['violations'],
+      runOnly,
+    });
+    const issues = result.violations.flatMap((rule) =>
+      rule.nodes
+        .filter((node) => rule.id !== 'target-size' || !isCovered(node))
+        .map((node) => ({
+          rule: rule.id,
+          target: node.target,
+          reason: node.failureSummary,
+        })),
+    );
+    // Safari takes the role away from a list without markers unless it says so itself.
+    if (checkLists) {
+      for (const list of context.querySelectorAll('ul:not([role]), ol:not([role])')) {
+        if (
+          view.getComputedStyle(list).listStyleType === 'none' &&
+          !list.closest('nav, [aria-hidden="true"]')
+        )
+          issues.push({ rule: 'role="list"', target: list.cloneNode().outerHTML });
+      }
+    }
+    return issues;
+  }
+}
+
+/** `opened` is what somebody has just opened. The size of what it covers was read before that. */
+async function audit(page, name, rules = null, opened = null, preview = null) {
+  const options = {
+    selector: preview ? '[data-preview-content]' : null,
+    runOnly: rules ?? { type: 'tag', values: tags },
+    opened,
+    axePath,
+    checkLists: !rules,
+    preview,
+    sectionSelector,
+  };
+  let found;
+  if (preview) {
+    const handle = await page.waitForFunction(scan, options, { timeout: patience });
+    found = await handle.jsonValue().finally(() => handle.dispose());
+    // React previews share the page. They are audited together after mounting.
+    if (preview.mode === 'React') return;
+  } else found = await page.evaluate(scan, options);
+  violations.push(...found.map((issue) => ({ page: name, ...issue })));
+  scans++;
 }
 
 const overlays = {
@@ -146,7 +180,7 @@ const settled = (surface) =>
     ),
   );
 
-async function checkOverlay(page, section, mode, id, theme, rules) {
+async function checkOverlay(page, section, mode, id, theme, rules, index) {
   if (!Object.hasOwn(overlays, id)) return;
   const [selector, opened, action = 'click'] = overlays[id];
   const root = previewRoot(section, mode);
@@ -156,9 +190,8 @@ async function checkOverlay(page, section, mode, id, theme, rules) {
   if (action === 'hover') await opener.focus();
   await expect(root.locator(opened)).toBeVisible();
   await settled(root.locator(opened));
-  const target = mode === 'HTML' ? await nativeFrame(section) : page;
-  const inside = mode === 'HTML' ? '[data-preview-content]' : null;
-  await audit(target, `${id}/${mode}/open ${theme}`, inside, rules, opened);
+  const preview = mode === 'HTML' ? { index, mode, theme } : null;
+  await audit(page, `${id}/${mode}/open ${theme}`, rules, opened, preview);
   await page.keyboard.press('Escape');
   await expect(root.locator(opened)).toHaveCount(0);
 }
@@ -168,7 +201,7 @@ const named = process.argv.length > 2;
 const includeSite = !named && (process.env.CHECK_PART || '1/1').startsWith('1/');
 async function checkPages(browser, origin) {
   await visitEntries(browser, origin, entries, async (page, { id, variants }) => {
-    const sections = page.locator('[data-playground], [data-doc-example]');
+    const sections = page.locator(sectionSelector);
     await expect(sections).toHaveCount(variants.length + 2);
     for (const mode of ['HTML', 'React']) {
       await selectLanguage(page, mode);
@@ -181,13 +214,11 @@ async function checkPages(browser, origin) {
         for (const [index, example] of names.entries()) {
           const section = sections.nth(index);
           try {
-            await revealPreview(section, previewRoot(section, mode).locator('[data-fui]').first());
-            // The language radio can change while the previous Tailwind iframe is still on screen.
-            if (mode === 'HTML')
-              await expect(section.locator('iframe')).toHaveAttribute(
-                'aria-label',
-                / HTML example$/,
-              );
+            await audit(page, `${id}/${mode}/${example} ${theme}`, rules, null, {
+              index,
+              mode,
+              theme,
+            });
           } catch (cause) {
             const state = await section
               .evaluate((node) => {
@@ -203,21 +234,16 @@ async function checkPages(browser, origin) {
               })
               .catch(() => 'section unavailable');
             throw new Error(
-              `Preview failed to mount for ${id}/${mode}/${example} ${theme} at ${page.url()} ${JSON.stringify(state)}`,
+              `Preview scan failed for ${id}/${mode}/${example} ${theme} at ${page.url()} ${JSON.stringify(state)} ${cause.message}`,
               { cause },
             );
-          }
-          if (mode === 'HTML') {
-            const frame = await nativeFrame(section);
-            await expect(frame.locator('html')).toHaveAttribute('data-theme', theme);
-            await audit(frame, `${id}/HTML/${example} ${theme}`, '[data-preview-content]', rules);
           }
         }
         // Anywhere else, the sticky header covers part of whatever is passing under it.
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-        await audit(page, `${id}/${mode} ${theme}`, null, rules);
+        await audit(page, `${id}/${mode} ${theme}`, rules);
         const overview = page.locator('[data-doc-example="overview"]');
-        await checkOverlay(page, overview, mode, id, theme, rules);
+        await checkOverlay(page, overview, mode, id, theme, rules, names.indexOf('overview'));
         const next = theme === 'light' ? 'dark' : 'light';
         // The last scan can hold up the two animation frames Playwright needs
         // for a real pointer click. Give it the same deadline as a lazy preview.
