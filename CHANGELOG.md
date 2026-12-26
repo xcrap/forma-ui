@@ -81,7 +81,16 @@
 28. A phone field with `data-layout="separate"` no longer moves when the page starts or the country changes.
 29. After Retry on a failed upload, the keyboard stays on the button of that file, and no longer jumps to Remove.
 30. When a page takes an open dialog away, the focus returns to the button that opened it.
-31. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+31. In Firefox 125 to 127, a select has its arrow again, and the bar for chosen rows shows. Shift selects a range there too.
+32. A card that holds a list or figures with links no longer acts as if all of it were one link.
+33. The bar with actions for chosen rows is no longer printed.
+34. Every step of a stepper answers a finger over 44 px. A figure beside its trend gets smaller in a narrow column instead of breaking. The name at the foot of a compact sidebar is no longer cut.
+35. A segmented control or tabs are no longer faded at the start once there is room for all of it.
+36. Tiles and cards are let go when the mouse button goes up outside the page.
+37. Rich text editor: a link with a bold word in it is one link, the menu of further tools runs the tool that it shows, an address can be pasted into code, undo works in a text over its limit, and a reset closes the address field.
+38. Composer: text that was copied together with a picture is pasted as text, and adding the same file again keeps it.
+39. Names with `İ` and `ı` are found after @ and in the slash list. Table rows open inside a shadow root.
+40. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
