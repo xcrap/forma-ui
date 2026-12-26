@@ -6,16 +6,30 @@
 
 ### Look at these when you update
 
-1. Variables that only the library used are private now. If your CSS reads `--fui-tone`, `--fui-tone-soft`, `--fui-tone-line`, `--fui-tone-solid` or `--fui-on-tone`, use the variables of a tone, such as `--fui-danger-soft`.
+1. Variables that only the library used are private now and start with `--_`: those of tones (`--fui-tone`, `--fui-on-tone`), the color mixer, sliders, menus, pickers, popovers, the time columns and the one-time code. In your CSS, use the documented variables, such as `--fui-danger-soft` or `--fui-dialog-padding`.
 2. A table directly in a card with `data-layout="panel"` lines up with the title, without a body part around it.
 3. On a server, `<Words words>` counts only inside itself. Before, it changed the words of every request.
 4. A one-time code with `inputmode="numeric"` takes only digits.
+5. React: `title` of `TableFrame` is the title above the table, and no longer a tooltip. `onClick` of `Stat` makes the figure a button. The page size of `Pagination` is a `SelectMenu` in place of a native select.
 
-### New
+### New components
 
-1. Filter bar: `data-auto-submit="choices"` (`autoSubmit="choices"`) applies a choice at once and waits for Enter with a text, for a list that comes with a new page. A hidden input with `data-part="value"` counts as a filter.
-2. `data-full-width="false"` (`fullWidth={false}`) makes a select or a select menu as wide as its value. Its list grows to its options.
-3. `fui docs sign-in` and `fui search` have the patterns. All guides, patterns and tokens can be read without JavaScript and as Markdown.
+1. **Tags input** (`tags-input`, `TagsInput`) holds several short values as pills, with suggestions from the page or a server. New values come by typing, with Enter, a comma or a paste. Without JavaScript it is a text field with commas.
+2. **Page header** (`page-header`, `PageHeader`): title with a count or a state, a text, breadcrumbs, buttons, and a line of tabs or filters below.
+3. **Link** (`link`, `Link`): tones, three kinds of underline, icons, and a mark and words for links that open elsewhere.
+
+### New in components
+
+1. Date, datetime and time pickers and the calendar show and read `2026-08-30`, `2026-08-30 17:15` and 24 hours with `data-format="iso"` (`format="iso"`). Set it once for a whole page on `<html>`, or with `<Words dateFormat="iso">`. A date that does not exist stays as typed and says why.
+2. A date picker with two fields can show one text with `data-typed` (`typed`). It understands "3 jun - 10 jul", "3 to 10 June", "yesterday" and "last 7 days".
+3. File upload sends files in parts with `data-resumable` (`resumable`). They go on after a lost connection, a pause or a reload, and a form that is sent too early waits for them. It speaks tus 1.0.0, and a new guide has small servers in PHP and Node.
+4. `fui:transform` (`transform`) changes or refuses a file before it is sent, for example to make a photograph smaller. `fui:upload-request` and `data-upload-headers` (`uploadHeaders`) add headers, and `fui:uploaded` (`onUploaded`) says what the server calls a file.
+5. Rich text editor: justified text and keys for alignment, a menu for the style of a paragraph, and marks and paragraph styles of your own with `<datalist data-part="formats">` (`formats`). Only what is named there is kept. The toolbar stays in one row, and what does not fit goes into a menu.
+6. A table frame has a header with a title, a text and buttons. The title names the table.
+7. A figure (`stat`) can be a link or a button, and can be selected to filter a list.
+8. Filter bar: `data-auto-submit="choices"` (`autoSubmit="choices"`) applies a choice at once and waits for Enter with a text, for a list that comes with a new page. A hidden input with `data-part="value"` counts as a filter.
+9. `data-full-width="false"` (`fullWidth={false}`) makes a select or a select menu as wide as its value. Its list grows to its options.
+10. `fui docs sign-in` and `fui search` have the patterns. All guides, patterns and tokens can be read without JavaScript and as Markdown.
 
 ### Tailwind and the fui command
 
@@ -43,7 +57,12 @@
 11. Drags end when the button is released elsewhere, and a second finger no longer moves sliders or columns.
 12. Menus and popovers report that they closed when their panel is replaced.
 13. An `aria-label` or `aria-labelledby` on a select menu wins over its label, as on any control. A carousel no longer stops between two slides in Safari.
-14. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+14. After "Undo" in a toast, the focus returns to the control that it came from. When the bar of selected rows goes away, it moves to the "select all" box.
+15. Opening a menu, or moving through it with the keys, no longer scrolls the page behind it.
+16. With very large text on a small phone, words no longer break and nothing sticks out. A select menu keeps the width of `--fui-field-width`, and fits in table cells and settings rows.
+17. A table that is marked busy restyles far fewer elements. Alignment from the editor is drawn by `data-fui="text"` too.
+18. New icons: `pause`, `play` and `text-align-justify`.
+19. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
