@@ -43,8 +43,10 @@ export const overviewNames: Record<string, string> = {
   heading: 'Page heading',
   icon: 'Interface icons',
   item: 'Linked item',
+  link: 'By itself with an arrow',
   navbar: 'Workspace navigation',
   'otp-input': 'Verification code',
+  'page-header': 'Title, count and actions',
   pagination: 'Page numbers',
   'phone-input': 'Contact number',
   pillbox: 'Topic selection',
@@ -112,6 +114,22 @@ export const notes: Record<string, string> = {
   'phone-input/short-list-first': 'Put the countries of most visitors on top, and keep the others.',
   'field/checked-before-sending':
     'Each message appears once its control is left with a mistake, or when the form is sent. It clears as soon as the mistake is fixed.',
+  'page-header/a-long-title-and-its-state':
+    'The badge follows the last word of the title. The buttons stay on its first line, and go under the text on a phone.',
+  'page-header/back-to-the-list':
+    'A page of one thing leads back to the list that it is in. One short button stays beside the title on a phone.',
+  'link/leaves-the-site':
+    'The arrow says that another site follows, and a screen reader says that a new tab opens.',
+  'link/quiet-until-the-pointer':
+    'Where every word is a link anyway, the line can wait for the pointer.',
+  'link/what-it-leads-to':
+    'A tone says what waits on the other side. The words and the icon say it as well.',
+  'stat/filter-a-list':
+    'Each figure is a button that shows its rows. Only one is pressed at a time, and nothing moves.',
+  'stat/links-to-the-lists':
+    'As links, the figures lead to pages of their own, and aria-current marks the one on screen.',
+  'table/with-a-title':
+    'The title starts where the first column does, and names the table for a screen reader.',
   'editor/in-a-form-field':
     'The label, the hint and the message belong to the text, as in every other field. An empty paragraph does not count as an answer.',
   'editor/more-formats':

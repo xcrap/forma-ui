@@ -81,36 +81,113 @@
       color: var(--_tint);
     }
   }
-  /* The label is the link, and the whole figure follows it. */
-  [data-fui='stat']:has(> dt > a[data-part='link']) {
-    @apply relative;
+  /*
+    The label is the link or the button, and the whole figure follows it. Its ground lies behind the
+    words and reaches past them, so they stay in line with the page. One layer shows the ground, the
+    other one takes the pointer.
+  */
+  [data-fui='stat']:has(> dt > [data-part='link']) {
+    --_out: var(--fui-space-3);
+    --_tick: var(--fui-stat-selected-text, var(--fui-accent));
+    @apply relative isolate;
     /* A container lies above the link in some browsers, and would take its clicks. */
     > [data-part='value'] {
       @apply pointer-events-none;
     }
+    /* The tick has its room from the start, so nothing moves when a figure is chosen. */
+    > dt {
+      @apply flex items-start gap-fui-2;
+      &::after {
+        content: '';
+        flex: none;
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+        margin-block-start: calc((1lh - 0.875rem) / 2);
+        margin-inline-start: auto;
+        background: var(--_tick);
+        mask: var(--fui-check-mask) center / contain no-repeat;
+        opacity: 0;
+        scale: 0.6;
+        transition:
+          opacity var(--fui-duration-fast) var(--fui-ease),
+          scale var(--fui-duration-fast) var(--fui-ease);
+      }
+      &:has(> [data-part='icon']) {
+        @apply items-center;
+        &::after {
+          margin-block-start: 0;
+        }
+      }
+      > [data-part='icon']:not([data-tone]):has(
+          + :is([aria-pressed='true'], [aria-current]:not([aria-current='false']))
+        ) {
+        background: var(--fui-surface);
+      }
+      &:has(> :is([aria-pressed='true'], [aria-current]:not([aria-current='false'])))::after {
+        opacity: 1;
+        scale: 1;
+      }
+    }
   }
-  [data-fui='stat'] > dt > a[data-part='link'] {
+  [data-fui='stat'] > dt > [data-part='link'] {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     @apply text-inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
     text-decoration: none;
+    text-wrap: inherit;
     outline: 0;
+    @apply cursor-pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--fui-duration-fast) var(--fui-ease);
+    &::before,
     &::after {
       content: '';
       @apply absolute;
-      inset: 0 0 var(--_rows, 0px);
-      @apply rounded-fui-sm;
+      inset: calc(var(--_out) * -1);
+      inset-block-end: calc(var(--_rows, 0px) - var(--_out));
+      border-radius: var(--_round, var(--fui-radius));
+    }
+    &::before {
+      z-index: -1;
+      background: var(--_ground, transparent);
+      transition: background-color var(--fui-duration-fast) var(--fui-ease);
     }
     &:focus-visible::after {
       outline: var(--fui-ring-width) solid var(--fui-focus);
-      outline-offset: var(--fui-space-1);
+      outline-offset: var(--_ring, 0px);
     }
     @media (hover: hover) {
+      /* Large, so it is paler than under a button, and paler than what is chosen. */
       &:hover {
+        --_ground: var(--_hover, color-mix(in srgb, var(--fui-text) 3.5%, transparent));
         @apply text-fui-text;
-        text-decoration: underline;
-        text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-        text-underline-offset: 0.2em;
       }
     }
+    &:active {
+      --_ground: var(--_pressed, var(--fui-pressed));
+    }
+    /* Chosen, as a filter over a list: a ground, the full ink and a tick, which is no color. */
+    &:is([aria-pressed='true'], [aria-current]:not([aria-current='false'])) {
+      /* Clear, so that it shows on a sheet and on a colored page. */
+      --_chosen: var(--fui-stat-selected-bg, color-mix(in srgb, var(--fui-accent) 7%, transparent));
+      --_hover: color-mix(in srgb, var(--fui-text) 4%, var(--_chosen));
+      --_pressed: color-mix(in srgb, var(--fui-text) 8%, var(--_chosen));
+      @apply text-fui-text;
+      &:not(:hover, :active) {
+        --_ground: var(--_chosen);
+      }
+    }
+  }
+  /* A stat with an edge of its own is filled up to that edge. */
+  [data-fui='stat'][data-appearance='outline']:has(> dt > [data-part='link']) {
+    --_out: 0px;
+    --_round: var(--fui-stat-radius, var(--fui-radius-lg));
   }
   [data-fui='stat'] > [data-part='value'] {
     grid-row: 2;
@@ -314,11 +391,17 @@
     > [data-fui='stat'] {
       padding: var(--fui-stat-padding, var(--fui-space-6));
       /* The first lines fall outside the group, whichever stats come to start a row. */
+      max-inline-size: none;
       margin-block-start: -1px;
       margin-inline-start: -1px;
       border: solid var(--fui-border);
       border-width: 1px 0 0;
       border-inline-start-width: 1px;
+    }
+    > [data-fui='stat']:has(> dt > [data-part='link']) {
+      --_out: 0px;
+      --_round: 0px;
+      --_ring: calc(var(--fui-ring-width) * -1);
     }
     /* Where the last row holds fewer stats, its line still runs to the end of the group. */
     > [data-fui='stat']:last-child {
@@ -1084,8 +1167,35 @@
     }
   }
 
+  /* A pale ground is not enough for everyone, and forced colors take it away. */
+  @media (prefers-contrast: more) {
+    [data-fui='stat']
+      > dt
+      > [data-part='link']:is(
+        [aria-pressed='true'],
+        [aria-current]:not([aria-current='false'])
+      )::before {
+      outline: 1px solid var(--_tick);
+      outline-offset: calc(var(--_ring, 0px) - 1px);
+    }
+  }
+  @media (forced-colors: active) {
+    [data-fui='stat']
+      > dt
+      > [data-part='link']:is(
+        [aria-pressed='true'],
+        [aria-current]:not([aria-current='false'])
+      )::before {
+      outline: 2px solid Highlight;
+      outline-offset: calc(var(--_ring, 0px) - 1px);
+    }
+  }
+
   /* Amounts are drawn with fills, which forced colors remove. The user's own two colors do it. */
   @media (forced-colors: active) {
+    [data-fui='stat'] > dt::after {
+      background: CanvasText;
+    }
     [data-fui='stat'] [data-part='trend'] > svg,
     [data-fui='meter'] > :is(meter, [data-part='bar'], [data-part='ring']),
     [data-fui='meter'] > [data-part='legend'] > li::before,

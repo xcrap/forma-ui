@@ -123,7 +123,15 @@ export const scenes = {
   textarea: (own) => <F.Textarea {...own} aria-label="~Notes" />,
   toast: (own) => <F.ToastRegion {...own} />,
   table: (own, parts) => (
-    <F.TableFrame parts={parts} toolbar="~Tools" selection="~Chosen" footer="~End">
+    <F.TableFrame
+      parts={parts}
+      title="~Stories"
+      description="~In June"
+      actions={<Button>~Add</Button>}
+      toolbar="~Tools"
+      selection="~Chosen"
+      footer="~End"
+    >
       <F.TableScroll>
         <F.Table {...own}>
           <thead>
@@ -353,6 +361,25 @@ export const scenes = {
     >
       ~Item
     </F.Item>
+  ),
+  link: (own, parts) => (
+    <F.Link {...own} parts={parts} href="#l" external>
+      ~Tides
+    </F.Link>
+  ),
+  'page-header': (own, parts) => (
+    <F.PageHeader
+      {...own}
+      parts={parts}
+      above={<a href="#s">~Back</a>}
+      title="~Stories"
+      count={12}
+      beside={icon}
+      description="~In June"
+      actions={<Button>~Add</Button>}
+    >
+      ~Below
+    </F.PageHeader>
   ),
   navbar: (own, parts) => (
     <F.Navbar {...own} parts={parts} label="~Main" actions="~New">

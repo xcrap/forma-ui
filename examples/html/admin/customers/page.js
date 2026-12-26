@@ -36,9 +36,34 @@ fill(
       .sort((a, b) => (names.get(a) ?? a).localeCompare(names.get(b) ?? b))
       .map((code) => html`<option value="${code}">${names.get(code) ?? code}</option>`)}`,
 );
-const back = customers.filter(({ id }) => known.get(id).own.length > 1).length;
-find('#summary').textContent =
-  `${count(customers.length, 'person', 'people')}, ${number(back)} came back`;
+/** Each figure over the list is a link to its rows. */
+const kinds = {
+  '': ['All customers', () => true],
+  back: ['Came back', ({ id }) => known.get(id).own.length > 1],
+  once: ['Bought once', ({ id }) => known.get(id).own.length === 1],
+  news: ['Get the newsletter', ({ news }) => news],
+};
+fill(
+  find('#kinds'),
+  Object.entries(kinds).map(
+    ([kind, [label, test]]) =>
+      html`<dl data-fui="stat" data-size="sm">
+        <dt>
+          <a
+            data-part="link"
+            data-stay
+            data-kind="${kind}"
+            href="./"
+            aria-describedby="kind-${kind}"
+            >${label}</a
+          >
+        </dt>
+        <dd data-part="value" id="kind-${kind}">
+          <bdi>${number(customers.filter(test).length)}</bdi>
+        </dd>
+      </dl>`,
+  ),
+);
 
 const face = ({ name }) => html`<span data-fui="avatar" aria-hidden="true">${[...name][0]}</span>`;
 const customerList = list({
@@ -55,9 +80,7 @@ const customerList = list({
         .split(/\s+/)
         .every((word) => [name, email, city].join(' ').toLowerCase().includes(word)),
     country: ({ country }, value) => country === value,
-    kind: ({ id, news }, value) =>
-      ({ news, back: known.get(id).own.length > 1, once: known.get(id).own.length === 1 })[value] ??
-      true,
+    kind: (customer, value) => kinds[value]?.[1](customer) ?? true,
   },
   sorts: {
     name: ({ name }) => name,
@@ -101,6 +124,15 @@ const customerList = list({
         <a data-fui="button" data-variant="secondary" data-stay href="./">Show all customers</a>
       </div>
     </div>`,
+  after({ params, address }) {
+    const now = kinds[params.get('kind')] ? params.get('kind') : '';
+    for (const link of document.querySelectorAll('#kinds a')) {
+      const { kind } = link.dataset;
+      link.href = address({ kind, page: undefined });
+      if (kind === now) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+  },
 });
 
 find('#customers').addEventListener('click', ({ target }) => {

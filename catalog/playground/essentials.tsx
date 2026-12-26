@@ -11,7 +11,9 @@ import {
   Heading,
   Icon,
   Item,
+  Link,
   Navbar,
+  PageHeader,
   Pagination,
   Profile,
   Radio,
@@ -19,6 +21,7 @@ import {
   Skeleton,
   Slider,
   Stack,
+  TabLinks,
   Text,
   Timeline,
   TimelineItem,
@@ -243,6 +246,30 @@ export const essentialLabs = {
       </Item>
     ),
   ),
+  link: defineLab(
+    [
+      choice('Tone', ['Accent', 'Neutral', 'Muted', 'Info', 'Success', 'Warning', 'Danger']),
+      choice('Underline', ['Always', 'Hover', 'None']),
+      choice('Icon', ['None', 'Before', 'After']),
+      choice('Leaves the site', ['No', 'Yes']),
+      choice('Stands', ['By itself', 'In a line of words']),
+    ],
+    ([tone, underline, icon, external, place]) => {
+      const link = (
+        <Link
+          href={external === 'Yes' ? 'https://example.com/tides' : published}
+          tone={unless('Accent', tone)}
+          underline={unless('Always', underline)}
+          external={external === 'Yes' || undefined}
+        >
+          {icon === 'Before' && <Icon name="calendar" />}
+          The tide tables
+          {icon === 'After' && <Icon name="arrow-right" />}
+        </Link>
+      );
+      return place === 'By itself' ? link : <Text>{link} are printed on the last page.</Text>;
+    },
+  ),
   navbar: defineLab(
     [
       choice('Placement', ['Top', 'Bottom of a phone']),
@@ -297,6 +324,65 @@ export const essentialLabs = {
           </Dropdown>
         )}
       </Navbar>
+    ),
+  ),
+  'page-header': defineLab(
+    [
+      choice('Title', ['Short', 'Long']),
+      choice('Above', ['Nothing', 'Breadcrumbs', 'Back link']),
+      choice('Beside', ['Nothing', 'Count', 'Badge']),
+      choice('Line of text', ['Visible', 'Hidden']),
+      choice('Actions', ['Two', 'One', 'None']),
+      choice('Below', ['Nothing', 'Tabs', 'Line']),
+      scale,
+    ],
+    ([title, above, beside, text, actions, below, size]) => (
+      <PageHeader
+        size={sizes(size)}
+        divider={below === 'Line' || undefined}
+        above={
+          above === 'Breadcrumbs' ? (
+            <Breadcrumbs
+              label="Story location"
+              items={[
+                { label: 'Desk', href: desk },
+                { label: 'Drafts', href: drafts },
+                { label: 'June' },
+              ]}
+            />
+          ) : above === 'Back link' ? (
+            <Link tone="muted" underline="hover" href={desk}>
+              <Icon name="arrow-left" />
+              All issues
+            </Link>
+          ) : undefined
+        }
+        title={
+          title === 'Short' ? 'June' : 'Letters from the Atlantic, written on the morning ferry'
+        }
+        count={beside === 'Count' ? 48 : undefined}
+        beside={beside === 'Badge' ? <Badge tone="warning">In review</Badge> : undefined}
+        description={text === 'Visible' ? 'Eight stories, at the printer on the 28th.' : undefined}
+        actions={
+          actions === 'None' ? undefined : (
+            <>
+              {actions === 'Two' && <Button variant="secondary">Preview</Button>}
+              <Button>New story</Button>
+            </>
+          )
+        }
+      >
+        {below === 'Tabs' ? (
+          <TabLinks
+            label="June"
+            appearance="underline"
+            items={[
+              { label: 'Stories', href: desk, current: true },
+              { label: 'Drafts', href: drafts },
+            ]}
+          />
+        ) : undefined}
+      </PageHeader>
     ),
   ),
   pagination: defineLab(

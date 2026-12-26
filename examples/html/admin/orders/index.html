@@ -261,25 +261,25 @@
         </header>
         <main data-part="body" id="main" tabindex="-1">
           <div class="page">
-            <header class="page-head">
-              <div>
-                <h1 data-fui="heading" data-size="lg">Orders</h1>
-                <p data-fui="text" data-size="sm" data-tone="muted" id="summary">
-                  Everything sold in the last 180 days.
-                </p>
+            <header data-fui="page-header">
+              <div data-part="heading">
+                <h1 data-part="title">Orders</h1>
+                <p data-part="description" id="summary">Everything sold in the last 180 days.</p>
               </div>
-              <div data-fui="cluster">
+              <div data-part="actions">
                 <button type="button" data-fui="button" data-variant="secondary" id="export">
                   <span data-fui="icon" data-icon="download" aria-hidden="true"></span> Export
                 </button>
               </div>
+              <div data-part="below">
+                <nav
+                  data-fui="tabs"
+                  data-appearance="underline"
+                  aria-label="Views of the orders"
+                  id="views"
+                ></nav>
+              </div>
             </header>
-            <nav
-              data-fui="tabs"
-              data-appearance="underline"
-              aria-label="Views of the orders"
-              id="views"
-            ></nav>
             <div data-fui="table-frame" id="orders">
               <div data-part="toolbar">
                 <search aria-label="Filter orders">

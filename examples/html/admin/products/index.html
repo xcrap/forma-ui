@@ -261,21 +261,25 @@
         </header>
         <main data-part="body" id="main" tabindex="-1">
           <div class="page">
-            <header class="page-head">
-              <div>
-                <h1 data-fui="heading" data-size="lg">Products</h1>
-                <p data-fui="text" data-size="sm" data-tone="muted" id="summary"></p>
+            <header data-fui="page-header">
+              <div data-part="heading">
+                <h1 data-part="title">Products</h1>
+                <p data-part="description" id="summary"></p>
               </div>
-              <a data-fui="button" href="../product/"
-                ><span data-fui="icon" data-icon="plus" aria-hidden="true"></span> New product</a
-              >
+              <div data-part="actions">
+                <a data-fui="button" href="../product/"
+                  ><span data-fui="icon" data-icon="plus" aria-hidden="true"></span> New product</a
+                >
+              </div>
+              <div data-part="below">
+                <nav
+                  data-fui="tabs"
+                  data-appearance="underline"
+                  aria-label="Views of the products"
+                  id="views"
+                ></nav>
+              </div>
             </header>
-            <nav
-              data-fui="tabs"
-              data-appearance="underline"
-              aria-label="Views of the products"
-              id="views"
-            ></nav>
             <div data-fui="table-frame" id="products">
               <div data-part="toolbar">
                 <search aria-label="Filter products">

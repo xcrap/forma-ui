@@ -259,14 +259,12 @@
         </header>
         <main data-part="body" id="main" tabindex="-1">
           <div class="page">
-            <header class="page-head">
-              <div>
-                <h1 data-fui="heading" data-size="lg">Dashboard</h1>
-                <p data-fui="text" data-size="sm" data-tone="muted" id="today">
-                  What sold, and what waits for you.
-                </p>
+            <header data-fui="page-header">
+              <div data-part="heading">
+                <h1 data-part="title">Dashboard</h1>
+                <p data-part="description" id="today">What sold, and what waits for you.</p>
               </div>
-              <div data-fui="cluster">
+              <div data-part="actions">
                 <fieldset data-fui="segmented" id="period" aria-label="Period">
                   <div data-part="track">
                     <label><input type="radio" name="days" value="7" /><span>7 days</span></label
@@ -301,12 +299,14 @@
                     </div>
                     <div id="revenue"></div>
                   </section>
-                  <section aria-labelledby="latest-title">
-                    <div data-fui="cluster" data-align="between">
-                      <h2 data-fui="heading" data-size="sm" id="latest-title">Latest orders</h2>
-                      <a data-fui="button" data-appearance="frameless" href="./orders/"
-                        >All orders</a
-                      >
+                  <div data-fui="table-frame">
+                    <div data-part="header">
+                      <div data-part="heading">
+                        <h2 data-part="title" id="latest-title">Latest orders</h2>
+                      </div>
+                      <div data-part="actions">
+                        <a data-fui="link" href="./orders/">All orders</a>
+                      </div>
                     </div>
                     <div data-fui="table-scroll">
                       <table
@@ -328,7 +328,7 @@
                         <tbody id="latest"></tbody>
                       </table>
                     </div>
-                  </section>
+                  </div>
                 </div>
               </div>
               <div>

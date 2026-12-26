@@ -3404,7 +3404,7 @@
     &:has(tbody:last-child > tr:last-child > * > :is(small, [data-fui='profile'])) {
       --_under: var(--fui-space-2);
     }
-    &:first-child:not(:has(caption, [data-part='toolbar'])) {
+    &:first-child:not(:has(caption, [data-part='toolbar'], > [data-part='header'])) {
       margin-block-start: calc(var(--_over) * -1);
     }
     &:last-child:not(:has(> [data-part='footer'])) {
@@ -3419,8 +3419,61 @@
   [data-fui='table-frame'] [data-fui='table'] > caption {
     @apply py-fui-4;
   }
-  [data-fui='table-frame'] > :is([data-part='toolbar'], [data-part='selection']:not([data-fui])) {
+  /*
+    What the table is, above its tools: the title starts where the first column does, and the
+    buttons end where the last one ends. The table takes its name from the title.
+  */
+  [data-fui='table-frame'] > [data-part='header'] {
+    /* The buttons are centered on the first line of the title. A finger gets them a little taller. */
+    --_line: calc(var(--fui-type-md) * var(--fui-leading-title));
+    --_tall: var(--fui-control-sm);
+    --_over: calc((var(--_tall) - var(--_line)) / 2);
     grid-area: 1 / 1;
+    @apply flex flex-wrap;
+    align-items: start;
+    gap: calc(var(--fui-space-3) + var(--_over)) var(--fui-space-4);
+    min-inline-size: 0;
+    padding: var(--fui-space-5) var(--_side) var(--fui-space-3);
+    @media (pointer: coarse) {
+      --_tall: max(2.25rem, var(--fui-control-sm));
+    }
+    &:has(+ [data-part='toolbar']) {
+      padding-block-end: 0;
+    }
+    > [data-part='heading'] {
+      @apply block;
+      flex: 1 1 10rem;
+      @apply max-inline-full;
+      padding: 0;
+      @apply wrap-break-word;
+      > [data-part='title'] {
+        line-height: var(--_line);
+        text-wrap: balance;
+      }
+      > [data-part='description'] {
+        margin-block-start: var(--fui-space-half);
+        max-inline-size: 70ch;
+        line-height: var(--fui-leading-note);
+        @apply text-pretty wrap-anywhere;
+      }
+    }
+    > [data-part='actions'] {
+      @apply flex flex-wrap items-center gap-fui-2 max-inline-full;
+      min-block-size: var(--_tall);
+      margin-block-start: calc(var(--_over) * -1);
+      > * {
+        @apply flex-none max-inline-full;
+      }
+    }
+  }
+  /* The tools then have a row of their own, and the bar for chosen rows lies over that one. */
+  [data-fui='table-frame']
+    > [data-part='header']
+    ~ :is([data-part='toolbar'], [data-part='toolbar'] ~ [data-part='selection']) {
+    --_tools-row: 2;
+  }
+  [data-fui='table-frame'] > :is([data-part='toolbar'], [data-part='selection']:not([data-fui])) {
+    grid-area: var(--_tools-row, 1) / 1;
     @apply flex flex-wrap items-center gap-fui-2;
     min-inline-size: 0;
     padding: var(--fui-space-4) var(--_side);
@@ -3428,6 +3481,13 @@
   [data-fui='table-frame']:is([data-appearance='frameless'], [data-fui='card'] *)
     > [data-part='toolbar'] {
     padding-block: 0 var(--fui-space-4);
+  }
+  [data-fui='table-frame']:is([data-appearance='frameless'], [data-fui='card'] *)
+    > [data-part='header'] {
+    padding-block-start: 0;
+    + [data-part='toolbar'] {
+      padding-block-start: var(--fui-space-4);
+    }
   }
   [data-fui='table-frame']
     > :is([data-part='toolbar'], [data-part='selection']:not([data-fui]))

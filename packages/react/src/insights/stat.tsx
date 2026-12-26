@@ -1,6 +1,12 @@
 'use client';
-import type { ComponentPropsWithRef, ElementType, ReactNode } from 'react';
-import type { Parts } from '../parts.js';
+import {
+  useId,
+  type ComponentPropsWithRef,
+  type ElementType,
+  type MouseEventHandler,
+  type ReactNode,
+} from 'react';
+import { join, type Parts } from '../parts.js';
 import { Progress, type ComponentSize, type StatusTone, type Tone } from '../primitives.js';
 import { useWords } from '../words.js';
 import { Icon } from '../essentials.js';
@@ -26,7 +32,7 @@ export interface StatTarget {
   tone?: Tone | undefined;
 }
 
-export type StatProps = Omit<ComponentPropsWithRef<'dl'>, 'children'> & {
+export type StatProps = Omit<ComponentPropsWithRef<'dl'>, 'children' | 'onClick'> & {
   label: ReactNode;
   value: ReactNode;
   unit?: ReactNode;
@@ -37,6 +43,10 @@ export type StatProps = Omit<ComponentPropsWithRef<'dl'>, 'children'> & {
   iconTone?: Tone | undefined;
   /** Makes the whole stat a link. */
   href?: string | undefined;
+  /** Makes the whole stat a button. With `href` it runs before the link is followed. */
+  onClick?: MouseEventHandler<HTMLElement> | undefined;
+  /** The figure whose rows a list shows now. A link says `aria-current`, a button `aria-pressed`. */
+  selected?: boolean | undefined;
   /** How far the figure is from its goal, as a thin bar over the words. */
   target?: StatTarget | undefined;
   /** Colors the figure and its trend, for one that needs attention. */
@@ -81,6 +91,8 @@ export function Stat({
   icon,
   iconTone,
   href,
+  onClick,
+  selected,
   target,
   tone,
   appearance,
@@ -94,6 +106,15 @@ export function Stat({
   ...props
 }: StatProps) {
   const say = useWords('stat');
+  const ownId = useId();
+  const valueId = parts?.value?.id ?? ownId;
+  const pressable = Boolean(href) || onClick !== undefined;
+  const link = join(parts?.link, {
+    onClick,
+    'aria-describedby': valueId,
+    'data-part': 'link',
+    children: label,
+  });
   return (
     <dl {...props} {...styleOptions({ size, layout, tone, appearance })} data-fui="stat">
       <dt {...parts?.label}>
@@ -103,14 +124,14 @@ export function Stat({
           </span>
         )}
         {href ? (
-          <Link {...parts?.link} data-part="link" href={href}>
-            {label}
-          </Link>
+          <Link {...link} href={href} aria-current={selected ? 'true' : undefined} />
+        ) : pressable ? (
+          <button type="button" {...link} aria-pressed={selected} />
         ) : (
           label
         )}
       </dt>
-      <dd {...parts?.value} data-part="value">
+      <dd {...parts?.value} id={pressable ? valueId : parts?.value?.id} data-part="value">
         <bdi>{value}</bdi>
         {unit != null && (
           <span {...parts?.unit} data-part="unit">

@@ -498,7 +498,7 @@
   [data-fui='text']:not([hidden]) + [data-fui='text'] {
     @apply mbs-fui-2;
   }
-  [data-fui='text'] a {
+  :is([data-fui='text'] a, [data-fui='link']) {
     border-radius: 0.125rem;
     @apply text-fui-accent;
     text-decoration: underline;
@@ -507,7 +507,127 @@
     transition: text-decoration-color var(--fui-duration-fast) var(--fui-ease);
   }
   @media (hover: hover) {
-    [data-fui='text'] a:hover {
+    :is([data-fui='text'] a, [data-fui='link']):hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  /*
+    A link that stands by itself or in words that are no `text`. It takes the size of the words
+    around it. The rule before this one gives it the look of a link in a text.
+  */
+  [data-fui='link']:is(a, *) {
+    --_ink: var(--fui-accent);
+    --_ink-hover: var(--_ink);
+    --_rest: color-mix(in srgb, currentColor 40%, transparent);
+    --_control-icon: 1.0625em;
+    @apply relative;
+    color: var(--fui-link-text, var(--_ink));
+    font: inherit;
+    letter-spacing: inherit;
+    text-decoration-color: var(--fui-link-underline, var(--_rest));
+    text-decoration-thickness: var(--fui-link-underline-thickness, auto);
+    text-underline-offset: var(--fui-link-underline-offset, 0.2em);
+    transition:
+      color var(--fui-duration-fast) var(--fui-ease),
+      text-decoration-color var(--fui-duration-fast) var(--fui-ease);
+  }
+  [data-fui='link'][data-tone]:where(:not([data-tone='neutral'], [data-tone='muted'])) {
+    --_ink: var(--_tint);
+  }
+  [data-fui='link'][data-tone='neutral'] {
+    --_ink: inherit;
+  }
+  [data-fui='link'][data-tone='muted'] {
+    --_ink: var(--fui-muted);
+    --_ink-hover: var(--fui-text);
+  }
+  /* For places where everything is a link, such as a menu. */
+  [data-fui='link'][data-underline='hover'] {
+    --_rest: transparent;
+  }
+  [data-fui='link'][data-underline='none']:is(a, *) {
+    text-decoration-line: none;
+  }
+  @media (hover: hover) {
+    [data-fui='link']:is(a, *):hover {
+      color: var(--fui-link-text, var(--_ink-hover));
+      text-decoration-color: currentColor;
+    }
+  }
+  [data-fui='link']:is(a, *):active {
+    text-decoration-color: var(--_rest);
+  }
+  /* With an icon it is one piece, and only the words have a line under them. */
+  [data-fui='link']:is(:has(> [data-fui='icon']), [data-external]:not(p *, [data-fui='text'] *)) {
+    @apply inline-flex items-baseline gap-fui-1-5 max-inline-full;
+    > [data-fui='icon'] {
+      @apply self-start;
+      margin-block-start: calc((1lh - var(--_glyph-size)) / 2);
+    }
+    > [data-icon]:is(
+        [data-icon='arrow-left'],
+        [data-icon='arrow-right'],
+        [data-icon='chevron-left'],
+        [data-icon='chevron-right']
+      ):dir(rtl) {
+      scale: -1 1;
+    }
+    &::after {
+      flex: none;
+      margin-inline-start: calc(var(--fui-space-1-5) * -1);
+    }
+  }
+  /*
+    It leaves the site: a small arrow after the last word, which it never leaves alone in a line.
+    So the arrow is drawn on a space that cannot break. Words for a screen reader stand in the link.
+  */
+  [data-fui='link'][data-external]::after {
+    --_at: right;
+    --_slant: to bottom right;
+    content: '\00a0';
+    padding-inline-start: 0.5em;
+    background: currentColor;
+    mask:
+      linear-gradient(#000 0 0) var(--_at) 0.02em top calc(50% - 0.25em) / 0.42em 0.085em,
+      linear-gradient(#000 0 0) var(--_at) 0.02em top calc(50% - 0.0825em) / 0.085em 0.42em,
+      linear-gradient(
+          var(--_slant),
+          transparent calc(50% - 0.05em),
+          #000 calc(50% - 0.035em) calc(50% + 0.035em),
+          transparent calc(50% + 0.05em)
+        )
+        var(--_at) 0.02em top calc(50% - 0.0825em) / 0.42em 0.42em;
+    mask-repeat: no-repeat;
+    opacity: 0.7;
+    @apply forced-color-adjust-none;
+    forced-color-adjust: preserve-parent-color;
+  }
+  [data-fui='link'][data-external]:dir(rtl)::after {
+    --_at: left;
+    --_slant: to bottom left;
+  }
+  [data-fui='link'] > [data-part='sr-label'] {
+    @apply absolute inline-px block-px overflow-hidden;
+    clip-path: inset(50%);
+    @apply whitespace-nowrap;
+  }
+  /* By itself it is a target of its own. In a paragraph the lines around it are too close for that. */
+  [data-fui='link']:where(:not(p *, [data-fui='text'] *))::before {
+    content: '';
+    @apply absolute;
+    inset: min(0px, (100% - var(--_target, 1.5rem)) / 2) 0;
+  }
+  @media (pointer: coarse) {
+    [data-fui='link'] {
+      --_target: var(--fui-touch-target);
+    }
+  }
+  @media (prefers-contrast: more) {
+    [data-fui='link']:is(a, *):not([data-underline='hover']) {
+      --_rest: currentColor;
+    }
+    [data-fui='text'] a:not([data-fui]) {
       text-decoration-color: currentColor;
     }
   }

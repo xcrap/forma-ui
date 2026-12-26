@@ -40,6 +40,7 @@ const wide = new Set<string>([
   'heatmap',
   'kanban',
   'navbar',
+  'page-header',
   'pagination',
   'resizable',
   'sidebar',

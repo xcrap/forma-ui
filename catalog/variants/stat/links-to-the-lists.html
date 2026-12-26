@@ -1,0 +1,47 @@
+<div role="group" aria-label="Orders this week" data-appearance="framed" data-fui="stat-group">
+  <dl data-fui="stat">
+    <dt>
+      <a data-part="link" href="/examples/html/" aria-current="true" aria-describedby="week-new">
+        New orders
+      </a>
+    </dt>
+    <dd data-part="value" id="week-new"><bdi>42</bdi></dd>
+    <dd data-part="change" data-direction="up" data-tone="success">
+      <span data-part="delta">
+        <span data-icon="arrow-up" role="img" aria-label="Up" data-fui="icon"></span>
+        <bdi>+6</bdi>
+      </span>
+      <span data-part="period">vs last week</span>
+    </dd>
+  </dl>
+  <dl data-fui="stat">
+    <dt>
+      <a data-part="link" href="/examples/html/?status=draft" aria-describedby="week-open">
+        Waiting for payment
+      </a>
+    </dt>
+    <dd data-part="value" id="week-open"><bdi>7</bdi></dd>
+    <dd data-part="change" data-direction="down" data-tone="success">
+      <span data-part="delta">
+        <span data-icon="arrow-down" role="img" aria-label="Down" data-fui="icon"></span>
+        <bdi>−2</bdi>
+      </span>
+      <span data-part="period">vs last week</span>
+    </dd>
+  </dl>
+  <dl data-fui="stat">
+    <dt>
+      <a data-part="link" href="/examples/html/?status=published" aria-describedby="week-back">
+        Sent back
+      </a>
+    </dt>
+    <dd data-part="value" id="week-back"><bdi>1</bdi></dd>
+    <dd data-part="change" data-direction="flat">
+      <span data-part="delta">
+        <span data-icon="minus" role="img" aria-label="Unchanged" data-fui="icon"></span>
+        <bdi>0</bdi>
+      </span>
+      <span data-part="period">vs last week</span>
+    </dd>
+  </dl>
+</div>

@@ -1,5 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { styleOptions } from './essentials/options.js';
+import type { Parts } from './parts.js';
+import type { ComponentSize } from './primitives.js';
 import { TipCluster } from './tips.js';
 
 export function Stack(props: ComponentProps<'div'>) {
@@ -16,6 +18,101 @@ export function Cluster({
 }) {
   if (tips) return <TipCluster {...props} data-align={align} />;
   return <div {...props} data-fui="cluster" data-align={align} />;
+}
+export type PageHeaderProps = Omit<ComponentProps<'header'>, 'title'> & {
+  title: ReactNode;
+  /** The level of the title among the headings of the page. */
+  level?: 1 | 2 | 3 | 4 | 5 | 6 | undefined;
+  /** Over the title: `Breadcrumbs`, or a `Link` back to the list. */
+  above?: ReactNode;
+  /** After the last word of the title, such as one or two badges. */
+  beside?: ReactNode;
+  /** A number after the title, as large as the title and quieter. */
+  count?: ReactNode;
+  /** One or two lines under the title. */
+  description?: ReactNode;
+  /** Buttons at the end. They go under the text where both do not fit, and stay in one piece. */
+  actions?: ReactNode;
+  size?: ComponentSize | undefined;
+  /** A quiet line under it all. */
+  divider?: boolean | undefined;
+  /** What belongs to the head and stands below it: tabs or a filter bar. */
+  children?: ReactNode;
+  parts?:
+    | Parts<{
+        above: 'div';
+        heading: 'div';
+        title: 'h1';
+        beside: 'span';
+        count: 'span';
+        description: 'p';
+        actions: 'div';
+        below: 'div';
+      }>
+    | undefined;
+};
+
+/** The head of a page: where it is, what it is and what can be done here. */
+export function PageHeader({
+  title,
+  level = 1,
+  above,
+  beside,
+  count,
+  description,
+  actions,
+  size,
+  divider,
+  children,
+  parts,
+  ...props
+}: PageHeaderProps) {
+  const Title = `h${level}` as const;
+  return (
+    <header {...props} {...styleOptions({ size, divider })} data-fui="page-header">
+      {above != null && (
+        <div {...parts?.above} data-part="above">
+          {above}
+        </div>
+      )}
+      <div {...parts?.heading} data-part="heading">
+        <Title {...parts?.title} data-part="title">
+          {title}
+        </Title>
+        {count != null && (
+          <>
+            {' '}
+            <span {...parts?.count} data-part="count">
+              {count}
+            </span>
+          </>
+        )}
+        {beside != null && (
+          <>
+            {' '}
+            <span {...parts?.beside} data-part="beside">
+              {beside}
+            </span>
+          </>
+        )}
+        {description != null && (
+          <p {...parts?.description} data-part="description">
+            {description}
+          </p>
+        )}
+      </div>
+      {actions != null && (
+        <div {...parts?.actions} data-part="actions">
+          {actions}
+        </div>
+      )}
+      {children != null && (
+        <div {...parts?.below} data-part="below">
+          {children}
+        </div>
+      )}
+    </header>
+  );
 }
 export function CardHeader({
   actions,

@@ -4,6 +4,7 @@ import {
   Breadcrumbs,
   Carousel,
   Icon,
+  Link,
   Navbar,
   Pagination,
   Sidebar,
@@ -41,6 +42,12 @@ export const navigation = {
         { label: 'Island guide' },
       ]}
     />
+  ),
+  link: (
+    <Link href="/components/link/">
+      Read the story
+      <Icon name="arrow-right" />
+    </Link>
   ),
   brand: (
     <Brand href="/components/brand/" mark={<Icon name="layers" />}>

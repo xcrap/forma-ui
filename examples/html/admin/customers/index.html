@@ -259,15 +259,23 @@
         </header>
         <main data-part="body" id="main" tabindex="-1">
           <div class="page">
-            <header class="page-head">
-              <div>
-                <h1 data-fui="heading" data-size="lg">Customers</h1>
-                <p data-fui="text" data-size="sm" data-tone="muted" id="summary"></p>
+            <header data-fui="page-header">
+              <div data-part="heading">
+                <h1 data-part="title">Customers</h1>
+                <p data-part="description">Who bought something, and when they last did.</p>
               </div>
-              <button type="button" data-fui="button" data-variant="secondary" id="export">
-                <span data-fui="icon" data-icon="download" aria-hidden="true"></span> Export
-              </button>
+              <div data-part="actions">
+                <button type="button" data-fui="button" data-variant="secondary" id="export">
+                  <span data-fui="icon" data-icon="download" aria-hidden="true"></span> Export
+                </button>
+              </div>
             </header>
+            <div
+              data-fui="stat-group"
+              role="group"
+              aria-label="Which customers the list shows"
+              id="kinds"
+            ></div>
             <div data-fui="table-frame" id="customers">
               <div data-part="toolbar">
                 <search aria-label="Filter customers">
@@ -278,6 +286,7 @@
                     id="filters"
                     aria-label="Filter customers"
                   >
+                    <input type="hidden" name="kind" />
                     <div data-fui="input-group">
                       <span data-fui="icon" data-icon="search" aria-hidden="true"></span
                       ><input
@@ -291,15 +300,6 @@
                     <div data-fui="select-menu" data-layout="inline">
                       <label for="country">Country</label
                       ><select data-fui="select" id="country" name="country"></select>
-                    </div>
-                    <div data-fui="select-menu" data-layout="inline">
-                      <label for="kind">Kind</label
-                      ><select data-fui="select" id="kind" name="kind">
-                        <option value="">All</option>
-                        <option value="back">Came back</option>
-                        <option value="once">Bought once</option>
-                        <option value="news">Gets the newsletter</option>
-                      </select>
                     </div>
                     <button
                       type="button"

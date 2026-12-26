@@ -283,6 +283,17 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     native('details', 'What stands beside it', 'dd'),
     { name: 'action', detail: 'The button at the end of a row' },
   ],
+  link: [{ name: 'sr-label', detail: 'What a screen reader says after the words' }],
+  'page-header': [
+    { name: 'above', detail: 'The breadcrumbs or the link back' },
+    { name: 'heading', detail: 'The title and the text under it' },
+    { name: 'title', detail: 'What the page is' },
+    { name: 'count', detail: 'The number after the title' },
+    { name: 'beside', detail: 'What follows the title, such as a badge' },
+    { name: 'description', detail: 'The line under the title' },
+    { name: 'actions', detail: 'The buttons' },
+    { name: 'below', detail: 'The tabs or the filters' },
+  ],
   breadcrumbs: [
     native('list', 'All the steps', 'ol'),
     native('item', 'One step', 'li'),
@@ -534,7 +545,7 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
   stat: [
     native('label', 'The name of the figure', 'dt'),
     icon,
-    { name: 'link', detail: 'The link around the name' },
+    { name: 'link', detail: 'The link or the button around the name' },
     { name: 'value', detail: 'The number' },
     { name: 'unit', detail: 'The word after the number' },
     { name: 'change', detail: 'The line about the change' },
@@ -555,6 +566,10 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
   ],
   table: [
     ...within('table-frame', [
+      { name: 'header', detail: 'The title of the table and its buttons' },
+      { name: 'title', detail: 'What the table is called' },
+      { name: 'description', detail: 'The line under the title' },
+      { name: 'actions', detail: 'The buttons beside the title' },
       { name: 'toolbar', detail: 'The row above the table' },
       { name: 'selection', detail: 'The bar while rows are selected' },
       { name: 'footer', detail: 'The row under the table' },

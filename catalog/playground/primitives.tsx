@@ -741,14 +741,20 @@ export const primitiveLabs = {
       choice('Dividers', ['Rows', 'Grid', 'None']),
       choice('Density', ['Comfortable', 'Compact']),
       scale,
+      choice('Title', ['None', 'Title', 'With a button']),
     ],
-    ([rows, headers, appearance, dividers, density, s]) => {
+    ([rows, headers, appearance, dividers, density, s, title]) => {
       const checks = rows === 'With checkboxes';
       return (
-        <TableFrame appearance="frameless">
+        <TableFrame
+          appearance="frameless"
+          title={title === 'None' ? undefined : 'Print inventory'}
+          description={title === 'None' ? undefined : 'Counted on the last day of May'}
+          actions={title === 'With a button' ? <Button size="sm">New edition</Button> : undefined}
+        >
           <TableScroll>
             <Table
-              aria-label="Print inventory"
+              aria-label={title === 'None' ? 'Print inventory' : undefined}
               appearance={unless('Plain', appearance)}
               dividers={unless('Rows', dividers)}
               density={unless('Comfortable', density)}

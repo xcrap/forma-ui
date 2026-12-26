@@ -36,10 +36,13 @@ export const insightsLabs = {
       choice('Layout', ['Stacked', 'Split']),
       choice('Appearance', ['Plain', 'Outline']),
       scale,
+      choice('Works as', ['Text', 'Link', 'Selected link']),
     ],
-    ([change, trend, target, layout, appearance, size]) => (
+    ([change, trend, target, layout, appearance, size, role]) => (
       <Stat
         label="Readers this week"
+        href={role === 'Text' ? undefined : '/examples/html/'}
+        selected={role === 'Selected link' ? true : undefined}
         value="48,210"
         change={{ ...changes[change], period: 'vs last week' }}
         trend={trend === 'None' ? undefined : [31, 34, 33, 37, 36, 40, 38, 42, 41, 48]}

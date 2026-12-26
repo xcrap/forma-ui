@@ -222,6 +222,8 @@ export const english = {
     left: 'Left arrow',
     right: 'Right arrow',
   },
+  // After the words of a link that leaves the site.
+  link: { newTabLabel: 'opens in a new tab', externalLabel: 'leaves this site' },
   navbar: { menuLabel: 'Menu' },
   'number-input': { incrementLabel: 'Increase', decrementLabel: 'Decrease' },
   pagination: {

@@ -4,8 +4,10 @@ import {
   ContactRound,
   Flag,
   GitCommitHorizontal,
+  Heading1,
   Heading2,
   Hexagon,
+  Link2,
   ListOrdered,
   MessageSquareWarning,
   PanelTop,
@@ -326,6 +328,56 @@ export const essentials = [
     ],
   },
   {
+    id: 'link',
+    name: 'Link',
+    category: 'Navigation',
+    icon: Link2,
+    description: 'Lead to another page, by itself or in a line of words.',
+    api: [
+      {
+        html: 'a[data-fui="link"]',
+        react: 'href, children',
+        detail:
+          'It takes the font and the size of the words around it. A plain link in [data-fui="text"] looks the same without the attribute.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail:
+          'Without it the link has the main color. Muted steps back, neutral has the color of the words around it, and accent, info, success, warning and danger say what it leads to.',
+      },
+      {
+        html: 'data-underline="always | hover | none"',
+        react: 'underline',
+        detail:
+          'The line is there from the start (default), with the pointer, or never. In a line of words keep it: color alone does not tell everyone that this is a link.',
+      },
+      {
+        html: '[data-fui="icon"] in the link',
+        react: '<Icon> in children',
+        detail:
+          'An icon before or after the words, as large as they are. Arrows turn over in a language that runs from right to left.',
+      },
+      {
+        html: 'data-external, target="_blank", [data-part="sr-label"]',
+        react: 'external, externalLabel',
+        detail:
+          'A small arrow for a link that leaves the site. React opens a new tab, unless target says something else, and adds words for screen readers, which externalLabel replaces. In HTML write both yourself. Inside a paragraph, leave no space before the closing tag.',
+      },
+      {
+        html: '<a>',
+        react: 'linkAs',
+        detail: 'Render the link through the link component of your router.',
+      },
+      {
+        html: 'No disabled link',
+        react: 'No disabled prop',
+        detail:
+          'A link always leads somewhere. Where it cannot now, write the words without a link and say why, or use a Button that is disabled.',
+      },
+    ],
+  },
+  {
     id: 'navbar',
     name: 'Navbar',
     category: 'Navigation',
@@ -389,6 +441,59 @@ export const essentials = [
         react: 'placement="bottom"',
         detail:
           'The bar at the bottom of a phone: an icon over each name, all links in view, and no menu button. Write it last in the page, where it sticks to the edge and keeps clear of the system’s own line.',
+      },
+    ],
+  },
+  {
+    id: 'page-header',
+    name: 'Page header',
+    category: 'Layout',
+    icon: Heading1,
+    description: 'Say where someone is, what the page holds and what can be done.',
+    api: [
+      {
+        html: 'header[data-fui="page-header"] > [data-part="heading"] > h1[data-part="title"]',
+        react: 'title, level',
+        detail:
+          'The title of the page, an h1 by default. Give it another level where the page has a title already. A long title wraps into lines of the same length.',
+      },
+      {
+        html: '[data-part="description"]',
+        react: 'description',
+        detail: 'One or two lines under the title.',
+      },
+      {
+        html: '[data-part="above"]',
+        react: 'above',
+        detail: 'Over the title: breadcrumbs, or a link back to the list.',
+      },
+      {
+        html: '[data-part="count"], [data-part="beside"]',
+        react: 'count, beside',
+        detail:
+          'After the last word of the title: a quiet number of the same size, or something small such as a badge.',
+      },
+      {
+        html: '[data-part="actions"]',
+        react: 'actions',
+        detail:
+          'Buttons on the line of the title. Where they do not fit beside the text they go under it, each in one piece, so a short button stays beside a title on a phone.',
+      },
+      {
+        html: '[data-part="below"]',
+        react: 'children',
+        detail: 'What belongs to the head of the page, such as tabs or a filter bar.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail:
+          'Choose sm, md (default) or lg. The two larger titles follow the width of the window.',
+      },
+      {
+        html: 'data-divider',
+        react: 'divider',
+        detail: 'A quiet line under it all.',
       },
     ],
   },

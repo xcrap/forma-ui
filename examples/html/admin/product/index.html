@@ -261,17 +261,19 @@
         </header>
         <main data-part="body" id="main" tabindex="-1">
           <div class="page">
-            <header class="page-head">
-              <div>
+            <header data-fui="page-header">
+              <div data-part="above">
                 <nav data-fui="breadcrumbs" aria-label="Breadcrumbs">
                   <ol>
                     <li><a href="../products/">Products</a></li>
                     <li><span aria-current="page" id="crumb">New product</span></li>
                   </ol>
                 </nav>
-                <h1 data-fui="heading" data-size="lg" id="title">New product</h1>
               </div>
-              <div data-fui="cluster" id="actions"></div>
+              <div data-part="heading">
+                <h1 data-part="title" id="title">New product</h1>
+              </div>
+              <div data-part="actions" id="actions"></div>
             </header>
             <form id="product" novalidate style="--fui-field-label-width: 9rem">
               <div class="main-and-side">

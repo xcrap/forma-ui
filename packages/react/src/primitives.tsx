@@ -28,6 +28,7 @@ import { Segmented } from './inputs.js';
 import { Progress } from './essentials/progress.js';
 import { InputGroup, type InputGroupProps } from './input-group.js';
 import { CardTable } from './insights/card-table.js';
+import { NamedTable } from './insights/named-table.js';
 import { NativeBox, NativeSelect } from './native-choice.js';
 import type { Parts } from './parts.js';
 
@@ -627,7 +628,7 @@ export function Table({
   hover,
   ...props
 }: TableProps) {
-  const Root = narrow === 'cards' ? CardTable : 'table';
+  const Root = narrow === 'cards' ? CardTable : NamedTable;
   return (
     <Root
       aria-busy={loading || undefined}

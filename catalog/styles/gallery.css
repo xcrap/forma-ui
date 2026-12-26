@@ -206,6 +206,10 @@
   --canvas: 17.5rem;
   --scale: 0.9;
 }
+[data-thumb='page-header'] {
+  --canvas: 18.5rem;
+  --scale: 0.85;
+}
 [data-thumb='sidebar'] {
   --canvas: 22.5rem;
   --scale: 0.7;
@@ -263,6 +267,7 @@
     [data-fui='item'],
     [data-fui='kanban'],
     [data-fui='navbar'],
+    [data-fui='page-header'],
     [data-fui='phone-input'],
     [data-fui='pillbox'],
     [data-fui='resizable'],

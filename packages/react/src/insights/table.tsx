@@ -1,6 +1,7 @@
 'use client';
 import {
   useEffect,
+  useId,
   useImperativeHandle,
   useReducer,
   useRef,
@@ -13,6 +14,7 @@ import { styleOptions } from '../essentials/options.js';
 import type { Parts } from '../parts.js';
 import type { SortDirection } from '../primitives.js';
 import { useSpoken } from '../use-behavior.js';
+import { TitleOfTable } from './named-table.js';
 
 export interface TableSort {
   /** Where the column stands, counted from zero. */
@@ -29,7 +31,15 @@ export interface TableResize {
   width: number;
 }
 
-export type TableFrameProps = Omit<ComponentPropsWithRef<'section'>, 'onResize'> & {
+export type TableFrameProps = Omit<ComponentPropsWithRef<'section'>, 'onResize' | 'title'> & {
+  /** Above the table and its tools. The table takes its name from it, unless it has its own. */
+  title?: ReactNode;
+  /** The level of the title among the headings of the page. */
+  level?: 1 | 2 | 3 | 4 | 5 | 6 | undefined;
+  /** One line under the title. */
+  description?: ReactNode;
+  /** Buttons or a link beside the title. */
+  actions?: ReactNode;
   /** Search, filters and actions above the table. */
   toolbar?: ReactNode;
   /**
@@ -47,7 +57,17 @@ export type TableFrameProps = Omit<ComponentPropsWithRef<'section'>, 'onResize'>
   onColumnResize?: ((column: TableResize) => void) | undefined;
   /** By itself it is a sheet. `frameless` leaves the table on the page or the card around it. */
   appearance?: 'plain' | 'frameless' | undefined;
-  parts?: Parts<{ toolbar: 'div'; selection: 'div'; footer: 'div' }> | undefined;
+  parts?:
+    | Parts<{
+        header: 'div';
+        title: 'h2';
+        description: 'p';
+        actions: 'div';
+        toolbar: 'div';
+        selection: 'div';
+        footer: 'div';
+      }>
+    | undefined;
 };
 
 const tableIn = (frame: Element) => frame.querySelector<HTMLElement>('[data-fui="table"]');
@@ -65,6 +85,10 @@ const frameBehaviors: BehaviorList = [
 
 /** One frame around a table, its tools and its pages. It also makes the table respond. */
 export function TableFrame({
+  title,
+  level = 2,
+  description,
+  actions,
   toolbar,
   selection,
   footer,
@@ -82,6 +106,9 @@ export function TableFrame({
   const handlers = useRef({ onSelectedChange, onSort, onColumnResize });
   const [, recheck] = useReducer((count: number) => count + 1, 0);
   const spoken = useSpoken();
+  const ownId = useId();
+  const titleId = parts?.title?.id ?? ownId;
+  const Title = `h${level}` as const;
   useImperativeHandle(ref, () => root.current!, []);
   useEffect(() => {
     handlers.current = { onSelectedChange, onSort, onColumnResize };
@@ -128,6 +155,27 @@ export function TableFrame({
   });
   return (
     <section {...props} ref={root} {...styleOptions({ appearance })} data-fui="table-frame">
+      {(title != null || description != null || actions != null) && (
+        <div {...parts?.header} data-part="header">
+          <div data-part="heading">
+            {title != null && (
+              <Title {...parts?.title} id={titleId} data-part="title">
+                {title}
+              </Title>
+            )}
+            {description != null && (
+              <p {...parts?.description} data-part="description">
+                {description}
+              </p>
+            )}
+          </div>
+          {actions != null && (
+            <div {...parts?.actions} data-part="actions">
+              {actions}
+            </div>
+          )}
+        </div>
+      )}
       {toolbar != null && (
         <div {...parts?.toolbar} data-part="toolbar">
           {toolbar}
@@ -138,7 +186,7 @@ export function TableFrame({
           {selection}
         </div>
       )}
-      {children}
+      <TitleOfTable value={title == null ? undefined : titleId}>{children}</TitleOfTable>
       {footer != null && (
         <div {...parts?.footer} data-part="footer">
           {footer}

@@ -1179,6 +1179,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Lets a wide table scroll sideways inside its own container. The head, the first column or both can stay in place. Set --fui-table-height on it for the height at which the rows start to scroll.',
     },
     {
+      react: '<TableFrame title description actions level>',
+      html: '[data-part="header"] > [data-part="heading"] > [data-part="title"]',
+      detail:
+        'What the table is, in line with its first column, and buttons at the end of the last one. The title is a heading, an h2 by default, so that it can be found in the outline of the page. It names the table as well: point aria-labelledby of the table at its id, as React does. An aria-label on the table wins. Use either this or a <caption>, which scrolls with the columns and holds no buttons.',
+    },
+    {
       react: '<TableFrame toolbar footer>',
       html: '[data-fui="table-frame"], [data-part="toolbar"], [data-part="footer"]',
       detail:

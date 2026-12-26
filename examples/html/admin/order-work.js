@@ -93,11 +93,13 @@ export function printSlips(chosen) {
     chosen.map((order) => {
       const { name, street, postcode, city, country } = customerOf(order);
       return html`<article>
-        <header class="page-head">
-          <div>
-            <p data-fui="text">${settings.shop}</p>
-            <h1 data-fui="heading" data-size="lg">Order ${order.id}</h1>
-            <p data-fui="text" data-size="sm">${date(order.created)}</p>
+        <header>
+          <div data-fui="page-header">
+            <div data-part="above">${settings.shop}</div>
+            <div data-part="heading">
+              <h1 data-part="title">Order ${order.id}</h1>
+              <p data-part="description">${date(order.created)}</p>
+            </div>
           </div>
           <address data-fui="text">
             <strong>${name}</strong><br />${street}<br />${postcode} ${city}<br />${names.get(country) ?? country}

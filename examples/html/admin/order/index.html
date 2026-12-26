@@ -259,21 +259,21 @@
         </header>
         <main data-part="body" id="main" tabindex="-1">
           <div class="page">
-            <header class="page-head">
-              <div>
+            <header data-fui="page-header">
+              <div data-part="above">
                 <nav data-fui="breadcrumbs" aria-label="Breadcrumbs">
                   <ol>
                     <li><a href="../orders/">Orders</a></li>
                     <li><span aria-current="page" data-name>Order</span></li>
                   </ol>
                 </nav>
-                <div data-fui="cluster">
-                  <h1 data-fui="heading" data-size="lg" data-name>Order</h1>
-                  <span id="states" data-fui="cluster"></span>
-                </div>
-                <p data-fui="text" data-size="sm" data-tone="muted" id="placed"></p>
               </div>
-              <div data-fui="cluster" id="actions"></div>
+              <div data-part="heading">
+                <h1 data-part="title" data-name>Order</h1>
+                <span data-part="beside" id="states"></span>
+                <p data-part="description" id="placed"></p>
+              </div>
+              <div data-part="actions" id="actions"></div>
             </header>
             <div class="main-and-side" id="order">
               <div data-fui="card" data-size="lg" data-full-width>

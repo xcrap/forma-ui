@@ -63,15 +63,6 @@
   max-inline-size: 84rem;
   @apply mx-auto;
 }
-.page-head {
-  @apply flex flex-wrap;
-  align-items: end;
-  @apply justify-between;
-  gap: var(--fui-space-3) var(--fui-space-6);
-  > :first-child {
-    @apply grid gap-fui-1;
-  }
-}
 
 /* Parts of one sheet are kept apart by room, not by lines. */
 .sections {
@@ -162,6 +153,9 @@ td [data-part='surface'] {
     @apply block;
     > article {
       @apply grid gap-fui-7 break-after-page;
+      > header {
+        @apply flex justify-between gap-fui-6;
+      }
     }
   }
 }

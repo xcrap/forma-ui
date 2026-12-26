@@ -65,6 +65,8 @@ function observableState(container) {
     'order',
     'gap',
     'color',
+    'text-decoration-line',
+    'text-decoration-color',
     'background-color',
     'background-image',
     'background-position',

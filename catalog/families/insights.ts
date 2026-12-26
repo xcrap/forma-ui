@@ -62,6 +62,18 @@ export const insights = [
         detail: 'Makes the whole stat a link to the page behind the figure.',
       },
       {
+        html: 'button[data-part="link"]',
+        react: 'onClick',
+        detail:
+          'Makes the whole stat a button, for a figure that filters the list under it. Point aria-describedby at the figure, as React does, so that the number is read after the name.',
+      },
+      {
+        html: 'aria-current="true" on the link, aria-pressed on the button',
+        react: 'selected',
+        detail:
+          'The figure whose rows are on screen: a pale ground, full ink and a tick. The room for the tick is always there, so nothing moves. On a button write aria-pressed="false" for the others.',
+      },
+      {
         html: '[data-part="target"]',
         react: 'target',
         detail: 'How far the figure is from its goal: a thin bar over the words that say it.',

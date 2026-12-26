@@ -1,0 +1,101 @@
+<div data-fui="stack" id="filter-a-list" style="--fui-stack-gap: 1.5rem">
+  <div role="group" aria-label="Orders by state" data-fui="stat-group">
+    <dl data-size="sm" data-fui="stat">
+      <dt>
+        <button type="button" data-part="link" aria-pressed="true" aria-describedby="orders-all">
+          All orders
+        </button>
+      </dt>
+      <dd data-part="value" id="orders-all"><bdi>5</bdi></dd>
+    </dl>
+    <dl data-size="sm" data-fui="stat">
+      <dt>
+        <button
+          type="button"
+          data-part="link"
+          aria-pressed="false"
+          aria-describedby="orders-pack"
+          value="To pack"
+        >
+          To pack
+        </button>
+      </dt>
+      <dd data-part="value" id="orders-pack"><bdi>2</bdi></dd>
+    </dl>
+    <dl data-size="sm" data-fui="stat">
+      <dt>
+        <button
+          type="button"
+          data-part="link"
+          aria-pressed="false"
+          aria-describedby="orders-way"
+          value="On the way"
+        >
+          On the way
+        </button>
+      </dt>
+      <dd data-part="value" id="orders-way"><bdi>2</bdi></dd>
+    </dl>
+    <dl data-size="sm" data-fui="stat">
+      <dt>
+        <button
+          type="button"
+          data-part="link"
+          aria-pressed="false"
+          aria-describedby="orders-done"
+          value="Delivered"
+        >
+          Delivered
+        </button>
+      </dt>
+      <dd data-part="value" id="orders-done"><bdi>1</bdi></dd>
+    </dl>
+  </div>
+  <table aria-label="Orders" data-fui="table">
+    <thead>
+      <tr>
+        <th scope="col">Customer</th>
+        <th scope="col">State</th>
+        <th scope="col" data-numeric>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr data-state="To pack">
+        <th scope="row">Marta Rocha</th>
+        <td>To pack</td>
+        <td data-numeric>€84.00</td>
+      </tr>
+      <tr data-state="On the way">
+        <th scope="row">Rui Melo</th>
+        <td>On the way</td>
+        <td data-numeric>€32.50</td>
+      </tr>
+      <tr data-state="On the way">
+        <th scope="row">Ana Freitas</th>
+        <td>On the way</td>
+        <td data-numeric>€126.00</td>
+      </tr>
+      <tr data-state="To pack">
+        <th scope="row">João Costa</th>
+        <td>To pack</td>
+        <td data-numeric>€18.00</td>
+      </tr>
+      <tr data-state="Delivered">
+        <th scope="row">Inês Duarte</th>
+        <td>Delivered</td>
+        <td data-numeric>€47.20</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<script type="module">
+  const example = document.getElementById('filter-a-list');
+  const figures = example.querySelectorAll('[data-part="link"]');
+  example.addEventListener('click', (event) => {
+    const chosen = event.target.closest('[data-part="link"]');
+    if (!chosen) return;
+    for (const figure of figures) figure.setAttribute('aria-pressed', figure === chosen);
+    for (const row of example.querySelectorAll('tbody tr'))
+      row.hidden = chosen.value !== '' && row.dataset.state !== chosen.value;
+  });
+</script>

@@ -259,14 +259,16 @@
         </header>
         <main data-part="body" id="main" tabindex="-1">
           <div class="page">
-            <header class="page-head">
-              <div>
-                <h1 data-fui="heading" data-size="lg">Promotions</h1>
-                <p data-fui="text" data-size="sm" data-tone="muted" id="summary"></p>
+            <header data-fui="page-header">
+              <div data-part="heading">
+                <h1 data-part="title">Promotions</h1>
+                <p data-part="description" id="summary"></p>
               </div>
-              <button type="button" data-fui="button" id="new">
-                <span data-fui="icon" data-icon="plus" aria-hidden="true"></span> New code
-              </button>
+              <div data-part="actions">
+                <button type="button" data-fui="button" id="new">
+                  <span data-fui="icon" data-icon="plus" aria-hidden="true"></span> New code
+                </button>
+              </div>
             </header>
             <div data-fui="table-frame" id="promotions">
               <div data-fui="table-scroll">

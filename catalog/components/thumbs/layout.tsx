@@ -11,6 +11,7 @@ import {
   Cluster,
   Description,
   Heading,
+  PageHeader,
   Resizable,
   Separator,
   Stack,
@@ -117,6 +118,15 @@ export const layout = {
     <Heading level={4} size="xl">
       Field notes
     </Heading>
+  ),
+  'page-header': (
+    <PageHeader
+      level={2}
+      title="Stories"
+      count={48}
+      description="For the June issue"
+      actions={<Button>New story</Button>}
+    />
   ),
   separator: (
     <Stack>

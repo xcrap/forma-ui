@@ -118,6 +118,12 @@
 }
 
 /* Insights: figures and facts fill the card or column they are given. */
+[data-preview-content]:has(> [data-fui='page-header']) {
+  inline-size: min(100%, 56rem);
+}
+[data-preview-content]:has(> [data-fui='stack'] > [data-fui='stat-group']) {
+  inline-size: min(100%, 44rem);
+}
 [data-preview-content]:has(> [data-fui='stat-group']) {
   inline-size: min(100%, 56rem);
 }

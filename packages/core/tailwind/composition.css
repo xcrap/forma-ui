@@ -403,3 +403,112 @@
     margin: 0 var(--fui-separator-gap, var(--fui-space-2));
   }
 }
+
+@layer fui.components {
+  /*
+    The head of a page. The title is as wide as it can be, and the buttons stand on its first line.
+    They go under the text where the two do not fit beside each other, which their words decide and
+    not the width of the window. Only a word that is longer than the whole row is broken.
+  */
+  [data-fui='page-header'] {
+    --_title: var(--fui-page-header-font-size, var(--fui-type-2xl));
+    --_track: var(--fui-tracking-2xl);
+    --_line: calc(var(--_title) * var(--fui-leading-tight));
+    --_note: var(--fui-type-base);
+    --_near: var(--fui-space-1);
+    --_after: var(--fui-page-header-gap, var(--fui-space-5));
+    /* The buttons are a little higher than the line of the title, and are centered on it. */
+    --_tall: var(--fui-control-md);
+    --_over: calc((var(--_tall) - var(--_line)) / 2);
+    --_under: calc(var(--fui-space-4) + var(--_over));
+    @apply flex flex-wrap;
+    align-items: start;
+    gap: var(--_under) var(--fui-space-4);
+    min-inline-size: 0;
+    @apply text-fui-text;
+    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    /* Whole pixels, so that nothing under it stands on a half one. */
+    @supports (width: round(1px, 1px)) {
+      --_line: round(calc(var(--_title) * var(--fui-leading-tight)), 1px);
+    }
+    @media (pointer: coarse) {
+      --_tall: max(var(--fui-touch-target), var(--fui-control-md));
+    }
+  }
+  [data-fui='page-header'][data-size='sm'] {
+    --_title: var(--fui-page-header-font-size, var(--fui-type-xl));
+    --_track: var(--fui-tracking-xl);
+    --_near: var(--fui-space-half);
+    --_after: var(--fui-page-header-gap, var(--fui-space-4));
+  }
+  [data-fui='page-header'][data-size='lg'] {
+    --_title: var(--fui-page-header-font-size, var(--fui-type-3xl));
+    --_track: var(--fui-tracking-3xl);
+    --_note: var(--fui-type-md);
+    --_near: var(--fui-space-2);
+    --_after: var(--fui-page-header-gap, var(--fui-space-6));
+  }
+  [data-fui='page-header'] > :is([data-part='above'], [data-part='below']) {
+    @apply basis-full;
+    min-inline-size: 0;
+  }
+  [data-fui='page-header'] > [data-part='above'] {
+    margin-block-end: calc(var(--fui-space-2) - var(--_under));
+  }
+  [data-fui='page-header'] > [data-part='below'] {
+    margin-block-start: calc(var(--_after) - var(--_under));
+  }
+  [data-fui='page-header'] > [data-part='heading'] {
+    flex: 1 1 11rem;
+    @apply max-inline-full;
+    font: var(--fui-page-header-weight, var(--fui-weight-medium)) var(--_title) / var(--_line)
+      var(--fui-font);
+    letter-spacing: var(--_track);
+    text-wrap: balance;
+    @apply wrap-break-word;
+    /* In the line, so what stands beside the title follows its last word, also in a second line. */
+    > [data-part='title'] {
+      @apply inline;
+      color: var(--fui-page-header-text, var(--fui-text));
+      font: inherit;
+      letter-spacing: inherit;
+    }
+    > [data-part='title']:not(:only-child) {
+      margin-inline-end: var(--fui-space-2);
+    }
+    /* In the middle of the capitals and figures of the title, not of its small letters. */
+    > [data-part='beside'] {
+      position: relative;
+      inset-block-start: calc(var(--_title) * -0.1);
+      @apply inline-flex flex-wrap items-center gap-fui-2 max-inline-full align-middle text-fui-text;
+      font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
+      letter-spacing: normal;
+    }
+    /* As large as the title and quieter. */
+    > [data-part='count'] {
+      @apply text-fui-muted;
+      font-weight: var(--fui-weight-regular);
+      font-variant-numeric: tabular-nums;
+    }
+    > [data-part='description'] {
+      max-inline-size: 70ch;
+      margin-block-start: var(--_near);
+      font-size: var(--_note);
+      letter-spacing: normal;
+      @apply wrap-anywhere;
+    }
+  }
+  [data-fui='page-header'] > [data-part='actions'] {
+    @apply flex flex-wrap items-center gap-fui-2 max-inline-full;
+    min-block-size: var(--_tall);
+    margin-block-start: calc(var(--_over) * -1);
+    /* A button goes to the next row before its words do. */
+    > * {
+      @apply flex-none max-inline-full;
+    }
+  }
+  [data-fui='page-header'][data-divider] {
+    padding-block-end: var(--_after);
+    border-block-end: 1px solid var(--fui-border);
+  }
+}
