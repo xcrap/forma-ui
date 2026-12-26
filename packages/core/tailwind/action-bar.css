@@ -145,14 +145,19 @@
       transform: translateY(var(--_rise));
     }
   }
-  @media (scripting: none) {
-    /* Safari does not tell the bar that nothing is checked any more. With a script, `data-empty` does. */
-    [data-fui='table-frame']:not(:has(tbody > tr > :first-child > [data-fui='checkbox']:checked))
-      > [data-fui='action-bar'][data-part='selection'],
-    [data-fui='gallery']:not(:has([data-part='select'] > :checked))
-      > [data-fui='action-bar'][data-part='selection'] {
-      @apply hidden;
+  /*
+    Safari does not hand on what :has() has changed. With a script, `data-empty` makes the bar ask
+    again. Without it, something does that everybody in the frame inherits.
+  */
+  @supports (-webkit-nbsp-mode: space) {
+    [data-fui='table-frame']:not(:has(> [data-mounted])):has(
+        tbody > tr > :first-child > [data-fui='checkbox']:checked
+      ),
+    [data-fui='gallery']:not([data-mounted]):has([data-part='select'] > :checked) {
+      --_again: 1;
     }
+  }
+  @media (scripting: none) {
     /* A form still has to be sent when no script can tell that it has changed. */
     [data-fui='action-bar'][data-show='changes']:not([hidden]) {
       @apply flex;

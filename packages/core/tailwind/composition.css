@@ -302,9 +302,45 @@
       transform: translateY(-0.25rem);
     }
   }
-  [data-fui='settings-row']:has(> :is([type='checkbox'], [type='radio']):not(:checked))
-    + [data-part='options'] {
-    @apply hidden;
+  @supports not (-webkit-nbsp-mode: space) {
+    [data-fui='settings-row']:has(> :is([type='checkbox'], [type='radio']):not(:checked))
+      + [data-part='options'] {
+      @apply hidden;
+    }
+  }
+  /*
+    With this rule Safari looks through a long table once for each box in it that changes. There the
+    script says on the row that it is off. Until it does, what the page came with counts, and on a
+    page without our script all of them show in the end.
+  */
+  @supports (-webkit-nbsp-mode: space) {
+    [data-fui='settings-row'][data-options-off] + [data-part='options'] {
+      @apply hidden;
+    }
+    @media not (scripting: none) {
+      [data-fui='settings-row']:not([data-mounted]):has(
+          > :is([type='checkbox'], [type='radio']):not([checked])
+        )
+        + [data-part='options'] {
+        animation: fui-options-wait 3s step-end;
+      }
+    }
+    @media (scripting: none) {
+      [data-fui='settings-row']:has(> :is([type='checkbox'], [type='radio']):not(:checked))
+        + [data-part='options'] {
+        @apply hidden;
+      }
+    }
+  }
+  /* Safari lets nothing begin at `display: none`. */
+  @keyframes fui-options-wait {
+    from {
+      block-size: 0;
+      padding-block: 0;
+      border-block-width: 0;
+      overflow: clip;
+      visibility: hidden;
+    }
   }
   /* Every row, with what belongs to it, on a sheet of its own. For a page, not for inside a card. */
   [data-fui='settings-group'][data-layout='cards'] {

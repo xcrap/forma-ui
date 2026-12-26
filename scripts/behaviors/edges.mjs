@@ -1,7 +1,7 @@
 import { only } from '../catalog-browser.mjs';
 import { inChromium } from '../engine.mjs';
 import { patience } from '../patience.mjs';
-import { inWebKit, plain as bare } from './standards.mjs';
+import { inWebKit, plain as bare, silent } from './standards.mjs';
 
 /** A page of its own, once everything on it works. */
 async function plain(page, body, options) {
@@ -121,6 +121,20 @@ const notify = (page, ...messages) =>
       });
   }, messages);
 const gone = (page) => page.evaluate(() => window.gone);
+
+/** Rows with a box each, and a bar that lies over the tools once one of them is checked. */
+const chosenRows = (count) =>
+  '<section data-fui="table-frame"><div data-part="toolbar"><strong data-part="heading">Orders</strong>' +
+  '<button data-fui="button" type="button">Filter</button></div>' +
+  '<div data-part="selection"><span><span data-part="count">0</span> selected</span></div>' +
+  '<div data-fui="table-scroll"><table data-fui="table" data-selectable><thead><tr>' +
+  '<th><input type="checkbox" data-fui="checkbox" aria-label="All"></th><th>Order</th></tr></thead><tbody>' +
+  Array.from(
+    { length: count },
+    (_, row) =>
+      `<tr><td><input type="checkbox" data-fui="checkbox" value="${row}" aria-label="Order ${row}"></td><td>${row}</td></tr>`,
+  ).join('') +
+  '</tbody></table></div></section>';
 
 /** What only shows at the edge: HTML that changes while something is open, a second finger, half a word. */
 const checks = {
@@ -649,6 +663,45 @@ const checks = {
     },
   },
   table: {
+    'all of a long table is chosen as fast in Safari': ({ page, assert }) =>
+      inWebKit(page, async (page, origin) => {
+        /** The middle of six presses on the box for all rows. The first ones warm up. */
+        const time = async (rows) => {
+          await plain(page, chosenRows(rows), { origin });
+          return page.getByRole('checkbox', { name: 'All' }).evaluate((all) => {
+            const press = () => {
+              const start = performance.now();
+              all.click();
+              document.body.getBoundingClientRect();
+              return performance.now() - start;
+            };
+            press();
+            press();
+            return Array.from({ length: 6 }, press).sort((a, b) => a - b)[3];
+          });
+        };
+        const few = await time(200);
+        const many = await time(2000);
+        // Ten times the rows. When each box looked through the whole table it was fifty times the work.
+        assert.ok(many < few * 20, `200 rows take ${few} ms and 2000 take ${many} ms`);
+      }),
+    'the bar for chosen rows shows in Safari, with scripts and without': ({ page, expect }) =>
+      inWebKit(page, async (page, origin) => {
+        const follows = async (page) => {
+          const row = page.getByRole('checkbox', { name: 'Order 1' });
+          const bar = page.locator('[data-part="selection"]');
+          const tool = page.locator('[data-part="toolbar"] button');
+          for (const chosen of [true, false, true]) {
+            await row.setChecked(chosen);
+            await expect(bar).toHaveCSS('visibility', chosen ? 'visible' : 'hidden');
+            await expect(bar).toHaveCSS('opacity', chosen ? '1' : '0');
+            await expect(tool).toHaveCSS('visibility', chosen ? 'hidden' : 'visible');
+          }
+        };
+        await plain(page, chosenRows(3), { origin });
+        await follows(page);
+        await silent(page, chosenRows(3), follows);
+      }),
     'a second finger does not change the width that the first one sets': async (tools) => {
       const { page, assert } = tools;
       await plain(
@@ -729,6 +782,60 @@ const checks = {
       });
       await expect(all).toHaveJSProperty('indeterminate', true);
     },
+  },
+  rating: {
+    'the stars up to the chosen one are lit in Safari': ({ page, assert }) =>
+      inWebKit(page, async (page, origin) => {
+        const star = (value, more = '') =>
+          `<label ${more}><input type="radio" name="stars" value="${value}" aria-label="${value} stars"></label>`;
+        const stars = (count) =>
+          '<fieldset data-fui="rating"><legend>Story</legend><div data-part="stars">' +
+          Array.from({ length: count }, (_, index) => star(index + 1)).join('') +
+          star(0, 'data-part="clear"') +
+          '</div></fieldset>';
+        for (const count of [5, 10]) {
+          await plain(page, stars(count), { origin });
+          for (const chosen of [3, count, 1, 0]) {
+            await page
+              .getByRole('radio', { name: chosen + ' stars', exact: true })
+              .evaluate((one) => {
+                one.checked = true;
+              });
+            const lit = await page
+              .locator('label:not([data-part])')
+              .evaluateAll(
+                (labels) =>
+                  labels.filter((one) => getComputedStyle(one).getPropertyValue('--_lit') === '1')
+                    .length,
+              );
+            assert.equal(lit, chosen, `${chosen} of ${count} stars`);
+          }
+        }
+      }),
+  },
+  switch: {
+    'the settings of a row follow it in Safari, with scripts and without': ({ page, expect }) =>
+      inWebKit(page, async (page, origin) => {
+        const row = (name, more = '') =>
+          `<label data-fui="settings-row"><span>${name}</span><input type="radio" data-fui="radio" name="way" aria-label="${name}" ${more}></label>` +
+          `<div data-part="options">${name} settings</div>`;
+        const follows = async (page) => {
+          const options = page.locator('[data-part="options"]');
+          await expect(options.nth(0)).toBeVisible();
+          await expect(options.nth(1)).toBeHidden();
+          await page.getByRole('radio', { name: 'Post' }).check();
+          await expect(options.nth(0)).toBeHidden();
+          await expect(options.nth(1)).toBeVisible();
+        };
+        await plain(page, row('Harbor', 'checked') + row('Post'), { origin });
+        await follows(page);
+        // What a script sets counts as well.
+        await page.getByRole('radio', { name: 'Harbor' }).evaluate((one) => {
+          one.checked = true;
+        });
+        await expect(page.locator('[data-part="options"]').nth(1)).toBeHidden();
+        await silent(page, row('Harbor', 'checked') + row('Post'), follows);
+      }),
   },
   popover: {
     'says that it closed when its panel is replaced while it is open': async (tools) => {

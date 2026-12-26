@@ -835,7 +835,8 @@
   }
   /* Room for what the script is about to add: one row of pills, and the line that counts them. */
   @media not (scripting: none) {
-    [data-fui='pillbox']:has([data-part='choices'] input:checked) > [data-part='pills']:empty {
+    /* Not `>`: with it, Safari looks through a long table once for each box in it that changes. */
+    [data-fui='pillbox']:has([data-part='choices'] input:checked) [data-part='pills']:empty {
       @apply block;
       block-size: max(1.5rem, calc(var(--_field-height, var(--fui-control-md)) - 0.625rem));
     }

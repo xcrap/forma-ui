@@ -79,8 +79,9 @@ export function enhanceTable(table) {
     );
     if (!bar && !on('selectable')) return;
     const values = chosen();
-    // Safari does not tell the bar when the last row is unchecked, or leaves the page.
+    // Safari does not tell the bar when a row is checked, or the last one of them leaves the page.
     bar?.toggleAttribute('data-empty', !values.length);
+    bar?.toggleAttribute('data-chosen', values.length > 0);
     if (!on('selectable')) return;
     const all = table.tHead?.querySelector(box);
     if (bar) standIn(bar, () => table.tHead?.querySelector(box));

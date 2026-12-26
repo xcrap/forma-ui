@@ -3008,13 +3008,18 @@
     --_line: var(--_tint-line);
     --_ground: var(--_tint-soft);
   }
-  [data-fui='table']
-    tbody
-    tr:is(
-      [aria-selected='true'],
-      [data-selected],
-      :where(:has(> :first-child > [data-fui='checkbox']:checked))
-    ) {
+  [data-fui='table'] tbody tr:is([aria-selected='true'], [data-selected]) {
+    --_ground: var(--fui-table-selected-bg, var(--fui-accent-soft));
+  }
+  /*
+    A checked box tells its own cell, which draws the fill of the row. Told by the row, the browser
+    would style every cell of it again, which adds up when all of a long table is chosen.
+  */
+  [data-fui='table'] tbody > tr > :first-child:has(> [data-fui='checkbox']:checked),
+  :where([data-sticky='column'], [data-sticky='both'])
+    > [data-fui='table']
+    > tbody
+    > tr:has(> :first-child > [data-fui='checkbox']:checked) {
     --_ground: var(--fui-table-selected-bg, var(--fui-accent-soft));
   }
   [data-fui='table'][data-instant] > tbody [data-fui='checkbox'] {
@@ -3030,14 +3035,11 @@
     to the row after it makes the browser style the whole table again for every box. Of rows with
     boxes there can be thousands, so the script finds those.
   */
+  [data-fui='table'] tbody > tr[data-joined] > :first-child,
   [data-fui='table']
     tbody
-    tr:is(
-      [data-joined],
-      :is([aria-selected='true'], [data-selected]):has(
-        + :is([aria-selected='true'], [data-selected]),
-        + * > :first-child > [data-fui='checkbox']:checked
-      )
+    tr:is([aria-selected='true'], [data-selected]):has(
+      + :is([aria-selected='true'], [data-selected])
     ) {
     --_join: calc(var(--_corner) * -1);
     --_foot: 0px;
@@ -3045,7 +3047,11 @@
   @media (scripting: none) {
     [data-fui='table']
       tbody
-      tr:has(> :first-child > [data-fui='checkbox']:checked):has(
+      tr:is(
+        [aria-selected='true'],
+        [data-selected],
+        :has(> :first-child > [data-fui='checkbox']:checked)
+      ):has(
         + :is([aria-selected='true'], [data-selected]),
         + * > :first-child > [data-fui='checkbox']:checked
       ) {
@@ -3651,19 +3657,25 @@
     --_frame-bar: inherit;
     --_frame-bar-opacity: inherit;
   }
-  /* Safari does not pass a variable on that :has() has changed, so there the rule goes to the bar. */
+  /*
+    Safari does not hand on a variable that :has() has changed. There the script says on the bar that
+    rows are chosen. Without it, something changes that everybody in the frame inherits: far more
+    work, but a rule that goes on from the boxes to the bar would be that much for each row.
+  */
   @supports (-webkit-nbsp-mode: space) {
-    [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked)
-      > [data-part='selection']:not([data-fui], [data-empty]) {
+    [data-fui='table-frame'] > [data-part='selection'][data-chosen]:not([data-fui]) {
       visibility: visible;
       opacity: 1;
     }
-    [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked):has(
-        > [data-part='selection']:not([data-fui], [data-empty])
-      )
+    [data-fui='table-frame']:has(> [data-part='selection'][data-chosen]:not([data-fui]))
       > [data-part='toolbar']
       > :not([data-part='heading']) {
       visibility: hidden;
+    }
+    [data-fui='table-frame']:not(:has(> [data-mounted])):has(
+        tbody > tr > :first-child > [data-fui='checkbox']:checked
+      ) {
+      --_again: 1;
     }
   }
   /* What lies under the bar cannot be seen, so the keys do not go there either. */

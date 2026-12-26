@@ -644,8 +644,57 @@
     mask-image: var(--_full);
     opacity: var(--_lit, 0);
   }
-  [data-fui='rating'] label:is(:has(:checked), :has(~ label:not([data-part]) > :checked)) {
+  [data-fui='rating'] label:has(:checked) {
     --_lit: 1;
+  }
+  @supports not (-webkit-nbsp-mode: space) {
+    [data-fui='rating'] label:has(~ label:not([data-part]) > :checked) {
+      --_lit: 1;
+    }
+  }
+  /*
+    Safari looks through a long table once for each box in it that changes, if a rule asks for a
+    checked one among brothers. There the row of stars says how many are lit, with up to twenty.
+  */
+  @supports (-webkit-nbsp-mode: space) {
+    [data-fui='rating']
+      :is(
+        :where([data-part='stars']:has(> :nth-child(2) > :checked)) label:where(:nth-child(-n + 2)),
+        :where([data-part='stars']:has(> :nth-child(3) > :checked)) label:where(:nth-child(-n + 3)),
+        :where([data-part='stars']:has(> :nth-child(4) > :checked)) label:where(:nth-child(-n + 4)),
+        :where([data-part='stars']:has(> :nth-child(5) > :checked)) label:where(:nth-child(-n + 5)),
+        :where([data-part='stars']:has(> :nth-child(6) > :checked)) label:where(:nth-child(-n + 6)),
+        :where([data-part='stars']:has(> :nth-child(7) > :checked)) label:where(:nth-child(-n + 7)),
+        :where([data-part='stars']:has(> :nth-child(8) > :checked)) label:where(:nth-child(-n + 8)),
+        :where([data-part='stars']:has(> :nth-child(9) > :checked)) label:where(:nth-child(-n + 9)),
+        :where([data-part='stars']:has(> :nth-child(10) > :checked))
+          label:where(:nth-child(-n + 10)),
+        :where([data-part='stars']:has(> :nth-child(11) > :checked))
+          label:where(:nth-child(-n + 11)),
+        :where([data-part='stars']:has(> :nth-child(12) > :checked))
+          label:where(:nth-child(-n + 12)),
+        :where([data-part='stars']:has(> :nth-child(13) > :checked))
+          label:where(:nth-child(-n + 13)),
+        :where([data-part='stars']:has(> :nth-child(14) > :checked))
+          label:where(:nth-child(-n + 14)),
+        :where([data-part='stars']:has(> :nth-child(15) > :checked))
+          label:where(:nth-child(-n + 15)),
+        :where([data-part='stars']:has(> :nth-child(16) > :checked))
+          label:where(:nth-child(-n + 16)),
+        :where([data-part='stars']:has(> :nth-child(17) > :checked))
+          label:where(:nth-child(-n + 17)),
+        :where([data-part='stars']:has(> :nth-child(18) > :checked))
+          label:where(:nth-child(-n + 18)),
+        :where([data-part='stars']:has(> :nth-child(19) > :checked))
+          label:where(:nth-child(-n + 19)),
+        :where([data-part='stars']:has(> :nth-child(20) > :checked))
+          label:where(:nth-child(-n + 20))
+      ) {
+      --_lit: 1;
+    }
+    [data-fui='rating'] :where([data-part='stars']:has(> [data-part='clear'] > :checked)) label {
+      --_lit: 0;
+    }
   }
   @media (hover: hover) {
     [data-fui='rating']:enabled > [data-part='stars']:hover > label {
@@ -696,7 +745,9 @@
   [data-fui='rating'] label[data-part='clear'] > input {
     @apply inset-s-fui-1;
   }
-  [data-fui='rating'] :has(> label:not([data-part]) > :checked) > [data-part='clear'] {
+  [data-fui='rating']
+    > [data-part='stars']:has(> label:not([data-part]) > :checked)
+    [data-part='clear'] {
     opacity: 1;
     @apply pointer-events-auto;
   }

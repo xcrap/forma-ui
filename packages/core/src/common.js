@@ -14,6 +14,7 @@ import { enhanceTips } from './tips.js';
 import { enhanceToast, enhanceToastTrigger, WRITTEN } from './toast.js';
 import { enhanceCount } from './inputs/count.js';
 import { enhanceSelectAll } from './select-all.js';
+import { enhanceSettings, settingsControl } from './settings.js';
 import { enhanceField } from './validation.js';
 
 export * from './advanced-forms/common.js';
@@ -27,6 +28,7 @@ export * from './admin/index.js';
 
 /** A field, a row of settings and a group of choices say what is wrong with the controls inside. */
 export const fieldBehaviors = [
+  ['[data-fui="settings-row"]', enhanceSettings, [settingsControl]],
   ['[data-fui="field"], [data-fui="settings-row"]', enhanceField],
   ['[data-fui="radio-group"], [data-fui="checkbox-group"]', enhanceField],
   ['[data-fui="checkbox-group"]:has([data-select-all])', enhanceSelectAll, ['[data-select-all]']],

@@ -858,8 +858,10 @@ const checks = {
         page.evaluate(() =>
           Array.from(document.querySelectorAll('tr:not([hidden])'), (row) => {
             const style = getComputedStyle(row);
+            // The first cell draws the fill of the whole row.
+            const first = getComputedStyle(row.firstElementChild);
             return (
-              (style.getPropertyValue('--_join') ? 'joined ' : '') +
+              (first.getPropertyValue('--_join') ? 'joined ' : '') +
               (style.getPropertyValue('--_row-width') === '0px' ? 'last ' : '') +
               (style.getPropertyValue('--_row-line') === 'transparent' ? 'open' : '')
             ).trim();
