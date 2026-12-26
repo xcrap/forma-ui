@@ -26,6 +26,8 @@ export const english = {
   largerLabel: 'Larger',
   // What a group of checkboxes says when one of them has to be checked.
   requiredLabel: 'Choose at least one option.',
+  // A form was sent, and the page cannot tell whether the server has saved it.
+  'action-bar': { sentLabel: 'Already sent' },
   'alert-dialog': { cancelLabel: 'Cancel', phraseLabel: 'Type {phrase} to confirm' },
   autocomplete: {
     loadingLabel: 'Loading suggestions…',

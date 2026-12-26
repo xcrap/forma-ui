@@ -37,7 +37,7 @@ export const admin = [
         html: 'data-show="changes"',
         react: 'show="changes"',
         detail:
-          'Show the bar while the form around it differs from what it held at first. Undoing a change by hand counts too, and changes that the browser brings back after the Back button are still there. Discard is a reset button. Without JavaScript the bar is always there.',
+          'Show the bar while the form around it differs from what it held at first. Undoing a change by hand counts too, and changes that the browser brings back after the Back button are still there. Discard is a reset button. Without JavaScript the bar is always there. When somebody sends the form and comes back, the page cannot know what the server did with it. A value that the page itself comes with is saved. For the others the bar says "Already sent" in place of its message, keeps its buttons and does not ask before leaving. As soon as one of them is changed again, it is an unsaved change. Replace those words with data-sent-label or setWords().',
       },
       {
         html: 'data-changed',
@@ -54,7 +54,7 @@ export const admin = [
         html: 'fui:saved on the bar',
         react: 'fui:saved on the ref',
         detail:
-          'Send this event after saving without leaving the page. What the form holds then is the new start, and the bar goes. A reset button still goes back to the values that the page came with, so make the saved ones the new defaults. In a script, set defaultValue, defaultChecked and defaultSelected of the fields. In React, pass what was saved as defaultValue and defaultChecked, as the settings page in the patterns does.',
+          'Send this event after saving without leaving the page. What the form holds then is the new start, and the bar goes. A reset button then goes back to the saved values, in all components and in React too. A password is not kept, a hidden field stays as it is, and in React a field with value or checked follows the page, so put its saved value back in onReset.',
       },
       {
         html: 'fui:refresh on the bar',

@@ -90,6 +90,10 @@
       font-variant-numeric: tabular-nums;
     }
   }
+  /* The words of the page say "unsaved", and that is not known here. Others stand in their place. */
+  [data-fui='action-bar'][data-sent] > [data-part='message']:not([data-made]) {
+    @apply hidden;
+  }
   [data-fui='action-bar'] > [data-part='actions'] {
     @apply flex flex-wrap items-center;
     justify-content: end;

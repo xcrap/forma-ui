@@ -12,6 +12,7 @@ import {
   standFor,
 } from '../validation.js';
 import { speak } from '../voice.js';
+import { arrivalOf, notedInEntry, noteInEntry } from '../way-back.js';
 import { word } from '../words.js';
 import { partId } from './flyout.js';
 import { byFinger, formScope, glyph, part, updateInput } from './shared.js';
@@ -503,16 +504,31 @@ export function enhanceTags(root) {
       eager: () => has('known-only'),
       pick: (option, value) => add([option ? option.value : value], '', true),
     });
-  const last = drafts.get(holder);
+  // The browser brings back the text of a field in the markup, and nothing of the draft. So its text
+  // comes back with the entry of the history, where and when the browser does the same: after a
+  // reload only in Firefox, and never with `autocomplete="off"`.
+  const place =
+    'draft ' + Array.from(doc.querySelectorAll('[data-fui="tags-input"]')).indexOf(root);
+  const isFirefox = 'mozInnerScreenX' in win;
+  const back =
+    (isFirefox || arrivalOf(win) === 'back_forward') && !drafts.has(holder)
+      ? (notedInEntry(win, place) ?? '')
+      : '';
+  noteInEntry(win, place);
+  const last = drafts.get(holder) ?? {
+    text: back,
+    searched: '',
+    caret: [back.length, back.length],
+  };
   drafts.delete(holder);
-  if (last?.text) {
+  if (last.text) {
     searched = last.searched;
     draft.value = last.text;
     draft.setSelectionRange(...last.caret);
     judge();
   }
   // Coming back to it opens the new list.
-  if (last?.focused) draft.focus();
+  if (last.focused) draft.focus();
   onInput(holder, sync, scope.options);
   listen(holder, 'change', sync);
   // Its label, `autofocus` and a script can still give it the focus.
@@ -586,8 +602,13 @@ export function enhanceTags(root) {
     },
     { capture: true },
   );
-  // The browser keeps what the holder has for the way back, and knows nothing of the draft.
-  listen(win, 'pagehide', commit);
+  const keep = () => {
+    const off = (holder.autocomplete || holder.form?.autocomplete) === 'off';
+    noteInEntry(win, place, (!off && draft.value) || undefined);
+  };
+  listen(win, 'pagehide', keep);
+  // Before a reload Firefox does not wait for the other one.
+  if (isFirefox) listen(win, 'beforeunload', keep);
   listen(root.getRootNode(), 'formdata', ({ target, formData }) => {
     const { name } = holder;
     if (target !== holder.form || !name || has('joined') || holder.matches(':disabled')) return;

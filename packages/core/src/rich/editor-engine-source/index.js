@@ -79,8 +79,9 @@ export function mountEditor(root, library) {
     template.innerHTML = policy.createHTML(markup);
     return parser.parse(template.content);
   }
-  /** What a reset goes back to. */
+  /** What a reset goes back to: the text of the page, or the one that was saved since. */
   const initial = field?.defaultValue ? read(field.defaultValue) : parser.parse(content);
+  let base = { text: field?.defaultValue, initial };
   // Someone has written here before: the editor starts again, or the reader came back to the page.
   const kept = field && field.value !== field.defaultValue;
   const has = (format) => !own.has(format) && root.querySelector('[data-format="' + format + '"]');
@@ -593,6 +594,11 @@ export function mountEditor(root, library) {
     { signal },
   );
   const form = field?.form ?? root.closest('form');
+  form?.addEventListener(
+    'fui:saved',
+    () => (base = { text: field?.defaultValue, initial: editor.state.doc }),
+    { signal },
+  );
   let resetTimer;
   form?.addEventListener(
     'reset',
@@ -601,7 +607,8 @@ export function mountEditor(root, library) {
       resetTimer = setTimeout(() => {
         if (event.defaultPrevented) return;
         dropLink();
-        editor.updateState(createState(initial));
+        const text = field?.defaultValue;
+        editor.updateState(createState(text === base.text ? base.initial : read(text)));
         synchronize(true);
         updateToolbar();
       }, 0);

@@ -84,6 +84,8 @@ export function enhanceUpload(root) {
   const running = new Map();
   // What was uploaded here, which a reset takes back.
   const sent = new Set();
+  // Those of them that were saved with the form since, so they stay.
+  let saved = new Set();
   let needed = false;
   const percent = new Intl.NumberFormat(localeOf(root), { style: 'percent' });
   root.setAttribute('data-enhanced', '');
@@ -307,12 +309,13 @@ export function enhanceUpload(root) {
     files.release(file);
     root.dispatchEvent(new CustomEvent('fui:uploaded', { bubbles: true, detail: { file, value } }));
   }
-  function clearSent() {
+  function clearSent(kept) {
     for (const row of sent) {
+      if (kept?.has(row)) continue;
       URL.revokeObjectURL(row.querySelector('img')?.src);
       row.remove();
+      sent.delete(row);
     }
-    sent.clear();
   }
 
   // Whoever sends the form does not have to watch the files. It waits for them and goes by itself.
@@ -531,7 +534,7 @@ export function enhanceUpload(root) {
     },
     onReset() {
       if (waiting) stopWaiting();
-      clearSent();
+      clearSent(saved);
     },
   });
   // A page adds its listeners right after this, so it hears of files that are here already.
@@ -540,6 +543,8 @@ export function enhanceUpload(root) {
   });
   if (inParts()) starting(queued());
   settle();
+  const keepSaved = ({ target }) => target === input.form && (saved = new Set(sent));
+  root.getRootNode().addEventListener('fui:saved', keepSaved, { signal, capture: true });
   // A file that the server has already. The page decides, or it leaves the list.
   files.listen(list, 'click', (event) => {
     const tile = event.target.closest('[data-part="remove"]')?.closest('li[data-value]');

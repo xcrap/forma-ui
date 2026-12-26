@@ -9,13 +9,22 @@ const owners = (globalThis[Symbol.for('forma-ui.owners')] ??= new WeakMap());
 let warned = false;
 const selectors = new WeakMap();
 
-/** One selector for all of the behaviors, and the attributes that decide who has which. */
+/**
+ * One selector for all of the behaviors, the attributes that decide who has which, those that only
+ * name a part, and the behaviors that ask for something inside their element.
+ */
 function selectorFor(behaviors) {
   let known = selectors.get(behaviors);
   if (!known) {
     const selector = behaviors.map(([pattern]) => pattern).join(',');
-    const names = Array.from(selector.matchAll(/\[(data-[\w-]+)/g), ([, name]) => name);
-    known = { selector, names: [...new Set(names)].filter((name) => name !== 'data-part') };
+    const namesIn = (text) => Array.from(text.matchAll(/\[(data-[\w-]+)/g), ([, name]) => name);
+    const parts = behaviors.flatMap(([, , all]) => (Array.isArray(all) ? all : []));
+    known = {
+      selector,
+      names: new Set(namesIn(selector).filter((name) => name !== 'data-part')),
+      parts: new Set(namesIn([selector, ...parts].join())),
+      deep: behaviors.filter(([pattern]) => pattern.includes(':has(')),
+    };
     selectors.set(behaviors, known);
   }
   return known;
@@ -30,7 +39,8 @@ function selectorFor(behaviors) {
     reason.
   - The server's markup is morphed into the page, as Turbo does when it refreshes. That takes away
     what scripts have added, and with it the mark that every mounted element has. It can also turn
-    an element into another component.
+    an element into another component, or give it the part that it was waiting for. Only what is
+    around a change is looked at for that.
   - A page is saved and shown again, as Turbo and htmx do when the reader goes back. Its copy also
     has the parts that scripts have added. Those carry a mark, see made(), and leave before
     anything mounts.
@@ -149,7 +159,7 @@ const matching = (behaviors, element) => behaviors.filter(([pattern]) => element
  * the behaviors listed. Every caller owns its own cleanup.
  */
 export function enhanceWith(behaviors, root = document) {
-  const { selector, names } = selectorFor(behaviors);
+  const { selector, names, parts, deep } = selectorFor(behaviors);
   const owned = new Map();
   function attach(element) {
     if (owned.has(element) || isLate(element)) return;
@@ -169,6 +179,7 @@ export function enhanceWith(behaviors, root = document) {
     const kept = before.filter((behavior) => wanted.includes(behavior));
     for (const behavior of before) if (!kept.includes(behavior)) release(element, behavior);
     if (kept.length) renew(element);
+    for (const [, mount] of kept) mounted.get(element).get(mount).dispose.follow?.();
     for (const behavior of wanted) if (!kept.includes(behavior)) acquire(element, behavior);
     if (wanted.length) owned.set(element, wanted);
     else owned.delete(element);
@@ -182,6 +193,13 @@ export function enhanceWith(behaviors, root = document) {
     node.querySelectorAll(selector).forEach(attach);
   }
 
+  /** Whether a pattern that asks for something inside has another answer now. */
+  const isOther = (element) =>
+    deep.some(
+      (behavior) =>
+        element.matches?.(behavior[0]) !== Boolean(owned.get(element)?.includes(behavior)),
+    );
+
   visit(root);
   const observer = new MutationObserver((changes) => {
     let removed = false;
@@ -192,9 +210,11 @@ export function enhanceWith(behaviors, root = document) {
     const turned = new Set();
     for (const { type, target, attributeName, addedNodes, removedNodes } of changes) {
       if (type === 'attributes') {
-        if (attributeName !== mark) turned.add(target);
-        else if (target.hasAttribute(mark)) continue;
-        else if (owned.has(target)) turned.add(target);
+        if (names.has(attributeName)) turned.add(target);
+        else if (attributeName === mark) {
+          if (target.hasAttribute(mark)) continue;
+          if (owned.has(target)) turned.add(target);
+        }
       }
       // Replacing a text node cannot take a mounted component out of the tree.
       if (!removed) {
@@ -205,6 +225,12 @@ export function enhanceWith(behaviors, root = document) {
         }
       }
       for (let node = target; node && !touched.has(node); node = node.parentNode) touched.add(node);
+      // Some are only one in their parent, such as the picture of an avatar.
+      if (attributeName === 'data-fui')
+        for (const child of target.children) {
+          turned.add(child);
+          touched.add(child);
+        }
       // One look at a list that has just been filled, and not one at each of its rows.
       if (addedNodes.length > 20 && addedNodes.length * 2 > target.childNodes.length) visit(target);
       else
@@ -215,6 +241,7 @@ export function enhanceWith(behaviors, root = document) {
     if (removed) {
       for (const element of owned.keys()) if (!root.contains(element)) detach(element);
     }
+    for (const node of touched) if (node.matches && isOther(node)) turned.add(node);
     for (const node of turned)
       if (!owned.has(node) && root.contains(node) && node.matches(selector)) attach(node);
     for (const node of touched) {
@@ -225,7 +252,8 @@ export function enhanceWith(behaviors, root = document) {
         node.dispatchEvent(new Event('fui:refresh'));
     }
   });
-  observer.observe(root, { childList: true, subtree: true, attributeFilter: [mark, ...names] });
+  const attributeFilter = [mark, ...names, ...parts];
+  observer.observe(root, { childList: true, subtree: true, attributeFilter });
   return () => {
     observer.disconnect();
     for (const element of owned.keys()) detach(element);
@@ -303,8 +331,10 @@ export function onDemand(selector, load) {
     const life = new AbortController();
     let wanted = [];
     function begin(lists) {
+      const before = wanted;
       wanted = matching(Object.values(lists).flat(), element);
-      for (const behavior of wanted) acquire(element, behavior);
+      for (const one of before) if (!wanted.includes(one)) release(element, one);
+      for (const one of wanted) if (!before.includes(one)) acquire(element, one);
     }
     const request = () => startWith(element, fetch, life.signal, begin);
     /** Waits with it, in a closed part of a page that still loads. */
@@ -324,10 +354,13 @@ export function onDemand(selector, load) {
     if (here) begin(here);
     else if (win && doc.readyState !== 'complete' && closedPart(element)) wait();
     else request();
-    return () => {
+    const dispose = () => {
       life.abort();
       for (const behavior of wanted) release(element, behavior);
     };
+    // The element has another attribute now, which can ask for more of what is loaded.
+    dispose.follow = () => here && begin(here);
+    return dispose;
   }
   mount.load = fetch;
   return [selector, mount];

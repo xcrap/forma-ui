@@ -488,14 +488,7 @@ async function checkStop(tools) {
   await expect(page.locator('[data-part="remove"]:visible')).toHaveCount(0);
   expect(await sent(page)).toEqual(['x, y']);
 
-  // Whoever comes back finds the word that was not a pill yet.
-  await plain(page, scene(['harbor']).html);
-  await draft.fill('sun');
-  await page.goto(new URL('/forma/LICENSE', page.url()).href);
-  await page.goBack();
-  // Safari notes the fields before the page hears that it is left. It keeps the whole page instead,
-  // but not for Playwright.
-  await expect(pills).toHaveText(engine === 'webkit' ? ['harbor'] : ['harbor', 'sun']);
+  await comesBack(tools);
 
   // Once it stops, the field of the page is there again, for the keyboard and a screen reader too.
   await page.goto(new URL('/forma/LICENSE', page.url()).href);
@@ -504,6 +497,47 @@ async function checkStop(tools) {
   await page.evaluate(() => window.unmount());
   await expect(draft).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Keywords' })).toHaveJSProperty('tabIndex', 0);
+}
+
+/** A word that is not a pill yet comes back wherever the browser brings back a field of its own. */
+async function comesBack({ page, expect }) {
+  const { draft, pills } = partsOf(page);
+  const own = '<label>Own <input id="own" /></label>';
+  const other =
+    '<div data-fui="tags-input"><label for="b">B</label><input id="b" name="b" /></div>';
+  const off = other.replaceAll('"b"', '"c"').replace(' />', ' autocomplete="off" />');
+  await plain(page, scene(['harbor'], { options: null }).html + own + other + off);
+  const write = async (index, word) => {
+    await page.locator('#own').fill(word);
+    await draft.nth(index).fill(word);
+  };
+  const away = async () => {
+    await page.goto(new URL('/forma/LICENSE', page.url()).href);
+    await page.goBack();
+  };
+  /** The same as in a field of the browser itself. */
+  const isBack = async (index, why) => {
+    await page.locator('html[data-done]').waitFor({ state: 'attached' });
+    const word = await page.locator('#own').inputValue();
+    // It is the third that says `autocomplete="off"`.
+    await expect(draft.nth(index), why).toHaveValue(index < 2 ? word : '');
+    for (const other of [0, 1, 2])
+      if (other !== index) await expect(draft.nth(other), why + ', the others').toHaveValue('');
+    await expect(pills, why).toHaveText(['harbor']);
+    return word;
+  };
+  for (const index of [0, 1, 2]) {
+    await write(index, 'sun');
+    await away();
+    expect(await isBack(index, 'on the way back')).toBe('sun');
+    await write(index, '');
+    await away();
+    expect(await isBack(index, 'emptied')).toBe('');
+  }
+  await write(0, 'fog');
+  await page.reload();
+  // Only Firefox keeps the fields here.
+  expect(await isBack(0, 'after a reload')).toBe(engine === 'firefox' ? 'fog' : '');
 }
 
 /** On a phone every cross takes a whole finger, and none of them reaches into the next one. */

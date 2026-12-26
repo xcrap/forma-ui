@@ -390,6 +390,76 @@ const checks = {
       await expect(page.locator('#more')).toBeVisible();
       assert.equal(await page.locator('#place > [data-mounted]').count(), 1);
     },
+    'starts and stops as its parts come and go': async ({ page, expect, assert }) => {
+      const picture =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/%3E";
+      await plain(
+        page,
+        `<div data-fui="checkbox-group" role="group" aria-label="Rows">
+           ${['all', 'a', 'b'].map((id) => `<label><input type="checkbox" data-fui="checkbox" id="${id}" />${id}</label>`).join('')}</div>
+         <div data-fui="callout" id="note"><p>Hello</p><button type="button" id="close">Close</button></div>
+         <span id="person"><img src="${picture}" alt="Ada" /></span>
+         <div data-fui="gallery" id="photos"><ul data-part="items"><li>
+           <a data-part="picture" href="${picture}"><img src="${picture}" alt="Sky" /></a></li></ul></div>
+         <div id="many">${'<p>Row</p>'.repeat(3000)}</div>`,
+      );
+      // Morphing changes attributes and children in place, and the elements stay.
+      const set = (id, name, value) =>
+        page.evaluate(
+          ([id, name, value]) => {
+            const node = document.getElementById(id);
+            if (value === null) node.removeAttribute(name);
+            else node.setAttribute(name, value);
+            return new Promise((resolve) => setTimeout(resolve, 50));
+          },
+          [id, name, value],
+        );
+      await set('all', 'data-select-all', '');
+      await page.locator('#all').click();
+      await expect(page.locator('#b'), 'a box became the one for all').toBeChecked();
+      await set('all', 'data-select-all', null);
+      await page.locator('#all').click();
+      await expect(page.locator('#b'), 'and is a plain one again').toBeChecked();
+
+      const note = page.locator('#note');
+      await set('close', 'data-part', 'dismiss');
+      await expect(note, 'its button has come').toHaveAttribute('data-mounted');
+      await set('close', 'data-part', null);
+      await expect(note, 'and it has gone').not.toHaveAttribute('data-mounted');
+      await page.locator('#close').click();
+      await expect(note).toBeVisible();
+      await set('close', 'data-part', 'dismiss');
+      await page.locator('#close').click();
+      await expect(note).toBeHidden();
+
+      const image = page.locator('#person img');
+      await set('person', 'data-fui', 'avatar');
+      await expect(image, 'what is around it counts too').toHaveAttribute('data-mounted');
+      await set('person', 'data-fui', null);
+      await expect(image).not.toHaveAttribute('data-mounted');
+
+      await set('photos', 'data-viewer', '');
+      const opens = async () => {
+        await page.locator('#photos a').click();
+        await expect(page.locator('dialog[open]')).toBeVisible();
+      };
+      await opens();
+
+      // One change in a long list asks what is around it, and never the whole page.
+      const looks = await page.evaluate(async () => {
+        const { matches } = Element.prototype;
+        let count = 0;
+        Element.prototype.matches = function (selector) {
+          count++;
+          return matches.call(this, selector);
+        };
+        document.querySelector('#many').children[1500].append(document.createElement('b'));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        Element.prototype.matches = matches;
+        return count;
+      });
+      assert.ok(looks < 60, looks + ' looks for one change among 3000 rows');
+    },
     'one that cannot let go does not keep the others': async ({ page, assert }) => {
       await plain(page, '');
       const live = await page.evaluate(async () => {
