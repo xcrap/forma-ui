@@ -130,7 +130,11 @@
 68. A phone field keeps the country of its number after the Back button in Safari.
 69. Fields in a React `<Activity>` still say what is wrong when the page is shown again.
 70. Without JavaScript, the file button stays inside its frame.
-71. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+71. A button group, a kanban board, the list of a sidebar and a list of suggestions are no longer faded once there is room for all of it.
+72. In forced colors the marks of a slider, the dash in a code, the tick of a chosen figure and the edge of a flag can be seen.
+73. On touch screens the box for all rows of a table stays in line when only some rows are chosen. In Chrome the thumb of a slider stays one shape in an enlarged page.
+74. A message in a settings row, at one end of a date range and in a checkbox group looks the same as in a field.
+75. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
