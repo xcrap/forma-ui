@@ -19,6 +19,7 @@ The components use your page’s font by default. The `fui` command finds exampl
 1. A **Filter bar** now shows both dates in an ISO range even with a monospaced font.
 2. In a **Gallery**, the up and down arrow keys no longer cause an error when the caption cannot scroll any farther.
 3. In a **Composer**, moving the pointer over an attachment name that fits no longer causes an error.
+4. On phones, wide tables give row headings more room when the page uses a wider font.
 
 ## 0.2.2 (2026-12-26)
 

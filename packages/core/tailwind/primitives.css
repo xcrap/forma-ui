@@ -2947,7 +2947,7 @@
     font-weight: var(--fui-weight-medium);
   }
   /*
-    With three more columns or so a phone has no room for all of them, and the table scrolls. Then
+    With three more visible columns a phone has no room for all of them, and the table scrolls. Then
     there is no reason to break a name after every word, or to cut the value of a field.
   */
   @media (width < 40rem) {
@@ -2955,10 +2955,10 @@
       > [data-fui='table']:where(:not([data-fields='quiet']))
       > tbody
       > tr
-      > th:nth-last-child(n + 4) {
+      > th:nth-last-child(n + 4 of :not([hidden])) {
       @apply box-border;
       min-inline-size: calc(
-        6.25em + var(--fui-table-column-padding, var(--_x)) +
+        max(6.25em, 11ch) + var(--fui-table-column-padding, var(--_x)) +
           var(--fui-table-column-padding, var(--_column-end, var(--_x)))
       );
     }
