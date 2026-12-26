@@ -1176,7 +1176,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'data-numeric on <th>, <td>',
       html: 'data-numeric on <th>, <td>',
       detail:
-        'Align a column of numbers to the end, with digits of equal width. Put it on the header of the column too.',
+        'Align a column of numbers to the end, with digits of equal width. Put it on the header of the column too. A date in a <time> has such digits by itself, and stays at the start.',
     },
     {
       react: '<TableScroll sticky>',

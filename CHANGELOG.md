@@ -1,6 +1,8 @@
 # Forma UI changelog
 
-## Next
+## 0.2.1 (2026-12-26)
+
+Typed periods in another language than the page, dates that line up in a table, and a tidier filter bar and table on a phone.
 
 ### Look at these when you update
 
@@ -9,6 +11,7 @@
 ### New in components
 
 1. `data-typed="pt"` (`typed="pt"`) understands periods in another language than the page is in, such as "3 dez 2026" on an English page. You can name several, with a space between them.
+2. Dates in a table line up digit by digit when they stand in a `<time>`. For dates somewhere else, set `font-family: var(--fui-font-numeric)`.
 
 ### Fixed in components
 

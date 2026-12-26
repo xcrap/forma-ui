@@ -92,6 +92,17 @@ const checks = {
     },
   },
   table: {
+    'dates in a column are as wide as each other': async ({ page, expect }) => {
+      const day = (date) =>
+        `<tr><td>${date}</td><td><time datetime="${date}">${date}</time></td></tr>`;
+      const rows = ['2026-11-11', '2026-08-30', '2027-01-17'].map(day).join('');
+      await plain(page, `<table data-fui="table"><tbody>${rows}</tbody></table>`);
+      await page.evaluate(() => document.fonts.ready);
+      const widths = await page
+        .locator('time')
+        .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().width));
+      for (const width of widths) expect(width).toBeCloseTo(widths[0], 1);
+    },
     'three buttons in a row fit into a card on a phone': async ({ page, expect }) => {
       await page.setViewportSize({ width: 375, height: 700 });
       const button = (name) =>

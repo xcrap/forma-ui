@@ -4421,6 +4421,11 @@
     @apply text-end font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }
+  /* Dates stand under each other digit by digit, and start where their column does. */
+  [data-fui='table'] td time {
+    @apply font-fui-numeric;
+    font-variant-numeric: tabular-nums;
+  }
   /* A number stays with its unit. A panel that opens from the cell wraps its text as ever. */
   [data-fui='table'] td[data-numeric] {
     @apply whitespace-nowrap;
