@@ -3,7 +3,7 @@ use crate::print;
 use serde_json::json;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Component, Path};
 
 const SKILL: &str = include_str!("../../skills/forma-ui/SKILL.md");
 const RELEASED: u64 = 0x2666e12a83f13279;
@@ -34,8 +34,12 @@ fn install(path: &Path) -> io::Result<Change> {
     let dir = path.parent().unwrap();
     // Check each parent before descending. A project may link its skills to a shared directory.
     let mut current = std::path::PathBuf::new();
-    for part in dir {
+    for part in dir.components() {
         current.push(part);
+        // Windows refuses to create the root of a drive, even one that is there.
+        if matches!(part, Component::Prefix(_) | Component::RootDir) {
+            continue;
+        }
         match fs::create_dir(&current) {
             Ok(()) => (),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
