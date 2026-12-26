@@ -221,6 +221,18 @@
       font-size: min(1em, var(--_fit, 21cqi));
     }
   }
+  /* A card gives it a width as well. Chrome fits the figure by itself, see below. */
+  @supports not (text-fit: shrink) {
+    :is([data-fui='card'] [data-fui='stat'], [data-fui='stat'][data-appearance='outline'])
+      > [data-part='value'] {
+      container-type: inline-size;
+      /* Where the card is as wide as what is in it. */
+      contain-intrinsic-inline-size: 5em;
+      > bdi {
+        font-size: min(1em, var(--_fit, 21cqi));
+      }
+    }
+  }
   /* This column is narrower, and €88,888 just fits. */
   [data-fui='stat'][data-layout='split'] > [data-part='value'] {
     --_fit: 23cqi;

@@ -1165,6 +1165,10 @@
       inline-size: 0;
       min-inline-size: max(0.5rem, calc(var(--_pad) - var(--_side) + 2px));
       margin-inline-end: calc(-1 * var(--_slip, var(--_side)));
+      /* Without the caret it needs none, also after a pill that fills its line. */
+      &:not(:focus) {
+        @apply absolute pointer-events-none;
+      }
     }
   }
   /* Behind the box, where a label, `autofocus` and a script still find it. */
@@ -1219,13 +1223,6 @@
       content: '';
       @apply flex-none;
       inline-size: 1rem;
-    }
-    &::after {
-      content: '';
-      @apply flex-auto;
-      min-inline-size: max(0.5rem, calc(var(--_pad) - var(--_side) + 2px));
-      margin-inline-end: calc(-1 * var(--_slip, var(--_side)));
-      block-size: var(--_line);
     }
   }
   [data-fui='tags-input']:not([data-enhanced]):has(> input:is(:disabled, [readonly]))

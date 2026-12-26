@@ -74,6 +74,8 @@ function Frame({ site }: { site: Site }) {
             width: drawn,
             height: (100 * drawn) / width + '%',
             scale: String(width / drawn),
+            // Round by itself, so nothing of it is ever drawn beyond the corners of the frame.
+            borderRadius: (1.25 * drawn) / width + 'rem',
           }}
         />
       )}

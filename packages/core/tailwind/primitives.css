@@ -1060,6 +1060,7 @@
   :where(
       [data-fui],
       [data-fui='settings-row'] > :is(span, div),
+      :is([data-fui='radio-group'], [data-fui='checkbox-group']) > label > span,
       [data-fui='date-picker'] > [data-part='fields'] > div
     )
     > small[data-part='error'],
@@ -1075,6 +1076,7 @@
   :where(
       [data-fui],
       [data-fui='settings-row'] > :is(span, div),
+      :is([data-fui='radio-group'], [data-fui='checkbox-group']) > label > span,
       [data-fui='date-picker'] > [data-part='fields'] > div
     )
     > small[data-part='error']:not([hidden]),
@@ -1091,6 +1093,7 @@
   :where(
       [data-fui],
       [data-fui='settings-row'] > :is(span, div),
+      :is([data-fui='radio-group'], [data-fui='checkbox-group']) > label > span,
       [data-fui='date-picker'] > [data-part='fields'] > div
     )
     > small[data-part='error']::before,
