@@ -1,6 +1,6 @@
 # Forma UI changelog
 
-## Next
+## 0.2.0
 
 1. The components, the guides and the showcase are online at https://xcrap.github.io/forma-ui/.
 

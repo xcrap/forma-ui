@@ -36,7 +36,7 @@ With Tailwind the page itself gets the type and the colors of the theme from cla
 **Plain HTML.** Paste this into the head of the page. There is nothing to install. Forma leaves the page itself alone, and the rule for the body gives it the type and the colors of the theme.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.1.0/forma/styles/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.2.0/forma/styles/index.css" />
 <style>
   body {
     background: var(--fui-bg);
@@ -45,7 +45,7 @@ With Tailwind the page itself gets the type and the colors of the theme from cla
   }
 </style>
 <script type="module">
-  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.1.0/forma/src/index.js';
+  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.2.0/forma/src/index.js';
   enhance();
 </script>
 ```
