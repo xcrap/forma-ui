@@ -186,6 +186,13 @@
     --_setting-flex: 1 1 5em;
     @apply flex-wrap gap-y-fui-2;
   }
+  /* A row and a radio group draw every small line as a hint, also what the server says. */
+  :is([data-fui='settings-row'], [data-fui='radio-group']) small[data-part='error'] {
+    @apply text-fui-danger;
+    &[hidden] {
+      @apply hidden;
+    }
+  }
   :where([data-fui='settings-row']) small {
     @apply block mbs-fui-half text-fui-muted;
     font-size: var(--_field-note, var(--fui-type-sm));

@@ -89,7 +89,8 @@ export function ServerHtml() {
                 The first paint is right without a script, because state is written in native
                 attributes: <code>checked</code>, <code>open</code>, <code>selected</code>,{' '}
                 <code>aria-current</code>. When the server refuses a form, send the field back with
-                its message. It goes as soon as someone changes the value.
+                its message. It goes as soon as someone changes the value. An action bar that shows
+                changes gets <code>data-changed</code>, because what stands there is not saved.
               </p>
               <CodeBlock
                 label="answer.html"

@@ -99,12 +99,13 @@
 
   /*
     Gone: `hidden`, a form without changes and a table without checked rows. The last two are asked
-    for with data-show="changes" and data-part="selection". The table also marks the bar itself,
-    because Safari does not look again when checked rows leave the page.
+    for with data-show="changes" and data-part="selection". A form with data-changed starts with
+    some. The table also marks the bar itself, because Safari does not look again when checked rows
+    leave the page.
   */
   [data-fui='action-bar']:is(
     [hidden]:not([hidden='until-found' i]),
-    [data-show='changes']:not([data-open]),
+    [data-show='changes']:not([data-open], [data-changed]:not([data-changed='0'])),
     [data-part='selection'][data-empty]
   ) {
     @apply hidden;

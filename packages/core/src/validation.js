@@ -6,7 +6,7 @@
   the same problems its own way.
 */
 import { around, focusedIn } from './focus.js';
-import { isLate } from './late.js';
+import { isDrawn, isLate } from './late.js';
 import { speak } from './voice.js';
 import { word } from './words.js';
 
@@ -192,6 +192,9 @@ function setAttribute(element, name, value) {
 
 // Wrong when the form was sent, in a part of the page that React had yet to take over.
 const untold = new WeakSet();
+// What was shown when the component stopped, which can start again: React does that with a page that
+// it has kept.
+const cut = new WeakMap();
 /**
  * Show what is wrong with a control. The message is the one given, else the words the page wrote
  * for this problem, else the browser's. `within` holds the message, by default the field around
@@ -587,17 +590,21 @@ export function judgeTogether(root, controls, signal) {
 
 /**
  * What the server wrote about a value goes with the next change of that value. A script that writes
- * new words into the same message brings it back.
+ * new words into the same message brings it back. It speaks for what is closest to it: all of a
+ * component, or one end of a range.
  */
-function endAnswer(root, controls, signal) {
-  const answer = root.querySelector(':scope > ' + theirsSelector + ':not([hidden])');
-  const marked = controls.filter((control) => control.getAttribute('aria-invalid') === 'true');
-  if (!answer || !marked.length) return;
+function endAnswer(answer, component, refused, signal) {
+  if (answer.hidden || !refused.length) return;
+  let root = answer.parentElement;
+  while (root !== component && !refused.some((element) => root.contains(element)))
+    root = root.parentElement;
+  const marked = refused.filter((element) => root.contains(element));
   // A page can also write there itself on each change, and has done so before the event gets here.
   let before = answer.textContent;
   const look = () => (before = answer.textContent);
-  const end = ({ target }) => {
-    if (answer.hidden || !('validity' in target) || answer.textContent !== before) return;
+  const end = ({ type, target }) => {
+    if (answer.hidden || answer.textContent !== before) return;
+    if (!type.startsWith('fui:') && !('validity' in target)) return;
     answer.hidden = true;
     spent.add(answer);
     for (const control of marked) {
@@ -607,7 +614,7 @@ function endAnswer(root, controls, signal) {
       setAttribute(control, 'aria-describedby', [...ids].join(' ') || null);
     }
   };
-  for (const type of ['input', 'change']) {
+  for (const type of ['input', 'change', 'fui:editor-change', 'fui:file-remove']) {
     root.addEventListener(type, look, { signal, capture: true });
     root.addEventListener(type, end, { signal });
   }
@@ -644,6 +651,8 @@ export function enhanceField(root) {
     if (!control.hasAttribute('aria-invalid')) control.setAttribute('aria-invalid', 'false');
     if (untold.delete(control) && isWrong(control))
       announce(control, showProblem(control, { focus: false }));
+    const { message } = cut.get(control) ?? {};
+    if (cut.delete(control) && isWrong(control)) showProblem(control, { message, focus: false });
   }
   const entries = 'input:not([type="hidden"]), select, textarea';
   function prepareAll() {
@@ -656,8 +665,14 @@ export function enhanceField(root) {
   watch(doc);
   prepareAll();
   // An application that draws its errors itself also takes them away itself.
-  if (root.matches(fieldSelector + ':not([data-controlled])'))
-    endAnswer(root, Array.from(root.querySelectorAll(entries)).filter(owns), signal);
+  if (!isDrawn(root) && !root.matches('[data-controlled]')) {
+    // A group is marked on its fieldset.
+    const refused = [root, ...root.querySelectorAll('[aria-invalid]')].filter(
+      (element) => element.getAttribute('aria-invalid') === 'true' && homeOf(element) === root,
+    );
+    for (const answer of root.querySelectorAll(theirsSelector))
+      endAnswer(answer, root, refused, signal);
+  }
   if (root.matches(choices)) requireChoice(root, signal);
   root.addEventListener(
     'fui:refresh',
@@ -723,7 +738,11 @@ export function enhanceField(root) {
   return () => {
     life.abort();
     arrivals.disconnect();
-    for (const control of problems.keys()) if (homeOf(control) === root) clearProblem(control);
+    for (const [control, { byRule, message }] of problems) {
+      if (homeOf(control) !== root) continue;
+      if (byRule) cut.set(control, { message: message?.text });
+      clearProblem(control);
+    }
     homes.delete(root);
     forms.forEach(release);
   };

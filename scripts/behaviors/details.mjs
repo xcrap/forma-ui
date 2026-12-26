@@ -163,6 +163,108 @@ async function answersMeet(tools) {
   await expect(slug).toHaveAttribute('aria-invalid', 'false');
 }
 
+/** What the server says in a component with a label of its own goes with the next change too. */
+async function answersEnd(tools) {
+  const { page, mode, expect } = tools;
+  const says = (id) => `aria-invalid="true" aria-describedby="${id}-answer"`;
+  const answer = (id) => `<small data-part="error" id="${id}-answer">Not this one.</small>`;
+  const choice = (
+    id,
+    kind,
+    type,
+  ) => `<fieldset data-fui="${kind}" ${says(id)}><legend>${id}</legend>
+    <label><input data-fui="${type}" type="${type}" name="${id}" value="1" />${id} one</label>
+    <label><input data-fui="${type}" type="${type}" name="${id}" value="2" />${id} two</label>
+    ${answer(id)}</fieldset>`;
+  const date = (id, kind, type, value) => `<div data-fui="${kind}"><div data-part="fields"><div>
+      <label for="${id}">${id}</label>
+      <input id="${id}" type="${type}" data-fui="input" value="${value}" ${says(id)} />
+    </div></div>${answer(id)}</div>`;
+  const own = (id, kind, value = '') => `<div data-fui="${kind}"><label for="${id}">${id}</label>
+    <input id="${id}" name="${id}" type="text" data-fui="input" value="${value}" ${says(id)} />
+    ${answer(id)}</div>`;
+  const labelled = (name) => page.getByLabel(name, { exact: true });
+  const scenes = {
+    day: [
+      date('day', 'date-picker', 'date', '2026-08-30'),
+      () => labelled('day').fill('2026-08-31'),
+    ],
+    moment: [
+      date('moment', 'datetime-picker', 'datetime-local', '2026-08-30T10:00'),
+      () => labelled('moment').fill('2026-08-31T10:00'),
+    ],
+    hour: [date('hour', 'time-picker', 'time', '10:00'), () => labelled('hour').fill('11:00')],
+    words: [
+      own('words', 'tags-input', 'harbor, whales'),
+      () => page.getByRole('button', { name: 'Remove harbor' }).click(),
+    ],
+    island: [own('island', 'autocomplete'), () => page.locator('#island').fill('Pico')],
+    size: [choice('size', 'radio-group', 'radio'), () => labelled('size two').check()],
+    topics: [choice('topics', 'checkbox-group', 'checkbox'), () => labelled('topics two').check()],
+    digest: [
+      `<label data-fui="settings-row"><span><strong>digest</strong>${answer('digest')}</span>
+        <input id="digest" type="checkbox" role="switch" data-fui="switch" ${says('digest')} /></label>`,
+      () => page.locator('#digest').check(),
+    ],
+    papers: [
+      `<div data-fui="file-upload"><label for="papers">papers</label>
+        <div data-part="dropzone"><input id="papers" type="file" ${says('papers')} /></div>
+        <ul data-part="files"><li data-part="file" data-value="1"><span data-part="name">plan</span>
+          <button type="button" data-part="remove" aria-label="Remove plan">×</button></li></ul>
+        <div data-part="status" role="status"></div>${answer('papers')}</div>`,
+      () => page.getByRole('button', { name: 'Remove plan' }).click(),
+    ],
+  };
+  if (mode === 'HTML') {
+    const { errors } = await openForm(tools, {
+      html: `<form>${Object.values(scenes)
+        .map(([html]) => html)
+        .join('')}</form>`,
+    });
+    await page.locator('[data-fui="tags-input"] [data-part="pill"]').first().waitFor();
+    await page.locator('[data-fui="file-upload"][data-enhanced]').waitFor();
+    const all = Object.keys(scenes);
+    await expect(errors).toHaveCount(all.length);
+    const colors = await errors.evaluateAll((elements) =>
+      elements.map((element) => getComputedStyle(element).color),
+    );
+    expect(new Set(colors).size, 'they all look like a mistake').toBe(1);
+    for (const [index, id] of all.entries()) {
+      const message = page.locator('#' + id + '-answer');
+      await expect(message).toBeVisible();
+      const marked = page.locator(`[aria-describedby~="${id}-answer"]`);
+      const marks = await marked.evaluateAll((elements) => (window.marked = elements).length);
+      expect(marks, id).toBeGreaterThan(0);
+      await scenes[id][1]();
+      await expect(message, id + ': it was about the old value').toBeHidden();
+      await expect(marked, id).toHaveCount(0);
+      const wrong = () => window.marked.filter(({ ariaInvalid }) => ariaInvalid === 'true').length;
+      expect(await page.evaluate(wrong), id).toBe(0);
+      await expect(errors, id + ': and no other').toHaveCount(all.length - index - 1);
+    }
+    // Each end of a range has its own.
+    const end = (id) => `<div><label for="${id}">${id}</label><input id="${id}" type="date"
+      data-fui="input" value="2026-08-30" ${says(id)} />${answer(id)}</div>`;
+    await openForm(tools, {
+      html: `<form><div data-fui="date-picker"><div data-part="fields">
+        ${end('from')}${end('until')}</div></div></form>`,
+    });
+    await labelled('until').fill('2026-08-31');
+    await expect(errors).toHaveCount(1);
+    await expect(page.locator('#from-answer')).toBeVisible();
+    await expect(labelled('from')).toHaveAttribute('aria-invalid', 'true');
+    return;
+  }
+  // In React it stays until the page takes it away.
+  const { errors } = await openForm(tools, {
+    jsx: `return <form><SettingsRow><span>Digest<small data-part="error" id="answer">
+      Not this one.</small></span><Switch aria-invalid aria-describedby="answer" /></SettingsRow></form>;`,
+  });
+  await page.getByRole('switch').check();
+  await expect(errors).toHaveCount(1);
+  await expect(page.getByRole('switch')).toHaveAttribute('aria-invalid', 'true');
+}
+
 /** A button outside the form, a script after a wait, and a page that only asks. */
 /** A script that puts a field right fires no event. Its message and its mark still go together. */
 async function problemsEnd(tools) {
@@ -457,6 +559,7 @@ export default {
     await expect(root.getByRole('status')).toHaveText('Sent for Ana Freitas.');
 
     await answersMeet(tools);
+    await answersEnd(tools);
     await sentFromOutside(tools);
     await problemsEnd(tools);
     await noBubble(tools);

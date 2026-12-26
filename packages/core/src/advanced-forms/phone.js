@@ -3,6 +3,7 @@ import { made, share } from '../enhance.js';
 import { localeOf } from '../locale.js';
 import { focusedIn } from '../focus.js';
 import { saidFor } from '../validation.js';
+import { note, noted } from '../way-back.js';
 import { word } from '../words.js';
 import {
   countryOf,
@@ -198,6 +199,8 @@ function makeList(root, input) {
   let edited = false;
   // The country before the one that was just picked, for a page that says no to it.
   let before;
+  // The country that was there when somebody left this page.
+  let last;
 
   const plan = () => plans.get(select.value);
   const number = () => read(input.value, plan());
@@ -318,6 +321,11 @@ function makeList(root, input) {
 
   function refresh(reset) {
     fill();
+    // The number has come back.
+    if (last && input.value !== input.defaultValue) {
+      if (!('controlled' in root.dataset)) choose(last);
+      last = undefined;
+    }
     const country = (root.dataset.country ?? '').toUpperCase();
     const refused = country !== select.value && country === before;
     const { national, value } = number();
@@ -407,9 +415,21 @@ function makeList(root, input) {
     formData.delete(input.name);
     for (const one of values) formData.append(input.name, one);
   });
-  // The browser keeps what is in the field for the way back, but not the country beside it.
-  listen(win, 'pagehide', () => writeInput(input, valueNow()));
+  // The browser keeps what is in the field for the way back, but not the country beside it. Safari
+  // has kept it by now, without its code.
+  const all = Array.from(doc.querySelectorAll('[data-fui="phone-input"]'));
+  const name = 'country ' + all.indexOf(root);
+  listen(win, 'pagehide', () => {
+    note(win, name, select.value === start ? undefined : select.value);
+    writeInput(input, valueNow());
+  });
+  last = noted(win, name);
   refresh();
+  // Nothing comes back any more once the page is there, or somebody writes.
+  const settled = () => (last = undefined);
+  if (doc.readyState === 'complete') settled();
+  listen(win, 'pageshow', settled);
+  listen(input, 'input', settled);
   return () => {
     writeInput(input, valueNow());
     say('');

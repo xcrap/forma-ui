@@ -172,6 +172,36 @@ try {
       await page.locator('form').evaluate((form) => new FormData(form).getAll('status')),
       ['draft', 'published'],
     );
+    // The button of the browser is about 300 px wide, and a zone can be narrower.
+    const upload = await readFile(
+      new URL('../catalog/snippets/file-upload.html', import.meta.url),
+      'utf8',
+    );
+    const tile = '<li data-part="file" data-value="1"><span data-part="name">One</span></li>';
+    for (const width of [320, 390, 1280])
+      for (const layout of ['', 'inline', 'grid']) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.setContent(
+          '<!doctype html><html lang="en"><title>Native form</title><link rel="stylesheet" href="' +
+            origin +
+            'forma/styles/index.css"><form style="max-width: 16rem">' +
+            upload
+              .replace('data-fui="file-upload"', `$& data-layout="${layout}"`)
+              .replace('data-part="files">', (start) => start + (layout === 'grid' ? tile : '')) +
+            '</form></html>',
+        );
+        const out = await page.locator('[data-part="dropzone"]').evaluate((zone) => {
+          const { left, right } = zone.getBoundingClientRect();
+          return Array.from(zone.children, (part) => part.getBoundingClientRect())
+            .filter((part) => part.width)
+            .filter((part) => part.left < left || part.right > right).length;
+        });
+        assert.equal(out, 0, `${layout || 'zone'} at ${width} px: all of it is in its frame`);
+        assert.ok(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          `${layout || 'zone'} at ${width} px: the page is no wider`,
+        );
+      }
     for (const id of ['autocomplete', 'date-picker', 'otp-input', 'pillbox']) {
       const source = await readFile(
         new URL('../catalog/snippets/' + id + '.html', import.meta.url),

@@ -37,7 +37,13 @@ export const admin = [
         html: 'data-show="changes"',
         react: 'show="changes"',
         detail:
-          'Show the bar while the form around it differs from what it held at first. Undoing a change by hand counts too. Discard is a reset button. Without JavaScript the bar is always there.',
+          'Show the bar while the form around it differs from what it held at first. Undoing a change by hand counts too, and changes that the browser brings back after the Back button are still there. Discard is a reset button. Without JavaScript the bar is always there.',
+      },
+      {
+        html: 'data-changed',
+        react: 'changed',
+        detail:
+          'With data-show="changes", the form starts with something that is not saved: an answer of the server with what it has refused. A number says how many fields, and 0 is none. A reset only goes back to that answer, so make Discard a link to the page there. fui:saved takes it away.',
       },
       {
         html: '[data-part="count"]',

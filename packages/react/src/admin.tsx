@@ -126,6 +126,11 @@ export type ActionBarProps = ComponentPropsWithRef<'div'> & {
   show?: 'changes' | undefined;
   /** With `show`: ask before the reader leaves the page with unsaved changes. */
   confirmLeave?: boolean | undefined;
+  /**
+   * With `show`: the form starts with changes that are not saved, such as an answer of the server
+   * with what it has refused. A number says how many fields, and 0 is none.
+   */
+  changed?: boolean | number | undefined;
   /** For the rows of a `TableFrame`: shown while some are checked. */
   selection?: boolean | undefined;
   /** Decide yourself whether it shows. */
@@ -146,6 +151,7 @@ export function ActionBar({
   theme,
   show,
   confirmLeave,
+  changed,
   selection,
   dismissLabel,
   onDismiss,
@@ -171,6 +177,7 @@ export function ActionBar({
         theme,
         show,
         'confirm-leave': confirmLeave,
+        changed,
         part: selection && 'selection',
       })}
       ref={root}

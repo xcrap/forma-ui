@@ -964,7 +964,7 @@ export const advancedForms = [
         html: '[data-part="dropzone"]',
         react: 'dropLabel / hint',
         detail:
-          'Dropped and chosen files are added to the ones that are there. Without multiple, the new file takes the place of the old one.',
+          'Dropped and chosen files are added to the ones that are there. Without multiple, the new file takes the place of the old one. One from the server comes back when the new file is removed or the form is reset.',
       },
       {
         html: '[data-part="files"]',

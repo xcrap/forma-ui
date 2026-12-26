@@ -141,7 +141,48 @@ async function checkWaiting({ page, expect }) {
 
 const items = `items={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]}`;
 
+/** What was wrong with a field is still wrong, and the field says so. */
+const checkProblems = only('React', async ({ page, expect }) => {
+  const scene = await mount(
+    { page },
+    `return pages(<form>
+       <DatePicker label="Day" name="day" format="iso" defaultValue="2026-03-10" />
+       <FormField label="Name" required messages={{ required: 'Enter a name.' }}>
+         <Input id="name" name="name" defaultValue="Ana" /></FormField></form>);`,
+    pages,
+  );
+  const day = scene.getByRole('textbox', { name: 'Day' });
+  const name = scene.locator('#name');
+  const errors = scene.locator('[data-part="error"]');
+  const isWrong = async (when) => {
+    await expect(errors, when).toHaveText([/28/, 'Enter a name.']);
+    for (const field of [day, name])
+      await expect(field, when).toHaveAttribute('aria-invalid', 'true');
+    await expect(name, when).toHaveAccessibleDescription('Enter a name.');
+  };
+  await day.fill('2026-02-31');
+  await name.fill('');
+  await name.blur();
+  await isWrong('at first');
+  await page.evaluate(() => window.go('hidden'));
+  await expect(name).toBeHidden();
+  await comeBack(page);
+  await expect(name).toBeVisible();
+  await isWrong('after coming back');
+  await day.fill('2026-02-28');
+  await name.fill('Rui');
+  await name.blur();
+  await expect(errors).toHaveCount(0);
+  await page.evaluate(() => window.go('hidden'));
+  await expect(name).toBeHidden();
+  await comeBack(page);
+  await expect(name).toBeVisible();
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+  await expect(errors, 'what was put right stays right').toHaveCount(0);
+});
+
 export default {
+  field: checkProblems,
   dialog: only('React', async (tools) => {
     const { page, expect } = tools;
     await checkDialog(

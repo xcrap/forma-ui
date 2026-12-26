@@ -10,6 +10,8 @@
   The parts of a file go one after the other, so what the server has is always one piece from the
   start of the file, and one number says how far it is.
 */
+import { digest } from '../digest.js';
+
 const PART = 'application/offset+octet-stream';
 const PREFIX = 'fui-upload:';
 /** For how long a browser remembers what it has not finished. */
@@ -104,19 +106,6 @@ const rest = (time, signal) =>
     if (signal.aborted) over();
   });
 
-/** A short name for bytes. It tells files apart and keeps no secrets. */
-function digest(bytes) {
-  let a = 0xdeadbeef;
-  let b = 0x41c6ce57;
-  for (const byte of bytes) {
-    a = Math.imul(a ^ byte, 2654435761);
-    b = Math.imul(b ^ byte, 1597334677);
-  }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
-}
-
 /**
  * What this file is remembered by. One that the page has made itself has a new date each time, so
  * its content counts: the start and the end of it, which are different when a picture is.
@@ -128,7 +117,7 @@ async function nameOf(file, url, fresh) {
     for (const piece of [file.slice(0, 1e6), file.slice(-1e6)])
       facts.push(digest(new Uint8Array(await piece.arrayBuffer())));
   else facts.push(lastModified);
-  return PREFIX + digest(new TextEncoder().encode(JSON.stringify(facts)));
+  return PREFIX + digest(JSON.stringify(facts));
 }
 
 /** Where unfinished files are, by their names. A browser that keeps nothing just starts anew. */

@@ -1,16 +1,7 @@
-import { made } from '../enhance.js';
+import { made, whenReady } from '../enhance.js';
 import { addStop, KEY } from '../f6.js';
 import { isLate } from '../late.js';
-
-/** What the form would send now. A file counts by its name and size. */
-function valuesOf(form) {
-  const values = new Map();
-  for (const [name, value] of new FormData(form)) {
-    const text = typeof value === 'string' ? value : [value.name, value.size].join('/');
-    values.set(name, [...(values.get(name) ?? []), text]);
-  }
-  return new Map(Array.from(values, ([name, list]) => [name, JSON.stringify(list)]));
-}
+import { followChanges } from './changes.js';
 
 /**
  * The stylesheet places the bar. This says aloud that it has come, and with `data-show="changes"`
@@ -58,14 +49,18 @@ export function enhanceActionBar(bar) {
     { signal },
   );
 
+  let changes;
   if (form) {
-    let kept = valuesOf(form);
+    changes = followChanges(form);
     let known = 0;
     let leaving = false;
+    // What the page says of itself, such as an answer with what the server has refused.
+    const stated = () => {
+      const { changed } = bar.dataset;
+      return changed === undefined || changed === '0' ? 0 : Number(changed) || 1;
+    };
     const compare = () => {
-      const now = valuesOf(form);
-      const names = new Set([...kept.keys(), ...now.keys()]);
-      const count = [...names].filter((name) => kept.get(name) !== now.get(name)).length;
+      const count = Math.max(changes.count(), stated());
       const number = bar.querySelector('[data-part="count"]');
       if (number && !isLate(number)) number.textContent = String(count);
       if (count === known) return;
@@ -75,17 +70,21 @@ export function enhanceActionBar(bar) {
         new CustomEvent('fui:changes', { bubbles: true, detail: { count, changed: count > 0 } }),
       );
     };
-    const save = () => {
-      kept = valuesOf(form);
-      compare();
-    };
     // A picker writes to its field after the event that caused it.
     const soon = () => win.setTimeout(compare);
     const said = ['fui:editor-change', 'fui:color-change', 'fui:file-remove', 'fui:sort'];
     for (const type of ['input', 'change', 'reset', ...said])
       form.addEventListener(type, soon, { signal });
     // After saving without leaving the page.
-    bar.addEventListener('fui:saved', save, { signal });
+    bar.addEventListener(
+      'fui:saved',
+      () => {
+        bar.removeAttribute('data-changed');
+        changes.save();
+        compare();
+      },
+      { signal },
+    );
     form.addEventListener(
       'submit',
       (event) => {
@@ -104,21 +103,51 @@ export function enhanceActionBar(bar) {
     bar.addEventListener('fui:refresh', compare, { signal });
     /*
       The components in the form write their first values while they start, and an editor starts
-      late. So the form begins with what it holds when someone first touches it.
+      late. So the form begins with what it holds when all of them have, or when someone first
+      touches it.
     */
-    const first = win.setTimeout(save);
+    const begin = () => {
+      changes.begin();
+      compare();
+    };
+    const first = win.setTimeout(begin);
     const touch = () => {
       win.clearTimeout(first);
-      if (!known) save();
+      if (changes.waits()) changes.bring();
+      changes.touch();
+      compare();
       for (const type of touches) form.removeEventListener(type, touch, true);
     };
     const touches = ['pointerdown', 'focusin'];
     for (const type of touches) form.addEventListener(type, touch, { signal, capture: true });
+    const arrive = async () => {
+      await whenReady(form);
+      if (signal.aborted) return;
+      if (changes.waits()) changes.bring();
+      begin();
+    };
+    // Chrome fills a form in only now, and the components follow in this event. A page that was kept
+    // as it was needs nothing.
+    win.addEventListener(
+      'pageshow',
+      ({ persisted }) => {
+        if (persisted) leaving = false;
+        else win.setTimeout(arrive);
+      },
+      { signal },
+    );
+    if (doc.readyState === 'complete') win.setTimeout(arrive);
+    win.addEventListener('pagehide', changes.note, { signal });
+    doc.addEventListener('visibilitychange', () => doc.hidden && changes.note(), { signal });
+    const stating = new win.MutationObserver(compare);
+    stating.observe(bar, { attributeFilter: ['data-changed'] });
+    signal.addEventListener('abort', () => stating.disconnect());
   }
   return () => {
     life.abort();
     observer.disconnect();
     status.remove();
+    changes?.stop();
     if (form) bar.removeAttribute('data-open');
   };
 }

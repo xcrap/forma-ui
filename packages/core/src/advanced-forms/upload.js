@@ -151,7 +151,10 @@ export function enhanceUpload(root) {
   }
   function add(file, row) {
     // Without `multiple` it takes the place of the last one.
-    if (!input.multiple) clearSent();
+    if (!input.multiple && sent.size) {
+      clearSent();
+      settle();
+    }
     if (asked.has(file) || ask(file)) change(file, row);
     else send(file, row);
   }
@@ -350,6 +353,23 @@ export function enhanceUpload(root) {
   root.append(made(order));
   let wasSortable = false;
   let sorted = [];
+  // The row that the page has drawn for the last file from here.
+  let drawn;
+  /**
+   * The files that count. Without `multiple` a new one takes the place of the one from the server,
+   * which stays in the list, out of sight, and comes back when the new one goes.
+   */
+  const shown = () =>
+    Array.from(list.children).filter((tile) => !tile.hasAttribute('data-replaced'));
+  function replace() {
+    const tiles = Array.from(list.children);
+    const own = new Set(files.rows.values());
+    const isNew = (tile) => own.has(tile) || Boolean(tile.dataset.state);
+    const next = tiles.some(isNew) ? isNew : (tile) => tile === drawn;
+    const replaces = !input.multiple && tiles.some(next);
+    for (const tile of tiles)
+      if (tile.dataset.value) tile.toggleAttribute('data-replaced', replaces && !next(tile));
+  }
   /** What depends on the place of each tile. */
   function settle() {
     if (!files) return;
@@ -364,7 +384,9 @@ export function enhanceUpload(root) {
       if (!own) continue;
       URL.revokeObjectURL(tile.querySelector('img')?.src);
       tile.replaceWith(own);
+      drawn = own;
     }
+    replace();
     // React puts back what it knows of and leaves new files behind it. The order that somebody
     // gave them counts, as long as the files of the page are still in it.
     const names = (rows) =>
@@ -382,7 +404,7 @@ export function enhanceUpload(root) {
         (row, index) => list.children[index] === row || moveNode(list, row, list.children[index]),
       );
     else sorted = [];
-    for (const [index, tile] of Array.from(list.children).entries()) {
+    for (const [index, tile] of shown().entries()) {
       if (firstLabel && !index) tile.dataset.badge = firstLabel;
       else delete tile.dataset.badge;
       if (!sortable || tile.querySelector('[data-part="handle"]')) continue;
@@ -395,7 +417,7 @@ export function enhanceUpload(root) {
       handle.setAttribute('aria-label', word(root, 'moveLabel', { name: nameOf(tile) }));
       tile.prepend(made(handle));
     }
-    const stored = Array.from(list.querySelectorAll(':scope > [data-value]'));
+    const stored = shown().filter((tile) => tile.dataset.value);
     // They count for a field that has to be filled in, although the browser only sees new files.
     if (input.required && stored.length) {
       needed = true;
@@ -405,7 +427,7 @@ export function enhanceUpload(root) {
       input.required = true;
     }
     order.replaceChildren(
-      ...(orderName ? Array.from(list.children) : input.name ? stored : []).map((tile) => {
+      ...(orderName ? shown() : input.name ? stored : []).map((tile) => {
         const field = doc.createElement('input');
         field.type = 'hidden';
         field.name = orderName || 'uploaded-' + input.name;
@@ -426,7 +448,7 @@ export function enhanceUpload(root) {
   }
   const orderNow = () =>
     Array.from(
-      list.children,
+      shown(),
       (tile) =>
         tile.dataset.value ?? Array.from(files.rows).find(([, row]) => row === tile)?.[0] ?? null,
     );
@@ -495,8 +517,8 @@ export function enhanceUpload(root) {
     if (!root.dispatchEvent(asked)) return;
     const next = tile.nextElementSibling ?? tile.previousElementSibling;
     tile.remove();
-    (next?.querySelector('[data-part="remove"]') ?? input).focus();
     settle();
+    (next?.querySelector('[data-part="remove"]') ?? input).focus();
   });
   return () => {
     if (waiting) stopWaiting();
@@ -507,6 +529,8 @@ export function enhanceUpload(root) {
     if (needed) input.required = true;
     order.remove();
     for (const part of list.querySelectorAll('[data-part="handle"]')) part.remove();
+    if (!list.querySelector(':scope > [data-state]'))
+      for (const tile of list.children) tile.removeAttribute('data-replaced');
     root.removeAttribute('data-enhanced');
   };
 }

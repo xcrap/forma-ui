@@ -97,8 +97,13 @@ function ask(pause = 300) {
 /** Whether a change says that React has taken over the part it is in. */
 export const isArrival = ({ addedNodes }) => signs.has(addedNodes[0]);
 
+const drawn = new WeakSet();
+/** Whether this component is one of React, which puts its own messages there and takes them away. */
+export const isDrawn = (root) => drawn.has(root);
+
 /** Leaves the parts below a root alone that React has yet to take over. */
 export function awaitLate(root) {
+  drawn.add(root);
   root.dispatchEvent(new Event('fui:hydrated'));
   find(root);
   const life = new AbortController();

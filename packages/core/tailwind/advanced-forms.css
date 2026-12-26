@@ -1257,6 +1257,8 @@
 
   :where([data-fui='file-upload']) [data-part='dropzone'] {
     @apply relative grid justify-items-center content-center gap-fui-half;
+    /* The button of the browser is wide, and would push the column out of a narrow zone. */
+    grid-template-columns: minmax(0, 1fr);
     min-inline-size: min(13rem, 100%);
     min-block-size: var(--fui-file-upload-height, 0);
     padding: var(--fui-space-6) var(--fui-space-4);
@@ -1333,7 +1335,8 @@
   :where([data-fui='file-upload']) [data-part='dropzone']:not(:has(:disabled)):active {
     background: var(--fui-pressed);
   }
-  :where([data-fui='file-upload']) [data-part='files']:empty {
+  :where([data-fui='file-upload']) [data-part='files']:empty,
+  [data-fui='file-upload'] > [data-part='files'] > li[data-value][data-replaced] {
     @apply hidden;
   }
   /* How far one file is, and all of them. */

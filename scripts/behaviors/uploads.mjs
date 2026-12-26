@@ -754,6 +754,71 @@ async function elsewhere(tools, server) {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 }
 
+/** One file: a new one takes the place of the one from the server, which comes back without it. */
+async function takesThePlace(tools, server) {
+  const { page, expect } = tools;
+  server.rule = () => (request, response) => {
+    request.resume();
+    request.on('end', () => response.end('new-' + server.seen.length));
+  };
+  const row = `<li data-part="file" data-value="old.pdf"><span data-part="name">old.pdf</span>
+    <button type="button" data-part="remove" aria-label="Remove old.pdf">×</button></li>`;
+  const scene = {
+    html: `<form>${zone('data-upload-url="/uploads" data-max-size="9000"', 'required', row)}
+      <button type="reset">Reset</button>${save}</form>`,
+    jsx: `const [items, setItems] = useState([{ value: 'old.pdf', name: 'old.pdf' }]);
+      return <form><Forma.FileUpload id="files" name="papers" label="Files" uploadUrl="/uploads"
+        maxSize={9000} required items={items}
+        onItemRemove={(value) => setItems(items.filter((item) => item.value !== value))} />
+        <button type="reset">Reset</button>${saveIn}</form>;`,
+  };
+  const names = page.locator('[data-part="files"] > li:visible [data-part="name"]');
+  const input = page.locator('#files');
+  const remove = (name) => page.getByRole('button', { name: 'Remove ' + name }).click();
+  const sent = () =>
+    page.evaluate(() => {
+      const data = new FormData(document.querySelector('form'));
+      return [data.get('papers').name, ...data.getAll('uploaded-papers')];
+    });
+  const isOld = async (when) => {
+    await expect(names, when).toHaveText(['old.pdf']);
+    expect(await sent(), when).toEqual(['', 'old.pdf']);
+    await expect(input, when).toHaveJSProperty('required', false);
+  };
+  await openForm(tools, scene);
+  await isOld('at first');
+  await input.setInputFiles([paper('new.pdf')]);
+  await expect(page.locator('li[data-state="done"]')).toHaveCount(1);
+  await expect(names).toHaveText(['new.pdf']);
+  const [first, ...values] = await sent();
+  expect([first, values.length]).toEqual(['', 1]);
+  expect(values, 'the form sends one file').not.toContain('old.pdf');
+  await remove('new.pdf');
+  await isOld('without the new one');
+  await expect(page.getByRole('button', { name: 'Remove old.pdf' })).toBeFocused();
+  await input.setInputFiles([paper('new.pdf')]);
+  await expect(page.locator('li[data-state="done"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await isOld('after a reset');
+  await input.setInputFiles([paper('large.pdf', 9900)]);
+  await expect(page.locator('[data-part="status"]')).toContainText('large.pdf');
+  await isOld('after a refused one');
+
+  // One that goes with the form.
+  await openForm(tools, {
+    html: scene.html.replace('data-upload-url="/uploads"', ''),
+    jsx: scene.jsx.replace('uploadUrl="/uploads"', ''),
+  });
+  await input.setInputFiles([paper('new.pdf')]);
+  await expect(names).toHaveText(['new.pdf']);
+  expect(await sent()).toEqual(['new.pdf']);
+  await remove('new.pdf');
+  await isOld('without the one of the form');
+  await remove('old.pdf');
+  await expect(names).toHaveCount(0);
+  await expect(input, 'now there is none').toHaveJSProperty('required', true);
+}
+
 /** A browser that keeps nothing still goes on where a file has stopped, as long as the page is open. */
 async function goesOnFromMemory(tools, server) {
   const { page, expect } = tools;
@@ -873,6 +938,7 @@ const scenes = {
   photographs,
   drawnAgain,
   elsewhere,
+  takesThePlace,
 };
 
 export default {
