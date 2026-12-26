@@ -70,7 +70,13 @@
 18. New icons: `pause`, `play` and `text-align-justify`.
 19. A phone field with your own list of countries opens our list and never the one of the system. It shows the flag and the code.
 20. Typing a year in a date range with day notes no longer freezes the page. The arrow keys work in an empty date field when today is out of range.
-21. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+21. Messages wait while another tab is in front. `duration: Infinity` keeps one until it is dismissed, the outcome of `notify.promise` also shows after the page got a new body, and many messages at once no longer freeze the page.
+22. An element that a server turns into another component in place, as Turbo does, works.
+23. Search in lists finds words with I and İ in a Turkish browser.
+24. In a shadow root, words and dates follow the language of the page, and Escape closes an unfolded menu. Words for `zh-Hant` count for `zh-Hant-TW`.
+25. A saved look shows after the Back button. A look whose file did not arrive is asked for again.
+26. A form with `data-busy="auto"` is free again when a later listener of the page stops it.
+27. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
