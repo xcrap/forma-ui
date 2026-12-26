@@ -3,6 +3,31 @@
 // files in an order, names in a message, and an editor that knows how long a text can be.
 
 import { showExample } from '../catalog-browser.mjs';
+import { engine } from '../engine.mjs';
+
+/**
+ * Firefox has a calendar button of its own in every native date, and only the color of the field
+ * reaches it. A field that cannot be changed has none, so the room for ours is all there.
+ */
+async function noButtonOfFirefox({ assert }, input) {
+  const paint = () =>
+    input.evaluate((element) => {
+      const { color, webkitTextFillColor: text, paddingRight } = getComputedStyle(element);
+      return { button: color, text, room: parseFloat(paddingRight) };
+    });
+  const { button, text, room } = await paint();
+  assert.equal(button, 'rgba(0, 0, 0, 0)', 'the button of Firefox is out of sight');
+  assert.notEqual(text, button, 'and the date is not');
+  const last = input.locator('xpath=../..').locator('input').last();
+  const locked = await last.evaluate((element) => {
+    const open = parseFloat(getComputedStyle(element).paddingRight);
+    element.readOnly = true;
+    const locked = parseFloat(getComputedStyle(element).paddingRight);
+    element.readOnly = false;
+    return locked - open;
+  });
+  assert.ok(room < 20 && locked > 10, 'a locked field has room for ours: ' + locked);
+}
 
 /** A variant mounts when it comes near the window. */
 async function variant({ page, example }, slug, id) {
@@ -98,6 +123,7 @@ export default {
     // A stay has a shortest and a longest length, and says so while its end is open.
     const stay = await variant(tools, 'guesthouse-stay', 'date-picker');
     const [arrive, leave] = [stay.locator('input').first(), stay.locator('input').last()];
+    if (engine === 'firefox') await noButtonOfFirefox(tools, arrive);
     await part(stay, 'calendar-trigger').click();
     await expect(part(stay, 'range-status')).toContainText('4 nights');
     await day(stay, '2027-07-12').click();

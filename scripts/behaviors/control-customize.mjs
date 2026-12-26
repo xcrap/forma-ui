@@ -103,7 +103,7 @@ async function openScene(page, mode, id, markup = '') {
   await page.unroute(url);
   await page.route(url, (route) =>
     route.fulfill({
-      contentType: 'text/html',
+      contentType: 'text/html; charset=utf-8',
       body: `<!doctype html><html lang="ja"><title>${id}</title><link rel="icon" href="data:," />
         <link rel="stylesheet" href="/forma/styles/index.css" />
         <style>

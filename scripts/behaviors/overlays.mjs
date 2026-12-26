@@ -454,6 +454,7 @@ export default {
     await page.addInitScript(() => delete HTMLDialogElement.prototype.closedBy);
     await page.reload();
     await selectLanguage(page, mode);
+    await showExample(page, 'overview');
     await trigger.click();
     const pressOutside = (closedby) =>
       checklist.evaluate((element, closedby) => {
@@ -590,7 +591,7 @@ export default {
         element.insertAdjacentHTML(
           'beforeend',
           `<div data-fui="context"><p>Inner area</p><div role="menu" data-part="surface"
-            popover="auto" aria-label="Inner"><button type="button" role="menuitem">Rename</button>
+            popover="manual" aria-label="Inner"><button type="button" role="menuitem">Rename</button>
             </div></div>`,
         ),
       );

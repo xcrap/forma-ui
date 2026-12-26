@@ -24,7 +24,8 @@ export function enhanceAutocomplete(root) {
     nativeList,
     label: () => input.labels[0],
     signal: controller.signal,
-    options: () => Array.from(nativeList.options),
+    // Firefox leaves the ones that cannot be chosen out of `options`.
+    options: () => Array.from(nativeList.querySelectorAll('option')),
     isKnown: (text, all) => all.some((option) => option.value === text),
     isCurrent: (option) => option.value === input.value,
     create: (text) => (root.hasAttribute('data-create') ? text : ''),

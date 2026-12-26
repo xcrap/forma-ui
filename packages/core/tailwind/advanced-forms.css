@@ -2044,16 +2044,36 @@
       margin-inline-end: var(--_side);
     }
   }
-  /* Firefox has no name for its own calendar button. Ours covers it. */
+  /*
+    Firefox has no name for its own calendar button. It takes the color of the field, and the date the
+    one it is filled with, so without the first only the button goes. Ours stands in its place.
+  */
   @supports (-moz-appearance: none) {
+    @media (forced-colors: none) {
+      :where(
+          :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker']):has(
+            [data-part='calendar-trigger']
+          ),
+          [data-fui='calendar']:has(> [data-part='month']:not(:empty))
+        )
+        input:is([type='date'], [type='datetime-local'], [type='time']) {
+        color: transparent;
+        -webkit-text-fill-color: var(--fui-field-text, var(--fui-text));
+      }
+    }
+    @media (forced-colors: active) {
+      [data-fui] [data-part='calendar-trigger']:enabled {
+        background: Field;
+      }
+    }
     :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker'])
       [data-part='fields']
-      > div:has(> [data-part='calendar-trigger']) {
-      > input {
-        @apply pe-fui-3;
-      }
-      > [data-part='calendar-trigger']:enabled:not(:hover, [aria-expanded='true']) {
-        background: var(--fui-field);
+      > div:has(> [data-part='calendar-trigger'])
+      > input:enabled:read-write {
+      @apply pr-fui-3;
+      /* It stands on the right in every direction. */
+      &:dir(rtl) {
+        padding-right: 0;
       }
     }
   }
@@ -2148,7 +2168,7 @@
       -webkit-text-fill-color: var(--fui-faint);
     }
     @supports (-moz-appearance: none) {
-      color: var(--fui-faint);
+      -webkit-text-fill-color: var(--fui-faint);
     }
   }
   :where([data-part='calendar-trigger']) {
@@ -3366,6 +3386,15 @@
         &:dir(rtl) {
           @apply pr-fui-3;
           padding-left: var(--_room);
+        }
+        /* The button of Firefox is there, in the place of ours. */
+        @supports (-moz-appearance: none) {
+          &:enabled:read-write {
+            @apply pr-fui-3;
+            &:dir(rtl) {
+              padding-right: 0;
+            }
+          }
         }
       }
     }

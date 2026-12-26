@@ -1,4 +1,5 @@
 import { only } from '../catalog-browser.mjs';
+import { inChromium } from '../engine.mjs';
 import { patience } from '../patience.mjs';
 import { inWebKit, plain as bare } from './standards.mjs';
 
@@ -8,8 +9,9 @@ async function plain(page, body, options) {
   await page.evaluate(async () => (await import('/forma/src/index.js')).whenReady());
 }
 
-/** How many listeners the document has. */
+/** How many listeners the document has. Only one engine can tell. */
 async function listenersOf(page) {
+  if (!inChromium) return undefined;
   const session = await page.context().newCDPSession(page);
   const { result } = await session.send('Runtime.evaluate', { expression: 'document' });
   const { listeners } = await session.send('DOMDebugger.getEventListeners', result);
@@ -300,7 +302,7 @@ const checks = {
       await expect(inner).toBeVisible();
       const field = page.getByRole('textbox');
       await field.focus();
-      await page.keyboard.press('End');
+      await field.evaluate((input) => input.setSelectionRange(2, 2));
       await page.keyboard.press('ArrowLeft');
       await expect(field, 'the key moves the caret').toBeFocused();
       await expect(field).toHaveJSProperty('selectionStart', 1);
@@ -340,6 +342,7 @@ const checks = {
   },
   toast: {
     'a finger that holds it can let go after its words have changed': async ({ page, expect }) => {
+      if (!inChromium) return;
       const context = await page.context().browser().newContext({ hasTouch: true });
       const other = await context.newPage();
       try {
@@ -542,7 +545,7 @@ const checks = {
       await field.pressSequentially('456');
       await expect(field).toHaveValue('123456');
       // A full code has no room, so the figure at the caret is selected. A letter leaves it alone.
-      await page.keyboard.press('Home');
+      await field.evaluate((input) => input.setSelectionRange(0, 0));
       await page.keyboard.type('x');
       await expect(field).toHaveValue('123456');
       await page.keyboard.type('9');
@@ -564,15 +567,17 @@ const checks = {
         '012789',
       ]);
       // An input method writes letters of its own until it is done.
-      await field.fill('12');
-      const session = await page.context().newCDPSession(page);
-      await session.send('Input.imeSetComposition', {
-        text: 'あ',
-        selectionStart: 1,
-        selectionEnd: 1,
-      });
-      await session.send('Input.insertText', { text: 'あ' });
-      await expect(field).toHaveValue('12');
+      if (inChromium) {
+        await field.fill('12');
+        const session = await page.context().newCDPSession(page);
+        await session.send('Input.imeSetComposition', {
+          text: 'あ',
+          selectionStart: 1,
+          selectionEnd: 1,
+        });
+        await session.send('Input.insertText', { text: 'あ' });
+        await expect(field).toHaveValue('12');
+      }
       const any = page.locator('#text');
       await any.pressSequentially('a1-B2');
       await expect(any).toHaveValue('a1-B2');
@@ -600,7 +605,8 @@ const checks = {
       const discard = page.getByRole('button', { name: 'Discard' });
       const press = () => page.keyboard.press('F6');
       await box.focus();
-      await press();
+      // While nothing is open the key belongs to the browser, and Firefox goes to its address bar.
+      if (inChromium) await press();
       await expect(box, 'nothing is open yet').toBeFocused();
       await page.keyboard.press('Space');
       await expect(archive).toBeVisible();
@@ -878,6 +884,7 @@ const checks = {
       await expect(group.locator('[data-part="clear"]')).toHaveJSProperty('hidden', false);
     },
     'waits for the end of a word that an input method writes': async ({ page, expect, assert }) => {
+      if (!inChromium) return;
       await plain(
         page,
         '<form data-fui="filter-bar" data-auto-submit><input type="search" name="q" aria-label="Find"></form>',
@@ -1047,7 +1054,7 @@ const checks = {
       await expect(list).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(list).toBeHidden();
-      await page.keyboard.press('Home');
+      await input.evaluate((input) => input.setSelectionRange(0, 0));
       await page.keyboard.press('Delete');
       await page.keyboard.type('@');
       await expect(list).toBeVisible();

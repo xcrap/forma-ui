@@ -1,3 +1,4 @@
+import { inChromium } from '../engine.mjs';
 import { mount, said } from './react.mjs';
 import { plain } from './standards.mjs';
 
@@ -64,7 +65,8 @@ async function checkSending({ page, expect, assert }) {
   assert.equal(seen.sent, `true true ${width}`, 'busy, and as wide as before');
   assert.equal(seen.back, seen.before);
   assert.match(seen.outside, /^true true /);
-  assert.match(seen.stopped, /^ {2}/);
+  // The others do not tell a page that the reader has stopped it.
+  if (inChromium) assert.match(seen.stopped, /^ {2}/);
   const asked = sent.map((address) => new URL(address).search);
   assert.deepEqual(asked, ['?title=Harbor&do=publish', '?note='], 'each once, with its button');
 

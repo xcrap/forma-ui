@@ -1,5 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { openComponent, selectLanguage, showExample } from '../catalog-browser.mjs';
+import { inChromium } from '../engine.mjs';
 import { patience } from '../patience.mjs';
 
 /*
@@ -755,8 +756,9 @@ export default {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     const sizes = await dialog.evaluate((element) => element.sizes);
-    assert.ok(sizes.length > 3, 'the exit was seen');
-    assert.deepEqual([...new Set(sizes)], [true]);
+    // The others close it at once: they do not fade what is on its way to `display: none`.
+    if (inChromium) assert.ok(sizes.length > 3, 'the exit was seen');
+    assert.ok(!sizes.some((size) => size !== true), 'it keeps its size: ' + sizes);
 
     const inline = (await variant(tools, 'inline-command-list')).locator('[data-fui="command"]');
     await checkWheel(tools, inline.locator('[data-part="actions"]'));

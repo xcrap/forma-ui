@@ -203,7 +203,8 @@ export default {
           apart: ends.every(
             (end, index) => !index || Math.abs(end.top - ends[index - 1].top) >= 14,
           ),
-          inside: ends.every(({ left, right }) => left >= plot.left - 1 && right <= plot.right + 1),
+          // Firefox counts the line around a letter, which is 4px wide, to its box.
+          inside: ends.every(({ left, right }) => left >= plot.left - 3 && right <= plot.right + 3),
         };
       });
     for (const width of [1366, 390, 320]) {
@@ -271,6 +272,15 @@ export default {
       boxes.every(([, height]) => height <= 20.5),
       'At most 20 px: ' + boxes,
     );
+    // The line of the goal ends before a number that it would cross. The thick line around the
+    // letters that does this is a text of its own, because Firefox paints it over the letters.
+    const crossed = await bars.locator('[data-crossed]').evaluateAll((all) =>
+      all.map((outline) => {
+        const number = outline.nextElementSibling;
+        return [outline.textContent === number.textContent, getComputedStyle(number).stroke];
+      }),
+    );
+    assert.deepEqual(crossed, [[true, 'none']], 'the number stands on its outline');
   },
 
   kanban: async (tools) => {

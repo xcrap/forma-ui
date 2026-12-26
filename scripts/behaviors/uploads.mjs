@@ -790,7 +790,7 @@ async function comesLate({ page, mode, expect }, server) {
   const url = server.origin + '/late.html';
   await page.route(url, (route) =>
     route.fulfill({
-      contentType: 'text/html',
+      contentType: 'text/html; charset=utf-8',
       body: `<!doctype html><main><form>${zone('data-upload-url="/uploads" data-resumable', '')}</form></main>
         <script type="module">window.reportError = () => {};
         import('/forma/src/index.js').then(({ enhance }) => enhance());</script>`,

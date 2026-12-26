@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
+import { isHarmless } from './engine.mjs';
 import { expect, leave, patience, watch } from './patience.mjs';
 import {
   openComponent,
@@ -43,9 +44,9 @@ await withCatalog(async (browser, origin) => {
       page.setDefaultTimeout(patience);
       const watched = await watch(page);
       const report = (message) => faults.push(id + '/' + mode + ': ' + message);
-      page.on('pageerror', (error) => report(error.message));
+      page.on('pageerror', (error) => isHarmless(error.message) || report(error.message));
       page.on('console', (message) => {
-        if (message.type() === 'error') report(message.text());
+        if (message.type() === 'error' && !isHarmless(message.text())) report(message.text());
       });
       try {
         await openComponent(page, origin, id);

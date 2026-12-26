@@ -3,6 +3,7 @@
 
 import { build } from 'esbuild';
 import { showExample } from '../catalog-browser.mjs';
+import { engine, inChromium } from '../engine.mjs';
 
 /** An example is mounted once it is near the window. */
 async function reveal(page, example, slug) {
@@ -45,7 +46,7 @@ export async function openForm({ page, mode }, { html, jsx }, script) {
   const url = new URL('/scene.html', page.url()).href;
   await page.route(url, (route) =>
     route.fulfill({
-      contentType: 'text/html',
+      contentType: 'text/html; charset=utf-8',
       body: `<!doctype html><html lang="en"><title>Scene</title>
         <link rel="icon" href="data:," /><link rel="stylesheet" href="/forma/styles/index.css" />
         <main>${mode === 'HTML' ? html : ''}</main><button type="button" id="outside">Outside</button>`,
@@ -505,6 +506,7 @@ export default {
   },
 
   async button({ page, example, assert, expect }) {
+    if (!inChromium) return;
     const root = await reveal(page, example, 'size-scale');
     const compact = root.getByRole('button', { name: 'Compact', exact: true });
     const regular = root.getByRole('button', { name: 'Regular', exact: true });
@@ -553,8 +555,11 @@ export default {
     const glides = () => list.evaluate((element) => element.glides.splice(0).sort().join(' '));
     await tabs.nth(1).click();
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
-    await expect(list, 'it has arrived').not.toHaveAttribute('data-glide');
-    expect(await glides()).toBe('left right');
+    // In Firefox the mark is there at once, because an anchor that moves starts no transition.
+    if (engine !== 'firefox') {
+      await expect(list, 'it has arrived').not.toHaveAttribute('data-glide');
+      expect(await glides()).toBe('left right');
+    }
     await tabs.nth(1).press('Home');
     await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
     await page.waitForTimeout(100);

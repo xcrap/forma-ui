@@ -1,3 +1,4 @@
+import { engine } from '../engine.mjs';
 import { mount } from './pickers.mjs';
 import { mount as mountReact, said } from './react.mjs';
 
@@ -64,7 +65,8 @@ async function checkChoices(tools) {
   await expect.poll(async () => (await asked()).slice(2)).toEqual(['1 status=live']);
   await expect(status).toHaveValue('live');
   await expect(title).toBeFocused();
-  // So does the button that the browser draws.
+  // So does the button that the browser draws. Firefox has none.
+  if (engine === 'firefox') return;
   await author.fill('ana');
   await author.press('Enter');
   await expect.poll(async () => (await asked()).slice(3)).toEqual(['2 by=ana&status=live']);

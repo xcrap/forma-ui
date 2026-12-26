@@ -8,7 +8,7 @@ export async function plain(page, body, { headers = {}, root = '', style = '', o
   const at = (origin ?? new URL(page.url()).origin) + '/plain-' + Math.random();
   await page.route(at, (route) =>
     route.fulfill({
-      headers: { 'content-type': 'text/html', ...headers },
+      headers: { 'content-type': 'text/html; charset=utf-8', ...headers },
       body:
         `<!doctype html><html lang="en" data-fui="page" ${root}><title>Plain</title>` +
         '<link rel="stylesheet" href="/forma/styles/index.css">' +

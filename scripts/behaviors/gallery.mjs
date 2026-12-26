@@ -1,4 +1,5 @@
 import { showExample } from '../catalog-browser.mjs';
+import { inChromium } from '../engine.mjs';
 import { expect } from '../patience.mjs';
 import { mount, said } from './react.mjs';
 
@@ -134,6 +135,7 @@ async function checkOrder(tools) {
 
 /** A finger that rests picks an item up. One that moves at once scrolls the page. */
 async function checkOrderByTouch(tools) {
+  if (!inChromium) return;
   const { page } = tools;
   const client = await page.context().newCDPSession(page);
   await client.send('Emulation.setTouchEmulationEnabled', { enabled: true });

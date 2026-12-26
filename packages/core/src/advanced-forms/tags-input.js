@@ -98,7 +98,9 @@ export function enhanceTags(root) {
   const has = (name) => root.hasAttribute('data-' + name);
   const locked = () => holder.matches(':disabled') || holder.readOnly;
   const limitOf = () => Math.max(0, Number(root.dataset.limit)) || Infinity;
-  const optionsOf = () => Array.from(holder.list?.options ?? []).filter((option) => option.value);
+  // Firefox leaves the ones that cannot be chosen out of `options`.
+  const optionsOf = () =>
+    Array.from(holder.list?.querySelectorAll('option') ?? []).filter((option) => option.value);
   const plain = (text) => (has('ignore-case') ? fold(text) : text.normalize());
   const holds = (value) => keys.has(plain(value));
   const isChosen = (option) => holds(option.value);

@@ -847,8 +847,11 @@ export function enhanceChart(root) {
       const { x, width: wide } = label.getBBox();
       const near = (place) => place > x - 7 && place < x + wide + 7;
       if (!goals.some(({ value }) => near(along(value)))) continue;
-      label.setAttribute('data-crossed', '');
-      svg.append(label);
+      // Its outline is a second text below it. Firefox paints each figure with its own outline, which
+      // would cover the figure before.
+      const outline = label.cloneNode(true);
+      outline.setAttribute('data-crossed', '');
+      svg.append(outline, label);
     }
 
     // Notes stand in a row over the plot, each on a thin line up from what it is about.

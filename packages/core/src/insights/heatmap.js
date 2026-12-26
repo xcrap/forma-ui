@@ -226,12 +226,16 @@ export function enhanceHeatmap(root) {
 
   sync();
   const observer = new MutationObserver(sync);
+  let fitted = false;
   const resize = new win.ResizeObserver(() => {
     const scrolls = scroller.scrollWidth > scroller.clientWidth;
     root.toggleAttribute('data-scrolls', scrolls);
     // While every week fits, snapping would hold on to the oldest one, and go back to it as soon
     // as the window gets narrower.
     scroller.style.scrollSnapType = scrolls ? '' : 'none';
+    // Firefox goes back to the oldest one all the same.
+    if (fitted && scrolls) scroller.scrollLeft = 0;
+    fitted = !scrolls;
   });
   resize.observe(scroller);
   resize.observe(table);

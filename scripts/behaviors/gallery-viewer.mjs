@@ -1,4 +1,5 @@
 import { showExample } from '../catalog-browser.mjs';
+import { inChromium } from '../engine.mjs';
 import { expect } from '../patience.mjs';
 import { mount, said } from './react.mjs';
 import { plain } from './standards.mjs';
@@ -116,6 +117,7 @@ async function checkDrag({ page, example }) {
 
 /** Two fingers, two taps, and a finger that pulls the picture away. */
 async function checkTouch({ page, example }) {
+  if (!inChromium) return;
   const { links, dialog, count } = partsOf(example().locator('[data-fui="gallery"]'));
   const client = await page.context().newCDPSession(page);
   await client.send('Emulation.setTouchEmulationEnabled', { enabled: true });

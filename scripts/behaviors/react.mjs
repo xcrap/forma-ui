@@ -208,7 +208,8 @@ export default {
       await page.keyboard.press('Enter');
     };
     await expect(field).toHaveValue('912 345 678');
-    await field.press('End');
+    await field.focus();
+    await field.evaluate((input) => input.setSelectionRange(11, 11));
     await field.press('Backspace');
     await expect(field, 'the app keeps what is not whole yet').toHaveValue('912 345 67');
     await field.press('8');

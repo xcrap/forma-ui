@@ -34,22 +34,17 @@ export const swipe = (locator, { x = 0, y = 0, rest = 0 }) =>
       const box = element.getBoundingClientRect();
       const [left, top] = [box.left + box.width / 2, box.top + Math.min(24, box.height / 2)];
       const send = (type, share) => {
-        const touch = new Touch({
+        // Not every engine lets a page make a TouchEvent. This is all that is read of one.
+        const touch = {
           identifier: 1,
           target: element,
           clientX: left + x * share,
           clientY: top + y * share,
-        });
+        };
         const touches = type === 'touchend' ? [] : [touch];
-        element.dispatchEvent(
-          new TouchEvent(type, {
-            bubbles: true,
-            cancelable: true,
-            touches,
-            targetTouches: touches,
-            changedTouches: [touch],
-          }),
-        );
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        Object.assign(event, { touches, targetTouches: touches, changedTouches: [touch] });
+        element.dispatchEvent(event);
       };
       const wait = (time) => new Promise((done) => setTimeout(done, time));
       send('touchstart', 0);

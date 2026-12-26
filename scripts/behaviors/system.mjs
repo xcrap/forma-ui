@@ -1,5 +1,6 @@
 import { build } from 'esbuild';
 import { selectLanguage, showExample } from '../catalog-browser.mjs';
+import { engine, inChromium } from '../engine.mjs';
 
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
@@ -79,12 +80,12 @@ async function center(target) {
 /** Load the page again as a server template with `<html lang="en_US">` would send it. */
 async function reloadInUnderscoreLocale({ page, mode, expect }) {
   await page.addInitScript(() => {
-    // The page of the React samples.
+    // The page of the React samples. Firefox has the element before its attributes.
     new MutationObserver((_, observer) => {
-      if (!document.documentElement) return;
+      if (!document.documentElement?.lang) return;
       document.documentElement.lang = 'en_US';
       observer.disconnect();
-    }).observe(document, { childList: true });
+    }).observe(document, { childList: true, subtree: true });
     // The frames of the HTML samples, which bring their markup along.
     const set = Element.prototype.setAttribute;
     Element.prototype.setAttribute = function (name, value) {
@@ -424,6 +425,7 @@ export default {
     await expect.poll(color).not.toBe(enabled);
 
     // A finger gets the full height in every size.
+    if (!inChromium) return;
     await useFinger(page);
     for (const size of ['sm', 'lg']) {
       const field = example().locator('input').first();
@@ -518,7 +520,9 @@ export default {
     // The labels of the groups line up with the options, and each group stands apart.
     const groups = tools.example().locator('optgroup');
     await tools.expect(groups.first()).toHaveCSS('margin-block-start', '0px');
-    await tools.expect(groups.nth(1)).toHaveCSS('margin-block-start', '8px');
+    // Firefox draws the list outside of the page, and keeps this one.
+    if (engine !== 'firefox')
+      await tools.expect(groups.nth(1)).toHaveCSS('margin-block-start', '8px');
 
     const root = await variant(tools, 'searchable-list');
     await root.locator('[data-part="trigger"]').click();
@@ -634,6 +638,7 @@ export default {
   },
 
   async kanban({ page, mode, example, expect, assert }) {
+    if (!inChromium) return;
     const client = await useFinger(page);
     const finger = (type, point, timestamp) =>
       client.send('Input.dispatchTouchEvent', {

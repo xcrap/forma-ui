@@ -96,7 +96,9 @@
 42. React: the address of an `Icon` can hold quotes, and cannot add styles to the page.
 43. React: `data-remove-label` also names the remove buttons of the files in `items`. A disabled `Item` no longer hands your router's link an empty address.
 44. React: the `ref` of a `Slider` with two thumbs is the lower one, which also has the `id` and the `name`.
-45. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+45. Firefox no longer shows its own calendar icon in date fields and calendars, and the fields keep their width while the page loads. The icon no longer covers the year in a locked or disabled field.
+46. In Firefox, a chart number beside the goal line is whole again, suggestions also list the options that cannot be chosen, and a heatmap stays at its latest week when it gets narrower.
+47. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 

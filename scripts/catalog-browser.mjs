@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium } from '@playwright/test';
 import { preview } from 'vite';
 import { addressOf } from '../catalog/addresses.ts';
 import { unknownPage } from './build-pages.mjs';
+import { isHarmless, launch } from './engine.mjs';
 import { expect, leave, patience, watch } from './patience.mjs';
 
 export const snippets = new URL('../catalog/snippets/', import.meta.url);
@@ -64,7 +64,7 @@ export async function withCatalog(run) {
       preview: { host: '127.0.0.1', port: 0 },
     });
     const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
-    browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+    browser = await launch();
     await run(browser, origin);
   } finally {
     await browser?.close();
@@ -102,7 +102,10 @@ export async function visitEntries(browser, origin, entries, visit) {
       reducedMotion: 'reduce',
     });
     page.setDefaultTimeout(patience);
-    page.on('pageerror', (error) => faults.push(page.url() + ' ' + error.message));
+    page.on(
+      'pageerror',
+      ({ message }) => isHarmless(message) || faults.push(page.url() + ' ' + message),
+    );
     page.on('response', (response) => {
       if (response.status() >= 400) faults.push(response.status() + ' ' + response.url());
     });

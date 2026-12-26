@@ -40,7 +40,13 @@ export default {
     // A second click on the label leaves no word of it marked, and the field keeps focus.
     await counted.locator('label').dblclick();
     await expect(input).toBeFocused();
-    assert.equal(await input.evaluate((node) => String(node.ownerDocument.getSelection())), '');
+    // Firefox counts what is selected in the field as well.
+    assert.equal(
+      await input.evaluate(({ ownerDocument: doc, value }) =>
+        String(doc.getSelection()).replace(value, ''),
+      ),
+      '',
+    );
 
     // A column of labels lines the controls up, and gives way where there is no room.
     const column = await variant(tools, 'labels-in-a-column');

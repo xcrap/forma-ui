@@ -1,4 +1,5 @@
 import { showExample } from '../catalog-browser.mjs';
+import { engine } from '../engine.mjs';
 
 /** How far the thumb is from an option, in place and in width. */
 const thumbOffset = (input) => {
@@ -496,7 +497,8 @@ export default {
 
     // Whatever is focused sits above its neighbors, so they cannot cut into the ring.
     await buttons.nth(0).focus();
-    await page.keyboard.press('Tab');
+    // Safari passes buttons with Tab, and stops at them with the option key.
+    await page.keyboard.press(engine === 'webkit' ? 'Alt+Tab' : 'Tab');
     await expect(buttons.nth(1)).toBeFocused();
     const layers = await buttons.evaluateAll((nodes) =>
       nodes.map((node) => Number(getComputedStyle(node).zIndex) || 0),

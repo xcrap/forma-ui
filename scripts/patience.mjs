@@ -1,4 +1,5 @@
 import { expect as plain } from '@playwright/test';
+import { inChromium } from './engine.mjs';
 
 /**
  * How long a check waits for a page, in milliseconds. Several pages work at the same time here, on
@@ -14,9 +15,9 @@ const inTime = (promise, time) =>
 
 /** Follows a page, to tell what it was doing in case it stops to answer. */
 export async function watch(page) {
-  const session = await page.context().newCDPSession(page);
+  const session = inChromium && (await page.context().newCDPSession(page));
   // Only a page that had this before it froze can be stopped in the middle of its work.
-  await session.send('Debugger.enable');
+  if (session) await session.send('Debugger.enable');
   return {
     /** Nothing, or which code a frozen page is running. */
     async frozen() {
@@ -27,6 +28,7 @@ export async function watch(page) {
         )
       )
         return;
+      if (!session) return 'froze';
       const paused = new Promise((resolve) => session.once('Debugger.paused', resolve));
       session.send('Debugger.pause').catch(() => {});
       const place = await inTime(paused, 5_000);

@@ -428,6 +428,7 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     native('card', 'One card', '[data-card]'),
     { name: 'title', detail: 'The name of a card' },
     { name: 'moves', detail: 'The buttons to move a card' },
+    made('direction-icon', 'The icon in an arrow'),
     made('slot', 'The place where a dragged card lands'),
   ],
   meter: [
