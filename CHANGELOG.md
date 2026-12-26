@@ -12,6 +12,7 @@
 4. A one-time code with `inputmode="numeric"` takes only digits.
 5. If a page without a build step has `formafui@0.1/` in its addresses, write the whole version there. Behind a short number, a new version could leave a returning visitor without the parts that load later, such as the date picker.
 6. React: `title` of `TableFrame` is the title above the table, and no longer a tooltip. `onClick` of `Stat` makes the figure a button. The page size of `Pagination` is a `SelectMenu` in place of a native select.
+7. A phone field with your own list of countries is one field now, as with the automatic list. For two fields, set `data-layout="separate"`. In React there is one more element around its `select`.
 
 ### New components
 
@@ -66,7 +67,9 @@
 16. With very large text on a small phone, words no longer break and nothing sticks out. A select menu keeps the width of `--fui-field-width`, and fits in table cells and settings rows.
 17. A table that is marked busy restyles far fewer elements. Alignment from the editor is drawn by `data-fui="text"` too.
 18. New icons: `pause`, `play` and `text-align-justify`.
-19. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+19. A phone field with your own list of countries opens our list and never the one of the system. It shows the flag and the code.
+20. Typing a year in a date range with day notes no longer freezes the page. The arrow keys work in an empty date field when today is out of range.
+21. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
