@@ -122,6 +122,29 @@ const checks = {
       const last = await page.getByRole('button', { name: 'Delete' }).boundingBox();
       expect(last.x + last.width).toBeLessThanOrEqual(card.x + card.width);
     },
+    'nor does a title with a status and three buttons need more than a phone': async (tools) => {
+      const { page: catalog, expect } = tools;
+      const page = await catalog
+        .context()
+        .browser()
+        .newPage({ viewport: { width: 375, height: 700 }, hasTouch: true });
+      const button = (name) =>
+        `<button data-fui="button" data-size="sm" data-icon-only aria-label="${name}">x</button>`;
+      await plain(
+        page,
+        `<section data-fui="card" data-layout="panel"><div data-fui="table-frame"><div data-fui="table-scroll">
+          <table data-fui="table"><tbody><tr><th scope="row">Working the black sand of the island</th>
+          <td hidden></td><td><span data-fui="badge">Published</span></td><td><div data-fui="button-group">
+          ${['Edit', 'View', 'Delete'].map(button).join('')}</div></td></tr></tbody></table>
+        </div></div></section>`,
+        { origin: new URL(catalog.url()).origin },
+      );
+      const over = await page
+        .locator('[data-fui="table-scroll"]')
+        .evaluate((box) => box.scrollWidth - box.clientWidth);
+      expect(over, 'nothing to scroll to').toBe(0);
+      await page.close();
+    },
   },
   switch: {
     'large letters on a small phone keep whole words': async ({ page, expect }) => {

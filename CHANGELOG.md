@@ -11,6 +11,7 @@
 
 1. Moving through a long list of commands, selecting a branch of a tree and updating a table are faster.
 2. A form with a field named `getAttribute` can start and submit normally. A command palette inside another action leaves that action alone.
+3. On a phone, a table with a title, a status and three buttons no longer scrolls sideways by a few pixels.
 
 ## 0.2.1 (2026-12-26)
 

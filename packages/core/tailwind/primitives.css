@@ -2871,8 +2871,11 @@
   }
   /* On a phone the room before a column is enough, and three buttons in a row still fit. */
   @media (width < 30rem) {
+    [data-fui='table'] {
+      --_column-end: 0px;
+    }
     [data-fui='table'] :where(th, td) {
-      padding-inline-end: var(--fui-table-column-padding, 0px);
+      padding-inline-end: var(--fui-table-column-padding, var(--_column-end));
     }
   }
   [data-fui='table'] :where(th, td) {
@@ -2943,7 +2946,10 @@
       > tr
       > th:nth-last-child(n + 4) {
       @apply box-border;
-      min-inline-size: calc(6.25em + 2 * var(--fui-table-column-padding, var(--_x)));
+      min-inline-size: calc(
+        6.25em + var(--fui-table-column-padding, var(--_x)) +
+          var(--fui-table-column-padding, var(--_column-end, var(--_x)))
+      );
     }
     [data-fui='table'][data-fields='quiet'] > tbody > tr > * {
       > :is([data-fui='input'], [data-fui='input-group']) {
