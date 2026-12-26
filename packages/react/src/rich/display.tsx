@@ -4,6 +4,7 @@ import {
   useEffect,
   useImperativeHandle,
   useMemo,
+  useReducer,
   useRef,
   useState,
   type ComponentPropsWithRef,
@@ -35,10 +36,13 @@ export type CarouselProps = Omit<ComponentPropsWithRef<'section'>, 'children'> &
   perView?: number | undefined;
   /** Put the two buttons on the slides instead of over them. */
   controls?: 'above' | 'over' | undefined;
-  /** The slide to show. Change it together with `onIndexChange`. */
+  /**
+   * The slide to show. Change it together with `onIndexChange`. As long as it stays the same, the
+   * carousel goes back to it each time the slides have come to rest.
+   */
   index?: number | undefined;
   defaultIndex?: number | undefined;
-  /** Called while the slides move, however they do. */
+  /** Called while the slides move, however they do, except to the `index` that you have set. */
   onIndexChange?: ((index: number) => void) | undefined;
   /** The `children` of `previous` and `next` replace the arrows. `marker` is every dot. */
   parts?:
@@ -73,21 +77,32 @@ export function Carousel({
   ...props
 }: CarouselProps) {
   const say = useWords('carousel');
+  const [moves, moved] = useReducer((count: number) => count + 1, 0);
   const root = useBehavior<HTMLElement>(carouselBehaviors, {
     event: 'fui:slide-change',
-    onEvent: (event) => onIndexChange?.(event.detail.index),
+    onEvent({ detail: { index } }) {
+      // The parent has asked for this one. To hear it again would send a slow one back and forth.
+      if (index === wanted) return;
+      onIndexChange?.(index);
+      // Go back afterwards, unless the parent agrees.
+      if (wanted !== undefined) moved();
+    },
   });
   useImperativeHandle(ref, () => root.current!, [root]);
   const target = wanted ?? defaultIndex;
   const placed = useRef(false);
+  const last = useRef(target);
   useEffect(() => {
+    // The first one is where the carousel starts, so nothing moves there.
+    const instant = !placed.current;
+    const still = !instant && last.current === target;
     if (target !== undefined)
       root.current?.dispatchEvent(
-        // The first one is where the carousel starts, so nothing moves there.
-        new CustomEvent('fui:set-slide', { detail: { index: target, instant: !placed.current } }),
+        new CustomEvent('fui:set-slide', { detail: { index: target, instant, still } }),
       );
     placed.current = true;
-  }, [root, target]);
+    last.current = target;
+  }, [root, target, moves]);
   return (
     <section
       {...props}

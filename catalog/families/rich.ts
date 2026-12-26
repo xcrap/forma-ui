@@ -69,7 +69,7 @@ export const rich = [
         html: 'fui:slide-change, fui:set-slide',
         react: 'index, defaultIndex, onIndexChange(index)',
         detail:
-          'Reports { index } however the slides move. Send fui:set-slide with { index } to choose one.',
+          'Reports { index } however the slides move. Send fui:set-slide with { index } to choose one. In React, a carousel whose index stays the same goes back to it when the slides have come to rest.',
       },
     ],
   },

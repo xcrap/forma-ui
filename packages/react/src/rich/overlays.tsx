@@ -457,9 +457,10 @@ export function Popover({
 }: PopoverProps) {
   const generatedId = useId();
   const id = props.id ? props.id + '-panel' : generatedId;
-  const root = useBehavior<HTMLDivElement>(popoverBehaviors);
+  // Only a sheet can be pushed down, so the script starts again for another kind.
+  const root = useBehavior<HTMLDivElement>(popoverBehaviors, { structure: narrow });
   useImperativeHandle(ref, () => root.current!, [root]);
-  useOpenState(root, { open, defaultOpen, onOpenChange });
+  useOpenState(root, { open, defaultOpen, onOpenChange }, narrow);
   return (
     <div
       {...props}

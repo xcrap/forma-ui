@@ -19,9 +19,6 @@ export function enhanceTooltip(root) {
   // A key moves focus, and what a key asks for is there at once.
   const byKey = () => focusedIn(anchor) === anchor && anchor.matches(':focus-visible');
 
-  const { openDelay } = root.dataset;
-  if (openDelay) root.style.setProperty('--_wait', openDelay + 'ms');
-
   function place() {
     if (!isOpen()) return;
     const { side, ...options } = placementOf(root, { side: 'top', gap: 6, align: 'center' });
@@ -49,7 +46,7 @@ export function enhanceTooltip(root) {
     on(root, 'pointerenter', (event) => {
       if (event.pointerType === 'touch') return;
       hovered = true;
-      settle(isWarm() || isOpen() ? 0 : Number(openDelay ?? 400));
+      settle(isWarm() || isOpen() ? 0 : Number(root.dataset.openDelay ?? 400));
     });
     on(root, 'pointerleave', (event) => {
       if (event.pointerType === 'touch') return;

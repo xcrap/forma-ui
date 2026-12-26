@@ -507,9 +507,11 @@
   */
   :where([data-fui='tooltip']) {
     @apply relative inline-flex;
+    /* Every browser that counts the delay itself can read it here. The script does so in the others. */
+    --_wait: calc(attr(data-open-delay type(<number>), 400) * 1ms);
   }
   :where([data-fui='tooltip']) [interestfor] {
-    interest-delay-start: var(--_wait, 0.4s);
+    interest-delay-start: var(--_wait);
     interest-delay-end: 0.16s;
   }
   /* Once one hint in a toolbar is open, its neighbors answer at once. */

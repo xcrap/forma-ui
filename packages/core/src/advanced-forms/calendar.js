@@ -74,8 +74,7 @@ export function bindCalendar(
   const locale = localeOf(root);
   const format = (options) =>
     new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory', timeZone: 'UTC' });
-  const small = root.dataset.size === 'sm';
-  const heading = format({ month: small ? 'short' : 'long', year: 'numeric' });
+  const headings = {};
   const weekday = format({ weekday: 'narrow' });
   const fullDay = format({ dateStyle: 'full' });
   const shortDay = format({ dateStyle: 'medium' });
@@ -335,6 +334,15 @@ export function bindCalendar(
     );
     return button;
   }
+  /** The size can change later, and there is no room for a long name in a small one. */
+  function entitle() {
+    const month = root.dataset.size === 'sm' ? 'short' : 'long';
+    const heading = (headings[month] ??= format({ month, year: 'numeric' }));
+    panes.forEach((pane, index) => {
+      const caption = heading.format(parseDay(shift(first, index) + '-01'));
+      if (caption !== pane.title.textContent) pane.title.textContent = caption;
+    });
+  }
   function draw() {
     lastState = currentState();
     today = civilToday();
@@ -350,8 +358,6 @@ export function bindCalendar(
     panes.forEach((pane, index) => {
       const month = shift(first, index);
       const date = parseDay(month + '-01');
-      const caption = heading.format(date);
-      if (caption !== pane.title.textContent) pane.title.textContent = caption;
       // Not `disabled`, which would drop the focus of whoever has just come to the last month.
       pane.previous.setAttribute('aria-disabled', String(first <= monthOf(lowest())));
       pane.next.setAttribute('aria-disabled', String(month >= monthOf(highest())));
@@ -372,6 +378,7 @@ export function bindCalendar(
         }),
       );
     });
+    entitle();
     title.disabled = monthOf(lowest()) === monthOf(highest());
     if (view.hasAttribute('data-jump')) drawJump();
     follow();
@@ -393,6 +400,7 @@ export function bindCalendar(
       new CustomEvent('fui:month-change', { bubbles: true, detail: { month: first } }),
     );
   function refresh() {
+    entitle();
     if (lastState === currentState()) return;
     const active = focusedIn(root);
     const focused = view.contains(active) && active.dataset.date;

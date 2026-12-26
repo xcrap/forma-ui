@@ -41,10 +41,11 @@ export function enhanceSelectMenu(root) {
   if (select && root.dataset.enhanced !== undefined) mend(root, select);
   // A field around the component can bring the label.
   const label = root.querySelector('label') ?? select?.labels[0];
-  // Without a label of its own, the name can be one that only assistive technology hears.
-  const told = root.contains(label)
-    ? undefined
-    : ['aria-labelledby', 'aria-label'].find((name) => select?.getAttribute(name)?.trim());
+  // The name can be one that only assistive technology hears. It wins over the label, as on any
+  // control, and it can come later.
+  const findTold = () =>
+    ['aria-labelledby', 'aria-label'].find((name) => select?.getAttribute(name)?.trim());
+  let told = findTold();
   if (!select || !(label || told)) return () => {};
   // A list of several stays open while its rows are ticked, and the button counts them.
   const several = select.multiple;
@@ -69,18 +70,13 @@ export function enhanceSelectMenu(root) {
   const inline = root.dataset.layout === 'inline';
   const name = make('span', 'name');
   // The space keeps the visible words the same as the name that is read out.
-  if (inline && !told) trigger.append(name, ' ');
+  if (inline && (!told || root.contains(label))) trigger.append(name, ' ');
   trigger.append(value);
   // The whole name of the choice, where the button shows a shorter one.
   const whole = make('span', 'sr-label');
   whole.id = prefix + '-whole';
   whole.hidden = true;
-  const namedBy =
-    told === 'aria-labelledby'
-      ? select.getAttribute(told)
-      : told || wrapped
-        ? trigger.id
-        : label.id;
+  let namedBy;
   if (label) {
     label.htmlFor = trigger.id;
     // What it was for, see mend().
@@ -95,7 +91,6 @@ export function enhanceSelectMenu(root) {
   const panel = make('div', 'picker');
   panel.id = prefix + '-picker';
   panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-labelledby', namedBy);
   trigger.setAttribute('aria-controls', panel.id);
   const search = make('input', 'search');
   search.type = 'text';
@@ -107,7 +102,6 @@ export function enhanceSelectMenu(root) {
   const list = make('div', 'list');
   list.id = prefix + '-list';
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-labelledby', namedBy);
   if (several) list.setAttribute('aria-multiselectable', 'true');
   search.setAttribute('aria-controls', list.id);
   const empty = make('p', 'empty');
@@ -257,6 +251,9 @@ export function enhanceSelectMenu(root) {
       const nodes = namedBy.split(/\s+/).map((id) => root.getRootNode().getElementById?.(id));
       return nodes.map((node) => node?.textContent.trim() ?? '').join(' ');
     }
+    return textOf(label);
+  }
+  function textOf(label) {
     const text = label.cloneNode(true);
     for (const part of text.querySelectorAll('[data-fui="select-menu"], select')) part.remove();
     return text.textContent.trim();
@@ -273,9 +270,15 @@ export function enhanceSelectMenu(root) {
   }
   /** The text of a label can change, and so can the words that the page has for this one. */
   function rename() {
+    told = findTold() ?? (label ? undefined : told);
+    if (told === 'aria-labelledby') namedBy = select.getAttribute(told) ?? namedBy;
+    else namedBy = told || wrapped ? trigger.id : label.id;
+    describe(panel, 'aria-labelledby', namedBy);
+    describe(list, 'aria-labelledby', namedBy);
     const words = wordsOf();
-    say(name, words);
-    if (namedBy === trigger.id) describe(trigger, 'aria-label', words);
+    // What people see on the button stays the label.
+    say(name, label ? textOf(label) : words);
+    describe(trigger, 'aria-label', namedBy === trigger.id ? words : '');
     describe(clear, 'aria-label', word(root, 'clearLabel', { name: words }));
     describe(
       search,

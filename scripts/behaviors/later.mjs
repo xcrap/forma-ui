@@ -175,7 +175,154 @@ export default {
       await scene.getByRole('combobox', { name: /Search/ }).fill('zz');
       await expect(scene.getByText('No such city')).toBeVisible();
     },
+    // A name of its own wins over the label, as on a native control, from the start and later.
+    async ({ page, expect }) => {
+      const scene = await mount(
+        { page },
+        `const [own, setOwn] = useState({});
+         window.set = (next) => change(() => setOwn(next));
+         return <><span id="far">Harbor</span><SelectMenu label="City" options={items} search="always" {...own} /></>;`,
+        items,
+      );
+      const trigger = scene.locator('[data-part="trigger"]');
+      const named = async (name) => {
+        await expect(trigger).toHaveAccessibleName(name + ' Choose an option…');
+        await trigger.click();
+        await expect(scene.getByRole('dialog', { name, exact: true })).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(scene.getByRole('dialog')).toHaveCount(0);
+      };
+      await named('City');
+      await page.evaluate(() => window.set({ 'aria-label': 'City of birth' }));
+      await named('City of birth');
+      await page.evaluate(() => window.set({ 'aria-labelledby': 'far' }));
+      await named('Harbor');
+      await page.evaluate(() => window.set({}));
+      await named('City');
+      // The label is still the one to press.
+      await scene.getByText('City', { exact: true }).click();
+      await expect(scene.getByRole('combobox', { name: 'Search City' })).toBeVisible();
+    },
   ),
+  carousel: all(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const [index, setIndex] = useState(0);
+         window.set = (next) => change(() => setIndex(next));
+         const slides = ['a', 'b', 'c', 'd'].map((id) => ({ id, content: <div style={{ height: 80 }}>{id}</div> }));
+         return <><output>{index}</output><Carousel label="Days" slides={slides} index={index} onIndexChange={(next) => { said.push(next); if (window.late !== undefined) setTimeout(() => setIndex(next), window.late); }} /></>;`,
+    );
+    const track = scene.locator('[data-part="track"]');
+    const shows = scene.locator('[data-part="position"]');
+    const rests = (slide, when) =>
+      expect
+        .poll(
+          () =>
+            track.evaluate((node) => {
+              const left = node.getBoundingClientRect().left;
+              const lefts = [...node.children].map((one) => one.getBoundingClientRect().left);
+              return lefts.findIndex((other) => Math.abs(other - left) < 2);
+            }),
+          when,
+        )
+        .toBe(slide);
+    await expect(scene.locator('[data-ready]')).toBeAttached();
+    const next = scene.getByRole('button', { name: 'Next slide' });
+    await next.click();
+    await expect.poll(() => said(page), 'the page is asked').toEqual([1]);
+    await rests(0, 'a press is taken back');
+    await expect(shows).toHaveText('1 / 4');
+    // A mouse holds the slides. They stay with it, and go back when it lets go.
+    await track.hover();
+    await expect(track).toHaveAttribute('data-draggable', '');
+    const box = await track.boundingBox();
+    const [x, y] = [box.x + box.width - 20, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - box.width * 0.7, y, { steps: 12 });
+    await expect(shows).toHaveText('2 / 4');
+    const held = () => track.evaluate((node) => node.scrollLeft);
+    const before = await held();
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 400)));
+    expect(await held(), 'nothing pulls at them').toBe(before);
+    await page.mouse.up();
+    await rests(0, 'and so is a drag');
+    await expect(shows).toHaveText('1 / 4');
+    // With a page that agrees nothing goes back, and the page can still choose.
+    await page.evaluate(() => (window.late = 0));
+    await next.click();
+    await rests(1, 'the page agrees');
+    await expect(scene.locator('output')).toHaveText('1');
+    await page.evaluate(() => window.set(3));
+    await rests(3, 'the page chooses');
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+    await rests(3);
+    await expect(shows).toHaveText('4 / 4');
+    // One that answers late hears each slide once, or two quick presses would go on for ever.
+    await page.evaluate(() => window.set(0));
+    await rests(0, 'and the first again');
+    await page.evaluate(async () => {
+      window.late = 60;
+      window.said.length = 0;
+      const next = document.querySelector('#scene [data-step="next"]');
+      next.click();
+      await new Promise((done) => setTimeout(done, 30));
+      next.click();
+      await new Promise((done) => setTimeout(done, 1000));
+    });
+    expect(await said(page)).toEqual([1, 2]);
+    await rests(2, 'after two presses');
+  }),
+  tooltip: all(async ({ page, expect }) => {
+    // An input has no delay of the browser, a button has.
+    const scene = await mount(
+      { page },
+      `const [openDelay, setDelay] = useState(20_000);
+       window.set = (next) => change(() => setDelay(next));
+       return (
+         <>
+           <Tooltip content="By script" openDelay={openDelay}><input aria-label="A" /></Tooltip>
+           <Tooltip content="By the browser" openDelay={openDelay}><Button>B</Button></Tooltip>
+         </>
+       );`,
+    );
+    await expect(scene.locator('[data-mounted]')).toHaveCount(2);
+    await page.evaluate(() => window.set(0));
+    const button = scene.getByRole('button');
+    await scene.getByLabel('A').hover();
+    await expect(scene.getByText('By script')).toBeVisible({ timeout: 15_000 });
+    await button.hover();
+    await expect(scene.getByText('By the browser')).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => window.set(undefined));
+    // Warm ones have no wait at all.
+    await page.mouse.move(0, 0);
+    if (await button.evaluate((node) => 'interestDelayStart' in node.style))
+      await expect(button).toHaveCSS('interest-delay-start', '0.4s');
+  }),
+  popover: all(async ({ page, expect }) => {
+    // Only a sheet can be pushed down with a finger. The script asks for it when it starts.
+    const scene = await mount(
+      { page },
+      `const [narrow, setNarrow] = useState();
+       window.set = (next) => change(() => setNarrow(next));
+       return <Popover trigger="More" label="More" narrow={narrow} open onOpenChange={(open) => said.push(open)}>x</Popover>;`,
+    );
+    const panel = scene.locator('[data-part="surface"]');
+    await expect(panel).toBeVisible();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: 1, configurable: true });
+      window.heard = 0;
+      const own = EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener = function (type, ...rest) {
+        if (/^(touch|pointer)/.test(type) && this.dataset?.part === 'surface') window.heard++;
+        return own.call(this, type, ...rest);
+      };
+      window.set('sheet');
+    });
+    await expect.poll(() => page.evaluate(() => window.heard)).toBeGreaterThan(2);
+    await expect(panel).toBeVisible();
+    expect(await said(page)).toEqual([]);
+  }),
   autocomplete: all(
     checkLanguage(
       `<Autocomplete label="City" suggestions={['Porto']} onCreate={() => {}} />`,
@@ -223,6 +370,21 @@ export default {
       fill: ({ scene }) => scene.locator('[data-date]:not([data-outside])').nth(9).click(),
       kept: (scene) => scene.locator('input').inputValue(),
     }),
+    async ({ page, expect }) => {
+      const scene = await mount(
+        { page },
+        `const [size, setSize] = useState();
+         window.set = (next) => change(() => setSize(next));
+         return <Calendar label="Day" defaultValue="2026-02-10" size={size} />;`,
+      );
+      const title = scene.locator('[data-part="month-title"]');
+      await scene.getByRole('button', { name: 'Previous month' }).click();
+      await expect(title).toHaveText('January 2026');
+      await page.evaluate(() => window.set('sm'));
+      await expect(title, 'the same month, in short').toHaveText('Jan 2026');
+      await page.evaluate(() => window.set(undefined));
+      await expect(title).toHaveText('January 2026');
+    },
   ),
   'time-picker': all(checkLanguage(`<TimePicker label="Hour" />`, '[aria-label^="¶Choose"]')),
   'datetime-picker': all(checkLanguage(`<DatetimePicker label="At" />`, '[aria-label^="¶Choose"]')),

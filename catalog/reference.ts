@@ -58,7 +58,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'copy, copyFrom',
       html: 'data-copy, data-copy-from',
       detail:
-        'Copy a text, or what is in the element with that id. In React, copy can be a function that returns the text or a promise of it. In HTML, an empty data-copy takes the field beside the button. A tick shows for a moment, and fui:copy tells the page. Where the browser does not allow it, the element is selected and the button says so.',
+        'Copy a text, or what is in the element with that id. In React, copy can be a function that returns the text or a promise of it. A text that comes later is best passed as undefined until then, like an onClick: a button that gets either without having had it before is made anew and loses the focus. In HTML, an empty data-copy takes the field beside the button. A tick shows for a moment, and fui:copy tells the page. Where the browser does not allow it, the element is selected and the button says so.',
     },
     {
       react: 'iconOnly',

@@ -24,6 +24,15 @@ export function enhanceCarousel(root) {
   let pending = null;
   let shown;
   let timer;
+  // Somebody moves the slides, and they are not at rest yet. No script pulls at them until then.
+  let moving = false;
+  const held = () => moving || track.hasAttribute('data-free');
+  // The slide to go to after that.
+  let owed;
+  let back;
+  // Whether they have been moved since a page last sent them back. It does so once for each move,
+  // because a slide near the end cannot always come to its place.
+  let strayed = true;
   const slides = () => Array.from(track.children);
   const several = () => root.hasAttribute('data-per-view');
   function offset(slide) {
@@ -90,17 +99,33 @@ export function enhanceCarousel(root) {
     if (!target) return;
     pending = index;
     paint(index);
-    track.scrollBy({ left: offset(target), behavior: instant ? 'instant' : 'auto' });
+    // Not scrollBy(), which Safari counts from another place while the slides still move.
+    track.scrollTo({
+      left: track.scrollLeft + offset(target),
+      behavior: instant ? 'instant' : 'auto',
+    });
   }
   function settle() {
     pending = null;
+    moving = false;
     paint(position());
+    if (owed !== undefined) goBack();
+  }
+  /** A moment after they rest, because a page can be slow to say that it agrees. */
+  function goBack() {
+    clearTimeout(back);
+    back = setTimeout(() => {
+      if (owed === undefined || pending !== null || held()) return;
+      if (owed !== shown) go(owed);
+      owed = undefined;
+    }, 300);
   }
   // The count follows the slides while they move, and not only once they rest.
   track.addEventListener(
     'scroll',
     () => {
       if (pending !== null) return;
+      moving = strayed = true;
       const index = position();
       if (index !== shown) paint(index);
     },
@@ -137,6 +162,7 @@ export function enhanceCarousel(root) {
       if (control?.closest('[data-fui="carousel"]') !== root) return;
       if (control.getAttribute('aria-disabled') === 'true') return;
       const delta = control.dataset.step === 'next' ? visible() : -visible();
+      strayed = true;
       go(
         control.hasAttribute('data-slide-to')
           ? Number(control.dataset.slideTo)
@@ -146,21 +172,30 @@ export function enhanceCarousel(root) {
     { signal },
   );
   if ('onscrollend' in track) track.addEventListener('scrollend', settle, { signal });
-  else
-    track.addEventListener(
-      'scroll',
-      () => {
-        clearTimeout(timer);
-        timer = setTimeout(settle, 120);
-      },
-      { signal, passive: true },
-    );
-  // React and other scripts choose a slide with this.
+  else {
+    let fingers = 0;
+    const rest = () => {
+      clearTimeout(timer);
+      // A finger can hold them still for a while.
+      timer = setTimeout(() => (fingers ? rest() : settle()), 120);
+    };
+    const options = { signal, passive: true };
+    track.addEventListener('scroll', rest, options);
+    for (const type of ['touchstart', 'touchend', 'touchcancel'])
+      track.addEventListener(type, ({ touches }) => (fingers = touches.length), options);
+  }
+  // React and other scripts choose a slide with this. `still` is from a page in React that has not
+  // followed the slides: they finish their way, and go back.
   root.addEventListener(
     'fui:set-slide',
-    (event) => {
-      if (event.target === root && event.detail.index !== (pending ?? shown))
-        go(event.detail.index, event.detail.instant);
+    ({ target, detail: { index, instant, still } }) => {
+      if (target !== root) return;
+      owed = undefined;
+      if (index === (pending ?? shown) || (still && !strayed)) return;
+      strayed = false;
+      if (!still && !held()) return go(index, instant);
+      owed = index;
+      goBack();
     },
     { signal },
   );
@@ -178,5 +213,6 @@ export function enhanceCarousel(root) {
     observer.disconnect();
     resized.disconnect();
     clearTimeout(timer);
+    clearTimeout(back);
   };
 }

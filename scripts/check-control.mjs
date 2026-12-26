@@ -69,14 +69,23 @@ const carrierOf = (id) => scenes[id]?.carrier ?? id;
 function workbench(container, [id, carrier]) {
   const root = container.ownerDocument.documentElement;
   const undo = [];
-  const parts = [undefined, '::before', '::after', '::backdrop', '::placeholder', '::marker'];
+  // Reading a style takes long, so of the parts that only some elements have, only those are read.
+  const parts = [
+    [undefined, '*'],
+    ['::before', '*'],
+    ['::after', '*'],
+    ['::backdrop', 'dialog, [popover]'],
+    ['::placeholder', 'input, textarea'],
+    ['::marker', 'li, summary'],
+  ];
+  // Variables are listed too. Setting one that nobody reads must not count as a change. The names
+  // are the same for every element, and to ask for them each time takes most of a minute.
+  const names = [...getComputedStyle(root)].filter((name) => !name.startsWith('--'));
   const read = (element, pseudo) => {
     const style = getComputedStyle(element, pseudo);
     if (pseudo && style.content === 'none') return '';
     let text = '';
-    // Variables are listed too. Setting one that nobody reads must not count as a change.
-    for (const name of style)
-      if (!name.startsWith('--')) text += style.getPropertyValue(name) + ';';
+    for (const name of names) text += style.getPropertyValue(name) + ';';
     return text;
   };
   /** Everything the browser computed for the component, its parts and their generated content. */
@@ -85,7 +94,8 @@ function workbench(container, [id, carrier]) {
       .filter((element) => !element.closest('script, style, link'))
       .map((element) => {
         const { width, height } = element.getBoundingClientRect();
-        return parts.map((part) => read(element, part)).join('|') + width + 'x' + height;
+        const own = parts.filter(([, those]) => element.matches(those));
+        return own.map(([part]) => read(element, part)).join('|') + width + 'x' + height;
       });
   const all = (name) => container.querySelectorAll(`[data-fui='${name}']`);
   const frames = () =>
