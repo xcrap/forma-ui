@@ -288,11 +288,10 @@
     --_fill: transparent;
     --_pad: 0;
   }
-  /* Without room for a word beside them, the text leaves the row to the button that dismisses it. */
+  /* Move below the icon before splitting a word. Even a long URL fits on its own row. */
   [data-fui='callout'] > div {
     flex: 1 1 min(4.5em, 100%);
-    min-inline-size: 0;
-    @apply wrap-anywhere;
+    @apply max-inline-full wrap-break-word;
   }
   [data-fui='callout'] [data-part='icon'] {
     @apply inline-flex flex-none items-center block-lh;
