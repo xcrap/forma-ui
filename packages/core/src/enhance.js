@@ -105,12 +105,15 @@ function acquire(element, behavior) {
     element.setAttribute(mark, '');
   }
   instance.users++;
+  return instance;
 }
 
-function release(element, [, mount]) {
+function release(element, [, mount], instance = mounted.get(element).get(mount)) {
   const instances = mounted.get(element);
-  const instance = instances.get(mount);
-  if (--instance.users) return;
+  // It has ended already, when the element left the page.
+  if (!instance || instances.get(mount) !== instance) return;
+  // Nobody holds on to what has left the page, such as the button that opened a dialog.
+  if (--instance.users && element.isConnected) return;
   stop(instance);
   instances.delete(mount);
   if (instances.size) return;
@@ -120,8 +123,8 @@ function release(element, [, mount]) {
 
 /** Mounts one behavior on one element, shared with everybody else who needs it there. */
 export function share(element, behavior) {
-  acquire(element, behavior);
-  return () => release(element, behavior);
+  const instance = acquire(element, behavior);
+  return () => release(element, behavior, instance);
 }
 
 /** Starts again what has lost its parts, or everything on an element that has lost its mark. */

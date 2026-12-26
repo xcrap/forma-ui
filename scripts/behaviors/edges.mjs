@@ -1060,16 +1060,26 @@ const checks = {
   },
   dialog: {
     'gives the focus back when a page takes it away while it is open': async ({ page, expect }) => {
-      await plain(
-        page,
-        '<button type="button" command="show-modal" commandfor="ask">Ask</button><div id="around">' +
-          '<dialog id="ask" data-fui="dialog" aria-label="Sure?"><button autofocus>Yes</button></dialog></div>',
-      );
-      const opener = page.getByRole('button', { name: 'Ask' });
-      await opener.press('Enter');
-      await expect(page.getByRole('button', { name: 'Yes' })).toBeFocused();
-      await page.evaluate(() => document.querySelector('#around').remove());
-      await expect(opener).toBeFocused();
+      for (const opens of ['command="show-modal" commandfor="ask"', 'data-dialog-open="ask"']) {
+        await plain(
+          page,
+          `<button type="button" ${opens}>Ask</button><div id="around">` +
+            '<dialog id="ask" data-fui="dialog" aria-label="Sure?"><button autofocus>Yes</button></dialog></div>',
+        );
+        const opener = page.getByRole('button', { name: 'Ask' });
+        await opener.press('Enter');
+        await expect(page.getByRole('button', { name: 'Yes' })).toBeFocused();
+        const around = await page.evaluateHandle(() => document.querySelector('#around'));
+        await around.evaluate((part) => part.remove());
+        await expect(opener, opens).toBeFocused();
+        // The same dialog can come back, and works as before.
+        await around.evaluate((part) => document.body.append(part));
+        await expect(page.locator('#ask')).toHaveAttribute('data-mounted');
+        await page.evaluate(() => document.querySelector('#ask').close());
+        await opener.press('Enter');
+        await page.keyboard.press('Escape');
+        await expect(opener, opens).toBeFocused();
+      }
     },
     'knows a press outside in a document of its own': async ({ page, expect }) => {
       await plain(
