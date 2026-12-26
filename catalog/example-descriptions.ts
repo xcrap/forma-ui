@@ -132,6 +132,12 @@ export const notes: Record<string, string> = {
     'The title starts where the first column does, and names the table for a screen reader.',
   'editor/in-a-form-field':
     'The label, the hint and the message belong to the text, as in every other field. An empty paragraph does not count as an answer.',
+  'editor/styles-of-your-own':
+    'Name your own marks and paragraph styles in a list, and give each a class or an attribute. The editor keeps those and cleans away every other one, also from what is pasted.',
+  'editor/shown-on-the-page':
+    'Alignment is saved as data-align here, for a page that allows no style in its markup. Text with the article layout draws it as the editor does. Clean what comes from a form on your server first.',
+  'editor/a-few-styles':
+    'Give the menu only the styles that a text needs. The caret decides what its button says.',
   'editor/more-formats':
     'Underline, strikethrough, highlight and alignment come one by one, each with its name in the toolbar.',
   'date-picker/guesthouse-stay':

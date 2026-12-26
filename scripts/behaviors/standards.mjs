@@ -379,7 +379,7 @@ const checks = {
       await other.close();
     }
 
-    // On a phone the tools take two rows. More than that stay in one, which a finger moves.
+    // On a phone the tools stay in one row. What has no place there is in the menu at its end.
     const phone = await page
       .context()
       .browser()
@@ -389,13 +389,20 @@ const checks = {
         '<div data-fui="editor"><div data-part="toolbar">' +
         '<button type="button" data-format="bold" aria-label="Bold">B</button>'.repeat(count) +
         '</div><div data-part="document" aria-label="Text"></div></div>';
-      await plain(phone, tools(12) + tools(13), { origin });
-      const rows = await phone
-        .locator('[data-part="toolbar"]')
-        .evaluateAll((bars) =>
-          bars.map((bar) => new Set([...bar.children].map((tool) => tool.offsetTop)).size),
-        );
-      expect(rows).toEqual([2, 1]);
+      await plain(phone, tools(7) + tools(13), { origin });
+      const rows = await phone.locator('[data-part="toolbar"]').evaluateAll((bars) =>
+        bars.map((bar) => {
+          const shown = [...bar.children].filter((tool) => tool.offsetParent);
+          return new Set(shown.map((tool) => tool.offsetTop)).size;
+        }),
+      );
+      expect(rows).toEqual([1, 1]);
+      const more = phone.getByRole('button', { name: 'More tools' });
+      await expect(more).toHaveCount(1);
+      await more.tap();
+      const left = phone.getByRole('menuitemcheckbox', { name: 'Bold' });
+      expect(await left.count()).toBeGreaterThan(5);
+      await phone.keyboard.press('Escape');
       const wide = await phone.evaluate(() => document.documentElement.scrollWidth);
       expect(wide, 'the page itself stays in place').toBeLessThanOrEqual(390);
     } finally {

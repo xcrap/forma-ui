@@ -1,0 +1,59 @@
+<div data-fui="editor" style="inline-size: 32rem; max-inline-size: 100%">
+  <div role="group" aria-label="Text formatting" data-part="toolbar">
+    <div data-part="styles"></div>
+    <button type="button" data-format="bold" aria-label="Bold" aria-keyshortcuts="Meta+B Control+B">
+      B
+    </button>
+    <button
+      type="button"
+      data-format="italic"
+      aria-label="Italic"
+      aria-keyshortcuts="Meta+I Control+I"
+    >
+      I
+    </button>
+    <button type="button" data-format="small-caps" aria-label="Small caps"></button>
+    <button type="button" data-format="place" aria-label="Place">
+      <span data-fui="icon" data-icon="map-pin" aria-hidden="true"></span>
+    </button>
+    <button type="button" data-format="link" aria-label="Link" aria-keyshortcuts="Meta+K Control+K">
+      <span data-fui="icon" data-icon="link" aria-hidden="true"></span>
+    </button>
+    <button type="button" data-format="undo" aria-label="Undo" aria-keyshortcuts="Meta+Z Control+Z">
+      ↶
+    </button>
+    <button
+      type="button"
+      data-format="redo"
+      aria-label="Redo"
+      aria-keyshortcuts="Shift+Meta+Z Control+Y"
+    >
+      ↷
+    </button>
+  </div>
+  <div
+    data-part="document"
+    aria-label="Harvest story"
+    role="textbox"
+    aria-multiline="true"
+    contenteditable="true"
+  >
+    <h2>Vintage on the black rock</h2>
+    <p class="lead">The vines grow in the cracks of the lava, each behind its own low wall.</p>
+    <p>
+      The harvest starts in
+      <span class="small-caps">August</span>
+      close to the sea at
+      <span data-term="place">Lajido</span>
+      and climbs with the weeks.
+    </p>
+    <p class="note">The cooperative opens its cellar on weekdays.</p>
+  </div>
+  <textarea name="story" data-part="value" hidden readonly></textarea>
+  <datalist data-part="formats">
+    <option value="lead" data-type="paragraph" data-keys="Mod+Alt+1">Lead</option>
+    <option value="note" data-type="paragraph">Note</option>
+    <option value="small-caps" data-keys="Mod+Shift+K">Small caps</option>
+    <option value="place" data-attribute="data-term" data-icon="map-pin">Place</option>
+  </datalist>
+</div>

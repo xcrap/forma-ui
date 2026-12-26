@@ -1,0 +1,99 @@
+<div id="care-card" data-fui="stack" style="inline-size: 32rem; max-inline-size: 100%">
+  <div data-fui="editor" data-align-as="attribute">
+    <div role="group" aria-label="Text formatting" data-part="toolbar">
+      <div data-part="styles" data-styles="paragraph subheading"></div>
+      <button
+        type="button"
+        data-format="bold"
+        aria-label="Bold"
+        aria-keyshortcuts="Meta+B Control+B"
+      >
+        B
+      </button>
+      <button
+        type="button"
+        data-format="italic"
+        aria-label="Italic"
+        aria-keyshortcuts="Meta+I Control+I"
+      >
+        I
+      </button>
+      <button
+        type="button"
+        data-format="align-start"
+        aria-label="Align to the start"
+        aria-keyshortcuts="Shift+Meta+L Control+Shift+L"
+      >
+        ⇤
+      </button>
+      <button
+        type="button"
+        data-format="align-center"
+        aria-label="Center"
+        aria-keyshortcuts="Shift+Meta+E Control+Shift+E"
+      >
+        ↔
+      </button>
+      <button
+        type="button"
+        data-format="align-end"
+        aria-label="Align to the end"
+        aria-keyshortcuts="Shift+Meta+R Control+Shift+R"
+      >
+        ⇥
+      </button>
+      <button
+        type="button"
+        data-format="align-justify"
+        aria-label="Justify"
+        aria-keyshortcuts="Shift+Meta+J Control+Shift+J"
+      >
+        ≡
+      </button>
+      <button
+        type="button"
+        data-format="undo"
+        aria-label="Undo"
+        aria-keyshortcuts="Meta+Z Control+Z"
+      >
+        ↶
+      </button>
+      <button
+        type="button"
+        data-format="redo"
+        aria-label="Redo"
+        aria-keyshortcuts="Shift+Meta+Z Control+Y"
+      >
+        ↷
+      </button>
+    </div>
+    <div
+      data-part="document"
+      aria-label="Care card"
+      role="textbox"
+      aria-multiline="true"
+      contenteditable="true"
+    ></div>
+    <textarea name="care" data-part="value" hidden readonly>
+&lt;h3 data-align="center"&gt;Caring for your bowl&lt;/h3&gt;&lt;p data-align="center"&gt;Thrown by hand and fired twice, in our pottery by the harbor.&lt;/p&gt;&lt;p data-align="justify"&gt;Wash it in warm water and let it dry in the air. The glaze takes the heat of an oven, but no sudden change: a bowl that comes out of the refrigerator needs a while on the table before it goes in.&lt;/p&gt;&lt;p data-align="end"&gt;The pottery&lt;/p&gt;</textarea>
+  </div>
+  <div data-fui="card">
+    <div data-fui="text" data-layout="article">
+      <h3 data-align="center">Caring for your bowl</h3>
+      <p data-align="center">Thrown by hand and fired twice, in our pottery by the harbor.</p>
+      <p data-align="justify">
+        Wash it in warm water and let it dry in the air. The glaze takes the heat of an oven, but no
+        sudden change: a bowl that comes out of the refrigerator needs a while on the table before
+        it goes in.
+      </p>
+      <p data-align="end">The pottery</p>
+    </div>
+  </div>
+</div>
+<script type="module">
+  const example = document.getElementById('care-card');
+  const page = example.querySelector('[data-layout="article"]');
+  example.addEventListener('fui:editor-change', ({ detail }) => {
+    page.innerHTML = detail.html;
+  });
+</script>

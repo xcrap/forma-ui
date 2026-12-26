@@ -633,6 +633,33 @@
     }
   }
 
+  /* Where a paragraph of the editor stands, saved as an attribute. As a style it needs no rule. */
+  :where([data-fui='text'], [data-fui='editor'] > [data-part='document'])
+    :where(p, h1, h2, h3, h4, h5, h6):where(:not([data-fui])) {
+    &[data-align='start'] {
+      text-align: start;
+    }
+    &[data-align='center'] {
+      text-align: center;
+    }
+    &[data-align='end'] {
+      text-align: end;
+    }
+    &[data-align='left'] {
+      text-align: left;
+    }
+    &[data-align='right'] {
+      text-align: right;
+    }
+    &[data-align='justify'] {
+      text-align: justify;
+    }
+    /* Without hyphens a narrow column has holes. */
+    &:is([data-align='justify'], [style*='text-align: justify']) {
+      @apply hyphens-auto;
+    }
+  }
+
   /*
     Text that comes from an editor or a CMS, as plain elements. Every space is a multiple of one,
     and a component between the paragraphs keeps its own look.

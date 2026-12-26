@@ -320,7 +320,7 @@ export const richLabs = {
   ),
   editor: defineLab(
     [
-      choice('Toolbar', ['Essentials', 'Article', 'Prose', 'More formats']),
+      choice('Toolbar', ['Essentials', 'Article', 'Prose', 'More formats', 'Styles of your own']),
       choice('Typing', ['Plain', 'Markdown shortcuts']),
       choice('Word count', ['Visible', 'Hidden']),
       choice('Tools', ['Above the text', 'Beside a selection']),
@@ -347,7 +347,26 @@ export const richLabs = {
               ? ['heading', 'paragraph', 'quote', 'list', 'ordered', 'lift', 'undo', 'redo']
               : toolbar === 'Prose'
                 ? ['bold', 'italic', 'code', 'link', 'quote']
-                : ['underline', 'strike', 'highlight', 'align-start', 'align-center', 'align-end']
+                : toolbar === 'More formats'
+                  ? [
+                      'underline',
+                      'strike',
+                      'highlight',
+                      'align-start',
+                      'align-center',
+                      'align-end',
+                      'align-justify',
+                    ]
+                  : ['style', 'bold', 'italic', 'small-caps']
+        }
+        formats={
+          toolbar === 'Styles of your own'
+            ? [
+                { name: 'lead', label: 'Lead', type: 'paragraph' },
+                { name: 'note', label: 'Note', type: 'paragraph' },
+                { name: 'small-caps', label: 'Small caps' },
+              ]
+            : undefined
         }
       />
     ),

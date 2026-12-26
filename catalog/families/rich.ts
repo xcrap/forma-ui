@@ -556,7 +556,7 @@ export const rich = [
         html: 'What it keeps',
         react: 'The same',
         detail:
-          'It keeps p, h1 to h6, ul, ol with its start, li, blockquote, pre, hr, br, strong, em, code, s, u, mark and a with its address, and text-align in the style of a paragraph or a heading, whether the toolbar has a button for them or not. It writes b as strong, i as em, and del and strike as s. Everything else goes when it loads: the text of another element stays, and its classes, colors and other attributes do not. Images and tables are not kept: a picture is left out, and the words of a table run together. So do not open a text with those in it and save it again. A form can be sent without the editor, so clean the HTML on your server before you show it elsewhere.',
+          'It keeps p, h1 to h6, ul, ol with its start, li, blockquote, pre, hr, br, strong, em, code, s, u, mark and a with its address, text-align in the style of a paragraph or a heading, and the formats of your own, whether the toolbar has a button for them or not. An old align attribute, data-align and center are read as well. It writes b as strong, i as em, and del and strike as s. Everything else goes when it loads: the text of another element stays, and its classes, colors and other attributes do not. Images and tables are not kept: a picture is left out, and the words of a table run together. So do not open a text with those in it and save it again. A form can be sent without the editor, so clean the HTML on your server before you show it elsewhere.',
       },
       {
         html: 'The text inside [data-part="document"]',
@@ -571,10 +571,34 @@ export const rich = [
           'Choose bold, italic, inline code, link, paragraph, heading, bullet or ordered list, quote, lift, undo and redo.',
       },
       {
-        html: 'data-format="strike", "underline", "highlight", "align-start", "align-center", "align-end"',
+        html: 'data-format="strike", "underline", "highlight", "align-start", "align-center", "align-end", "align-justify"',
         react: "tools={['strike', 'underline', 'highlight', 'align-start', …]}",
         detail:
-          'More formats, for a text that needs them. Each one works once the toolbar names it, with its key and in what people paste. Alignment is for paragraphs and headings, and is saved as style="text-align: center" or end. A page with a strict Content-Security-Policy has to allow style attributes to show it, but not to edit it.',
+          'More formats, for a text that needs them. Each one works once the toolbar names it, with its key and in what people paste. Alignment is for paragraphs and headings. Start and end follow the direction of the text, and pasted left and right become one of them.',
+      },
+      {
+        html: 'data-align-as="attribute"',
+        react: 'alignAs="attribute"',
+        detail:
+          'An alignment is saved as style="text-align: center", which every page, feed reader and e-mail shows without our styles. Where a sanitizer or a strict Content-Security-Policy takes style attributes away, save data-align="center" instead. Text draws it. The editor reads both, so you can change this later.',
+      },
+      {
+        html: '[data-part="styles"] / data-styles="paragraph heading"',
+        react: "'style' in tools, textStyles",
+        detail:
+          'An empty element in the toolbar that becomes the menu for the style of a paragraph. Its button says what the caret stands in. It offers paragraph, heading, subheading, quote and your own paragraph styles, or what you list, in your order. codeblock is there as well.',
+      },
+      {
+        html: 'datalist[data-part="formats"] > option value, data-type, data-class, data-attribute, data-icon, data-keys',
+        react: 'formats={[{ name, label, type, className, attribute, icon, keys }]}',
+        detail:
+          'Marks and paragraph styles of your own. The value is the name for the toolbar, and also the class unless data-class gives another one, or several. With data-attribute="data-term" the HTML has data-term="name" in place of a class. data-type is mark (default), which writes a span, or paragraph. Without an icon, the button of a mark shows two letters that wear it. Only what this list names is kept, on loading, on pasting and in fui:editor-insert. Write the CSS yourself, for .lead and not for p.lead, so the menu can show it.',
+      },
+      {
+        html: '[data-part="toolbar"]',
+        react: 'tools',
+        detail:
+          'The tools stay in one row, in your order, so put first what people need most. What does not fit goes into a menu at the end, where each tool also has its name. Undo and redo stay outside. The toolbar is one stop for Tab.',
       },
       {
         html: 'data-format="" / fui:editor-insert',
@@ -644,7 +668,7 @@ export const rich = [
         html: 'data-markdown',
         react: 'markdown',
         detail:
-          'Turn a typed heading mark, list marker or quotation mark at the start of a paragraph into structured content. With strike in the toolbar, ~~text~~ is struck through.',
+          'Turn a typed heading mark, list marker or quotation mark at the start of a paragraph into structured content. With strike in the toolbar, ~~text~~ is struck through. Alignment and your own formats have no sign to type. They work with their tools and keys, and what is saved is HTML in every case.',
       },
       {
         html: '[data-part="word-count"]',

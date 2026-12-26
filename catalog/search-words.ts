@@ -39,7 +39,7 @@ export const searchWords: Partial<
   'description-list': 'details key value properties',
   dialog: 'drawer modal overlay sheet popup lightbox bottomsheet',
   dropdown: 'menu actions',
-  editor: 'markdown rich text wysiwyg',
+  editor: 'align center justify markdown paragraph styles rich text wysiwyg',
   'empty-state': 'blank zero no results',
   field: 'label error form hint validation formfield',
   'file-picker': 'attachment upload',

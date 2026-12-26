@@ -12,7 +12,12 @@ export const editorBehaviors = [
   [
     '[data-fui="editor"]',
     enhanceEditor,
-    ['[data-part="document"]', 'textarea[data-part="value"]', '[data-part="toolbar"]'],
+    [
+      '[data-part="document"]',
+      'textarea[data-part="value"]',
+      '[data-part="toolbar"]',
+      ':scope > [data-part="formats"]',
+    ],
   ],
   // Outside a field it says itself that it is empty.
   ['[data-fui="editor"]', enhanceField],

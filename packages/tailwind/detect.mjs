@@ -25,7 +25,7 @@ export const dependencies = {
   'datetime-picker': ['date-picker', 'time-picker'],
   dialog: ['dialog-group', 'button'],
   dropdown: ['button'],
-  editor: ['icon'],
+  editor: ['dropdown', 'icon'],
   'empty-state': ['icon'],
   'file-picker': ['icon'],
   'file-upload': ['dropdown', 'icon'],

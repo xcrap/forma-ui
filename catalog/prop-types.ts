@@ -689,8 +689,10 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     defaultText: 'string',
     defaultHTML: 'string',
     children: 'ReactNode',
-    tools:
-      "('align-center' | 'align-end' | 'align-start' | 'bold' | 'code' | 'heading' | 'highlight' | 'italic' | 'lift' | 'link' | 'list' | 'ordered' | 'paragraph' | 'quote' | 'redo' | 'strike' | 'underline' | 'undo' | EditorTool)[]",
+    tools: '(string | EditorTool)[]',
+    alignAs: "'attribute' | 'style'",
+    textStyles: 'string[]',
+    formats: 'EditorCustomFormat<string>[]',
     toolbar: "'bubble' | 'top'",
     slash: 'boolean',
     size: "'lg' | 'md' | 'sm'",

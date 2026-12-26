@@ -83,7 +83,11 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['Mod+B Mod+I Mod+E', 'Bold, italic and code.'],
     ['Mod+U Mod+Shift+X Mod+Shift+H', 'Underline, strike through and highlight, with their tools.'],
     ['Mod+K', 'Link the selected words, or change the link at the cursor.'],
-    ['Mod+Alt+2 Mod+Alt+0', 'Turn the line into a heading or back into a paragraph.'],
+    ['Mod+Alt+2 Mod+Alt+3 Mod+Alt+0', 'Turn the line into a heading or back into a paragraph.'],
+    [
+      'Mod+Shift+L Mod+Shift+E Mod+Shift+R Mod+Shift+J',
+      'Align to the left, the center or the right, or justify, with their tools.',
+    ],
     ['Mod+Shift+8 Mod+Shift+7', 'Start or end a bullet list or a numbered list.'],
     ['Enter', 'Start a paragraph or the next item. In an empty item, end the list.'],
     ['Shift+Enter', 'Start a new line in the same paragraph.'],
@@ -91,6 +95,10 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['Mod+Z Mod+Shift+Z', 'Undo and redo. Mod+Y redoes as well.'],
     ['Backspace', 'Right after a typed sign has changed the text, bring the sign back.'],
     ['Escape', 'Close the field for an address and keep the link as it was.'],
+    ['Alt+F10', 'Go from the text to the toolbar. Choosing a tool goes back to the text.'],
+    ['ArrowLeft ArrowRight', 'Move between the tools, which are one stop for Tab.'],
+    ['Home End', 'Move to the first or the last tool.'],
+    ['ArrowDown', 'Open the menu for the style of a paragraph, or the one with more tools.'],
   ],
   'file-upload': [
     ['ArrowLeft ArrowRight', 'On the handle of a picture, move it one place.'],

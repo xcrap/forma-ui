@@ -343,7 +343,6 @@
     [data-fui='button-group']:not([data-orientation='vertical']),
     [data-fui='tabs'] > [role='tablist']:not([aria-orientation='vertical']),
     :where([data-fui='kanban']) > [data-part='lanes'],
-    :where([data-fui='editor']) > [data-part='toolbar']:not([popover]):has(> :nth-child(13)),
     nav[data-fui='tabs'] {
       --_fade-start: 0px;
       --_fade-end: 0px;

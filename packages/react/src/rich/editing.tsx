@@ -9,6 +9,7 @@ import {
   type ComponentPropsWithRef,
   type ReactNode,
 } from 'react';
+import type { IconName } from '../essentials/icon-names.js';
 import { styleOptions } from '../essentials/options.js';
 import { join, type Parts } from '../parts.js';
 import { Button, type ComponentSize, type Tone } from '../primitives.js';
@@ -271,9 +272,10 @@ const formats = [
   ['underline', 'U', 'Meta+U Control+U'],
   ['strike', 'S', 'Shift+Meta+X Control+Shift+X'],
   ['highlight', 'H', 'Shift+Meta+H Control+Shift+H'],
-  ['align-start', '⇤'],
-  ['align-center', '↔'],
-  ['align-end', '⇥'],
+  ['align-start', '⇤', 'Shift+Meta+L Control+Shift+L'],
+  ['align-center', '↔', 'Shift+Meta+E Control+Shift+E'],
+  ['align-end', '⇥', 'Shift+Meta+R Control+Shift+R'],
+  ['align-justify', '≡', 'Shift+Meta+J Control+Shift+J'],
   ['link', '', 'Meta+K Control+K'],
   ['heading', 'H2', 'Alt+Meta+2 Control+Alt+2'],
   ['paragraph', '¶', 'Alt+Meta+0 Control+Alt+0'],
@@ -284,7 +286,26 @@ const formats = [
   ['undo', '↶', 'Meta+Z Control+Z'],
   ['redo', '↷', 'Shift+Meta+Z Control+Y'],
 ] as const;
-export type EditorFormat = (typeof formats)[number][0];
+/** `style` is the menu for the style of a paragraph. */
+export type EditorFormat = (typeof formats)[number][0] | 'style';
+/** What that menu can hold beside the styles of your own. */
+export type EditorTextStyle = 'paragraph' | 'heading' | 'subheading' | 'quote' | 'codeblock';
+/** A format of your own. The editor keeps its class or its attribute, and no other one. */
+export type EditorCustomFormat<Name extends string = string> = {
+  /** For `tools` and `textStyles`, and the class in the HTML as long as you give no other one. */
+  name: Name;
+  label: string;
+  /** A mark is for words, as bold is. A paragraph has one style at a time, as a heading. */
+  type?: 'mark' | 'paragraph' | undefined;
+  /** One class or several, when the class is not the name. */
+  className?: string | undefined;
+  /** An attribute in place of a class, with the name as its value. */
+  attribute?: `data-${string}` | undefined;
+  /** Without one, the button of a mark shows two letters that wear it. */
+  icon?: IconName | undefined;
+  /** Such as `Mod+Shift+K`. Mod is ⌘ on a Mac and Ctrl elsewhere. */
+  keys?: string | undefined;
+};
 /** A button of your own in the toolbar. `insert` puts markup where the cursor is. */
 export type EditorTool = {
   id: string;
@@ -296,7 +317,10 @@ export type EditorTool = {
  * `id`, `aria-describedby` and `aria-invalid` belong to the control of the form, as in every other
  * field. Everything else goes to the outer element.
  */
-export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+export type EditorProps<Name extends string = never> = Omit<
+  ComponentPropsWithRef<'div'>,
+  'children'
+> & {
   /** Leave it out only inside a FormField, which brings its own label. */
   label?: string | undefined;
   name?: string | undefined;
@@ -314,7 +338,13 @@ export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   children?: ReactNode;
   markdown?: boolean | undefined;
   wordCount?: boolean | undefined;
-  tools?: readonly (EditorFormat | EditorTool)[] | undefined;
+  tools?: readonly (EditorFormat | NoInfer<Name> | EditorTool)[] | undefined;
+  /** Marks and paragraph styles of your own. `tools` and `textStyles` take their names. */
+  formats?: readonly EditorCustomFormat<Name>[] | undefined;
+  /** What the menu of the tool `style` holds, in this order. */
+  textStyles?: readonly (EditorTextStyle | NoInfer<Name>)[] | undefined;
+  /** How the HTML keeps an alignment: `text-align` in a style, or `data-align`. */
+  alignAs?: 'style' | 'attribute' | undefined;
   /** `bubble` shows the tools beside a selection and leaves the text alone otherwise. */
   toolbar?: 'top' | 'bubble' | undefined;
   /** A slash at the start of an empty paragraph lists the blocks that can go there. */
@@ -338,7 +368,7 @@ export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
       }>
     | undefined;
 };
-export function Editor({
+export function Editor<Name extends string = never>({
   label,
   name,
   required,
@@ -353,6 +383,9 @@ export function Editor({
   markdown,
   wordCount,
   tools = ['bold', 'italic', 'heading', 'list', 'undo', 'redo'],
+  formats: own,
+  textStyles,
+  alignAs,
   toolbar,
   slash,
   readOnly,
@@ -364,7 +397,7 @@ export function Editor({
   parts,
   ref,
   ...props
-}: EditorProps) {
+}: EditorProps<Name>) {
   const say = useWords('editor');
   const [content] = useState(() => children ?? <p>{defaultText}</p>);
   const root = useBehavior<HTMLDivElement>(editorBehaviors, {
@@ -392,6 +425,7 @@ export function Editor({
         'max-length': maxLength,
         size,
         appearance,
+        'align-as': alignAs === 'attribute' && alignAs,
       })}
     >
       <div {...parts?.toolbar} role="group" aria-label={say('toolbarLabel')} data-part="toolbar">
@@ -413,6 +447,22 @@ export function Editor({
                 aria-label={tool.label}
               >
                 {tool.icon}
+              </button>
+            );
+          if (tool === 'style')
+            return <div key={tool} data-part="styles" data-styles={textStyles?.join(' ')} />;
+          const format = own?.find(({ name }) => name === tool);
+          if (format)
+            // The editor adds the letters and the keys.
+            return (
+              <button
+                {...parts?.tool}
+                type="button"
+                key={tool}
+                data-format={tool}
+                aria-label={format.label}
+              >
+                {format.icon && <span data-fui="icon" data-icon={format.icon} aria-hidden="true" />}
               </button>
             );
           const [, letters, keys] = formats.find(([id]) => id === tool)!;
@@ -471,6 +521,22 @@ export function Editor({
         hidden
         readOnly
       />
+      {own && own.length > 0 && (
+        <datalist data-part="formats">
+          {own.map(({ name, label, type, className, attribute, icon, keys }) => (
+            <option
+              key={name}
+              value={name}
+              label={label}
+              data-type={type}
+              data-class={className}
+              data-attribute={attribute}
+              data-icon={icon}
+              data-keys={keys}
+            />
+          ))}
+        </datalist>
+      )}
     </div>
   );
 }

@@ -347,6 +347,9 @@
     &[data-icon='monitor'] {
       --_glyph: 62.5% 100%;
     }
+    &[data-icon='text-align-justify'] {
+      --_glyph: 75% 100%;
+    }
   }
   /* The same glyphs, for buttons that hold a sign of their own. */
   [data-part='dismiss'],
@@ -386,6 +389,9 @@
     [data-format='align-end'],
     [data-format='align-start']:dir(rtl) {
       --_glyph: 50% 100%;
+    }
+    [data-format='align-justify'] {
+      --_glyph: 75% 100%;
     }
     [data-format='heading'] {
       --_glyph: 87.5% 50%;

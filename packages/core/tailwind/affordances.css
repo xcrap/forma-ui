@@ -466,7 +466,8 @@
     > [data-part='dismiss']
     > span:not([data-fui='icon']),
   :where([data-fui='composer']) [data-clear-files]:not(:has(*))::before,
-  :where([data-fui='editor']) [data-format]:not(:has([data-fui='icon']))::before {
+  :where([data-fui='editor'])
+    [data-format]:not(:has([data-fui='icon'], [data-part='letters']))::before {
     content: '';
     @apply block flex-none;
     inline-size: 1rem;
@@ -475,7 +476,7 @@
     background-color: currentColor;
     mask-image: url('../src/essentials/assets/icons.svg');
     mask-repeat: no-repeat;
-    mask-position: var(--_glyph);
+    mask-position: var(--_glyph, -9999px -9999px);
     mask-size: 900% 1300%;
     @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
@@ -485,7 +486,8 @@
       > [data-part='dismiss']
       > span:not([data-fui='icon']),
     :where([data-fui='composer']) [data-clear-files]:not(:has(*))::before,
-    :where([data-fui='editor']) [data-format]:not(:has([data-fui='icon']))::before {
+    :where([data-fui='editor'])
+      [data-format]:not(:has([data-fui='icon'], [data-part='letters']))::before {
       background-color: ButtonText;
     }
   }
@@ -503,23 +505,10 @@
     block-size: 0.95em;
   }
 
-  /* Undo keeps room for redo and redo moves back into it, so a full toolbar wraps both at once. */
-  [data-fui='editor'] [data-part='toolbar'] {
-    --_step: var(--fui-control-sm);
-  }
   @media (pointer: coarse) {
-    [data-fui='editor'] [data-part='toolbar'] {
-      --_step: 2.75rem;
-    }
     /* As wide as every button is tall here. */
     [data-fui='carousel'] [data-part='controls'] > button {
       inline-size: 3rem;
     }
-  }
-  [data-fui='editor'] [data-format='undo']:has(+ [data-format='redo']) {
-    margin-inline-end: var(--_step);
-  }
-  [data-fui='editor'] [data-format='undo'] + [data-format='redo'] {
-    margin-inline-start: calc(var(--_step) * -1);
   }
 }

@@ -1,10 +1,27 @@
 import { formScope } from '../advanced-forms/shared.js';
-import { made, starting } from '../enhance.js';
+import { enhanceDropdown } from '../dropdown.js';
+import { made, share, starting } from '../enhance.js';
 import { placeBeside } from '../overlay-origin.js';
-import { attachTips } from '../tips.js';
+import { attachTips, keysOf } from '../tips.js';
 import { clearProblem, hasWords, requireWords, showProblem, standFor } from '../validation.js';
 import { word } from '../words.js';
 import { bindSuggest, matching } from './suggest.js';
+
+/** A name can start with the letters on the button: "H2 – Heading level 2". */
+const labelOf = (button) =>
+  (button.getAttribute('aria-label') ?? button.textContent).trim().replace(/^\S.{0,7} – /, '');
+/** What the engine needs of the library. The page has loaded all of it already. */
+const library = {
+  word,
+  placeBeside,
+  bindSuggest,
+  matching,
+  made,
+  share,
+  enhanceDropdown,
+  keysOf,
+  labelOf,
+};
 
 let count = 0;
 /** Writes only a difference, because validation.js follows these attributes as well. */
@@ -103,32 +120,8 @@ export function enhanceEditor(root) {
   const field = root.querySelector('textarea[data-part="value"]');
   const bound = connect(root, content, field);
 
-  /** Show which kind of block holds the cursor; the engine only reports inline marks. */
+  /** Whether there is only the placeholder to read. */
   function describe() {
-    const selection = root.ownerDocument.getSelection();
-    const start = selection?.anchorNode;
-    const inside = start && start !== content && content.contains(start);
-    const element = inside
-      ? start.nodeType === Node.ELEMENT_NODE
-        ? start
-        : start.parentElement
-      : content.firstElementChild;
-    const within = (selector) => {
-      const match = element?.closest(selector);
-      return Boolean(match && content.contains(match) && match !== content);
-    };
-    const nearest = element?.closest('ul, ol');
-    const blocks = {
-      heading: within('h1, h2, h3, h4, h5, h6'),
-      paragraph: within('p'),
-      list: within('ul') && nearest.localName === 'ul',
-      ordered: within('ol') && nearest.localName === 'ol',
-      quote: within('blockquote'),
-    };
-    for (const [format, pressed] of Object.entries(blocks))
-      root
-        .querySelector('[data-format="' + format + '"]')
-        ?.setAttribute('aria-pressed', String(pressed));
     content.toggleAttribute(
       'data-empty',
       content.children.length <= 1 &&
@@ -137,7 +130,7 @@ export function enhanceEditor(root) {
     );
   }
 
-  function watchBlocks() {
+  function watchText() {
     const life = new AbortController();
     const { signal } = life;
     root.ownerDocument.addEventListener('selectionchange', describe, { signal });
@@ -174,22 +167,29 @@ export function enhanceEditor(root) {
   const engine = import('./editor-engine.js')
     .then(({ mountEditor }) => {
       if (disposed) return;
-      const unmountEngine = mountEditor(root, {
-        word,
-        placeBeside,
-        bindSuggest,
-        matching,
-        made,
+      function run() {
+        const unmountEngine = mountEditor(root, library);
+        const stopWatching = watchText();
+        const toolbar = root.querySelector('[data-part="toolbar"]');
+        const stopTips = toolbar && attachTips(toolbar, { label: labelOf });
+        return () => {
+          stopTips?.();
+          stopWatching();
+          unmountEngine();
+        };
+      }
+      let stop = run();
+      // What an editor can hold is settled when it starts, so other formats need another start.
+      const formats = new MutationObserver(() => {
+        stop();
+        stop = run();
       });
-      const stopWatching = watchBlocks();
-      const toolbar = root.querySelector('[data-part="toolbar"]');
-      // A name can start with the letters on the button: "H2 – Heading level 2".
-      const label = (button) => button.getAttribute('aria-label').replace(/^\S.{0,7} – /, '');
-      const stopTips = toolbar && attachTips(toolbar, { label });
+      const list = root.querySelector(':scope > [data-part="formats"]');
+      const whole = { attributes: true, childList: true, characterData: true, subtree: true };
+      if (list) formats.observe(list, whole);
       unmount = () => {
-        stopTips?.();
-        stopWatching();
-        unmountEngine();
+        formats.disconnect();
+        stop();
       };
     })
     .catch(() => {

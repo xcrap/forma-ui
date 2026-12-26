@@ -16,6 +16,7 @@ export default function Example() {
         'align-start',
         'align-center',
         'align-end',
+        'align-justify',
         'undo',
         'redo',
       ]}

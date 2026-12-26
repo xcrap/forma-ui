@@ -2086,15 +2086,20 @@
   :where([data-fui='editor']) [data-part='toolbar'] {
     --_beside: var(--fui-space-half);
     --_apart: var(--fui-space-3);
-    @apply flex items-center;
+    --_row: var(--_button);
+    /* It holds one row. That it can wrap keeps it from making what is around it wider. */
+    @apply flex flex-wrap items-center;
     gap: var(--_beside);
-    @apply flex-wrap;
     /* The first icon starts where the text under it does. */
     padding: var(--fui-space-2) calc(var(--_side) + (1rem - var(--_button)) / 2) 0;
   }
-  :where([data-fui='editor']) [data-format] {
+  /* What does not fit has a row in a menu. The button stays, for that row to press. */
+  [data-fui='editor'] [data-part='toolbar'] > :is([data-stowed], [data-part='more'][hidden]) {
+    @apply hidden;
+  }
+  :where([data-fui='editor']) :is([data-format], [data-part='menu-button']) {
     --fui-icon-size: 1rem;
-    @apply grid place-content-center;
+    @apply grid flex-none place-content-center;
     inline-size: var(--_button);
     block-size: var(--_button);
     padding: 0;
@@ -2111,46 +2116,19 @@
     background: var(--fui-accent-soft);
     @apply text-fui-text;
   }
-  /*
-    Marks, blocks, lists and alignment are four groups, and the space between them says so. It
-    follows the last button of a group, so a second row starts where the first one does.
-  */
-  :where([data-fui='editor'])
-    :is(
-      :is(
-        [data-format='bold'],
-        [data-format='italic'],
-        [data-format='code'],
-        [data-format='strike'],
-        [data-format='underline'],
-        [data-format='highlight']
-      ):has(
-        + :is(
-          [data-format='heading'],
-          [data-format='paragraph'],
-          [data-format='quote'],
-          [data-format='list'],
-          [data-format='ordered']
-        )
-      ),
-      :is([data-format='heading'], [data-format='paragraph'], [data-format='quote']):has(
-        + :is(
-          [data-format='bold'],
-          [data-format='italic'],
-          [data-format='code'],
-          [data-format='strike'],
-          [data-format='underline'],
-          [data-format='highlight'],
-          [data-format='list'],
-          [data-format='ordered']
-        )
-      ),
-      [data-format]:not([data-format^='align-']):has(+ [data-format^='align-']),
-      [data-format^='align-']:has(+ [data-format]:not([data-format^='align-']))
-    ) {
-    margin-inline-end: var(--_apart);
+  /* A hairline between marks, blocks, lists and alignment. The engine knows where one starts. */
+  :where([data-fui='editor']) [data-part='toolbar'] > [data-divided] {
+    @apply relative;
+    margin-inline-start: var(--_apart);
+    &::after {
+      content: '';
+      @apply absolute;
+      inset-block: calc(50% - 0.5rem);
+      inset-inline-start: calc((var(--_apart) + var(--_beside) + 1px) / -2);
+      border-inline-start: 1px solid var(--fui-border);
+    }
   }
-  :where([data-fui='editor']) [data-format]:disabled {
+  :where([data-fui='editor']) :is([data-format], [data-part='menu-button']):disabled {
     @apply cursor-not-allowed;
     &:not([aria-pressed='true']) {
       @apply opacity-fui-disabled;
@@ -2161,30 +2139,106 @@
     @apply ms-auto;
   }
   @media (hover: hover) {
-    :where([data-fui='editor']) [data-format]:enabled:hover:not([aria-pressed='true']) {
+    :where([data-fui='editor'])
+      :is([data-format], [data-part='menu-button']):enabled:hover:not([aria-pressed='true']) {
       background: var(--fui-hover);
       @apply text-fui-text;
     }
   }
-  :where([data-fui='editor']) [data-format]:enabled:active:not([aria-pressed='true']) {
+  :where([data-fui='editor']) [data-part='menu-button'][aria-expanded='true'],
+  :where([data-fui='editor'])
+    :is([data-format], [data-part='menu-button']):enabled:active:not([aria-pressed='true']) {
     background: var(--fui-pressed);
     @apply text-fui-text;
   }
   :where([data-fui='editor']) [data-format][aria-pressed='true']:enabled:active {
     background: color-mix(in srgb, var(--fui-text) 16%, transparent);
   }
-  /* The targets are large enough to touch, so two groups and the history fit one row on a phone. */
+
+  /* The style of a paragraph. It keeps the width of its longest name under every caret. */
+  :where([data-fui='editor']) [data-part='styles'] {
+    @apply flex-none;
+    min-block-size: var(--_row);
+  }
+  :where([data-fui='editor']) [data-part='styles'] [data-part='menu-button'] {
+    @apply flex items-center;
+    inline-size: auto;
+    padding-inline: var(--fui-space-2);
+    @apply text-fui-text;
+    font: var(--fui-weight-regular) var(--fui-type-sm) / 1.25rem var(--fui-font);
+  }
+  :where([data-fui='editor']) [data-part='styles'] [data-part='current'] {
+    @apply block truncate text-start;
+    max-inline-size: 9rem;
+    &::after {
+      content: attr(data-longest);
+      @apply invisible block overflow-hidden;
+      block-size: 0;
+    }
+  }
+  /*
+    A row shows its style by the letters alone: their color, their weight and their size, up to
+    what a row can hold. What the page gives the box of a paragraph has no place in a menu, so
+    this holds against every style of the page.
+  */
+  :where([data-fui='editor']) [data-part='preview'] > [data-part='look'] {
+    display: contents !important;
+    > [data-part='name'] {
+      font-size: min(1em, 1.125rem);
+    }
+    &:is([data-style='heading'], [data-style='subheading']) {
+      font-weight: var(--fui-weight-medium);
+    }
+    &[data-style='heading'] {
+      font-size: 1.125rem;
+      letter-spacing: var(--fui-tracking-md);
+    }
+    &[data-style='quote'] {
+      @apply text-fui-muted;
+      > [data-part='name'] {
+        padding-inline-start: 0.5em;
+        border-inline-start: 2px solid var(--fui-control-edge);
+      }
+    }
+  }
+  /* Letters that wear a mark of the page, on its button and in its row. */
+  :where([data-fui='editor']) [data-part='letters'] {
+    font: var(--fui-weight-medium) 0.8125rem / 1.25 var(--fui-font);
+    @apply whitespace-nowrap;
+    [data-part='name'] {
+      font-size: min(1em, 0.875rem);
+    }
+  }
+  :where([data-fui='editor']) [data-part='more'] [data-part='letters'] {
+    @apply text-fui-muted flex flex-none justify-center;
+    inline-size: var(--_row-icon);
+  }
+  /* The ticks have a column of their own beside the signs, also where a row cannot have one. */
+  :where([data-fui='editor'])
+    [data-part='more']
+    :where([role='menu']:has(> [aria-checked]))
+    > [role='menuitem']::before {
+    content: '';
+    @apply flex-none;
+    inline-size: var(--_row-icon);
+    block-size: 1rem;
+  }
+  /* The targets are large enough to touch, so they need no room between them. */
   @media (pointer: coarse) {
     :where([data-fui='editor']) [data-part='toolbar'] {
       --_beside: 0px;
-      --_apart: var(--fui-space-1);
+      --_apart: calc(var(--fui-space-1) * 2);
+      --_row: var(--fui-touch-target);
     }
-    :where([data-fui='editor']) [data-format] {
-      @apply flex-none inline-fui-touch-target block-fui-touch-target;
+    :where([data-fui='editor']) :is([data-format], [data-part='menu-button']) {
+      @apply inline-fui-touch-target block-fui-touch-target;
     }
-    /* What two rows cannot hold stays in one, and a finger moves it. */
-    :where([data-fui='editor']) [data-part='toolbar']:has(> :nth-child(13)) {
-      @apply flex-nowrap overflow-x-auto overscroll-x-contain scrollbar-none;
+    :where([data-fui='editor']) [data-part='styles'] [data-part='menu-button'] {
+      inline-size: auto;
+    }
+    /* Whoever has the keys has a pointer as well. */
+    :where([data-fui='editor']) [data-part='toolbar'] [data-part='shortcut'] {
+      @apply hidden;
     }
   }
   /* Set like the page the text is for: 16 pixels, about 60 characters a line. */
@@ -2337,9 +2391,8 @@
     }
   }
   [data-fui='editor'] > [data-part='toolbar'][popover] {
-    @apply p-fui-1 flex-nowrap;
+    @apply p-fui-1;
     max-inline-size: calc(100vw - 1rem);
-    @apply overflow-x-auto;
     &:not(:popover-open) {
       @apply hidden;
     }
@@ -2407,7 +2460,8 @@
     background-color: color-mix(in srgb, var(--fui-focus) 24%, transparent);
   }
   :where([data-fui='editor']:not([data-ready])) [data-part='toolbar'] {
-    @apply invisible;
+    @apply invisible overflow-clip;
+    block-size: calc(var(--_row) + var(--fui-space-2));
   }
   /* The room that the script leaves and takes. */
   @media (scripting: enabled) {
@@ -2806,7 +2860,7 @@
     outline-offset: var(--fui-ring-offset);
   }
   /* These sit inside a clipped frame, so their ring turns inward. */
-  :where([data-fui='editor']) [data-format]:focus-visible,
+  :where([data-fui='editor']) :is([data-format], [data-part='menu-button']):focus-visible,
   :where([data-fui='kanban']) :is([data-move], [data-part='add']):focus-visible {
     outline-offset: calc(var(--fui-ring-width) * -1);
   }

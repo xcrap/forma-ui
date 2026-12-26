@@ -465,3 +465,26 @@ main[data-preview-content][data-menu-above]:not(:has(dialog[open])) {
 [data-part='sample'] {
   margin-block-start: var(--fui-space-3);
 }
+/* The styles of the page that the examples of the editor give a name. */
+.lead {
+  color: var(--fui-muted);
+  font-size: 1.25em;
+  line-height: 1.5;
+}
+.note {
+  padding: var(--fui-space-3) var(--fui-space-4);
+  border-radius: var(--fui-radius);
+  background: var(--fui-subtle);
+}
+.small-print {
+  color: var(--fui-muted);
+  font-size: 0.875em;
+}
+.small-caps {
+  font-variant-caps: small-caps;
+  letter-spacing: 0.04em;
+}
+[data-term='place'] {
+  text-decoration: underline dotted var(--fui-faint);
+  text-underline-offset: 0.2em;
+}

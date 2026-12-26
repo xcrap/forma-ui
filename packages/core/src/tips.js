@@ -7,7 +7,7 @@ const NAMED = 'button[aria-label], a[href][aria-label]';
 const symbols = { Meta: '⌘', Control: '⌃', Alt: '⌥', Shift: '⇧', Enter: '↵', Escape: 'Esc' };
 
 /** The key to print: `data-keys` as it is written, or the one from `aria-keyshortcuts`. */
-function keysOf(element) {
+export function keysOf(element) {
   if (element.dataset.keys) return element.dataset.keys;
   const choices = element.getAttribute('aria-keyshortcuts')?.trim().split(/\s+/);
   if (!choices) return '';
