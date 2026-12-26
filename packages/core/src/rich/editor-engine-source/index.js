@@ -32,21 +32,23 @@ function completed(text) {
 /** What a slash at the start of a paragraph offers. */
 const blocks = ['heading', 'subheading', 'list', 'ordered', 'quote', 'codeblock', 'rule'];
 
-/** The whole link around the cursor, or the selection. */
+/** The whole link around the cursor, or the selection. A bold word in it does not end it. */
 function linkAt({ doc, selection, schema }) {
   const { $from, from, to, empty } = selection;
   let found;
+  let link;
   doc.nodesBetween($from.start(), $from.end(), (node, at) => {
-    const mark = schema.marks.link.isInSet(node.marks);
-    if (!mark || at > from || at + node.nodeSize < from) return;
-    found = { from: at, to: at + node.nodeSize, href: mark.attrs.href };
+    const href = schema.marks.link.isInSet(node.marks)?.attrs.href;
+    const start = href !== undefined && link?.href === href ? link.from : at;
+    link = href === undefined ? undefined : { from: start, to: at + node.nodeSize, href };
+    if (link && start <= from && link.to >= from) found = link;
   });
   return found && (empty || found.to >= to) ? found : { from, to, href: '' };
 }
 
 /*
   Markup is only read in documents that run nothing, and then goes through the schema. A page that
-  enforces Trusted Types allows it under this name.
+  enforces Trusted Types allows two names: this one, and ProseMirrorClipboard for what is pasted.
 */
 const inert = { createHTML: (markup) => markup };
 const policy = globalThis.trustedTypes?.createPolicy('forma-editor', inert) ?? inert;
@@ -165,6 +167,8 @@ export function mountEditor(root, library) {
   const limitPlugin = new Plugin({
     filterTransaction(transaction, state) {
       if (!transaction.docChanged || limit() === Infinity) return true;
+      // Undo brings back a text that was too long from the start.
+      if (transaction.getMeta(historyPlugin)) return true;
       const length = lengthOf(transaction.doc);
       return length <= limit() || length <= lengthOf(state.doc);
     },
@@ -245,6 +249,8 @@ export function mountEditor(root, library) {
         const href = event.clipboardData?.getData('text/plain').trim() ?? '';
         // An address pasted over words makes a link of them.
         if (empty || !/^https?:\/\/\S+$/.test(href) || !address(href)) return false;
+        // In a block of code it is text.
+        if (!$from.parent.type.allowsMarkType(marks.link)) return false;
         view.dispatch(view.state.tr.addMark(from, to, marks.link.create({ href })));
         return true;
       },
@@ -274,6 +280,7 @@ export function mountEditor(root, library) {
         editor.updateState(editor.state.apply(transaction));
         updateToolbar();
         if (transaction.docChanged) {
+          dropLink();
           synchronize(true);
           // For the form, someone has typed into its field.
           field?.dispatchEvent(new Event('input', { bubbles: true }));
@@ -570,6 +577,7 @@ export function mountEditor(root, library) {
     'pageshow',
     () => {
       if (!field || field.value === written) return;
+      dropLink();
       editor.updateState(createState(read(field.value)));
       synchronize(false);
       updateToolbar();
@@ -584,6 +592,7 @@ export function mountEditor(root, library) {
       clearTimeout(resetTimer);
       resetTimer = setTimeout(() => {
         if (event.defaultPrevented) return;
+        dropLink();
         editor.updateState(createState(initial));
         synchronize(true);
         updateToolbar();

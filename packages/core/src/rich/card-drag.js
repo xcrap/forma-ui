@@ -263,6 +263,8 @@ export function enableCardDrag(root, { signal, timing, drop }) {
             if (drag) finish();
             return;
           }
+          // The button went up somewhere else.
+          if (!e.buttons) return cancel();
           if (!drag) {
             if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < reach) return;
             card.setPointerCapture(e.pointerId);

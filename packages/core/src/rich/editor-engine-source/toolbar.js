@@ -92,7 +92,7 @@ export function bindToolbar(root, toolbar, options) {
       dispose();
       menu.remove();
     });
-    return { menu, button };
+    return { menu, button, panel };
   }
   function addRow(role, value, text) {
     const row = create('button');
@@ -189,6 +189,8 @@ export function bindToolbar(root, toolbar, options) {
     addKeys(row, tool.getAttribute('aria-keyshortcuts'));
     return row;
   }
+  /** What the menu lists. The row can have another width by the time somebody chooses. */
+  let listed = [];
   const more = addMenu(
     (menu) => {
       menu.dataset.part = 'more';
@@ -201,14 +203,15 @@ export function bindToolbar(root, toolbar, options) {
       label: say('moreLabel'),
       fill() {
         let family;
-        return stowed().flatMap((tool, index) => {
+        listed = stowed();
+        return listed.flatMap((tool, index) => {
           const next = familyOf(tool) ?? family;
           const apart = family && next !== family;
           family = next;
           return apart ? [create('hr'), toolRow(tool, index)] : toolRow(tool, index);
         });
       },
-      onPick: (index) => stowed()[index]?.click(),
+      onPick: (index) => listed[index]?.click(),
     },
   );
   more.button.dataset.indicator = 'none';
@@ -285,6 +288,7 @@ export function bindToolbar(root, toolbar, options) {
         while (family === 'align' && loose.length && familyOf(loose.at(-1)) === family);
       }
     }
+    if (more.menu.hidden && more.panel.matches(':popover-open')) more.panel.hidePopover();
     if (toolbar.querySelector('[data-stowed]:focus')) more.button.focus();
     rove();
   }

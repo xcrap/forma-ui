@@ -125,6 +125,8 @@ export function sortTiles(list, { root, signal, onSort, keeps = controls }) {
   }
   function track() {
     const { tile, x, y } = press;
+    // The page has drawn the list anew, and the tile must not come back into it.
+    if (tile.parentElement !== list) return release(true);
     const all = tiles();
     const over = all.findIndex((item) => {
       if (item === tile) return false;
@@ -160,7 +162,8 @@ export function sortTiles(list, { root, signal, onSort, keeps = controls }) {
     const tile = all.find((item) => item.contains(handle));
     const place = Math.min(all.length - 1, Math.max(0, to));
     const from = all.indexOf(tile);
-    if (place === from) return;
+    // The page can take the tile away while the menu of its handle is open.
+    if (!tile || place === from) return;
     put(tile, place);
     if (onSort(tile, true, from) === false) put(tile, from);
     // Not every browser moves a tile without taking the focus, and React moves it once more.
@@ -187,8 +190,9 @@ export function sortTiles(list, { root, signal, onSort, keeps = controls }) {
     const rest = () => win.setTimeout(() => (landed = false));
     if (stillDown) listen(doc, 'pointerup', rest, { capture: true, once: true });
     else rest();
-    const moved = tiles().indexOf(tile) !== home;
-    if (moved && (cancelled || onSort(tile, false, home) === false)) put(tile, home);
+    const at = tiles().indexOf(tile);
+    if (at < 0) return;
+    if (at !== home && (cancelled || onSort(tile, false, home) === false)) put(tile, home);
     // React puts it in its new place after this.
     queueMicrotask(() =>
       slide([[tile, tile]], from, {
@@ -219,6 +223,8 @@ export function sortTiles(list, { root, signal, onSort, keeps = controls }) {
         { signal: life.signal },
       );
     mine('pointermove', (e) => {
+      // The button went up somewhere else.
+      if (!e.buttons) return release(true);
       const far =
         Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) > (byTouch ? 8 : REACH);
       if (far) tap.handle = null;

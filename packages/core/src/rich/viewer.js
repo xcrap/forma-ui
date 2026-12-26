@@ -80,6 +80,10 @@ export function enhanceViewer(root) {
     const link = linksOf(root)[index];
     if (!link) return;
     try {
+      if (viewer && !viewer.isWhole) {
+        viewer.destroy();
+        viewer = undefined;
+      }
       if (!viewer) {
         const { createLightbox } = await load();
         if (turn !== asked || signal.aborted) return;
@@ -106,7 +110,8 @@ export function enhanceViewer(root) {
   for (const type of ['pointerover', 'focusin'])
     listen(type, (event) => coming || (linkAt(event) && load().catch(() => {})));
   listen('pointerdown', (event) => {
-    const link = !event.button && linkAt(event);
+    // A finger may only scroll the page, and would load every picture that it touches.
+    const link = !event.button && event.pointerType !== 'touch' && linkAt(event);
     // The time between the press and the click is enough for many pictures.
     if (link) new win.Image().src = link.href;
   });
@@ -131,5 +136,6 @@ export function enhanceViewer(root) {
   return () => {
     life.abort();
     viewer?.destroy();
+    if (pushed) win.history.scrollRestoration = restoration;
   };
 }

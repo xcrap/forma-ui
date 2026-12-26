@@ -1,5 +1,6 @@
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
+import { fold } from '../fold.js';
 import { placeBeside, setOverlayOrigin } from '../overlay-origin.js';
 
 let sequence = 0;
@@ -115,9 +116,8 @@ export function bindSuggest(root, input, { label, signal, onPick }) {
 
 /** The items whose value or label begins a word with what is written, in any case, without accents. */
 export function matching(items, query, limit = 8) {
-  const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  const wanted = plain(query);
+  const wanted = fold(query);
   return items
-    .filter(({ value, label = '' }) => (' ' + plain(value + ' ' + label)).includes(' ' + wanted))
+    .filter(({ value, label = '' }) => (' ' + fold(value + ' ' + label)).includes(' ' + wanted))
     .slice(0, limit);
 }

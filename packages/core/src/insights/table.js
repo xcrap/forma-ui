@@ -160,7 +160,8 @@ export function enhanceTable(table) {
   }
 
   /* Rows that open. */
-  const detailOf = (button) => doc.getElementById(button.getAttribute('aria-controls'));
+  const detailOf = (button) =>
+    button.getRootNode().getElementById?.(button.getAttribute('aria-controls'));
   function toggle(button) {
     const detail = detailOf(button);
     if (!detail || !send('fui:table-expand', { id: detail.id, open: detail.hidden }, true)) return;

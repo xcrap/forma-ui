@@ -76,9 +76,16 @@ export function enhanceGallery(root) {
   root.addEventListener(
     'click',
     (event) => {
-      const { target } = event;
+      const { target, shiftKey } = event;
       const all = boxes();
-      if (target.closest('[data-select="none"]')) {
+      const around = shiftKey && target.closest('label[data-part="select"]');
+      // Firefox does not press the box for a click with Shift beside it.
+      if (around && !all.includes(target)) {
+        event.preventDefault();
+        all
+          .find((input) => around.contains(input))
+          ?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey }));
+      } else if (target.closest('[data-select="none"]')) {
         check(all, false);
         count(true);
         // The button goes with the bar, so the focus returns to where it all began.
@@ -86,7 +93,7 @@ export function enhanceGallery(root) {
       } else if (target.matches('input[data-select="all"]')) check(all, target.checked);
       else if (all.includes(target)) {
         const [from, to] = [all.indexOf(last), all.indexOf(target)];
-        if (event.shiftKey && from >= 0)
+        if (shiftKey && from >= 0)
           check(all.slice(Math.min(from, to), Math.max(from, to) + 1), target.checked);
         last = target;
       }

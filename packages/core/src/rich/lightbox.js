@@ -355,19 +355,45 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
 
   /** The page has changed its list while a picture is open, as when more of them have loaded. */
   function recount() {
-    const all = linksOf(root);
-    const at = all.indexOf(links[index]);
-    if (at < 0) return;
-    const shift = at - index;
-    links = all;
-    index = at;
-    if (shift) slides = new Map(Array.from(slides, ([place, slide]) => [place + shift, slide]));
-    fillStage();
-    draw();
-    tell();
+    const shown = here();
+    links = linksOf(root);
+    // A list that was sent again has new links to the same pictures.
+    const find = ({ link }, before) => {
+      const same = links.indexOf(link);
+      if (same >= 0) return same;
+      const value = valueOf(link, before);
+      return links.findIndex((one, at) => one.href === link.href && valueOf(one, at) === value);
+    };
+    // One that has left the page stays until somebody goes on to the next.
+    if (find(shown, index) < 0) links = links.toSpliced(index, 0, shown.link);
+    const before = slides;
+    slides = new Map();
+    const place = find(shown, index);
+    for (const [at, slide] of before) {
+      const to = slide === shown ? place : find(slide, at);
+      if (to < 0 || (to === place && slide !== shown)) {
+        slide.box.remove();
+        continue;
+      }
+      slide.link = links[to];
+      slides.set(to, slide);
+    }
+    index = place;
   }
   const changes = new win.MutationObserver((all) => {
-    if (here() && all.some(({ target }) => !dialog.contains(target))) recount();
+    if (!here()) return;
+    const isWhole = stage.isConnected;
+    if (isWhole && all.every(({ target }) => dialog.contains(target))) return;
+    recount();
+    // The page has replaced everything around it as well, and nobody can see it any more.
+    if (!isWhole) {
+      dialog.close();
+      return end();
+    }
+    fillStage();
+    draw();
+    lift(here());
+    tell();
   });
 
   /** Another picture. It slides in when it is beside this one and somebody pushed it there. */
@@ -433,6 +459,7 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
         // Opened by the page, as any other dialog.
         links = linksOf(root);
         if (links.length) begin(0);
+        else dialog.close();
       }
     },
     { signal },
@@ -441,7 +468,9 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
   /* Zoom. The point under the pointer or between the fingers stays where it is. */
   const nearest = () => {
     const { size, at } = here();
-    return clamp(size.width / at.width, 2, 5);
+    // A very long picture is a thin line at first, and can be read once it fills the other side.
+    const filled = Math.max(room.width / at.width, room.height / at.height);
+    return clamp(size.width / at.width, 2, Math.max(5, filled));
   };
   const largest = () => Math.max(4, nearest() * 1.5);
   /** How far the picture can go each way before its edge comes into the window. */
@@ -527,6 +556,8 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
     'pointermove',
     (event) => {
       if (!points.has(event.pointerId) || !hold) return;
+      // The button went up somewhere else.
+      if (!event.buttons) return lose(event);
       points.set(event.pointerId, { x: event.clientX, y: event.clientY });
       const now = between();
       const x = now.x - hold.start.x;
@@ -652,9 +683,19 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
   let pushedAt = 0;
   const hasSteps = ({ deltaMode, deltaX, deltaY, wheelDeltaY }) =>
     deltaMode === 1 || (!deltaX && Boolean(wheelDeltaY) && wheelDeltaY !== -3 * deltaY);
+  /** The words below a picture that do not fit, when there is still something of them that way. */
+  function captionTo(event) {
+    const { caption } = here() ?? {};
+    const isThere = event.type === 'keydown' || caption?.contains(event.target);
+    if (!caption || !isThere || zoomed()) return;
+    const down = event.key ? event.key === 'ArrowDown' : event.deltaY > 0;
+    const rest = caption.scrollHeight - caption.clientHeight;
+    return (down ? rest - caption.scrollTop > 1 : caption.scrollTop > 0) && caption;
+  }
   stage.addEventListener(
     'wheel',
     (event) => {
+      if (!event.ctrlKey && captionTo(event)) return;
       event.preventDefault();
       if (leaving || points.size || !here()) return;
       const { deltaX, deltaY, ctrlKey, timeStamp } = event;
@@ -694,7 +735,10 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
   // Beyond the pictures too, or the page behind would scroll.
   dialog.addEventListener(
     'wheel',
-    (event) => event.target.closest('[data-part="actions"]') || event.preventDefault(),
+    (event) => {
+      if (event.target.closest('[data-part="actions"]')) return;
+      if (event.ctrlKey || !captionTo(event)) event.preventDefault();
+    },
     { signal, passive: false },
   );
 
@@ -719,7 +763,7 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
         ArrowDown: [0, -1],
       }[key];
       if (key === ' ' && target.closest('button, a')) return;
-      if (push && zoomed()) {
+      if (push && zoomed() && !leaving) {
         const { x, y } = { ...state, ...motion.goal };
         const far = 0.2 * Math.min(room.width, room.height);
         motion.run(inside({ x: x + push[0] * far, y: y + push[1] * far }, state.scale));
@@ -729,7 +773,8 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
       else if (key === '+' || key === '=') zoomTo(state.scale * 1.5);
       else if (key === '-') zoomTo(state.scale / 1.5);
       else if (key === '0') zoomTo(1);
-      else if (!push && key !== ' ') return;
+      else if (push) captionTo(event)?.scrollBy({ top: push[1] * -40 });
+      else if (key !== ' ') return;
       event.preventDefault();
     },
     { signal },
@@ -762,6 +807,10 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
   watch.observe(stage);
 
   return {
+    /** Not any more when the page has replaced what is around it. */
+    get isWhole() {
+      return stage.isConnected;
+    },
     show(at, { reason, instant = true } = {}) {
       links = linksOf(root);
       if (dialog.open && !leaving) go(at, { instant });

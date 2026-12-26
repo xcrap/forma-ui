@@ -50,9 +50,11 @@ export function enhanceComposer(root) {
     }
     const count = root.querySelector('[data-part="character-count"]');
     if (count) {
-      count.textContent = input.value.length + ' / ' + input.maxLength;
+      const { value, maxLength } = input;
+      const isLimited = maxLength >= 0;
+      count.textContent = isLimited ? value.length + ' / ' + maxLength : value.length;
       // Typing stops at the limit, so the count speaks up before it does.
-      count.toggleAttribute('data-near', input.value.length >= input.maxLength * 0.9);
+      count.toggleAttribute('data-near', isLimited && value.length >= maxLength * 0.9);
     }
     const { rows, style, dataset } = input;
     if (!dataset.maxRows) return;
@@ -75,7 +77,8 @@ export function enhanceComposer(root) {
     const known = (file) =>
       before.some(({ name, size }) => name === file.name && size === file.size);
     const fresh = Array.from(files).filter((file) => accepts(file, target.accept) && !known(file));
-    hold(target.multiple ? [...before, ...fresh] : fresh.slice(0, 1));
+    const all = [...before, ...fresh];
+    hold(target.multiple ? all : all.slice(-1));
   }
   function write(text) {
     input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
@@ -209,9 +212,12 @@ export function enhanceComposer(root) {
   // A picture from the clipboard, or a file dropped on the text, goes where the button puts one.
   const holdsFiles = (data) => attachments() && !input.disabled && data?.types.includes('Files');
   listen(input, 'paste', (event) => {
-    if (!holdsFiles(event.clipboardData)) return;
+    const { clipboardData } = event;
+    if (!holdsFiles(clipboardData)) return;
+    // Word and Excel add a picture of the text, which is what someone wants to paste.
+    if (['text/html', 'text/plain'].every((type) => clipboardData.getData(type).trim())) return;
     event.preventDefault();
-    add(event.clipboardData.files, held);
+    add(clipboardData.files, held);
   });
   listen(root, 'dragover', (event) => {
     if (!holdsFiles(event.dataTransfer)) return;
