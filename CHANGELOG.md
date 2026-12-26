@@ -48,6 +48,7 @@
 9. A folder that cannot be read no longer stops `fui build`, `fui check` or `--watch`. You get a warning with its name.
 10. `bunx formafui` answers a mistake in the command with one sentence, and writes nothing.
 11. The `fui` program no longer contains the path of the home folder where it was built.
+12. `fui search` finds components by the name of an attribute, event, React prop or style variable, such as `fui search data-format` or `fui search --fui-gallery-gap`, and suggests an example that shows it.
 
 ### Components
 
