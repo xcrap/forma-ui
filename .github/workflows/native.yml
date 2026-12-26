@@ -40,11 +40,12 @@ jobs:
       fail-fast: false
       matrix:
         # A push builds what a Mac of a developer cannot. GitHub does not always have a Mac to give,
-        # so those two only run when somebody starts this by hand, for a new version.
+        # so those two only run when somebody starts this by hand, for a new version. It has hardly
+        # any with an Intel chip. The program for those is made on the other kind, which runs it too.
         include: >-
           ${{ fromJSON(github.event_name == 'push'
           && '[{"platform":"linux-x64","runner":"ubuntu-22.04"},{"platform":"windows-x64","runner":"windows-2025"}]'
-          || '[{"platform":"linux-x64","runner":"ubuntu-22.04"},{"platform":"windows-x64","runner":"windows-2025"},{"platform":"macos-x64","runner":"macos-15-intel"},{"platform":"macos-arm64","runner":"macos-15"}]') }}
+          || '[{"platform":"linux-x64","runner":"ubuntu-22.04"},{"platform":"windows-x64","runner":"windows-2025"},{"platform":"macos-x64","runner":"macos-15","target":"x86_64-apple-darwin"},{"platform":"macos-arm64","runner":"macos-15"}]') }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -56,6 +57,12 @@ jobs:
       # One version by name. A newer Rust can bring new rules, which would fail without a change here.
       - run: rustup toolchain install 1.98.1 --profile minimal --component clippy,rustfmt
       - run: rustup default 1.98.1
+      - name: Build for the other kind of Mac, and make sure that it runs here
+        if: matrix.target
+        run: |
+          rustup target add ${{ matrix.target }}
+          arch -x86_64 /usr/bin/true || softwareupdate --install-rosetta --agree-to-license
+          echo "CARGO_BUILD_TARGET=${{ matrix.target }}" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build:cli
       - run: cargo test --locked --manifest-path cli/Cargo.toml
