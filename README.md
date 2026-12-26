@@ -137,10 +137,12 @@ fui build -i ./sources-admin/styles.css -o ./public/admin/
 
 ## Offline examples and coding agents
 
-The `fui` command has the same examples and API reference as the catalog. Search by intent, then request one example in the format you use.
+The `fui` command has the same examples and API reference as the catalog. Search by intent, or by the name of an attribute, event, React prop or style variable. Then request one example in the format you use.
 
 ```sh
 fui search "confirm delete"
+fui search data-format
+fui search --fui-gallery-gap
 fui docs alert-dialog --format html
 fui docs dialog --example closes-after-saving --format react
 fui docs tabs --format tailwind --code

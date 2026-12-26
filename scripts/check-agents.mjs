@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -10,10 +10,12 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
+import { catalogData } from './catalog-data.mjs';
 import { releaseBinary } from './cli-environment.mjs';
 import { patience } from './patience.mjs';
 
@@ -44,7 +46,41 @@ function run(args, { status = 0, viaPackage = false, cwd = dir } = {}) {
 }
 const json = (args, options) => JSON.parse(run([...args, '--json'], options));
 
+/** Every name in the reference leads to all that document it, by the lists that the site uses. */
+async function checkNames() {
+  const { attributeOwners, entries, propsIn, reference, styling, themeVariables } =
+    await catalogData({ agent: true });
+  const owners = new Map(Object.entries(attributeOwners));
+  const add = (name, id) => owners.set(name, [...(owners.get(name) ?? []), id]);
+  for (const [id, variables] of Object.entries(styling))
+    for (const { name } of variables) add(name, id);
+  for (const name of themeVariables) add('--fui-' + name, 'theming');
+  for (const { id, api } of entries)
+    for (const { react } of api ?? reference[id])
+      for (const { name } of propsIn(react)) add(name, id);
+  assert.ok(owners.size > 1200, 'The names were found: ' + owners.size);
+
+  const waiting = [...owners];
+  const ask = promisify(execFile);
+  async function asking() {
+    for (let next = waiting.pop(); next; next = waiting.pop()) {
+      const [name, ids] = next;
+      const { stdout } = await ask(bin, ['search', name, '--json'], { cwd: dir });
+      const found = JSON.parse(stdout).results.map(({ id }) => id);
+      assert.ok(
+        ids.every((id) => found.includes(id)),
+        `${name} is in ${ids}, not only in ${found}`,
+      );
+      // "summary" is a word for other things too. Nobody means one with pageSizes or data-format.
+      if (/^(data-|fui:|--fui-)|[A-Z]|\[\]/.test(name))
+        assert.ok(ids.includes(found[0]), `${name} finds ${found[0]} before ${ids}`);
+    }
+  }
+  await Promise.all(Array.from({ length: availableParallelism() }, asking));
+}
+
 try {
+  await checkNames();
   const info = json(['info']);
   assert.equal(info.schemaVersion, 1);
   assert.equal(info.buildId, catalog.buildId);
@@ -91,6 +127,12 @@ try {
     ['nav', 'navbar'],
     ['range slider', 'slider', 'price-range'],
     ['disabled slider', 'slider', 'disabled-range'],
+    // A name is followed to an example that shows it, also as it stands in the code.
+    ['pageSizes', 'pagination', 'large-result-list'],
+    ['data-format="iso"', 'date-picker', 'year-first'],
+    ['var(--fui-gallery-gap)', 'gallery'],
+    ['data-icon', 'icon'],
+    ['data-look', 'theming', 'default'],
   ]) {
     const first = json(['search', query]).results[0];
     assert.equal(first?.id, id, query);
@@ -117,6 +159,7 @@ try {
     ['stak', 'stack'],
   ])
     assert.match(json(['docs', asked], { status: 2 }).error, new RegExp(`fui docs ${meant}\\?`));
+  assert.match(json(['docs', 'data-format'], { status: 2 }).error, /Run fui search data-format/);
   for (const [name, id, section, example] of [
     ['Stack', 'stack', 'stack', 'default'],
     ['Cluster', 'stack', 'cluster', 'cluster'],

@@ -5,9 +5,11 @@ use std::io::Read;
 use std::path::Path;
 
 const SEARCH: &str = r#"fui search <query> [--json]
-  Find components, patterns, guide references and named examples by task, HTML name or
-  React export.
-  fui search "confirm delete""#;
+  Find components, patterns, guide references and named examples by task or React export,
+  and by the name of an attribute, event, style variable or React prop.
+  fui search "confirm delete"
+  fui search data-format
+  fui search --fui-gallery-gap"#;
 const DOCS: &str = r#"fui docs <component|pattern|guide> [--format html|tailwind|react] [--example name] [--json | --code]
   Show one example and its reference. Defaults to the first HTML example. Patterns such as
   sign-in are whole parts of a page, and only written in React.
@@ -106,6 +108,107 @@ fn summary(item: &Value) -> Value {
     })
 }
 
+/// The one name that a query is, also when it was copied with its value or its brackets:
+/// data-format="iso", [data-format], var(--fui-radius).
+fn single(query: &str) -> Option<&str> {
+    let query = query.trim();
+    let query = query
+        .strip_prefix("var(")
+        .unwrap_or(query)
+        .trim_start_matches(['[', '<', '@', ':', '"', '\'', '`']);
+    let part = |c: char| c.is_ascii_alphanumeric() || "-_:.[]".contains(c);
+    let (name, rest) = query.split_at(query.find(|c| !part(c)).unwrap_or(query.len()));
+    let name = if name.contains('[') {
+        name
+    } else {
+        name.trim_end_matches(']')
+    };
+    (!name.is_empty() && !rest.starts_with(char::is_whitespace)).then_some(name)
+}
+
+/// Whether nobody would write a name like this for a task.
+fn technical(name: &str) -> bool {
+    ["data-", "fui:", "--fui-"]
+        .iter()
+        .any(|start| name.starts_with(start))
+        || name.contains("[]")
+        || (name.starts_with(|c: char| c.is_ascii_lowercase())
+            && name.contains(|c: char| c.is_ascii_uppercase()))
+}
+
+/// The attributes, events, props and style variables that the reference of an entry has.
+fn names(item: &Value) -> impl Iterator<Item = &str> {
+    strings(&item["names"]).chain(
+        rows(&item["tokens"])
+            .iter()
+            .map(|token| text(&token["name"])),
+    )
+}
+
+/// Whether code has this name, and not just one that begins or ends with it.
+fn spells(code: &str, name: &str) -> bool {
+    let inside = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    code.match_indices(name).any(|(at, _)| {
+        !code[..at].ends_with(inside) && !code[at + name.len()..].starts_with(inside)
+    })
+}
+
+/// The entries that document a name, first those with an example that shows it. `typing` also
+/// takes the beginning of a name, the shortest one first.
+fn documenting(data: &Value, asked: &str, typing: bool) -> Vec<Value> {
+    let start = asked.to_ascii_lowercase();
+    let field = asked.rsplit('.').next().unwrap_or(asked);
+    let shows = |example: &&Value| {
+        ["html", "react"]
+            .iter()
+            .any(|format| spells(text(&example[*format]), field))
+    };
+    let mut found = Vec::new();
+    for item in references(data) {
+        let guide = item["category"] == "Guide";
+        let away = names(item)
+            .filter_map(|name| {
+                let name = name.to_ascii_lowercase();
+                match name.strip_prefix(&start) {
+                    Some("") => Some(0),
+                    // `closable` is what `items[].closable` ends with.
+                    _ if name.rsplit('.').next() == Some(&start) => Some(1),
+                    rest => rest.filter(|_| typing).map(|rest| 1 + rest.len()),
+                }
+            })
+            .min()
+            // A guide has no reference. It says in words what data-look and data-density do.
+            .or_else(|| {
+                let word = start.strip_prefix("data-").filter(|_| guide)?;
+                words(&text(&item["description"]).to_ascii_lowercase())
+                    .any(|other| other == word)
+                    .then_some(1)
+            });
+        if let Some(away) = away {
+            // --fui-field-gap is of the field, before it is of all that have a field inside.
+            let own = ["--fui-", "data-", "fui:"]
+                .iter()
+                .find_map(|kind| start.strip_prefix(kind))
+                .and_then(|name| name.strip_prefix(text(&item["id"])))
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'));
+            let examples = rows(&item["examples"]);
+            let shown = examples.iter().find(shows);
+            let mut result = summary(item);
+            if let Some(example) = shown.or(examples.first()) {
+                result["examples"] = json!([example_ref(example)]);
+                if guide {
+                    result["url"] = example["url"].clone();
+                }
+            }
+            found.push(((away, !own, shown.is_none()), result));
+        }
+    }
+    let known = found.iter().any(|((away, ..), _)| *away < 2);
+    found.retain(|((away, ..), _)| !known || *away < 2);
+    found.sort_by_key(|(score, _)| *score);
+    found.into_iter().map(|(_, result)| result).collect()
+}
+
 fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
     let key = compact(query);
     if key.is_empty() {
@@ -131,7 +234,20 @@ fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
         }
         terms => terms,
     };
-    let mut results = matching(data, &key, terms, false);
+    let name = single(query);
+    let mut results = name
+        .filter(|name| technical(name))
+        .map(|name| documenting(data, name, true))
+        .unwrap_or_default();
+    if results.is_empty() {
+        results = matching(data, &key, terms, false);
+        // "summary" is a word before it is a prop.
+        for item in name.map_or_else(Vec::new, |name| documenting(data, name, false)) {
+            if results.iter().all(|other| other["id"] != item["id"]) {
+                results.push(item);
+            }
+        }
+    }
     if results.is_empty() {
         results = matching(data, &key, terms, true);
     }
@@ -339,6 +455,9 @@ fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
         .max_by_key(|(rank, _)| *rank)
         .map(|(_, item)| item)
         .ok_or_else(|| match suggestion(data, &key) {
+            _ if technical(id) && !documenting(data, id, false).is_empty() => {
+                format!("'{id}' is a name in the reference. Run fui search {id} to find where.")
+            }
             Some(near) => format!("Unknown component '{id}'. Did you mean fui docs {near}?"),
             None => format!("Unknown component '{id}'. Run fui search to find a component."),
         })?;
@@ -552,7 +671,11 @@ pub fn run(command: &str, args: &[String]) -> Result<(), String> {
                 &std::env::current_dir().map_err(|e| e.to_string())?,
                 json,
             )?,
-            "search" if !args.iter().any(|arg| arg.starts_with('-')) => {
+            "search"
+                if args
+                    .iter()
+                    .all(|arg| !arg.starts_with('-') || arg.starts_with("--fui-")) =>
+            {
                 search(&data, &args.join(" "), json)?
             }
             _ => return Err(format!("Invalid arguments. Run fui {command} --help.")),
@@ -621,6 +744,52 @@ mod tests {
         assert_eq!(hits("saving side sheet"), json!([]));
         assert_eq!(hits("zzxyz"), json!([]));
         assert!(search(&data, "   ", true).is_err());
+    }
+
+    #[test]
+    fn documented_names_find_their_components() {
+        let mut data = fixture();
+        data["components"][1]["names"] = json!(["data-format", "dateFormat", "items[].icon"]);
+        data["components"][1]["examples"][1]["react"] = json!("<Input dateFormat=\"iso\" />");
+        data["components"][1]["tokens"] =
+            json!([{"name":"--fui-input-gap"}, {"name":"--fui-dialog-bg"}]);
+        data["components"][2]["names"] = json!(["data-format-label", "fui:sort", "dateFormat"]);
+        data["components"][2]["tokens"] = json!([{"name":"--fui-dialog-bg"}]);
+        data["guides"] = json!([{"id":"theming","name":"Theming","category":"Guide",
+            "description":"Theme scopes a look.","names":["--fui-accent"],
+            "examples":[{"id":"default","name":"Theme","url":"/guides/theming/#looks"}]}]);
+        let ids = |query| {
+            let hits = parse(search(&data, query, true))["results"].clone();
+            rows(&hits)
+                .iter()
+                .map(|hit| text(&hit["id"]).to_owned())
+                .collect::<Vec<_>>()
+        };
+        for (query, wanted) in [
+            ("data-format", &["input"][..]),
+            ("data-format=\"iso\"", &["input"]),
+            ("[data-format]", &["input"]),
+            // Still being typed, and the beginning of two.
+            ("data-form", &["input", "dialog"]),
+            ("fui:sort", &["dialog"]),
+            ("--fui-dialog-bg", &["dialog", "input"]),
+            ("var(--fui-input-gap)", &["input"]),
+            ("--fui-accent", &["theming"]),
+            ("data-look", &["theming"]),
+            ("items[].icon", &["input"]),
+            ("icon", &["input"]),
+            // The one with an example that shows it comes first.
+            ("dateFormat", &["input", "dialog"]),
+            ("dateformat", &["input", "dialog"]),
+            ("data-fui=\"dialog\"", &["dialog"]),
+            ("--fui-nothing", &[]),
+        ] {
+            assert_eq!(ids(query), wanted, "{query}");
+        }
+        let hit = parse(search(&data, "dateFormat", true))["results"][0].clone();
+        assert_eq!(hit["examples"][0]["id"], "checked-address");
+        assert!(run("search", &["--fui-accent".into()]).is_ok());
+        assert!(run("search", &["--other".into()]).is_err());
     }
 
     #[test]

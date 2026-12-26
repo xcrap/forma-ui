@@ -12,6 +12,8 @@ export async function catalogData({ agent = false } = {}) {
       export { searchWords } from './catalog/search-words';
       export { notes, overviewNames, titleFor } from './catalog/example-descriptions';
       export { keyboard } from './catalog/components/keyboard';
+      export { propsIn } from './catalog/components/reference-groups';
+      export { names as themeVariables } from './catalog/components/token-names';
       export { styling } from './catalog/styling';
       export { parts, selectorOf } from './catalog/styling/parts';
       export { partProps, propTypes } from './catalog/prop-types';

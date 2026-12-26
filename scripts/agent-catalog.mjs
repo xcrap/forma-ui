@@ -261,6 +261,8 @@ async function guideReferences(data) {
       url: data.addressOf(id),
       description: sections[id].map((section) => section[3]).join(' '),
       aliases: examples.flatMap((example) => example.keywords),
+      // What belongs to no component is set for the whole theme.
+      names: id === 'theming' ? data.themeVariables.map((variable) => '--fui-' + variable) : [],
       api: [],
       parts: [],
       tokens: [],
@@ -311,6 +313,13 @@ const patternReferences = (data) =>
     }),
   );
 
+/** The attributes, events and props in the reference of a component, for the search. */
+const namesIn = ({ attributeOwners, propsIn }, id, api) =>
+  unique([
+    ...Object.keys(attributeOwners).filter((name) => attributeOwners[name].includes(id)),
+    ...api.flatMap(({ react }) => propsIn(react).map(({ name }) => name)),
+  ]);
+
 /** The native CLI and published Markdown read the same versioned snapshot. */
 export async function agentCatalog() {
   const [data, preview, manifest] = await Promise.all([
@@ -351,6 +360,7 @@ export async function agentCatalog() {
       aliases: unique((data.searchWords[id] ?? '').split(/\s+/).filter(Boolean)),
       exports: unique([...data.exportsFor(id), ...data.allExportsFor(id)]),
       url: data.addressOf(id),
+      names: namesIn(data, id, api),
       api,
       keyboard: (data.keyboard[id] ?? []).map(([keys, action]) => keys + '. ' + action),
       parts: (data.parts[id] ?? []).map((part) => ({

@@ -11,7 +11,7 @@ Inspect nearby templates, imports and build scripts. Preserve the existing setup
 
 ## Start with a working example
 
-1. Use `fui search "confirm delete" --json` with the user's intent. Read the closest result and its example names.
+1. Use `fui search "confirm delete" --json` with the user's intent. Read the closest result and its example names. The name of an attribute, event, prop or variable works too, such as `fui search data-format --json`.
 2. Run `fui docs alert-dialog --format html --json` with the chosen component and format. The formats are `html`, `tailwind` and `react`. For a particular pattern use `--example`, for example `fui docs dialog --example closes-after-saving --format react --json`.
 3. Adapt the returned code and any accompanying layout CSS. Keep required parts, labels, trigger relationships, unique IDs, keyboard behavior and focus return. Replace sample data, URLs and simulated requests. Handle failure before closing a real save dialog. Use the existing theme and `--fui-*` tokens.
 
@@ -28,4 +28,4 @@ Use the same inputs as the affected build, for example `fui check -i ./sources/s
 
 Run the relevant existing builds and tests. Verify the interaction and focus behavior in a browser when available. Check the reported behavior list for unnecessary modules and confirm that unrelated bundles stay unchanged.
 
-<!-- fui 93b3389bbdffb040 -->
+<!-- fui 009781873f126443 -->
