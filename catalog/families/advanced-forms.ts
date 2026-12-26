@@ -89,7 +89,7 @@ const typed = {
   html: 'data-typed',
   react: 'typed / typedLabel',
   detail:
-    'Show one text in place of the two fields. It understands 3 Jun – 10 Jul, 3 to 10 June, 2027-06-03 - 2027-07-10, yesterday, last 7 days and the names of the presets, in the language of the page. After someone leaves it, it says what it has understood. Without a year it takes this one, or the one that min and max allow. The label is that of both fields, or the one you give it. Both fields stay in the form. In React, the text that a server writes follows the lang of Words.',
+    'Show one text in place of the two fields. It understands 3 Jun – 10 Jul, 3 to 10 June, 2027-06-03 - 2027-07-10, yesterday, last 7 days and the names of the presets, in the language of the page. A text that could mean two periods, such as 3 and 10 June, stays as it was typed, with a message. After someone leaves it, it says what it has understood. Without a year it takes this one, or the one that min and max allow. The label is that of both fields, or the one you give it. Both fields stay in the form. In React, the text that a server writes follows the lang of Words.',
 };
 const formatWords = words(
   'data-date-letters / data-time-letters / data-second-letters / data-error-format / data-error-day',
@@ -97,7 +97,7 @@ const formatWords = words(
 );
 const typedWords = words(
   'data-join-words / data-since-words / data-last-days-words / data-last-weeks-words / data-last-months-words / data-next-days-words / data-error-typed',
-  'What a typed range understands beside the names of the months, with commas between words for the same, such as to, until. The browser knows the months, and yesterday or last month, in every language. The error gets {text}, the piece that is no date, and {example}.',
+  'What a typed range understands beside the names of the months, with commas between words for the same, such as to, until. English, French, German, Portuguese and Spanish have their usual ones already. The browser knows the months, and yesterday or last month, in every language. The error gets {text}, the piece that is no date, and {example}.',
 );
 const valueChange = {
   html: 'change',

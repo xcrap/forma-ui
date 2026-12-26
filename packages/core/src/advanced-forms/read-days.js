@@ -1,7 +1,8 @@
 /*
   Reads one day or two as people write them: "3 jun 2026 - 10 jul", "3 to 10 June", "yesterday",
   "last 7 days". The names of months, and of days such as yesterday, come from Intl in the language
-  of the page, and English ones are understood as well. The few words around them are in words.js.
+  of the page, and English ones are understood as well. The few words around them are in words.js, and
+  for some languages here.
 */
 import { localeOf } from '../locale.js';
 import { word } from '../words.js';
@@ -16,11 +17,26 @@ const fold = (text) =>
     .replace(/[\u0300-\u036f\u064b-\u065f]/g, '')
     .toLowerCase()
     .replace(/ı/g, 'i')
+    .replace(/’/g, "'")
     .replace(/[‐‑−]/g, '-');
 const nameOf = (text) =>
   fold(text)
     .replace(/\s+/g, ' ')
     .replace(/^[ .]+|[ .]+$/g, '');
+
+/*
+  What the browser does not know of a language. Between the semicolons: what stands between two days,
+  what goes from a day to today, what opens a period of two days, the same with an "and" in it, the
+  last and the next of some days, and what says nothing. "Às 10" and "a las 10" are times.
+*/
+const around = {
+  de: 'bis;seit;von,vom,ab;zwischen;letzte,letzten;nächste,nächsten;am,dem,den,der,die,in,zum',
+  en: ';;;between;;;of,on,the',
+  es: 'a,al,hasta;desde;de,del,a partir de,a partir del;entre;últimos,últimas,las últimas;próximos,próximas,las próximas;día,días,el,los',
+  fr: "à,au,jusqu'à,jusqu'au;depuis;d',de,du,dès,à partir de,à partir du;entre;derniers,dernières;prochains,prochaines;le,les",
+  pt: 'a,ao,até;desde;de,do,a partir de,a partir do;entre;últimos,últimas,as últimas,nas últimas;próximos,próximas,as próximas,nas próximas;dia,dias,no,nos,o,os',
+};
+const roles = ['join', 'since', 'pair', 'between', 'last', 'next', 'nothing'];
 
 const noon = (month, day = 3) => new Date(Date.UTC(2026, month, day, 12));
 const languages = new Map();
@@ -30,10 +46,15 @@ function namesIn(locale) {
   if (known) return known;
   const names = [];
   const add = (text, token) => {
-    const name = nameOf(text);
-    // Some languages write a month as a figure.
-    if (/\p{L}/u.test(name)) names.push([name, token]);
+    // Without the dots of its letters, a German name has an e.
+    for (const name of new Set([text, text.replace(/[äöü]/g, '$&e')].map(nameOf)))
+      // Some languages write a month as a figure.
+      if (/\p{L}/u.test(name)) names.push([name, token]);
   };
+  const own = around[locale?.split('-')[0]]?.split(';') ?? [];
+  for (const [at, words] of own.entries())
+    if (roles[at] !== 'last' && roles[at] !== 'next')
+      for (const one of words.split(',')) add(one, roles[at]);
   /** The words between the figures. One that is written to the next word, as in Hebrew, has no end. */
   const little = (text, token = 'nothing') => {
     for (const one of text.split(/[^\p{L}\p{M}]+/u)) add(one, token);
@@ -56,6 +77,7 @@ function namesIn(locale) {
       if (type === 'literal') little(value, between ? 'join' : 'nothing');
     }
   }
+  little(new Intl.ListFormat(locale).formatToParts(['1', '2'])[1].value, 'and');
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   for (const unit of ['year', 'quarter', 'month', 'week'])
     for (const [at, turn] of ['last', 'this', 'next'].entries())
@@ -65,7 +87,7 @@ function namesIn(locale) {
   add(relative.format(0, 'second'), { span: 'today' });
   for (const weekday of ['long', 'short']) {
     const format = new Intl.DateTimeFormat(locale, { ...about, weekday });
-    for (let day = 1; day < 8; day++) add(format.format(noon(5, day)), 'nothing');
+    for (let day = 1; day < 8; day++) little(format.format(noon(5, day)), 'weekday');
   }
   languages.set(locale, names);
   return names;
@@ -78,6 +100,7 @@ const packed =
 function isWhole([name, token], next = '') {
   const last = name.at(-1);
   if (/\d/.test(last)) return !/\d/.test(next);
+  if (last === "'") return true;
   return token === 'glued' || !/[\p{L}\p{M}]/u.test(next) || packed.test(last) || packed.test(next);
 }
 
@@ -88,6 +111,30 @@ const counted = {
   lastMonthsWords: span('last-#-months'),
   nextDaysWords: span('next-#'),
 };
+/** The last or the next few days, weeks or months, as "últimos 7 dias" and "7 derniers jours". */
+function spansIn(locale) {
+  const words = around[locale?.split('-')[0]]?.split(';') ?? [];
+  const oneOf = (names) => '(?:' + names.map(nameOf).join('|') + ')';
+  return ['last', 'next'].flatMap((side) => {
+    const names = words[roles.indexOf(side)];
+    if (!names) return [];
+    const turn = oneOf(names.split(','));
+    const units = side === 'last' ? ['day', 'week', 'month'] : ['day', 'week'];
+    return units.map((unit) => {
+      const format = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' });
+      const name = oneOf([7, 1].map((count) => format.format(count).replace(/\d/, '')));
+      const count = '([1-9]\\d{0,2})';
+      return [
+        // In German "in den letzten 7 Tagen" has one more letter.
+        new RegExp(`(?:${turn} ${count}|${count} ${turn}) ${name}n?(?!\\p{L})`, 'uy'),
+        (all, one, other) =>
+          span(side + '-#' + (unit === 'month' ? '-months' : ''))(
+            Number(one ?? other) * (unit === 'week' ? 7 : 1),
+          ),
+      ];
+    });
+  });
+}
 const figures = (y, m, d) => ({ y: Number(y), m: Number(m), ...(d && { d: Number(d) }) });
 
 /** Everything that can stand at a place in the text: a pattern, and what it says. */
@@ -109,12 +156,22 @@ function rulesOf(root, locale) {
   // Whatever the order of the language, there is no month after December.
   const inOrder = (one, two, y) => {
     const [m, d] = (monthFirst ? one <= 12 : two > 12) ? [one, two] : [two, one];
-    return { m: Number(m), d: Number(d), ...(y && { y: Number(y.padStart(4, '20')) }) };
+    return {
+      m: Number(m),
+      d: Number(d),
+      ...(y && { y: Number(y.padStart(4, '20')) }),
+      either: monthFirst && m !== d && d <= 12,
+    };
   };
+  const own = namesIn(locale);
   const names = [
-    ...namesIn(locale),
+    // The words of the page go before the little ones here, but "to" is also a Thursday in Finnish.
+    ...own.filter(([, token]) => token === 'weekday' || typeof token === 'object'),
     ...list('joinWords').map((name) => [name, 'join']),
     ...list('sinceWords').map((name) => [name, 'since']),
+    ...own,
+    // In Austria January has a name of its own, and the other one is known there as well.
+    ...namesIn(locale?.split('-')[0]),
     ...namesIn('en'),
   ];
   const months = names.filter(([, { long }]) => long);
@@ -126,8 +183,14 @@ function rulesOf(root, locale) {
       return [new RegExp(parts.join('([1-9]\\d{0,2})'), 'y'), (all, count) => token(Number(count))];
     }),
   );
-  const nameAt = (text, at) =>
-    names.find((name) => text.startsWith(name[0], at) && isWhole(name, text[at + name[0].length]));
+  function nameAt(text, at) {
+    const found = names.find(
+      (name) => text.startsWith(name[0], at) && isWhole(name, text[at + name[0].length]),
+    );
+    // "mar." is a Tuesday in French, and after a figure it is March.
+    const month = found?.[1] === 'weekday' && /\d\.? ?$/.test(text.slice(0, at));
+    return (month && shortAt(text, at)) || found;
+  }
   /** The beginning of one month only, such as "sept". */
   function shortAt(text, at) {
     const [start = ''] = /^\p{L}{3,}/u.exec(text.slice(at)) ?? [];
@@ -136,6 +199,7 @@ function rulesOf(root, locale) {
   }
   const patterns = [
     ...phrases,
+    ...spansIn(locale),
     [
       /(\d{4})([-/.])(\d\d?)\2(\d\d?)(?:t[\d:.]+(?:z|[+-]\d\d:\d\d|[+-]\d{4}(?!-\d))?)?(?!\d)/y,
       (all, y, sign, m, d) => figures(y, m, d),
@@ -143,7 +207,7 @@ function rulesOf(root, locale) {
     [/(\d{4})(\d\d)(\d\d)(?!\d)/y, (all, y, m, d) => figures(y, m, d)],
     [/(\d{4})-(\d\d)(?!\d|-\d)/y, (all, y, m) => figures(y, m)],
     // Between two days. A sign without a space around it can be a part of one, see above.
-    [/ ?(?:[–—~〜→]|\.\.+)| [-/]|[-/] /y, () => 'join'],
+    [/ ?(?:[–—~〜→]|->|\.\.+)| [-/]|[-/] /y, () => 'join'],
     [/(\d\d?) ?月/y, (all, m) => ({ m: Number(m) })],
     [nameAt],
     [
@@ -151,12 +215,20 @@ function rulesOf(root, locale) {
       (all, one, sign, two, y) => inOrder(one, two, y),
     ],
     [/(\d\d?)([/.]) ?(\d\d?)(?!\d)/y, (all, one, sign, two) => inOrder(one, two)],
+    [/(\d\d?)[-/.](\d{4})(?!\d)/y, (all, m, y) => figures(y, m)],
     [/(\d{4})(?!\d)/y, (all, y) => ({ y: Number(y) })],
-    // 3rd, 1er and 3º as well.
-    [/(\d\d?)(?!\d)(?:(?:st|nd|rd|th|er|e|o|a)(?!\p{L}))?/uy, (all, d) => ({ d: Number(d) })],
+    // 3rd, 1er, 3º and 1.º as well.
+    [
+      /(\d\d?)(?!\d)(?:\.?(?:st|nd|rd|th|er|ro|e|o|a|°)(?!\p{L}))?/uy,
+      (all, d) => ({ d: Number(d) }),
+    ],
     [shortAt],
-    // As in 3-Jun-2026.
-    [/(?<=\d)-(?=\p{L})|(?<=\p{L})-(?=\d{4})/uy, () => 'nothing'],
+    // As in 3-Jun-2026 and 3/Jun/26. In "June 3-July 10" it stands between two days.
+    [/(?<=\d)[-/](?=\p{L})/uy, () => 'sign'],
+    [
+      /(?<=\p{L})[-/](?=\d{4})|(?<=\d([-/])\p{L}+)\1(?=\d\d(?!\d|[-/.]?\p{L}|[-/.]\d))/uy,
+      () => 'nothing',
+    ],
     [/[-/]/y, () => 'join'],
     [/(?:(?![-–—/])[\s\p{P}])+/uy, () => 'nothing'],
   ];
@@ -175,13 +247,14 @@ function rulesOf(root, locale) {
 }
 
 /** Puts one more piece of a day beside the others. Says whether it has a place there. */
-function put(day, piece) {
+function put(day, piece, loose) {
   // "3 jun 26": the figures after a day and a month are a year.
   if (piece.d && day.d && day.m && !day.y && !piece.m) piece = { y: 2000 + piece.d };
-  const taken = Object.keys(piece).some((key) => key !== 'long' && key in day);
+  const { long, either, ...said } = piece;
+  // "3-10/06" are days of June for many, also where 10/06 is in October.
+  const taken = (either && loose) || Object.keys(said).some((key) => key in day);
   if (taken || (Object.keys(day).length && (piece.span || day.span))) return false;
-  Object.assign(day, piece);
-  delete day.long;
+  Object.assign(day, said);
   return true;
 }
 
@@ -237,7 +310,10 @@ export function readDays(root, inputs, written) {
   const text = written.trim().replace(/\s+/g, ' ');
   // Letter by letter, to find the piece again in what was written.
   const letters = Array.from(text, (letter, at) => Array.from(fold(letter), () => at)).flat();
-  const folded = Array.from(text, fold).join('');
+  const folded = Array.from(text, fold)
+    .join('')
+    // Both days as 03-06, which alone could be the third to the sixth of a month.
+    .replace(/^(\D*\d\d?)-(\d\d?\D* \D*\d\d?)-(\d\d?)$/, '$1/$2/$3');
   const named = Array.from(root.querySelectorAll('button[data-preset]')).find(
     ({ textContent }) => nameOf(textContent) === nameOf(text),
   );
@@ -249,6 +325,8 @@ export function readDays(root, inputs, written) {
   const ends = [{}];
   let start = 0;
   let open = false;
+  // Whether there have to be two days, and how the text says so.
+  let two;
   const piece = (at) => {
     const whole = Array.from(text);
     return whole
@@ -257,27 +335,38 @@ export function readDays(root, inputs, written) {
       .trim();
   };
   for (let at = 0; at < folded.length;) {
-    const [length, token] = next(folded, at) ?? [];
+    let [length, token] = next(folded, at) ?? [];
+    const [first, second] = ends;
+    const empty = !Object.keys(second ?? first).length;
+    if (token === 'sign') token = ends.at(-1).m ? 'join' : 'nothing';
+    // "3 and 10 June" are two days, and between them is a period.
+    if (token === 'and') {
+      if (two !== 'between') return { text };
+      token = 'join';
+    }
     if (!length) {
       // Without anything known before it, the first word alone says nothing about what is wrong.
       if (!Object.keys(ends[0]).length) return { text };
       const rest = folded.slice(at).search(/[\s,–—]/);
       return { text: piece(rest < 0 ? folded.length : at + rest) };
     }
+    if ((token === 'pair' || token === 'between') && !second && empty) two = token;
+    // Two of these words can stand together, as in "até ao dia 10".
+    if (token === 'join' && second && empty) token = 'nothing';
     if (token === 'join') {
       ends.push({});
       if (ends.length > 2) return { text };
       start = at + length;
     } else if (token === 'since') open = true;
     else if (typeof token === 'object') {
-      const [first, second] = ends;
       // Two whole dates need nothing between them.
       if (!second && first.y && first.d && token.y && token.d) ends.push({});
-      if (!put(ends.at(-1), { ...token })) return { text: piece(at + length) };
+      if (!put(ends.at(-1), token, second && first.d && !first.m))
+        return { text: piece(at + length) };
     }
     at += length;
   }
-  if (ends.some((end) => !Object.keys(end).length)) return { text };
+  if (ends.some((end) => !Object.keys(end).length) || (two && !ends[1])) return { text };
   let [from, to = open ? { span: 'today' } : { ...from }] = ends;
   [from, to] = [from, to].map((end, at) => {
     if (!end.span) return end;

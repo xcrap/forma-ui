@@ -150,9 +150,14 @@ const inClosed = (node) => node.closest(closing + ', dialog[open]')?.matches(clo
 const canHold = (node) =>
   node.matches(focusable) && node.getClientRects().length > 0 && !inClosed(node);
 
-/** Where the Tab key goes first in a part of the page. */
-export const firstControl = (part) =>
-  Array.from(part.querySelectorAll(focusable)).find((node) => node.tabIndex >= 0 && canHold(node));
+/** Where the Tab key goes first in a part of the page, or next after a control in it. */
+export const firstControl = (part, after) =>
+  Array.from(part.querySelectorAll(focusable)).find(
+    (node) =>
+      node.tabIndex >= 0 &&
+      canHold(node) &&
+      (!after || after.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING),
+  );
 
 /** Nodes with their neighbors and place, which are out of reach once a node has left the page. */
 const withNeighbors = (path) =>

@@ -8,7 +8,7 @@ import { made } from '../enhance.js';
 import { formScope } from '../form-scope.js';
 import { focusedIn } from '../focus.js';
 import { localeOf } from '../locale.js';
-import { onWrite } from '../on-write.js';
+import { dateWrites, onWrite } from '../on-write.js';
 import { clearProblem, readFor, saidFor } from '../validation.js';
 import { speak } from '../voice.js';
 import { word } from '../words.js';
@@ -98,6 +98,8 @@ export function bindText(root, inputs, typed) {
   let edited = false;
   let telling = false;
   let waiting = false;
+  // Whether the text is being written here, and nobody has to read it.
+  let quiet = false;
 
   const values = () => inputs.map(({ value }) => value);
   const now = () => values().join();
@@ -153,12 +155,23 @@ export function bindText(root, inputs, typed) {
     return read?.join() === [from, to].join() ? text : daysText(days, '', true);
   }
 
-  /** From the values to the text. */
-  function show() {
+  /**
+   * Puts in a text as something that a person has typed, so an undo finds what was there before. A
+   * value from a script mixes up all that the browser can undo.
+   */
+  const insert = (text) => root.ownerDocument.execCommand('insertText', false, text);
+  /** From the values to the text. `live` says that somebody is in the field, and has asked for it. */
+  function show(live) {
     trouble = '';
     edited = false;
     agreed = now();
     const text = write(values());
+    if (live && text && face.value !== text && focusedIn(face) === face) {
+      quiet = true;
+      face.select();
+      insert(text);
+      quiet = false;
+    }
     if (face.value !== text) face.value = text;
   }
   /** The page can answer with another value, also while it hears of this one. */
@@ -196,13 +209,13 @@ export function bindText(root, inputs, typed) {
     answer();
   }
   /** What is typed is done: tidy it up, or say that it is no date. */
-  function settle() {
+  function settle(live) {
     if (!edited) return;
     edited = false;
     const typedText = face.value;
     take(true);
     if (!trouble) {
-      show();
+      show(live);
       // Nobody else says what has become of the words.
       if (typed && face.value !== typedText) speak(face, face.value);
     }
@@ -277,7 +290,7 @@ export function bindText(root, inputs, typed) {
     }
     if (!open && ((min && next < min) || (max && next > max))) return;
     writeInput(first, next);
-    show();
+    show(true);
     edited = true;
     face.setSelectionRange(start - skipped, end - skipped);
     tell(first, 'input');
@@ -372,7 +385,7 @@ export function bindText(root, inputs, typed) {
     putInFront({ face, clear, trouble: (input) => (input === first ? trouble : '') }, inputs),
     readFor(face, inputs, spell),
     ...inputs.map((input) =>
-      onWrite(input, 'value', () => {
+      onWrite(input, dateWrites, () => {
         if (telling) return;
         // The field is empty behind a text that is no date, and a page that empties it means both.
         if (trouble) agreed = undefined;
@@ -397,9 +410,21 @@ export function bindText(root, inputs, typed) {
     listen(input, 'click', (event) => event.preventDefault());
   }
 
+  // The sign goes in together with the figure, so one undo takes both of them.
+  if (!typed)
+    listen(face, 'beforeinput', (event) => {
+      const { inputType, data, isComposing } = event;
+      const { value, selectionStart } = face;
+      if (isComposing || inputType !== 'insertText' || !data || selectionStart !== value.length)
+        return;
+      const spaced = spaceOut(type, value + data, seconds());
+      if (spaced === value + data || !spaced.startsWith(value)) return;
+      if (insert(spaced.slice(value.length))) event.preventDefault();
+    });
   // The page hears of what is typed from the native field, as it always has.
   listen(face, 'input', (event) => {
     event.stopPropagation();
+    if (quiet) return;
     edited = true;
     const { inputType, isComposing } = event;
     const { value } = face;
@@ -415,7 +440,7 @@ export function bindText(root, inputs, typed) {
     take();
     // What was pasted is done, unless it is a part of something.
     if (!typed && !trouble && /^insertFrom/.test(inputType)) {
-      show();
+      show(true);
       edited = true;
     }
   });
@@ -424,12 +449,16 @@ export function bindText(root, inputs, typed) {
     settle();
   });
   // The browser is silent about a change where a script has written in between.
-  listen(face, 'blur', settle);
+  listen(face, 'blur', () => settle());
+  // While the focus is still here, or an undo would not find what was typed.
+  listen(root.ownerDocument, 'mousedown', (event) => {
+    if (event.composedPath()[0] !== face) settle(true);
+  });
   listen(face, 'keydown', (event) => {
     const { key, altKey, ctrlKey, metaKey, shiftKey } = event;
     if (composing(event)) return;
-    // Before the form is sent, or the panel opens with what is chosen.
-    if (key === 'Enter' || key === 'F4' || (altKey && key === 'ArrowDown')) settle();
+    // Before the form is sent, the panel opens with what is chosen, or the focus goes on.
+    if (['Enter', 'F4', 'Tab'].includes(key) || (altKey && key === 'ArrowDown')) settle(true);
     const by = { ArrowUp: 1, ArrowDown: -1 }[key];
     if (!by || typed || altKey || ctrlKey || metaKey || shiftKey || face.readOnly) return;
     event.preventDefault();
@@ -471,11 +500,35 @@ export function bindText(root, inputs, typed) {
 // The values that a text stood for when its component stopped, which can start again.
 const pasts = new WeakMap();
 
-/** The texts that a component asks for: one for each of its fields, one for all, or none. */
-export function bindTexts(root) {
+/** Without a text, only the calendar and the button follow what a script has written. */
+function followWrites(root, inputs) {
+  let waiting = false;
+  let ended = false;
+  function follow() {
+    waiting = false;
+    if (!ended) root.dispatchEvent(new Event('fui:refresh'));
+  }
+  const stops = inputs.map((input) =>
+    onWrite(input, dateWrites, () => {
+      if (!waiting) queueMicrotask(follow);
+      waiting = true;
+    }),
+  );
+  return () => {
+    ended = true;
+    for (const stop of stops) stop();
+  };
+}
+
+/**
+ * The texts that a component asks for: one for each of its fields, one for all, or none, as where a
+ * `button` stands for the fields.
+ */
+export function bindTexts(root, button) {
   const inputs = Array.from(root.querySelectorAll(nativeFields));
   const typed = root.hasAttribute('data-typed') && inputs.every(({ type }) => type === 'date');
   const groups = typed ? [inputs] : isIso(root) ? inputs.map((input) => [input]) : [];
+  if (button || !groups.length) return followWrites(root, inputs);
   const texts = groups.map((group) => bindText(root, group, typed));
   return () => {
     for (const text of texts) text.dispose();

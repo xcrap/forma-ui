@@ -7,6 +7,7 @@ import { judgeTogether } from '../validation.js';
 import { word } from '../words.js';
 import { formScope } from '../form-scope.js';
 import { faceOf, nativeFields, textOf } from './date-faces.js';
+import { passButton } from './firefox-button.js';
 
 export { formScope };
 export { wordOf } from '../words.js';
@@ -188,6 +189,7 @@ export function replacePopup(input, listen, open) {
     });
     return;
   }
+  passButton(input, listen);
   // Safari opens it for any click in the field. A finger has no other use for the field, and on
   // iOS the press has to be stopped as well, or the focus brings up the wheels.
   listen(input, 'mousedown', (event) => {

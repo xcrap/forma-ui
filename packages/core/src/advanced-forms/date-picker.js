@@ -45,7 +45,7 @@ export function enhanceDatePicker(root) {
   const doc = root.ownerDocument;
   const fields = root.querySelector('[data-part="fields"]');
   const face = root.dataset.layout === 'button' ? rangeButton(root, inputs) : undefined;
-  const stopTexts = face ? () => {} : bindTexts(root);
+  const stopTexts = bindTexts(root, face);
   const picker = bindPicker(root, {
     inputs,
     // One calendar serves every field, so its button sits at the end of the last one.

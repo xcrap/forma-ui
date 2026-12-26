@@ -63,8 +63,8 @@ export const english = {
     // A field that reads a range as people write it.
     errorTyped: 'No date found in “{text}”. Try {example}.',
     // What it understands beside the names of months. Several words for the same stand between commas.
-    joinWords: 'to, until, till, through, and',
-    sinceWords: 'since, from, between',
+    joinWords: 'to, until, till, through',
+    sinceWords: 'since, from',
     lastDaysWords: 'last {count} days, past {count} days',
     lastWeeksWords: 'last {count} weeks, past {count} weeks',
     lastMonthsWords: 'last {count} months, past {count} months',

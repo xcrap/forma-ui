@@ -15,7 +15,10 @@ const names = {
   'time-picker': ['time', 'TimePicker'],
 };
 /** The same picker as markup and as JSX, in a form. `ends` are [label, name, value]. */
-function scene(kind, { root = '', props = root, field = '', more = field, ends, inner = {} }) {
+export function scene(
+  kind,
+  { root = '', props = root, field = '', more = field, ends, inner = {} },
+) {
   const [type, name] = names[kind];
   const [[label, id, value = ''], end] = ends;
   const one = ([label, id, value = '']) => `<div>
@@ -35,13 +38,13 @@ function scene(kind, { root = '', props = root, field = '', more = field, ends, 
 }
 
 /** What the form would send. */
-const sent = (page) =>
+export const sent = (page) =>
   page.evaluate(() => Object.fromEntries(new FormData(document.querySelector('form'))));
-const box = (page, name) => page.getByRole('textbox', { name, exact: true });
-const native = (page, id) => page.locator('#' + id);
+export const box = (page, name) => page.getByRole('textbox', { name, exact: true });
+export const native = (page, id) => page.locator('#' + id);
 const error = (page) => page.locator('[data-part="error"]');
 /** Selects what is there and writes over it, key by key. */
-async function write(field, text) {
+export async function write(field, text) {
   await field.click();
   await field.press('ControlOrMeta+a');
   await field.pressSequentially(text);
