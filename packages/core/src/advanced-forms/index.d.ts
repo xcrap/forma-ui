@@ -11,3 +11,4 @@ export const otpInputBehaviors: BehaviorList;
 export const phoneInputBehaviors: BehaviorList;
 export const pillboxBehaviors: BehaviorList;
 export const fileUploadBehaviors: BehaviorList;
+export const tagsInputBehaviors: BehaviorList;

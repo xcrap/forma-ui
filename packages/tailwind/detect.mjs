@@ -40,6 +40,7 @@ export const dependencies = {
   'password-input': ['icon'],
   'phone-input': ['select-menu'],
   pillbox: ['input', 'checkbox', 'icon'],
+  'tags-input': ['input', 'avatar', 'flag', 'icon'],
   popover: ['button'],
   profile: ['avatar'],
   progress: ['progress-group'],

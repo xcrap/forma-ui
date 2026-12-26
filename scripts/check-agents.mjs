@@ -80,7 +80,7 @@ try {
     // A short word is only the whole word: "stat" is not "status".
     ['tab bar', 'tabs'],
     ['stat card', 'stat'],
-    ['tag input', 'pillbox'],
+    ['tag input', 'tags-input'],
     ['one time code', 'otp-input'],
     ['collapsible', 'accordion'],
     ['sign in', 'sign-in'],

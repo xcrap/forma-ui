@@ -1,0 +1,36 @@
+<form id="invite-form">
+  <div data-fui="stack">
+    <div data-fui="tags-input" data-clearable>
+      <label for="readers">Readers to invite</label>
+      <input
+        data-fui="input"
+        id="readers"
+        name="readers"
+        type="email"
+        multiple
+        value="ana@example.com, rui@example.com"
+        placeholder="name@example.com"
+        required
+        data-error-required="Add at least one address."
+        data-error-type="Write the whole address, like ana@example.com."
+        aria-describedby="readers-hint"
+      />
+      <small data-part="hint" id="readers-hint">
+        Paste a list, with commas or a line for each.
+      </small>
+    </div>
+    <div data-fui="cluster">
+      <button type="submit" data-fui="button">Send invitations</button>
+      <p data-fui="text" data-size="sm" data-tone="muted" role="status"></p>
+    </div>
+  </div>
+</form>
+<script type="module">
+  const form = document.getElementById('invite-form');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const readers = new FormData(form).getAll('readers');
+    form.querySelector('[role="status"]').textContent =
+      readers.length === 1 ? 'One invitation sent.' : readers.length + ' invitations sent.';
+  });
+</script>

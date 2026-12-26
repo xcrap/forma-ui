@@ -424,6 +424,48 @@ export default {
       await expect(scene.getByText('No such desk')).toBeVisible();
     },
   ),
+  'tags-input': all(
+    checkLanguage(
+      `<TagsInput label="Cities" suggestions={['Porto']} limit={4} clearable defaultValue={['Lagos']} />`,
+      '[data-part="remove"][aria-label="¶Remove Lagos"]',
+      {
+        fill: async ({ scene }) => {
+          await scene.locator('[data-part="draft"]').fill('Faro');
+          await scene.locator('[data-part="draft"]').press('Enter');
+        },
+        kept: (scene) => scene.locator('[data-part="pill-text"]').allInnerTexts(),
+      },
+    ),
+    checkQuiet(
+      `<TagsInput label="Cities" suggestions={['Porto']} limit={4} clearable defaultValue={['Lagos']} />`,
+    ),
+    async ({ page, expect }) => {
+      const scene = await mount(
+        { page },
+        `const [own, setOwn] = useState({ id: 'first' });
+         window.set = (next) => change(() => setOwn(next));
+         return <TagsInput label="Cities" defaultValue={['Lagos']} {...own} />;`,
+      );
+      await scene.locator('[data-part="draft"]').fill('Faro');
+      await scene.locator('[data-part="draft"]').press('Enter');
+      await page.evaluate(() =>
+        window.set({ id: 'second', suggestions: [{ value: 'OPO', label: 'Porto' }], limit: 3 }),
+      );
+      await expect(scene.locator('[data-part="selection-count"]')).toHaveText('2 of 3');
+      await scene.getByText('Cities', { exact: true }).click();
+      const draft = scene.locator('[data-part="draft"]');
+      await expect(draft).toBeFocused();
+      await draft.fill('por');
+      await scene.getByRole('option', { name: 'Porto' }).click();
+      const pills = scene.locator('[data-part="pill-text"]');
+      await expect(pills, 'a pill has the name of its value').toHaveText([
+        'Lagos',
+        'Faro',
+        'Porto',
+      ]);
+      await expect(scene.locator('#second')).toHaveValue('Lagos, Faro, OPO');
+    },
+  ),
   table: all(
     checkLanguage(
       `<TableFrame><Table sortable><thead><tr><th><button type="button">Name</button></th></tr></thead>

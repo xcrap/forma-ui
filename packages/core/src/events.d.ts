@@ -12,6 +12,8 @@ export type OpenReason =
 type OpenChange = Open & { reason?: OpenReason };
 type Page = { page: string };
 type Section = Value & Open & { values: string[] };
+/** All values, and those that come or go. */
+type Tags = { value: string[]; added: string[]; removed: string[] };
 
 /** What a context menu was opened on. Other components, and a menu opened by a script, say nothing. */
 export interface ContextAbout {
@@ -50,6 +52,7 @@ export interface FormaEventMap {
   'fui:before-open-change': CustomEvent<OpenChange & ContextAbout>;
   'fui:before-page-change': CustomEvent<Page>;
   'fui:before-tab-change': CustomEvent<Value>;
+  'fui:before-tags-change': CustomEvent<Tags>;
   'fui:changes': CustomEvent<{ count: number; changed: boolean }>;
   'fui:color-change': CustomEvent<Value>;
   'fui:command': CustomEvent<Value>;
@@ -104,6 +107,7 @@ export interface FormaEventMap {
     key?: string;
     direction: 'ascending' | 'descending';
   }>;
+  'fui:tags-change': CustomEvent<Tags>;
   'fui:toast-action': CustomEvent<{ trigger: HTMLElement }>;
   'fui:toggle': CustomEvent<{ pressed: boolean }>;
   'fui:tree-expand': CustomEvent<Value & { expanded: boolean; values: string[] }>;

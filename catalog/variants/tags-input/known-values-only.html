@@ -1,0 +1,24 @@
+<div data-fui="tags-input" data-known-only data-limit="3">
+  <label for="glazes">Glazes for this bowl</label>
+  <input
+    data-fui="input"
+    id="glazes"
+    name="glazes"
+    type="text"
+    value="tenmoku"
+    list="glazes-in-stock"
+    placeholder="Find a glaze"
+  />
+  <datalist id="glazes-in-stock">
+    <option value="celadon" label="Celadon" data-description="Pale green, gloss"></option>
+    <option value="tenmoku" label="Tenmoku" data-description="Dark brown, gloss"></option>
+    <option value="shino" label="Shino" data-description="Milky white, satin"></option>
+    <option value="ash" label="Wood ash" data-description="Runs a little, matte"></option>
+    <option
+      value="cobalt"
+      label="Cobalt"
+      data-description="Back in stock on Monday"
+      disabled
+    ></option>
+  </datalist>
+</div>

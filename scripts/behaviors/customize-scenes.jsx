@@ -231,6 +231,17 @@ export const scenes = {
       ]}
     />
   ),
+  'tags-input': (own, parts) => (
+    <F.TagsInput
+      {...own}
+      parts={parts}
+      label="~Keywords"
+      limit={4}
+      clearable
+      defaultValue={['~sea']}
+      suggestions={['~sea', '~food']}
+    />
+  ),
   'file-upload': (own, parts) => (
     <F.FileUpload {...own} parts={parts} label="~Photos" hint="~JPEG" multiple />
   ),

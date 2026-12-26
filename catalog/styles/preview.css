@@ -15,6 +15,7 @@
     [data-fui='accordion'],
     [data-fui='phone-input'],
     [data-fui='pillbox'],
+    [data-fui='tags-input'],
     [data-fui='autocomplete']
   )
 ) {

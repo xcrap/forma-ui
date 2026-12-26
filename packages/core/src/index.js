@@ -19,6 +19,7 @@ const behaviors = [
   onDemand('[data-fui="file-upload"]', () => import('./on-demand/file-upload.js')),
   onDemand('[data-fui="heatmap"]', () => import('./on-demand/heatmap.js')),
   onDemand('[data-fui="kanban"]', () => import('./on-demand/kanban.js')),
+  onDemand('[data-fui="tags-input"]', () => import('./on-demand/tags-input.js')),
   onDemand('[data-fui="tree"]', () => import('./on-demand/tree.js')),
   onDemand(dates.map((id) => `[data-fui="${id}"]`).join(), () => import('./on-demand/dates.js')),
 ];

@@ -8,6 +8,7 @@ import {
   OtpInput,
   PhoneInput,
   Pillbox,
+  TagsInput,
   TimePicker,
 } from 'formafui/react';
 import { choice, defineLab, unless } from './model';
@@ -38,6 +39,8 @@ const closed = [
   { weekday: 0, note: 'Closed on Sundays', disabled: true },
   { date: '2027-05-17', until: '2027-05-18', note: 'Press maintenance', disabled: true },
 ];
+
+const keywords = ['ferry', 'fishing', 'harbor', 'lighthouse', 'volcano', 'whales'];
 
 const scale = choice('Size', ['Small', 'Medium', 'Large'], 'Medium');
 const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : undefined);
@@ -299,6 +302,30 @@ export const advancedLabs = {
         maxSelections={limit === 'Two' ? 2 : undefined}
         size={sizes(size)}
         defaultValue={initial === 'One' ? ['arts'] : []}
+      />
+    ),
+  ),
+  'tags-input': defineLab(
+    [
+      choice('Values', ['Any word', 'Known only']),
+      choice('Limit', ['None', 'Three']),
+      choice('Clear button', ['Hidden', 'Visible']),
+      fieldLook,
+      scale,
+    ],
+    ([known, limit, clear, look, size]) => (
+      <TagsInput
+        id="lab-keywords"
+        label="Keywords"
+        name="keywords"
+        placeholder="Add a keyword"
+        appearance={unless<FieldLook>('Outline', look)}
+        size={sizes(size)}
+        knownOnly={known === 'Known only'}
+        limit={limit === 'Three' ? 3 : undefined}
+        clearable={clear === 'Visible'}
+        defaultValue={['harbor', 'lighthouse']}
+        suggestions={keywords}
       />
     ),
   ),

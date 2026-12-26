@@ -1,0 +1,34 @@
+<div data-fui="tags-input" data-filter="none" data-min-query="1" data-ignore-case id="places-field">
+  <label for="places">Places in this story</label>
+  <input
+    data-fui="input"
+    id="places"
+    name="places"
+    type="text"
+    value="Horta"
+    list="places-found"
+    placeholder="Type a place"
+  />
+  <datalist id="places-found"></datalist>
+</div>
+<script type="module">
+  const field = document.getElementById('places-field');
+  const found = document.getElementById('places-found');
+  const places = ['Furnas', 'Horta', 'Lajes do Pico', 'Madalena', 'Nordeste', 'Ribeira Grande'];
+  // Stands in for a request to your server.
+  const search = (query) =>
+    new Promise((resolve) => {
+      const fits = (place) => place.toLowerCase().includes(query.toLowerCase());
+      setTimeout(resolve, 400, places.filter(fits));
+    });
+  let last;
+  field.addEventListener('fui:search', async ({ detail: { query } }) => {
+    last = query;
+    if (query) field.dataset.loading = '';
+    const names = query ? await search(query) : [];
+    // An answer that comes too late is not shown.
+    if (query !== last) return;
+    found.replaceChildren(...names.map((name) => new Option('', name)));
+    delete field.dataset.loading;
+  });
+</script>

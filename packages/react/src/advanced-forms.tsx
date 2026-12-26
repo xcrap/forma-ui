@@ -12,6 +12,7 @@ import {
   type ChangeEvent,
   type ComponentProps,
   type CSSProperties,
+  type FocusEvent,
   type RefObject,
   type ReactNode,
 } from 'react';
@@ -25,9 +26,11 @@ import {
   otpInputBehaviors,
   phoneInputBehaviors,
   pillboxBehaviors,
+  tagsInputBehaviors,
   timePickerBehaviors,
   type BehaviorList,
 } from 'formafui/behaviors';
+import { joinTags, splitTags } from 'formafui/hydrated';
 import { reportValue, textOf } from './choice.js';
 import type { IconName } from './essentials/icon-names.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
@@ -100,6 +103,31 @@ export type AutocompleteProps = InputFieldProps &
     parts?: Parts<{ root: 'div'; label: 'label'; input: 'input' }> | undefined;
   };
 
+/** Another letter is no reason to go through thousands of suggestions again. */
+const useSuggestions = (suggestions: readonly AutocompleteSuggestion[] = []) =>
+  useMemo(
+    () =>
+      suggestions.map((item) =>
+        typeof item === 'string' ? (
+          <option key={item} value={item} />
+        ) : (
+          <option
+            key={item.value}
+            value={item.value}
+            label={item.label}
+            disabled={item.disabled}
+            data-description={item.description}
+            data-icon={item.icon}
+            data-flag={item.flag}
+            data-image={item.image}
+            data-group={item.group}
+            data-keywords={item.keywords}
+          />
+        ),
+      ),
+    [suggestions],
+  );
+
 export function Autocomplete({
   label,
   suggestions,
@@ -125,29 +153,7 @@ export function Autocomplete({
     structure: [list, Boolean(onCreate)].join(':'),
     refresh: true,
   });
-  // Another letter is no reason to go through thousands of suggestions again.
-  const options = useMemo(
-    () =>
-      suggestions.map((item) =>
-        typeof item === 'string' ? (
-          <option key={item} value={item} />
-        ) : (
-          <option
-            key={item.value}
-            value={item.value}
-            label={item.label}
-            disabled={item.disabled}
-            data-description={item.description}
-            data-icon={item.icon}
-            data-flag={item.flag}
-            data-image={item.image}
-            data-group={item.group}
-            data-keywords={item.keywords}
-          />
-        ),
-      ),
-    [suggestions],
-  );
+  const options = useSuggestions(suggestions);
   useEvent(root, 'fui:autocomplete-select', onSelectSuggestion);
   useEvent(root, 'fui:create', onCreate && (({ value }: { value: string }) => onCreate(value)));
   return (
@@ -1044,6 +1050,164 @@ export function Pillbox<Value extends string = string>({
       {/* After the list, which stays where it is while options are chosen. */}
       <div {...parts?.pills} data-part="pills" />
     </fieldset>
+  );
+}
+
+export type TagsInputProps = Omit<
+  InputFieldProps,
+  'value' | 'defaultValue' | 'type' | 'minLength' | 'maxLength' | 'pattern'
+> &
+  FieldLooks & {
+    /** What a value is. `email` and `url` also check each of them. */
+    type?: 'text' | 'email' | 'url' | undefined;
+    value?: readonly string[] | undefined;
+    defaultValue?: readonly string[] | undefined;
+    onValueChange?: ((values: string[]) => void) | undefined;
+    /** What can be chosen. Those that are chosen already are left out, and give their pill its label. */
+    suggestions?: readonly AutocompleteSuggestion[] | undefined;
+    /** Called for a value that is not a suggestion. Return `false` to keep it out. */
+    onCreate?: ((value: string) => boolean | void) | undefined;
+    /** Take nothing but the suggestions. */
+    knownOnly?: boolean | undefined;
+    /** `Harbor` and `harbor` are the same value, and so are `Açores` and `acores`. */
+    ignoreCase?: boolean | undefined;
+    /** How many values there can be. A count shows under the field. */
+    limit?: number | undefined;
+    /** The rules for each value. */
+    minLength?: number | undefined;
+    maxLength?: number | undefined;
+    pattern?: string | undefined;
+    /** Submit one entry with commas, instead of one for each value. */
+    joined?: boolean | undefined;
+    /** A button that takes all of them away. */
+    clearable?: boolean | undefined;
+    minQueryLength?: number | undefined;
+    /** `false` when the server filters: listen to `onSearchChange` and pass new suggestions. */
+    filter?: boolean | undefined;
+    onSearchChange?: ((query: string) => void) | undefined;
+    /** Show that suggestions are on their way. */
+    loading?: boolean | undefined;
+    /** Shown when no suggestion matches. */
+    emptyLabel?: string | undefined;
+    parts?: Parts<{ root: 'div'; label: 'label'; input: 'input'; pills: 'div' }> | undefined;
+  };
+
+export function TagsInput({
+  label,
+  id,
+  type = 'text',
+  value,
+  defaultValue,
+  onChange,
+  onValueChange,
+  suggestions,
+  onCreate,
+  knownOnly,
+  ignoreCase,
+  limit,
+  minLength,
+  maxLength,
+  pattern,
+  joined,
+  clearable,
+  minQueryLength,
+  filter = true,
+  onSearchChange,
+  loading,
+  emptyLabel,
+  onFocus,
+  onBlur,
+  className,
+  style,
+  parts,
+  ...props
+}: TagsInputProps) {
+  const [looks, input] = takeLooks(props);
+  const generated = useId();
+  const control = id ?? generated;
+  const list = suggestions && control + '-suggestions';
+  const [, recheck] = useReducer((count: number) => count + 1, 0);
+  const root = useBehavior<HTMLDivElement>(tagsInputBehaviors, {
+    structure: list,
+    refresh: true,
+  });
+  const options = useSuggestions(suggestions);
+  useEvents(root, {
+    'fui:create': (event) => {
+      if (onCreate?.(event.detail.value) === false) event.preventDefault();
+    },
+    'fui:search': (event) => onSearchChange?.(event.detail.query),
+  });
+  // The pills of the first paint. From then on the behavior draws them, and React leaves them alone.
+  const [first] = useState(() =>
+    (value ?? defaultValue ?? []).map((one) => {
+      const known = suggestions?.find((item) => typeof item === 'object' && item.value === one);
+      return (
+        <span key={one} data-part="pill" data-value={one}>
+          <bdi data-part="pill-text">{typeof known === 'object' ? known.label : one}</bdi>
+        </span>
+      );
+    }),
+  );
+  /** The focus goes from the field to its pills and back, and all of it is this field. */
+  const across = (handler: typeof onFocus) =>
+    handler &&
+    ((event: FocusEvent<HTMLDivElement>) => {
+      if (!event.currentTarget.contains(event.relatedTarget))
+        handler(event as unknown as FocusEvent<HTMLInputElement>);
+    });
+  return (
+    <div
+      {...join(parts?.root, { onFocus: across(onFocus), onBlur: across(onBlur) })}
+      className={className}
+      style={style}
+      {...looks}
+      {...styleOptions({
+        type: type === 'url' ? type : undefined,
+        'known-only': knownOnly,
+        'ignore-case': ignoreCase,
+        limit,
+        'min-length': minLength,
+        'max-length': maxLength,
+        pattern,
+        joined,
+        clearable,
+        'min-query': minQueryLength,
+        filter: filter ? undefined : 'none',
+        loading,
+        'empty-label': emptyLabel,
+      })}
+      data-fui="tags-input"
+      ref={root}
+    >
+      {label != null && (
+        <label {...parts?.label} htmlFor={control}>
+          {label}
+        </label>
+      )}
+      <input
+        {...join(parts?.input, {
+          ...input,
+          value: value && joinTags(value),
+          defaultValue: value ? undefined : defaultValue && joinTags(defaultValue),
+          onChange(event: ChangeEvent<HTMLInputElement>) {
+            onChange?.(event);
+            onValueChange?.(splitTags(event.currentTarget.value));
+            // The pills go back to these values, unless the page has others by then.
+            if (value) recheck();
+          },
+        })}
+        type={type === 'email' ? type : undefined}
+        multiple={type === 'email' || undefined}
+        data-fui="input"
+        id={control}
+        list={list}
+      />
+      <div {...parts?.pills} data-part="pills">
+        {first}
+      </div>
+      {list && <datalist id={list}>{options}</datalist>}
+    </div>
   );
 }
 

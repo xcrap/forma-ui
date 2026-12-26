@@ -82,6 +82,7 @@ const components = {
   select: undefined,
   slider: 'input',
   tabs: '[role="tabpanel"]',
+  'tags-input': 'datalist',
   textarea: undefined,
   'time-picker': 'input',
   tree: 'li',

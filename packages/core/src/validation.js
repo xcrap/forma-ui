@@ -31,6 +31,7 @@ const groupSelector = [
   'phone-input',
   'pillbox',
   'select-menu',
+  'tags-input',
   'time-picker',
 ]
   .map((name) => '[data-fui="' + name + '"]')
@@ -325,7 +326,7 @@ export function requireWords(root, control, signal) {
 }
 export const hasWords = (markup) => markup.replace(/<[^>]*>|&nbsp;/g, '').trim() !== '';
 /** What the browser says about an empty field. A control that is hidden or read-only says nothing. */
-function emptyWords(doc) {
+export function emptyWords(doc) {
   const probe = doc.createElement('textarea');
   probe.required = true;
   return probe.validationMessage;
@@ -526,6 +527,14 @@ function followPeople(doc) {
   return state;
 }
 
+/** Run after a press that is under way: what moves the page would move the button away from it. */
+export function onceReleased(doc, run) {
+  const state = followPeople(doc);
+  if (state.holding) state.waiting.add(run);
+  // Also after the click of a finger, whose events all come at once.
+  else setTimeout(run);
+}
+
 /** The enhanced fields, rows and groups. A picker in a field leaves its problems to the field. */
 const homes = new WeakSet();
 const homeOf = (control) => homesOf(control).find((home) => homes.has(home));
@@ -553,14 +562,7 @@ export function judgeTogether(root, controls, signal) {
       announce(control, showProblem(control, { focus: false }));
     }
   }
-  root.addEventListener(
-    'focusout',
-    () => {
-      if (state.holding) state.waiting.add(judge);
-      else setTimeout(judge);
-    },
-    { signal },
-  );
+  root.addEventListener('focusout', () => onceReleased(root.ownerDocument, judge), { signal });
 }
 
 /**

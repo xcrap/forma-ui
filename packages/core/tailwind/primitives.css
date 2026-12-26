@@ -919,6 +919,7 @@
       [data-fui='otp-input'],
       [data-fui='phone-input'],
       [data-fui='pillbox'],
+      [data-fui='tags-input'],
       [data-fui='file-picker'],
       [data-fui='checkbox-group'],
       [data-fui='radio-group']
@@ -954,6 +955,7 @@
       [data-fui='field'],
       [data-fui='autocomplete'],
       [data-fui='select-menu'],
+      [data-fui='tags-input'],
       [data-fui='otp-input'],
       [data-fui='phone-input'],
       [data-fui='file-picker'],
@@ -981,6 +983,7 @@
       [data-fui='otp-input'],
       [data-fui='phone-input'],
       [data-fui='pillbox'],
+      [data-fui='tags-input'],
       [data-fui='file-picker'],
       [data-fui='slider']
     )
@@ -1113,6 +1116,7 @@
     [data-fui='autocomplete'],
     [data-fui='select-menu'],
     [data-fui='pillbox'],
+    [data-fui='tags-input'],
     [data-fui='file-picker'],
     [data-fui='calendar'],
     [data-fui='date-picker'],
@@ -1232,6 +1236,7 @@
     [data-fui='field'] [data-part='prefix']:not([data-fui='input-group'] > *),
     [data-fui='file-picker'] > :is(input[type='file'], [data-part='face']),
     [data-fui='pillbox'] > details,
+    [data-fui='tags-input'] > [data-part='pills'],
     [data-fui='otp-input'] [data-part='slots'] > span
   ) {
     --_control-icon: var(--_field-icon, 1rem);
@@ -1643,8 +1648,9 @@
   [data-fui='input-group'] > [data-fui='button']:first-child {
     margin-inline-start: var(--_pull);
   }
-  /* The cross that empties a field, here and in the select menu, and the button that copies one. */
-  :is([data-fui='input-group'], [data-fui='select-menu']) [data-part='clear'],
+  /* The cross that empties a field, here and in others, and the button that copies one. */
+  :is([data-fui='input-group'], [data-fui='select-menu'], [data-fui='tags-input'])
+    [data-part='clear'],
   [data-fui='input-group'] > [data-part='copy'] {
     --_control-icon: 1rem;
     @apply relative flex-none grid place-items-center;

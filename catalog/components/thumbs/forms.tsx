@@ -21,6 +21,7 @@ import {
   Select,
   Slider,
   Switch,
+  TagsInput,
   Textarea,
   TimePicker,
 } from 'formafui/react';
@@ -139,6 +140,7 @@ export const forms = {
       summary="Add a section"
     />
   ),
+  'tags-input': <TagsInput label="Keywords" defaultValue={['harbor', 'lighthouse', 'whales']} />,
   segmented: (
     <form>
       <Segmented

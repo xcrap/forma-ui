@@ -45,6 +45,7 @@ const lines: Partial<Record<EntryId, string>> = {
   slider: 'Set a value by dragging.',
   stat: 'Show a key figure and how it changed.',
   stepper: 'Show where someone is in a task.',
+  'tags-input': 'Collect keywords, known ones or new.',
   text: 'Set body copy, details and links.',
   'time-picker': 'Choose a time, or type it.',
   timeline: 'Present what happened, in order.',

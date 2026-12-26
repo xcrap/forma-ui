@@ -12,6 +12,14 @@
   }
 }
 
+/* A value that was typed a second time shows where it is. */
+@keyframes fui-twice {
+  from,
+  40% {
+    background: color-mix(in srgb, var(--_ink) 26%, var(--_fill));
+  }
+}
+
 @layer fui.components {
   :where(
     [data-fui='autocomplete'],
@@ -23,6 +31,7 @@
     [data-fui='otp-input'],
     [data-fui='phone-input'],
     [data-fui='pillbox'],
+    [data-fui='tags-input'],
     [data-fui='file-upload']
   ) {
     @apply grid;
@@ -45,6 +54,7 @@
     [data-fui='otp-input'],
     [data-fui='phone-input'],
     [data-fui='pillbox'],
+    [data-fui='tags-input'],
     [data-fui='file-upload']
   ) {
     gap: var(--fui-field-gap, var(--fui-space-2));
@@ -54,6 +64,7 @@
       [data-fui='color-picker'],
       [data-fui='otp-input'],
       [data-fui='phone-input'],
+      [data-fui='tags-input'],
       [data-fui='file-upload']
     )
     > label,
@@ -824,21 +835,26 @@
       block-size: 1.25rem;
     }
   }
-  :where([data-fui='pillbox']) [data-part='pills'] button {
+  /* A chosen value, in a row of its own or inside its field. */
+  :where([data-fui='pillbox']) [data-part='pills'] button,
+  :where([data-fui='tags-input']) [data-part='pill'] {
     --_control-icon: 0.875rem;
-    --_ink: var(--fui-pillbox-pill-text, var(--_field-tone, var(--fui-accent)));
-    --_fill: var(--fui-pillbox-pill-bg, var(--_choice-soft, var(--fui-accent-soft)));
     @apply relative inline-flex items-center gap-fui-1 max-inline-full;
     min-block-size: max(1.5rem, calc(var(--_field-height, var(--fui-control-md)) - 0.625rem));
     padding: 0 var(--fui-space-1-5) 0 var(--fui-space-2);
     border: var(--fui-line-width) solid transparent;
-    border-radius: var(--fui-pillbox-pill-radius, var(--fui-radius-sm));
     background: var(--_fill);
     color: var(--_ink);
     font: var(--fui-weight-medium) var(--_field-note, var(--fui-type-sm)) / 1.125rem var(--fui-font);
-    @apply text-start wrap-anywhere cursor-pointer;
-    -webkit-tap-highlight-color: transparent;
+    @apply text-start wrap-anywhere;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
+  }
+  :where([data-fui='pillbox']) [data-part='pills'] button {
+    --_ink: var(--fui-pillbox-pill-text, var(--_field-tone, var(--fui-accent)));
+    --_fill: var(--fui-pillbox-pill-bg, var(--_choice-soft, var(--fui-accent-soft)));
+    border-radius: var(--fui-pillbox-pill-radius, var(--fui-radius-sm));
+    @apply cursor-pointer;
+    -webkit-tap-highlight-color: transparent;
   }
   :where([data-fui='pillbox']) [data-part='pills'] button:dir(rtl) {
     padding: 0 var(--fui-space-2) 0 var(--fui-space-1-5);
@@ -994,6 +1010,234 @@
   }
   :where([data-fui='pillbox']) [data-part='choices'] label:not(:has(:disabled)):active {
     background: var(--fui-pressed);
+  }
+
+  /*
+    The pills stand in the field itself, before the text that is being typed. The field grows by a
+    line when neither fits, and scrolls once it is as high as a list. All distances come from the
+    height of a line, so a field with one row of pills is as high as one with text.
+  */
+  :where([data-fui='tags-input']) {
+    @apply relative;
+    /* The field of the page, the box with the pills and the cross share one place. */
+    --_row: 1;
+    &:has(> label) {
+      --_row: 2;
+    }
+  }
+  :where([data-fui='tags-input']) > :is([data-part='pills'], [data-part='clear']),
+  :where([data-fui='tags-input']) > input {
+    grid-area: var(--_row) / 1;
+  }
+  :where([data-fui='tags-input']) > [data-part='pills'] {
+    --_line: max(1.25rem, calc(var(--_height) - 0.625rem));
+    --_rim: calc((var(--_height) - var(--_line)) / 2 - var(--fui-line-width));
+    --_side: min(var(--_rim), var(--_pad));
+    /* A tall box: its corners stop at half a control, and the pills nest in them. */
+    --_corner: min(var(--_radius), calc(var(--fui-control-md) / 2));
+    @apply flex flex-wrap items-center gap-fui-1 cursor-text;
+    inline-size: var(--fui-field-width, 100%);
+    max-block-size: var(--fui-tags-input-max-height, 15.5rem);
+    padding: var(--_rim) var(--_side);
+    border-radius: var(--_corner);
+    @apply overflow-y-auto scrollbar-thin;
+  }
+  :where([data-fui='tags-input']) [data-part='pill'] {
+    --_ink: var(--fui-tags-input-pill-text, var(--_field-tone, var(--fui-text)));
+    /* A little of the ink, so it is as quiet on every ground that a field can have. */
+    --_fill: var(
+      --fui-tags-input-pill-bg,
+      var(--_choice-soft, color-mix(in srgb, var(--fui-text) 7%, transparent))
+    );
+    min-block-size: var(--_line);
+    padding-block: calc((var(--_line) - 1.125rem) / 2 - var(--fui-line-width));
+    /* The words start where the ones of a plain field do. */
+    padding-inline: calc(var(--fui-space-2) - var(--fui-line-width)) var(--fui-space-1);
+    border-radius: var(
+      --fui-tags-input-pill-radius,
+      max(var(--fui-radius-sm), calc(var(--_corner) - var(--_rim) - var(--fui-line-width)))
+    );
+    @apply cursor-default;
+    /* The cross is a small target of its own: a press on the words must not lose the value. */
+    > [data-part='remove'] {
+      @apply relative grid place-items-center flex-none;
+      inline-size: 1rem;
+      block-size: 1rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      @apply text-inherit cursor-pointer;
+      outline: 0;
+      opacity: 0.6;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        opacity var(--fui-duration-fast) var(--fui-ease),
+        background-color var(--fui-duration-fast) var(--fui-ease);
+      &::after {
+        content: '';
+        @apply absolute;
+        inset: -0.25rem;
+      }
+      @media (hover: hover) {
+        &:hover {
+          background: color-mix(in srgb, currentColor 12%, transparent);
+          opacity: 1;
+        }
+      }
+      &:active {
+        background: color-mix(in srgb, currentColor 20%, transparent);
+        opacity: 1;
+      }
+      &[hidden] {
+        @apply hidden;
+      }
+    }
+    /* The keys are on the whole pill, which the next one takes away. */
+    &:has(> [data-part='remove']:focus) {
+      outline: var(--fui-ring-width) solid var(--fui-focus);
+      outline-offset: calc(var(--fui-line-width) * -1);
+      > [data-part='remove'] {
+        opacity: 1;
+      }
+    }
+    &[data-twice] {
+      animation: fui-twice 1.2s var(--fui-ease);
+    }
+    @media (prefers-contrast: more) {
+      @apply border-fui-control-border;
+    }
+    @media (prefers-contrast: more), (forced-colors: active) {
+      > [data-part='remove'] {
+        opacity: 1;
+      }
+    }
+  }
+  :where([data-fui='tags-input']) [data-part='draft'] {
+    @apply box-border flex-auto max-inline-full;
+    min-inline-size: 0;
+    min-block-size: var(--_line);
+    margin: 0;
+    padding: 0 calc(var(--_pad) - var(--_side));
+    &:not(:first-child) {
+      padding-inline-end: 2px;
+    }
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: none;
+    @apply text-inherit;
+    font: inherit;
+    text-align: start;
+    appearance: none;
+    &::placeholder {
+      @apply text-fui-faint;
+      opacity: 1;
+    }
+    /* It goes to a line of its own once its text does not fit any more. */
+    @supports (field-sizing: content) {
+      field-sizing: content;
+    }
+    @supports not (field-sizing: content) {
+      flex-basis: 5rem;
+    }
+    /* Empty after a pill, it only needs room for the caret, which can stand in the padding of the
+       box. Otherwise a field at rest would show an empty line. */
+    &:placeholder-shown:not(:first-child) {
+      flex-basis: 0;
+      inline-size: 0;
+      min-inline-size: max(0.5rem, calc(var(--_pad) - var(--_side) + 2px));
+      margin-inline-end: calc(-1 * var(--_slip, var(--_side)));
+    }
+  }
+  /* Behind the box, where a label, `autofocus` and a script still find it. */
+  [data-fui='tags-input'][data-enhanced] > input {
+    @apply absolute inline-px block-px pointer-events-none;
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+  }
+  [data-fui='tags-input'] > [data-part='clear'] {
+    @apply self-start;
+    justify-self: end;
+    /* In the first line, so it stays in its place while the field grows. */
+    margin: calc(
+      (var(--fui-field-height, var(--_field-height, var(--fui-control-md))) - 1.5rem) / 2
+    );
+    &[hidden] {
+      @apply hidden;
+    }
+  }
+  [data-fui='tags-input'][data-clearable]:not([data-clearable='false']) > [data-part='pills'] {
+    /* The button is there, so the caret stays out of this padding. A small target such as the empty
+       draft needs free space next to it. */
+    --_slip: 0px;
+    padding-inline-end: calc(
+      (var(--_height) + 1.5rem) / 2 + var(--fui-space-2) - var(--fui-line-width)
+    );
+  }
+  [data-fui='tags-input'] > [data-part='pills']:has(> input:disabled) {
+    @apply opacity-fui-disabled cursor-not-allowed;
+  }
+  [data-fui='tags-input'] > [data-part='pills'] > input:disabled {
+    @apply cursor-not-allowed;
+  }
+  /* Without its cross a pill has the same room at both ends. */
+  :where([data-fui='tags-input']) [data-part='pill']:has(> [data-part='remove'][hidden]) {
+    padding-inline-end: calc(var(--fui-space-2) - var(--fui-line-width));
+  }
+  /*
+    Pills that the page has written itself, for the first paint. Until the script has started, they
+    lie over the field with the commas, which comes forward for whoever wants to type already.
+  */
+  [data-fui='tags-input']:not([data-enhanced]) > [data-part='pills'] {
+    @media (scripting: none) {
+      @apply hidden;
+    }
+    &:empty {
+      @apply hidden;
+    }
+    > [data-part='pill']::after {
+      content: '';
+      @apply flex-none;
+      inline-size: 1rem;
+    }
+    &::after {
+      content: '';
+      @apply flex-auto;
+      min-inline-size: max(0.5rem, calc(var(--_pad) - var(--_side) + 2px));
+      margin-inline-end: calc(-1 * var(--_slip, var(--_side)));
+      block-size: var(--_line);
+    }
+  }
+  [data-fui='tags-input']:not([data-enhanced]):has(> input:is(:disabled, [readonly]))
+    > [data-part='pills']
+    > [data-part='pill'] {
+    padding-inline-end: calc(var(--fui-space-2) - var(--fui-line-width));
+    &::after {
+      content: none;
+    }
+  }
+  @media not (scripting: none) {
+    [data-fui='tags-input']:not([data-enhanced]):has(> [data-part='pills']:not(:empty)) {
+      > input {
+        @apply pointer-events-auto;
+        z-index: 1;
+        &:not(:focus) {
+          opacity: 0;
+        }
+      }
+      > input:focus + [data-part='pills'] {
+        @apply invisible;
+      }
+    }
+    /* Room for the line that counts them. */
+    [data-fui='tags-input'][data-limit]:not([data-limit='0'], [data-enhanced])::after {
+      content: '';
+      block-size: 1.25rem;
+    }
   }
 
   :where([data-fui='file-upload']) [data-part='dropzone'] {
@@ -1498,7 +1742,8 @@
     [data-fui='datetime-picker'],
     [data-fui='time-picker'],
     [data-fui='color-picker'],
-    [data-fui='select-menu']
+    [data-fui='select-menu'],
+    [data-fui='tags-input']
   ) {
     :is([data-part='suggestions'], [data-part='date-surface'], div[data-part='mixer'])[hidden] {
       @apply hidden;
@@ -1537,6 +1782,7 @@
   */
   :where(
     [data-fui='autocomplete'] [role='option'],
+    [data-fui='tags-input'] [role='option'],
     [data-fui='select-menu'] [data-part='option'],
     [data-fui='pillbox'] [data-part='choices'] label
   ) {
@@ -1555,7 +1801,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   /* The names of groups, and rows with a second line, look the same in every list. */
-  :where([data-fui='autocomplete'], [data-fui='select-menu']) {
+  :where([data-fui='autocomplete'], [data-fui='select-menu'], [data-fui='tags-input']) {
     [data-part='group-label'] {
       @apply block;
       padding: var(--fui-space-2) var(--fui-space-1-5) var(--fui-space-1);
@@ -1615,13 +1861,13 @@
     }
   }
   /* What cannot be chosen now is still there to read, with its reason in the second line. */
-  :where([data-fui='autocomplete'], [data-fui='select-menu'])
+  :where([data-fui='autocomplete'], [data-fui='select-menu'], [data-fui='tags-input'])
     [role='option'][aria-disabled='true'] {
     --fui-muted: var(--fui-text);
     @apply opacity-fui-disabled cursor-not-allowed;
   }
   /* What was typed stands out from the rest of the name. */
-  :where([data-fui='autocomplete']) mark {
+  :where([data-fui='autocomplete'], [data-fui='tags-input']) mark {
     background: none;
     @apply text-inherit;
     font-weight: var(--fui-weight-semibold);
@@ -1649,6 +1895,7 @@
   /* What scrolls fades at the edge where there is more, and is sharp at its ends. */
   :where(
     [data-fui='autocomplete'] [data-part='list'],
+    [data-fui='tags-input'] [data-part='list'],
     [data-fui='select-menu'] [data-part='list'],
     [data-fui='pillbox'] [data-part='choices'],
     [data-part='time-column'] > [data-part='times']
@@ -1678,16 +1925,21 @@
         normal;
     }
   }
-  :where([data-fui='autocomplete']) [data-part='suggestions'] {
+  :where([data-fui='autocomplete'], [data-fui='tags-input']) [data-part='suggestions'] {
     inline-size: min(var(--_suggestion-width, 16rem), calc(100vw - 0.75rem));
     @apply overflow-hidden;
   }
-  :where([data-fui='autocomplete']) [data-part='list'] {
+  :where([data-fui='autocomplete'], [data-fui='tags-input']) [data-part='list'] {
     max-block-size: min(15.5rem, calc(var(--_picker-cap, 100vh) - 2px));
     @apply p-fui-1-5 scroll-py-fui-6;
   }
   /* A list without rows says why, and shows that more may come. */
-  :where([data-fui='autocomplete'], [data-fui='select-menu'], [data-fui='pillbox'])
+  :where(
+      [data-fui='autocomplete'],
+      [data-fui='select-menu'],
+      [data-fui='pillbox'],
+      [data-fui='tags-input']
+    )
     [data-part='empty']:not([hidden]) {
     @apply flex items-center justify-center gap-fui-2;
     margin: 0;
@@ -1707,10 +1959,11 @@
       }
     }
   }
-  :where([data-fui='autocomplete']) [role='option'][aria-selected='true'] {
+  :where([data-fui='autocomplete'], [data-fui='tags-input']) [role='option'][aria-selected='true'] {
     background: var(--fui-hover);
   }
-  :where([data-fui='autocomplete']) [role='option']:not([aria-disabled='true']):active {
+  :where([data-fui='autocomplete'], [data-fui='tags-input'])
+    [role='option']:not([aria-disabled='true']):active {
     background: var(--fui-pressed);
   }
 
@@ -2456,14 +2709,14 @@
   [data-part='presets'] > button[data-preset]:disabled {
     @apply opacity-fui-disabled cursor-not-allowed;
   }
-  :where([data-fui='autocomplete']) [role='option'] small {
+  :where([data-fui='autocomplete'], [data-fui='tags-input']) [role='option'] small {
     /* On the line of the name beside it. */
     @apply relative;
     inset-block-start: 0.08em;
     @apply ms-auto text-fui-muted;
     font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
   }
-  :where([data-fui='autocomplete']) [role='option'] small + small,
+  :where([data-fui='autocomplete'], [data-fui='tags-input']) [role='option'] small + small,
   :where([data-fui='autocomplete']) [data-current]:has(small)::after {
     margin-inline-start: 0;
   }
@@ -2702,7 +2955,7 @@
 }
 
 @layer fui.components {
-  [data-fui='pillbox'] [data-part='selection-count'] {
+  :is([data-fui='pillbox'], [data-fui='tags-input']) [data-part='selection-count'] {
     @apply text-fui-muted;
     font: var(--fui-type-sm) / 1.25rem var(--fui-font);
     @apply font-fui-numeric;
@@ -2731,7 +2984,7 @@
     [data-part='picker-footer'] button {
       @apply min-block-fui-touch-target px-fui-3;
     }
-    :where([data-fui='autocomplete']) [role='option'],
+    :where([data-fui='autocomplete'], [data-fui='tags-input']) [role='option'],
     :where([data-fui='select-menu']) [data-part='option'],
     :where([data-fui='pillbox']) [data-part='choices'] label,
     [data-fui='color-picker'] [data-part='swatches'][data-labels] button,
@@ -2802,6 +3055,27 @@
       > [data-part='pause'] {
       margin-inline-end: 0.75rem;
     }
+    /* A line every 44 pixels, and in each line crosses that a finger can take. */
+    :where([data-fui='tags-input']) > [data-part='pills'] {
+      --_line: max(2rem, calc(var(--_height) - 1rem));
+      gap: calc(var(--fui-touch-target) - 2rem) var(--fui-space-2);
+    }
+    :where([data-fui='tags-input']) [data-part='pill'] {
+      /* With the gap, half a finger from the middle of the cross to the next pill. */
+      padding-inline-end: calc(var(--fui-touch-target) / 2 - 1rem - var(--fui-line-width));
+    }
+    :where([data-fui='tags-input']) [data-part='pill'] > [data-part='remove']::after {
+      inset: calc((var(--fui-touch-target) - 1rem) / -2);
+    }
+    [data-fui='tags-input'] > [data-part='clear'] {
+      margin: calc(
+        (max(3rem, var(--fui-field-height, var(--_field-height, var(--fui-control-md)))) - 1.5rem) /
+          2
+      );
+    }
+    [data-fui='tags-input'][data-clearable]:not([data-clearable='false']) > [data-part='pills'] {
+      padding-inline-end: 2.75rem;
+    }
     /* On a picture they are drawn small, and an invisible margin makes up the 44px. */
     [data-fui='file-upload'][data-layout='grid']
       [data-part='files']
@@ -2835,7 +3109,8 @@
     [data-fui]
       :is([data-part='month'], [data-part='times'])
       button[aria-pressed='true']:is(*, :enabled:hover),
-    :where([data-fui='autocomplete']) [role='option'][aria-selected='true'],
+    :where([data-fui='autocomplete'], [data-fui='tags-input'])
+      [role='option'][aria-selected='true'],
     [data-part='presets'] > button[data-preset][aria-pressed='true'] {
       @apply forced-color-adjust-none;
       border-color: Highlight;
@@ -2863,6 +3138,11 @@
       > [data-part='trigger']
       > :is([data-part='symbol'], [data-part='name']) {
       color: ButtonText;
+    }
+    [data-fui='tags-input'] > [data-part='pills']:has(> input:focus-visible),
+    [data-fui='tags-input'] [data-part='pill']:has(> [data-part='remove']:focus),
+    [data-fui='tags-input'] [data-part='pill'][data-twice] {
+      outline: 2px solid Highlight;
     }
     [data-part='month'] [data-in-range] {
       outline: 1px dashed Highlight;

@@ -118,6 +118,13 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['Backspace', 'Remove the chip that has focus, or the last one from an empty search field.'],
     ['Escape', 'Close the list.'],
   ],
+  'tags-input': [
+    ['Enter ,', 'Add what is typed, or take the highlighted suggestion.'],
+    ['ArrowDown ArrowUp', 'Open the suggestions and move between them.'],
+    ['Backspace', 'In an empty field, go to the last pill. Once more removes it.'],
+    ['ArrowLeft ArrowRight', 'Move between the pills. Home and End go to the first and the last.'],
+    ['Delete', 'Remove the pill that has focus and go to the next one.'],
+  ],
   popover: [
     ['Enter Space', 'Open it from its button.'],
     ['Escape', 'Close it and return to the button.'],

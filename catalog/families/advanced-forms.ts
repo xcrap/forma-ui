@@ -7,6 +7,7 @@ import {
   Palette,
   Phone,
   RectangleEllipsis,
+  Tag,
   Tags,
   TextSearch,
 } from 'lucide-react';
@@ -55,6 +56,14 @@ const range = {
   html: 'Second labeled input',
   react: 'end={{ label, name, ... }}',
   detail: 'Submit both ends of a range. An end before the start fails native form validation.',
+};
+
+/** The three fields for known values, side by side. */
+const which = {
+  html: 'autocomplete / pillbox / tags-input',
+  react: 'Autocomplete / Pillbox / TagsInput',
+  detail:
+    'For one value take an autocomplete, for several from a fixed list a pillbox, and for several that people can also make up themselves a tags input.',
 };
 
 /** The options of the fields for a date, a time and a color. */
@@ -164,6 +173,7 @@ export const advancedForms = [
     icon: TextSearch,
     description: 'Suggest known values while keeping free-text entry available.',
     api: [
+      which,
       {
         html: 'data-min-query',
         react: 'minQueryLength',
@@ -621,6 +631,7 @@ export const advancedForms = [
     icon: Tags,
     description: 'Select several options and remove them from a row of pills.',
     api: [
+      which,
       {
         html: 'data-limit',
         react: 'maxSelections',
@@ -669,6 +680,131 @@ export const advancedForms = [
         html: 'data-size, data-tone',
         detail: 'The height of the field and its pills, and what the chosen options mean.',
       },
+    ],
+  },
+  {
+    id: 'tags-input',
+    name: 'Tags input',
+    category: 'Forms',
+    icon: Tag,
+    description: 'Collect several short values as pills, from suggestions or typed freely.',
+    api: [
+      which,
+      {
+        html: 'input[name][value="one, two"]',
+        react: 'name / defaultValue / value / onValueChange(values)',
+        detail:
+          'The values, with commas between them. Without JavaScript this is a plain text field. A value that has a comma itself stands in double quotes, as in a CSV file. After a script has set the value, dispatch fui:refresh on the root. React takes and gives a list.',
+      },
+      {
+        html: 'name="tags" / name="tags[]"',
+        react: 'name',
+        detail:
+          "With the script a form sends one entry for each value under this name, and one empty entry when there is none. Without it, all values come in one entry with commas. To read both, take all entries of the name and split each at its commas: $_POST['tags'] in PHP and params[:tags] in Rails, with [] at the end of the name, or formData.getAll('tags') in Node.",
+      },
+      {
+        html: 'data-joined',
+        react: 'joined',
+        detail:
+          'Send one entry with commas in every case, for a server that splits the text itself. A CSV reader also understands the quotes around a value with a comma.',
+      },
+      {
+        html: 'input[list] + datalist',
+        react: 'suggestions={strings}',
+        detail:
+          'Offer known values while someone types. The ones that are chosen are left out. The last row adds the text when no suggestion has that name. An option can have a label, a description, an icon, a flag, a picture and a group, as in an autocomplete.',
+      },
+      {
+        html: 'Keys that add a value',
+        react: 'Keys that add a value',
+        detail:
+          'Enter, a comma and a semicolon add what is typed. Leaving the field, sending the form and Tab add it too, so no word is lost, and Tab goes on to the next field as everywhere. A pasted list is split at commas, semicolons, tabs and lines. Enter in this field never sends the form.',
+      },
+      {
+        html: 'data-known-only',
+        react: 'knownOnly',
+        detail:
+          'Take nothing but the suggestions. The first one that fits is marked while someone types, and Enter takes it.',
+      },
+      {
+        html: 'data-limit',
+        react: 'limit',
+        detail: 'How many values there can be. A count shows under the field.',
+      },
+      {
+        html: 'data-min-length / data-max-length / data-pattern',
+        react: 'minLength / maxLength / pattern',
+        detail:
+          'The rules for each value. A text that breaks one stays in the field, with a message below it.',
+      },
+      {
+        html: 'input[type="email"][multiple] / data-type="url"',
+        react: 'type="email" / type="url"',
+        detail:
+          'Check each value as an email address or a web address, and show the keyboard for it on a phone.',
+      },
+      {
+        html: 'data-ignore-case',
+        react: 'ignoreCase',
+        detail:
+          'Every value is in the field only once. With this, Harbor and harbor are the same value, and so are Açores and Acores.',
+      },
+      {
+        html: 'data-clearable',
+        react: 'clearable',
+        detail: 'Add a button that removes all values.',
+      },
+      {
+        html: 'required / readonly / disabled',
+        react: 'required / readOnly / disabled',
+        detail:
+          'Set them on the input. A required field needs at least one value. A read-only one shows its pills without a cross and is sent.',
+      },
+      {
+        html: 'data-min-query / data-filter="none" / data-loading / data-empty-label',
+        react: 'minQueryLength / filter={false} / loading / emptyLabel',
+        detail:
+          'For suggestions from a server: wait for some letters, show all of them as they come, and say that they are on their way or that nothing matches.',
+      },
+      {
+        html: 'fui:search',
+        react: 'onSearchChange(query)',
+        detail:
+          'Sent when the text for the next value changes, with { query }. Put what the server finds into the datalist.',
+      },
+      {
+        html: 'fui:before-tags-change / fui:tags-change',
+        react: 'onValueChange(values)',
+        detail:
+          'Sent before and after values come or go, with { value, added, removed }. Call preventDefault() on the first one to leave the field as it is.',
+      },
+      {
+        html: 'fui:create',
+        react: 'onCreate(value)',
+        detail:
+          'Sent for a value that is not a suggestion, with { value }. Call preventDefault(), or return false in React, and it stays in the field as text.',
+      },
+      {
+        html: '[data-part="pills"] > [data-part="pill"][data-value]',
+        react: 'Drawn by the server',
+        detail:
+          'Write the pills after the input, and the field has its final height before the script is there. For a value with a name of its own, the text in the pill is that name. React does this for you.',
+      },
+      {
+        html: 'data-error-required, -short, -long, -pattern, -type',
+        react: 'messages of a FormField',
+        detail:
+          'Your own words for a problem, on the input or its field. The ones for a full field and for an unknown value are data-limit-label, with {limit} in it, and data-unknown-label.',
+      },
+      words(
+        'data-create-label / data-count-label',
+        'The row that adds the text, and the count, with {value}, {count} and {limit} in them.',
+      ),
+      words(
+        'data-added-label / data-removed-label / data-double-label',
+        'What a screen reader says when a value comes, goes or is there already, with {name} in it.',
+      ),
+      ...looks,
     ],
   },
   {

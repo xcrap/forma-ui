@@ -330,6 +330,28 @@ export const english = {
     descendingLabel: 'Sorted by {name}, descending',
     noneLabel: 'None selected',
   },
+  'tags-input': {
+    addedLabel: { one: '{name} added', other: '{count} added' },
+    removedLabel: { one: '{name} removed', other: '{count} removed' },
+    doubleLabel: '{name} is already there',
+    // What a screen reader says about the field: what is in it, and how to get there.
+    valuesLabel: { one: '{count} value: {names}.', other: '{count} values: {names}.' },
+    keysLabel: 'Backspace goes to the last one.',
+    clearLabel: 'Clear {name}',
+    countLabel: '{count} of {limit}',
+    limitLabel: 'The limit is {limit}. Remove one to add another.',
+    shortLabel: {
+      one: 'Use at least {count} character.',
+      other: 'Use at least {count} characters.',
+    },
+    longLabel: { one: 'Use at most {count} character.', other: 'Use at most {count} characters.' },
+    unknownLabel: 'Choose one of the suggestions.',
+    createLabel: 'Add “{value}”',
+    emptyLabel: 'No matching suggestions',
+    loadingLabel: 'Loading suggestions…',
+    suggestionsLabel: 'Suggestions',
+    suggestionsForLabel: '{field} suggestions',
+  },
   'time-picker': { chooseLabel: 'Choose time' },
   'toast-region': { closeLabel: 'Dismiss notification' },
 };

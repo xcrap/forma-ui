@@ -213,6 +213,12 @@ async function probe(root, family, group) {
     await input.fill('Po');
     return [onFocus, await root.getByRole('option').allTextContents()];
   }
+  if (family === 'tags-input' && group === 'Values') {
+    const input = root.locator('[data-part="draft"]');
+    await input.fill('low tide');
+    await input.press('Enter');
+    return await root.locator('[data-part="pill"]').allInnerTexts();
+  }
   if (family === 'otp-input' && group === 'Display') {
     await root.locator('input').fill('1234');
     return await root.locator('[data-part="slots"]').innerText();

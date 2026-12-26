@@ -52,6 +52,7 @@ export const overviewNames: Record<string, string> = {
   pillbox: 'Topic selection',
   profile: 'Author profile',
   skeleton: 'Profile placeholder',
+  'tags-input': 'Story keywords',
   text: 'Supporting text',
   'time-picker': 'Opening time',
   timeline: 'Publication history',
@@ -112,6 +113,14 @@ export const notes: Record<string, string> = {
   'phone-input/joined-fields':
     'A list that you write yourself also works before the script is there. The number then stands in its international form.',
   'phone-input/short-list-first': 'Put the countries of most visitors on top, and keep the others.',
+  'tags-input/':
+    'Type a word and press Enter, or paste a whole list. Backspace goes back to the last one.',
+  'tags-input/known-values-only':
+    'Each pill shows the name, and the form sends the code. What is out of stock says why.',
+  'tags-input/email-addresses':
+    'Every address is checked by itself. A wrong one stays in the field until it is right.',
+  'tags-input/suggestions-from-a-server':
+    'The page asks with every letter and shows what comes back. New places can still be added.',
   'field/checked-before-sending':
     'Each message appears once its control is left with a mistake, or when the form is sent. It clears as soon as the mistake is fixed.',
   'page-header/a-long-title-and-its-state':

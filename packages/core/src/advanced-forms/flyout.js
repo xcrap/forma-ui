@@ -40,13 +40,14 @@ function viewOf(scroller) {
 // `end` lines it up with the end of it, for a trigger that sits there. `shrinks` is for a list,
 // which can give way to a short viewport by itself, down to a few rows. A field that someone
 // types in is never covered: its list opens in flow when neither side has room for those rows.
+// With `whole` the reference is one field with parts in it, and not a row of fields under labels.
 // `mayClose` gets the reason and can refuse.
 export function bindFlyout(
   root,
   anchor,
   panel,
   onClose,
-  { reference = anchor, end = false, shrinks = false, mayClose = () => true } = {},
+  { reference = anchor, whole = false, end = false, shrinks = false, mayClose = () => true } = {},
 ) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
@@ -59,6 +60,7 @@ export function bindFlyout(
   /** The fields in `reference`, without the labels above them. */
   function boxOf() {
     const { left, top, width, bottom } = reference.getBoundingClientRect();
+    if (whole) return new win.DOMRect(left, top, width, bottom - top);
     const inputs = Array.from(reference.querySelectorAll('input'));
     const above =
       inputs.find((input) => !panel.contains(input))?.getBoundingClientRect().top ?? top;

@@ -216,6 +216,20 @@ const scenes = {
       ),
     },
   },
+  'tags-input': {
+    text: {
+      first: ['one'],
+      change: type('one, two'),
+      draw: (own) => (
+        <F.TagsInput label="Keywords" name="f" suggestions={['one', 'two']} {...byValue(own)} />
+      ),
+    },
+    typed: {
+      first: ['one'],
+      change: type('two,', '[data-part="draft"]'),
+      draw: (own) => <F.TagsInput label="Keywords" name="f" limit={3} {...byValue(own)} />,
+    },
+  },
   calendar: {
     day: {
       first: '2026-06-10',
