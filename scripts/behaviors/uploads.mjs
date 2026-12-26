@@ -333,6 +333,7 @@ async function saysWhy(tools, server) {
   await expect
     .poll(async () => (await said()).filter((words) => words === sentence))
     .toHaveLength(2);
+  await expect(retry, 'the focus is where the button was').toBeFocused();
   await page.getByRole('button', { name: 'Remove photo.webp' }).click();
   await expect(rows).toHaveCount(1);
 

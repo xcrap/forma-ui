@@ -79,14 +79,13 @@ export function uploadQueue(root, { list, settings, isNew, finished, changed }) 
     }
     if (job.shown === state && job.control?.parentNode === row) return;
     job.shown = state;
-    // One that waits again keeps the button that somebody has just pressed.
-    if (state === 'done' || (state === 'waiting' && job.control?.dataset.part !== 'pause'))
-      setButton(job);
+    // One that waits again keeps the button that somebody has just pressed, and with it the focus.
+    if (state === 'done') setButton(job);
     else if (state === 'error') {
       const retry = button(job, 'retry', 'retryFileLabel', word(root, 'retryLabel'));
       retry.addEventListener('click', () => resume([job]));
       setButton(job, retry);
-    } else {
+    } else if (state !== 'waiting') {
       const stopped = state === 'paused';
       const toggle =
         job.control?.dataset.part === 'pause' && job.control.parentNode === row
