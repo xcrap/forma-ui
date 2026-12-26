@@ -20,13 +20,7 @@ runs:
       with:
         path: ~/.cache/ms-playwright
         key: ${{ steps.version.outputs.key }}
-    # The download has hung for half an hour before. It gets five minutes, three times.
     - shell: bash
       env:
         BROWSERS: ${{ inputs.browsers }}
-      run: |
-        for try in 1 2 3; do
-          timeout 300 npx playwright install --with-deps $BROWSERS && exit 0
-          echo "::notice::Try $try to install the browsers did not work."
-        done
-        exit 1
+      run: bash "$GITHUB_ACTION_PATH/install.sh" $BROWSERS
