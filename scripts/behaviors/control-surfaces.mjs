@@ -171,6 +171,8 @@ export default {
     const region = root.locator('[data-fui="toast-region"]');
     const toasts = region.locator('[data-fui="toast"]:not([data-state="closing"])');
     const left = root.locator('[data-left]');
+    // This is about the pile and not about the time, which a busy machine can use up on the way.
+    await archive.evaluate((button) => (button.dataset.duration = '600000'));
     // Four at once: the messages cover the button of a small preview, and the first one must not end.
     await archive.click();
     await archive.evaluate((button) => {

@@ -42,7 +42,8 @@
 10. Escape, Enter and auto submit leave a word alone that an input method is still writing. Escape on a chart value in a dialog closes only the value.
 11. Drags end when the button is released elsewhere, and a second finger no longer moves sliders or columns.
 12. Menus and popovers report that they closed when their panel is replaced.
-13. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+13. An `aria-label` or `aria-labelledby` on a select menu wins over its label, as on any control. A carousel no longer stops between two slides in Safari.
+14. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
@@ -54,6 +55,8 @@
 6. Every optional prop accepts `undefined`, so the types work with `exactOptionalPropertyTypes`.
 7. A table inside the details of a row no longer changes the selection of the outer table.
 8. A select menu that is removed from a page no longer logs an error.
+9. A Calendar or DateButton follows a new `size` in its title, Tooltip a new `openDelay` and Popover a new `narrow`.
+10. A Carousel whose `index` stays the same goes back to it when its slides have come to rest, and `onIndexChange` no longer repeats the index that you have set. Quick presses no longer send it back and forth on a slow page.
 
 ## 0.1.0
 

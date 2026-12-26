@@ -51,16 +51,22 @@ const inShadow = (page) =>
     await whenReady();
   });
 const shadowed = (body) => `<div id="host"><template>${body}</template></div>`;
-/** Two fingers, a press that is lost, a key of an input method: what a browser cannot be asked for. */
-const send = (locator, type, options) =>
+/**
+ * Two fingers, a press that is lost, a key of an input method: what a browser cannot be asked for.
+ * All of them in one go, because on a busy machine any time can pass between two calls.
+ */
+const sendAll = (locator, events) =>
   locator.evaluate(
-    (node, [type, { kind = 'PointerEvent', ...options }]) => {
-      const event = new window[kind](type, { bubbles: true, cancelable: true, ...options });
-      node.dispatchEvent(event);
-      return event.defaultPrevented;
-    },
-    [type, options ?? {}],
+    (node, events) =>
+      events.map(([type, { kind = 'PointerEvent', ...options } = {}]) => {
+        const event = new window[kind](type, { bubbles: true, cancelable: true, ...options });
+        node.dispatchEvent(event);
+        return event.defaultPrevented;
+      }),
+    events,
   );
+const send = async (locator, type, options) =>
+  (await sendAll(locator, [options ? [type, options] : [type]]))[0];
 /** The Escape that ends what an input method is writing. */
 const composed = { kind: 'KeyboardEvent', key: 'Escape', isComposing: true };
 const wait = (page, time) =>
@@ -719,13 +725,16 @@ const checks = {
       // The page begins to scroll, so no touchend comes.
       await send(button, 'pointercancel', finger(1));
       await send(button, 'touchcancel', lifted);
-      await send(button, 'pointerdown', finger(1));
-      await send(button, 'pointerup', finger(1));
-      assert.equal(await send(button, 'touchend', lifted), false, 'a tap is a press');
+      const tap = [
+        ['pointerdown', finger(1)],
+        ['pointerup', finger(1)],
+        ['touchend', lifted],
+      ];
+      assert.equal((await sendAll(button, tap))[2], false, 'a tap is a press');
       // Two fingers, and both go up at once.
       await page.evaluate(() => document.querySelector('#tip').hidePopover());
-      for (const id of [1, 2]) await send(button, 'pointerdown', finger(id));
-      for (const id of [1, 2]) await send(button, 'pointerup', finger(id));
+      const both = (type) => [1, 2].map((id) => [type, finger(id)]);
+      await sendAll(button, [...both('pointerdown'), ...both('pointerup')]);
       await wait(page, 550);
       await expect(page.getByRole('tooltip')).toBeHidden();
     },
