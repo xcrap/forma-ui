@@ -1,5 +1,11 @@
 # Forma UI changelog
 
+## Next
+
+### Tailwind and the fui command
+
+1. `fui search` finds tables when you look for tabular figures, digits or a date column.
+
 ## 0.2.1 (2026-12-26)
 
 Typed periods in another language than the page, dates that line up in a table, and a tidier filter bar and table on a phone.

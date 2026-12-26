@@ -102,7 +102,8 @@ export const searchWords: Partial<
   stat: 'kpi metric number sparkline trend statcard filter clickable link',
   stepper: 'progress steps wizard',
   switch: 'on off toggle',
-  table: 'datatable data grid rows sortable sort columns title order server',
+  table:
+    'datatable data grid rows sortable sort columns title order server tabular figures digits numbers date column align',
   tabs: 'panels views tabbar',
   text: 'paragraph typography prose',
   'tags-input': 'chip keywords labels tag taginput tokens tokenfield',
