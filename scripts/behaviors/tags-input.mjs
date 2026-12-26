@@ -364,7 +364,8 @@ async function checkTouch({ page, mode, expect }) {
     .newContext({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 700 } });
   try {
     const phone = await context.newPage();
-    await phone.goto(page.url());
+    // The address of the scene leads nowhere until openForm() has answered it for this page too.
+    await phone.goto(new URL('/', page.url()).href);
     const values = ['fog', 'rain', 'sun', 'low tide', 'wind', 'snow'];
     await openForm({ page: phone, mode }, scene(values, { options: null }));
     const { pills } = partsOf(phone);
