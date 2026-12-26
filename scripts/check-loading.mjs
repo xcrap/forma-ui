@@ -52,12 +52,12 @@ async function checkUse() {
 
 /** The file of a page draws its title. The page puts the same in its place. */
 async function checkTitles(browser, origin, size) {
-  const context = await browser.newContext({ viewport: size, reducedMotion: 'reduce' });
   const routes = Object.keys((await catalogData()).intros);
   assert.ok(routes.length > 80, 'Every page has its title');
   const faults = [];
   async function worker() {
-    const page = await context.newPage();
+    // Each worker holds the same script at a different point. Keep their requests independent.
+    const page = await browser.newPage({ viewport: size, reducedMotion: 'reduce' });
     page.setDefaultTimeout(patience);
     let held;
     await page.route('**/assets/main-*.js', async (route) => {
@@ -77,7 +77,7 @@ async function checkTitles(browser, origin, size) {
       // What is there for a browser without JavaScript never shows in one that has it.
       await expect(page.locator('[class^="without-script"]'), route).toHaveCount(0);
       held.resolve();
-      await page.waitForFunction(() => !!document.querySelector('#main-content:not(.still) h1'));
+      // Check the visible heading directly, without waiting on another animation frame.
       await expect(
         page.locator('#main-content:not(.still) h1').first(),
         route + ' at ' + size.width + 'px',
@@ -88,10 +88,10 @@ async function checkTitles(browser, origin, size) {
           `${route} at ${size.width}px\n  ${early.join('\n  ')}\n  ${drawn.join('\n  ')}`,
         );
     }
+    await page.close();
   }
   await Promise.all(Array.from({ length: workers }, worker));
   assert.deepEqual(faults, [], 'A title moves or changes when its page is drawn');
-  await context.close();
 }
 
 /** Watches a page from its first frame: what moves, what is empty, and when the title is gone. */
