@@ -18,3 +18,15 @@ playwright-report/
 # Native CLI build products and the library data embedded in it.
 /cli/target/
 /cli/generated/
+
+# Browser modules emitted from packages/core/typescript by build:core.
+/packages/core/admin/*.js
+/packages/core/src/**/*.js
+/packages/core/src/copy.d.ts
+/packages/core/src/essentials/index.d.ts
+/packages/core/admin/file-picker.d.ts
+/packages/core/src/advanced-forms/day-text.d.ts
+/packages/core/src/advanced-forms/tag-list.d.ts
+/packages/core/src/hydrated.d.ts
+/packages/core/src/late.d.ts
+/packages/core/src/validation.d.ts

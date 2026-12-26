@@ -22,7 +22,7 @@ async function onPhone({ page, mode }, id, slug, run) {
     phone.setDefaultTimeout(patience);
     await openComponent(phone, new URL(page.url()).origin, id);
     await selectLanguage(phone, mode);
-    await showExample(phone, slug);
+    await showExample(phone, slug, mode);
     await run(previewRoot(phone.locator(`[data-doc-example="${slug}"]`), mode));
   } finally {
     await context.close();

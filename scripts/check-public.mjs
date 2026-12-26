@@ -111,6 +111,9 @@ try {
   browser = await launchChrome();
   const left = share(paths);
   const assigned = left.length;
+  // Every occurrence is checked against the same immutable build. Resolve each
+  // distinct pathname once while keeping the page and language of every bad link.
+  const targets = new Map();
   let links = 0;
   async function worker() {
     // As tall as this, all examples are near enough to be drawn at once.
@@ -134,7 +137,8 @@ try {
           links += seen.links.length;
           for (const link of seen.links) {
             const { pathname } = new URL(link, origin);
-            if (!fileAt(site, pathname)) faults.add(`${path} ${language} leads to ${link}`);
+            if (!targets.has(pathname)) targets.set(pathname, fileAt(site, pathname));
+            if (!targets.get(pathname)) faults.add(`${path} ${language} leads to ${link}`);
           }
           for (const text of seen.code)
             faults.add(`${path} ${language} shows our own address: ${text.slice(0, 200)}`);
@@ -155,6 +159,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
   page.setDefaultTimeout(patience);
   await page.goto(origin + top);
+  // The static page also has this link. Verify in-page navigation once the app is ready.
+  await expect(page.locator('#main-content:not(.still)')).toBeVisible();
   await page.evaluate(() => (window.same = true));
   await page.getByRole('link', { name: 'See the components' }).click();
   await expect(page).toHaveURL(origin + top + 'components/');

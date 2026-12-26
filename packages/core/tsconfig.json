@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "NodeNext",
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noEmitOnError": true,
+    "types": [],
+    "declaration": true,
+    "stripInternal": true,
+    "rootDirs": ["typescript", "."],
+    "rootDir": "typescript",
+    "outDir": "dist"
+  },
+  "include": ["typescript"]
+}

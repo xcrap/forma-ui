@@ -88,7 +88,10 @@ async function checkNames() {
         assert.ok(ids.includes(found[0]), `${name} finds ${found[0]} before ${ids}`);
     }
   }
-  await Promise.all(Array.from({ length: availableParallelism() }, asking));
+  // The full check shares this machine with several browser suites.
+  const workers = Number(process.env.FUI_CHECK_WORKERS ?? availableParallelism());
+  assert.ok(Number.isInteger(workers) && workers > 0, 'Expected a positive worker count');
+  await Promise.all(Array.from({ length: Math.min(workers, availableParallelism()) }, asking));
 }
 
 try {

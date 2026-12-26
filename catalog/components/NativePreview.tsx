@@ -15,7 +15,8 @@ export type Carrier = { path: readonly number[]; values: KnobValues };
 /** Plays the server of the upload examples, here and in the frames, which find it by this name. */
 Object.assign(window, { standInForUploads });
 standInForUploads(window);
-type SampleWindow = Window & { carrier?: HTMLElement; drawn?: Promise<unknown> };
+type SampleWindow = Window &
+  typeof globalThis & { carrier?: HTMLElement; drawn?: Promise<unknown> };
 
 /** Reuse the site's sheet, which includes DM Sans, or load both files from the ready-made library. */
 const sheet = (href: string) => `<link rel="stylesheet" href="${href}">`;
@@ -315,7 +316,8 @@ export function NativePreview({
       // Safari gives a frame its new size a moment later, unless this asks for it.
       return document.defaultView?.visualViewport?.height;
     };
-    observer.current = new ResizeObserver(() => void fit());
+    // The observer belongs to this document and stops with it on navigation.
+    observer.current = new view.ResizeObserver(() => void fit());
     // A part that never comes, such as a font, does not keep the sample from being used.
     const patience = new Promise((resolve) => setTimeout(resolve, 10_000));
     const whole = Promise.resolve(view.drawn).then(() => filesOf(document));
@@ -323,6 +325,8 @@ export function NativePreview({
       // Another sample has taken its place in the meantime.
       if (frame.contentDocument !== document) return;
       fitted.current = () => {
+        // Dressing the next sample must not start watching the previous document again.
+        if (frame.contentDocument !== document) return;
         fit();
         observer.current?.observe(content, { box: 'border-box' });
       };

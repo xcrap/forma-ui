@@ -35,8 +35,9 @@ fn template(path: &Path, explicit_type: bool) -> bool {
 /// Read a template. Old pages are not always UTF-8, and all names are plain ASCII.
 pub fn text(path: &Path) -> io::Result<String> {
     let mut file = File::open(path)?;
-    let mut bytes = Vec::with_capacity(8 * 1024);
-    file.by_ref().take(8 * 1024).read_to_end(&mut bytes)?;
+    const PREFIX: usize = 8 * 1024;
+    let mut bytes = Vec::with_capacity(PREFIX);
+    file.by_ref().take(PREFIX as u64).read_to_end(&mut bytes)?;
     if bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]) {
         return Err(io::Error::other("this is UTF-16, save it as UTF-8"));
     }
@@ -44,7 +45,10 @@ pub fn text(path: &Path) -> io::Result<String> {
     if bytes.contains(&0) {
         return Ok(String::new());
     }
-    file.read_to_end(&mut bytes)?;
+    // A shorter read already reached EOF.
+    if bytes.len() == PREFIX {
+        file.read_to_end(&mut bytes)?;
+    }
     Ok(String::from_utf8(bytes)
         .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned()))
 }
@@ -1217,6 +1221,16 @@ mod tests {
         fs::rename(root.join("src/next.css"), root.join("src/parts.css")).unwrap();
         let (files, includes, _) = discover(&[root.join("src/site.css")]).unwrap();
         assert!(files.is_empty() && includes.contains_key("tabs"));
+    }
+
+    #[test]
+    fn reads_templates_across_the_binary_probe_boundary() {
+        let dir = tempdir().unwrap();
+        for length in [8191, 8192, 8193] {
+            let page = "x".repeat(length);
+            let path = write(dir.path(), "page.html", &page);
+            assert_eq!(text(&path).unwrap(), page);
+        }
     }
 
     #[test]

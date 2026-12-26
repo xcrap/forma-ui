@@ -4,13 +4,13 @@ import { join } from 'node:path';
 import { launchChrome } from './engine.mjs';
 import { expect } from './patience.mjs';
 import { createServer } from 'vite';
-import { openComponent, selectLanguage } from './catalog-browser.mjs';
+import { openComponent, selectLanguage, showExample } from './catalog-browser.mjs';
 
 // A native datalist exposes a combobox before the preview has attached its input handlers.
 function previewOf(section, mode) {
   return mode === 'React'
     ? section.locator('.react-example')
-    : section.frameLocator('.native-preview[data-drawn] iframe');
+    : section.frameLocator(`.native-preview[data-drawn] iframe[aria-label$=" ${mode} example"]`);
 }
 
 const server = await createServer({
@@ -43,7 +43,7 @@ try {
         await openComponent(page, new URL(origin).origin, id);
         await selectLanguage(page, mode);
         const section = page.locator('[data-doc-example="overview"]');
-        await section.scrollIntoViewIfNeeded();
+        await showExample(page, 'overview', mode);
         const surface = previewOf(section, mode);
         const widget = surface.locator('[data-fui="' + id + '"]');
         await expect(widget).toBeVisible();
@@ -131,7 +131,7 @@ try {
     await page.goto(new URL('/components/select/#clearable-choice', origin).href);
     await selectLanguage(page, mode);
     const section = page.locator('[data-doc-example="clearable-choice"]');
-    await section.scrollIntoViewIfNeeded();
+    await showExample(page, 'clearable-choice', mode);
     const preview = previewOf(section, mode);
     const picker = preview.locator('[data-fui="select-menu"]');
     const trigger = picker.locator('[data-part="trigger"]');
@@ -142,7 +142,10 @@ try {
     await search.press('Enter');
     await expect(picker.locator('select')).toHaveValue('marta');
     await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(search).toBeHidden();
     await trigger.click();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await search.fill('unavailable');
     await expect(picker.getByRole('status')).toHaveText('No matching options');
     await search.press('Escape');

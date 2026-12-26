@@ -187,6 +187,9 @@ fn documenting(data: &Value, asked: &str, typing: bool) -> Vec<Value> {
     let start = asked.to_ascii_lowercase();
     let field = asked.rsplit('.').next().unwrap_or(asked);
     let shows = |example: &&Value| {
+        if let Some(fields) = example["fields"].as_str() {
+            return spells(fields, field);
+        }
         ["html", "react"]
             .iter()
             .any(|format| spells(text(&example[*format]), field))
@@ -724,7 +727,12 @@ fn catalog(command: &str) -> Result<Value, String> {
     let raw: &[u8] = if command == "info" {
         include_bytes!("../generated/info.json")
     } else {
-        GzDecoder::new(&include_bytes!("../generated/catalog.json.gz")[..])
+        let archive: &[u8] = if command == "search" {
+            include_bytes!("../generated/search.json.gz")
+        } else {
+            include_bytes!("../generated/catalog.json.gz")
+        };
+        GzDecoder::new(archive)
             .read_to_end(&mut bytes)
             .map_err(|e| format!("Cannot unpack the Forma catalog: {e}"))?;
         &bytes
@@ -814,6 +822,31 @@ mod tests {
 
     fn parse(output: Result<String, String>) -> Value {
         serde_json::from_str(&output.unwrap()).unwrap()
+    }
+
+    #[test]
+    fn search_index_keeps_ranked_results_and_example_links() {
+        let docs = catalog("docs").unwrap();
+        let index = catalog("search").unwrap();
+        for term in [
+            "data-form",
+            "[data-format]",
+            "fui:kanban-move",
+            "var(--fui-button-gap)",
+            "items[].closable",
+            "closable",
+            "onValueChange",
+            "Cluster",
+            "sign in",
+            "confirm delete",
+            "installation with tailwind",
+        ] {
+            assert_eq!(
+                search(&index, term, true),
+                search(&docs, term, true),
+                "{term}"
+            );
+        }
     }
 
     #[test]

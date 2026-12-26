@@ -170,7 +170,22 @@ function workbench(container, [id, carrier]) {
     clear();
     return found;
   }
-  return { dress, put, clear, frames, silent };
+  // Change, settle and measure in one browser call. A badge on a corner
+  // takes no room, and alone it leaves nothing to photograph.
+  let dressed;
+  async function prepare({ step, setting }) {
+    if (step === 'before') {
+      clear();
+      dressed = await dress(setting);
+    } else {
+      if (step === 'after') put(setting);
+      else clear(dressed);
+      await frames();
+    }
+    if (!container.isConnected) throw new Error('Detached preview during style check');
+    return Boolean(container.offsetWidth && container.offsetHeight);
+  }
+  return { clear, prepare, silent };
 }
 
 /**
@@ -192,38 +207,35 @@ async function differ(page, a, b) {
         }),
       );
       if (one.width !== other.width || one.height !== other.height) return true;
-      const steps = (sum, value, at) => sum + Math.abs(value - other.data[at]);
-      return one.data.reduce(steps, 0) > 10_000;
+      // Differences only add up. The rest of the pixels cannot undo this decision.
+      let difference = 0;
+      for (let i = 0; i < one.data.length; i++) {
+        difference += Math.abs(one.data[i] - other.data[i]);
+        if (difference > 10_000) return true;
+      }
+      return false;
     },
     [a, b],
   );
 }
 
 /** Parts only the browser can reach, such as a slider's thumb, show up in the picture alone. */
-async function silentPictures({ page, root, area, bench }, settings) {
-  const picture = async (ready = false) => {
-    if (!ready) await bench.evaluate((bench) => bench.frames());
-    // A badge on a corner takes no room, and alone it leaves nothing to photograph.
-    if (await root.evaluate((node) => !node.offsetWidth || !node.offsetHeight)) return '';
+async function silentPictures({ page, area, bench }, settings) {
+  async function picture(step, setting) {
+    if (!(await bench.evaluate((bench, action) => bench.prepare(action), { step, setting })))
+      return '';
     return (await area.screenshot({ animations: 'disabled', caret: 'hide' })).toString('base64');
-  };
+  }
   const found = [];
-  let previous, before, dressed;
+  let previous, before;
   for (const setting of settings) {
     const when = JSON.stringify(setting.when ?? {});
     if (previous !== when) {
-      dressed = await bench.evaluate(async (bench, setting) => {
-        bench.clear();
-        return bench.dress(setting);
-      }, setting);
-      // dress has already waited for the two frames.
-      before = await picture(true);
+      before = await picture('before', setting);
       previous = when;
     }
-    await bench.evaluate((bench, setting) => bench.put(setting), setting);
-    const after = await picture();
-    await bench.evaluate((bench, dressed) => bench.clear(dressed), dressed);
-    const again = await picture();
+    const after = await picture('after', setting);
+    const again = await picture('again');
     if (!(await differ(page, before, after)) || (await differ(page, before, again)))
       found.push(setting);
     // This restored image is also the starting image for the next variable in the same scene.

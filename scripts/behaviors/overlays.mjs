@@ -455,7 +455,7 @@ export default {
     await page.addInitScript(() => delete HTMLDialogElement.prototype.closedBy);
     await page.reload();
     await selectLanguage(page, mode);
-    await showExample(page, 'overview');
+    await showExample(page, 'overview', mode);
     await trigger.click();
     const pressOutside = (closedby) =>
       checklist.evaluate((element, closedby) => {

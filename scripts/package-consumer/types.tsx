@@ -19,8 +19,19 @@ import { Sidebar, Tree } from 'formafui/react/workspace';
 import { NumberInput, Segmented } from 'formafui/react/inputs';
 import { Heatmap, Stat } from 'formafui/react/insights';
 import { AlertDialog, Banner } from 'formafui/react/surfaces';
-import { enhance, notify, type NotifyHandle } from 'formafui';
+import {
+  clearProblem,
+  enhance,
+  notify,
+  reportProblems,
+  showProblem,
+  standFor,
+  type NotifyHandle,
+  type ProblemOptions,
+  type ValidatedControl,
+} from 'formafui';
 import { dialogBehaviors, enhanceWith, treeBehaviors } from 'formafui/behaviors';
+import { daysText, enhanceHydrated, isLate, joinTags, splitTags } from 'formafui/hydrated';
 import { isDark, saveAppearance, watchDark, type Appearance } from 'formafui/theme';
 import { enhanceFilePicker } from 'formafui/file-picker';
 import { useState } from 'react';
@@ -148,4 +159,32 @@ export function Choices() {
 export function listen() {
   document.addEventListener('fui:tab-change', (event) => event.detail.value.toUpperCase());
   window.addEventListener('fui:open-change', (event) => event.detail.reason === 'outside');
+  document.addEventListener('fui:table-sort', ({ detail }) => {
+    const direction: 'ascending' | 'descending' = detail.direction;
+    return [detail.column.toFixed(), detail.key?.trim(), direction];
+  });
+  document.addEventListener('fui:transform', ({ detail }) => {
+    detail.respondWith(async () => detail.file);
+    // @ts-expect-error A transform can return a File, never its name.
+    detail.respondWith(detail.file.name);
+  });
+  document.addEventListener('fui:upload', ({ detail }) => {
+    detail.progress(0.5);
+    detail.done(detail.file.name);
+  });
+}
+
+export function form(root: Element, field: ValidatedControl, face: HTMLElement) {
+  const options: ProblemOptions = { within: root, focus: false };
+  const text: string = showProblem(field, options);
+  clearProblem(field);
+  const valid: boolean = reportProblems(root);
+  const dates: string = daysText(['2026-03-01'] as const, undefined, true);
+  const tags: string[] = splitTags(joinTags([text, dates] as const));
+  const stop: () => void = enhanceHydrated([], root);
+  const remove: () => void = enhanceFilePicker(root);
+  const restore: () => void = standFor(field, face);
+  // @ts-expect-error A generic element has no validity state.
+  showProblem(root);
+  return { valid, tags, late: isLate(root), stop, remove, restore };
 }

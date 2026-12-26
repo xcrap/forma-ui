@@ -350,12 +350,16 @@ mod tests {
         edit(&page);
         changes.wait().unwrap();
         assert_eq!(changes.index.as_ref().unwrap().edits.len(), 1);
+        // Only CSS changed. The cached script still needs to reach disk.
+        fs::remove_file(output.join(crate::output::JS)).unwrap();
         rebuild(&mut changes);
         // The last dialog leaves and a different template supplies the avatar's image.
         fs::write(&other, "<img>").unwrap();
         edit(&other);
         changes.wait().unwrap();
         rebuild(&mut changes);
+        // Removing the image changes just the script. Restore the CSS too.
+        fs::remove_file(output.join(crate::output::CSS)).unwrap();
         fs::write(&other, "").unwrap();
         edit(&other);
         changes.wait().unwrap();

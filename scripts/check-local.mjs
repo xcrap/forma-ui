@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { queueFullCheck } from './check-lock.mjs';
 import { rustEnv } from './cli-environment.mjs';
 
 // Start long checks first. Each queue slot belongs to a suite, not a second full build.
@@ -11,6 +12,7 @@ const cores = availableParallelism();
 const budget = Math.max(1, Math.floor(cores * 0.75));
 const lanes = Math.max(1, Math.min(3, Math.floor(budget / 3)));
 const pages = Math.min(4, Math.floor(budget / lanes));
+const release = queueFullCheck();
 const root = await mkdtemp(join(tmpdir(), 'forma-check-'));
 const site = join(root, 'dist');
 // Other engines are useful for focused runs. This gate includes Chromium-only coverage.
@@ -94,7 +96,7 @@ async function collect(task) {
 }
 
 async function browsers() {
-  console.log('Running ' + lanes + ' browser suites at a time with ' + pages + ' workers each');
+  console.log('Running ' + lanes + ' browser suites with up to ' + pages + ' workers each');
   await run('production site', node, [...vite, '--outDir', site]);
   const pending = [
     'behaviors',
@@ -111,13 +113,17 @@ async function browsers() {
   async function lane() {
     while (pending.length) {
       const name = pending.shift();
-      await collect(() =>
+      const suite = collect(() =>
         check(name, {
           FUI_CHECK_SITE: site,
           FUI_CHECK_SUITE: name,
           FUI_CHECK_CACHE: join(root, 'vite-' + name),
         }),
       );
+      // Only single-worker checks remain after the site starts. Give them the
+      // spare core, if there is one, while the other suites finish their pages.
+      if (name === 'site' && lanes * pages < budget) await Promise.all([suite, lane()]);
+      else await suite;
     }
   }
   await Promise.all(Array.from({ length: lanes }, lane));
@@ -127,7 +133,9 @@ try {
   // A clean emit is essential. TypeScript never removes obsolete components.
   await bun('build:library');
   await Promise.all(
-    [() => bun('format:check'), () => bun('typecheck'), native, consumers, browsers].map(collect),
+    [() => bun('format:check'), () => bun('typecheck:catalog'), native, consumers, browsers].map(
+      collect,
+    ),
   );
   console.log('\nFull local check in ' + seconds(start) + 's. Times overlap.');
   for (const { label, duration } of durations.sort((a, b) => b.duration - a.duration))
@@ -135,4 +143,5 @@ try {
   if (failures.length) throw new AggregateError(failures, failures.length + ' checks failed');
 } finally {
   await rm(root, { recursive: true, force: true });
+  release?.();
 }

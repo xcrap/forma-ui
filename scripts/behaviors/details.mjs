@@ -1,7 +1,7 @@
 // The small things of the essential components that nobody would file a bug about: what the browser
 // draws by itself, messages in the page, hints, targets for a finger and moves made with a key.
 
-import { runScene } from '../behavior-fixture.mjs';
+import { openDocument, runScene } from '../behavior-fixture.mjs';
 import { showExample } from '../catalog-browser.mjs';
 import { engine, inChromium } from '../engine.mjs';
 import { checkWhole } from './finish.mjs';
@@ -22,7 +22,7 @@ async function useFinger(page) {
  * A form that no example shows, on a page of its own: `html` for the plain library, `jsx` with the
  * body of a component for React. Anything after it runs in the page, like the script of an app.
  */
-export async function openForm({ page, mode }, { html, jsx }, script) {
+export async function openForm({ page, mode, origin }, { html, jsx }, script) {
   const source =
     mode === 'HTML'
       ? `import { enhance } from 'formafui'; enhance();`
@@ -33,16 +33,15 @@ export async function openForm({ page, mode }, { html, jsx }, script) {
              const { SettingsRow, Switch, Tabs } = Forma;
              function Scene() { ${jsx} }
              createRoot(document.querySelector('main')).render(<StrictMode><Scene /></StrictMode>);`;
-  const url = new URL('/scene.html', page.url()).href;
-  await page.route(url, (route) =>
-    route.fulfill({
-      contentType: 'text/html; charset=utf-8',
-      body: `<!doctype html><html lang="en"><title>Scene</title>
+  // Keep the current origin when a test runs its own server, such as the upload proxy.
+  // A fresh tab can go straight to its first form without loading an empty page first.
+  await openDocument(
+    page,
+    `<!doctype html><html lang="en"><title>Scene</title>
         <meta name="viewport" content="width=device-width" /><link rel="icon" href="data:," /><link rel="stylesheet" href="/forma/styles/index.css" />
         <main>${mode === 'HTML' ? html : ''}</main><button type="button" id="outside">Outside</button>`,
-    }),
+    { origin: page.url() === 'about:blank' ? origin : undefined },
   );
-  await page.goto(url);
   await runScene(page, mode, source);
   const form = page.locator('form');
   await form.waitFor();

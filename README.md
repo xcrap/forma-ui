@@ -1,7 +1,5 @@
 # Forma UI
 
-Made by [Cesar Couto](https://www.cesarcouto.com).
-
 **[See the components, the guides and the showcase](https://xcrap.github.io/forma-ui/)**
 
 **Early version.** While the number starts with 0, the HTML markup, `data-*` attributes, CSS variables and React APIs may still change. The [changelog](CHANGELOG.md) says what to do then.
@@ -36,7 +34,7 @@ Components inherit your page’s font. To match the catalog, [add DM Sans](#choo
 **Plain HTML.** Paste this into the head of the page. There is nothing to install. Forma leaves the page itself alone, and the rule for the body gives it the type and the colors of the theme.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.2.2/forma/styles/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.3.0/forma/styles/index.css" />
 <style>
   body {
     background: var(--fui-bg);
@@ -45,7 +43,7 @@ Components inherit your page’s font. To match the catalog, [add DM Sans](#choo
   }
 </style>
 <script type="module">
-  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.2.2/forma/src/index.js';
+  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.3.0/forma/src/index.js';
   enhance();
 </script>
 ```

@@ -28,10 +28,12 @@ function affected() {
   ];
   const selected = new Set();
   for (const file of changed) {
-    if (file === 'packages/core/src/inputs/text.js') return null;
+    if (file === 'packages/core/typescript/src/inputs/text.ts') return null;
     const id =
       file.match(/^catalog\/(?:snippets|variants)\/([\w-]+)[./]/)?.[1] ??
-      file.match(/^packages\/(?:core|react)\/src\/(?:[\w-]+\/)*([\w-]+)\.(?:js|tsx)$/)?.[1];
+      file.match(
+        /^packages\/(?:core(?:\/typescript)?|react)\/src\/(?:[\w-]+\/)*([\w-]+)\.(?:js|tsx?)$/,
+      )?.[1];
     if (!ids.has(id)) return null;
     selected.add(id);
   }

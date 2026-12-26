@@ -87,7 +87,7 @@ export function Review() {
 Nothing to install. Paste this into the head of the page. The rule for the body gives the page itself the type and the colors of the theme:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.2.2/forma/styles/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.3.0/forma/styles/index.css" />
 <style>
   body {
     background: var(--fui-bg);
@@ -96,7 +96,7 @@ Nothing to install. Paste this into the head of the page. The rule for the body 
   }
 </style>
 <script type="module">
-  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.2.2/forma/src/index.js';
+  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.3.0/forma/src/index.js';
   enhance();
 </script>
 ```

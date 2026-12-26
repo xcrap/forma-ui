@@ -3,6 +3,7 @@ import { cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
+import { buildCore } from './packages/core/build.mjs';
 import { buildStyles } from './scripts/build-styles.mjs';
 import { defineConfig } from 'vite';
 import { browsers, buildForma } from './scripts/build-forma.mjs';
@@ -34,6 +35,15 @@ function nativeDistribution() {
     },
     async configureServer(server) {
       await buildStyles();
+      // Keep serving the last good modules while a type error is being edited.
+      let pending = Promise.resolve();
+      server.watcher.on('all', (event, file) => {
+        if (!['add', 'change', 'unlink'].includes(event)) return;
+        if (!file.includes('/packages/core/typescript/') || !file.endsWith('.ts')) return;
+        pending = pending
+          .then(buildCore)
+          .catch((error) => server.config.logger.error(error.message));
+      });
       server.watcher.on('change', async (file) => {
         if (
           file.includes('/packages/core/tailwind/') ||

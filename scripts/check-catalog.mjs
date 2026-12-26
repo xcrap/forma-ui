@@ -9,7 +9,6 @@ import {
   languageOption,
   openComponent,
   previewRoot,
-  revealPreview,
   selectLanguage,
   showExample,
   snippets,
@@ -584,6 +583,7 @@ async function checkLowDialog(browser, origin) {
   });
   await page.goto(origin + '/components/alert-dialog/');
   await selectLanguage(page, 'HTML');
+  await showExample(page, 'overview', 'HTML');
   const frame = page.locator('[data-doc-example="overview"] iframe');
   const trigger = frame.contentFrame().getByRole('button', { name: 'Delete', exact: true });
   await expect(trigger).toBeVisible();
@@ -621,7 +621,8 @@ async function checkPanels(browser, origin) {
     });
     await openComponent(page, origin, id);
     await selectLanguage(page, 'HTML');
-    await showExample(page, 'overview');
+    // The checked radio can still be above a Tailwind frame that React is replacing.
+    await showExample(page, 'overview', 'HTML');
     const frame = page.locator('[data-doc-example="overview"] iframe');
     await frame.scrollIntoViewIfNeeded();
     const trigger = frame
@@ -677,7 +678,7 @@ async function checkLongMenu(browser, origin) {
   });
   await openComponent(page, origin, 'dropdown');
   await selectLanguage(page, 'HTML');
-  await showExample(page, 'filter-a-long-list');
+  await showExample(page, 'filter-a-long-list', 'HTML');
   const example = page.locator('[data-doc-example="filter-a-long-list"]');
   await example.scrollIntoViewIfNeeded();
   // The next one covers it only once it is drawn.
@@ -1150,8 +1151,8 @@ async function openAll(section) {
 
 /** What opens in an example lies above the examples after it, and all of it can be seen. */
 async function checkOpens(browser, origin, ids) {
-  // Every visit starts with an empty preference store. Keep the warm browser cache and
-  // start a fresh context when switching from a mouse to a touchscreen.
+  // Keep the warm browser cache but reset preferences on each visit. Start a fresh
+  // context when switching from a mouse to a touchscreen.
   const left = [1440, 390].flatMap((width) => ids.map((id) => ({ id, width })));
   const faults = [];
   let all = 0;
@@ -1174,6 +1175,9 @@ async function checkOpens(browser, origin, ids) {
             if (window !== window.top) return;
             localStorage.clear();
             sessionStorage.clear();
+            // The first pass already exercised Tailwind and persistence. Start this pass
+            // in HTML so the browser doesn't mount a set of throwaway Tailwind iframes.
+            localStorage.setItem('forma-docs-language', 'html');
           });
         }
         await openComponent(page, origin, id);
@@ -1190,13 +1194,7 @@ async function checkOpens(browser, origin, ids) {
           for (const slug of slugs) {
             const section = page.locator(`[data-doc-example="${slug}"]`);
             const root = previewRoot(section, mode);
-            // The radio changes before the previous examples are replaced.
-            await revealPreview(
-              section,
-              mode === 'HTML'
-                ? section.locator('.native-preview[data-drawn] iframe[aria-label$=" HTML example"]')
-                : root.locator('[data-fui]').first(),
-            );
+            await showExample(page, slug, mode);
             await expect(root).toBeVisible();
             const own = await root.evaluate(inspectControls, { id, touch });
             const { count, faults: found } = await section.evaluate(openAll);
@@ -1252,7 +1250,9 @@ async function checkStages(browser, origin) {
   ]) {
     await page.goto(origin + addressOf(address));
     await selectLanguage(page, 'HTML');
-    await expect(page.locator('.lab-stage [data-drawn]')).toBeVisible();
+    await expect(
+      page.locator('.lab-stage [data-drawn] iframe[aria-label$=" HTML example"]'),
+    ).toBeVisible();
     await whole(page.locator('.lab-stage'), address);
   }
   await page.close();
@@ -1268,7 +1268,7 @@ async function checkFieldWidths(browser, origin) {
     ]) {
       await openComponent(page, origin, id);
       await selectLanguage(page, mode);
-      await showExample(page, slug);
+      await showExample(page, slug, mode);
       const root = previewRoot(page.locator(`[data-doc-example="${slug}"]`), mode);
       await expect(root).toBeVisible();
       for (const input of await root.locator('input[data-fui="input"]:visible').all()) {

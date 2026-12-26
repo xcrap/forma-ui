@@ -48,6 +48,26 @@ const [{ rules, assets, names, knownParts }, scripts, catalog] = await Promise.a
 ]);
 // Keep the docs separate from the build graph. A normal build never decodes examples.
 await embed('catalog.json.gz', gzipSync(JSON.stringify(catalog), { level: 9 }));
+// Search only needs the reference names and the spelling of fields in examples.
+// Keep the punctuation allowed by single() in catalog.rs. After the last dot,
+// spelling checks look for a whole name, never for a phrase or its location.
+function forSearch({ names, tokens, examples, api, keyboard, parts, uses, text, ...entry }) {
+  return {
+    ...entry,
+    names: [...(names ?? []), ...tokens.map((token) => token.name)],
+    examples: examples.map(({ id, name, url, keywords, html = '', react = '' }) => {
+      const fields = new Set((html + ' ' + react).match(/[\w:[\]-]+/g));
+      return { id, name, url, keywords, fields: [...fields].join(' ') + '\n' };
+    }),
+  };
+}
+const search = {
+  ...catalog,
+  components: catalog.components.map(forSearch),
+  patterns: catalog.patterns.map(forSearch),
+  guides: catalog.guides.map(forSearch),
+};
+await embed('search.json.gz', gzipSync(JSON.stringify(search), { level: 9 }));
 const { schemaVersion, buildId } = catalog;
 await embed(
   'info.json',

@@ -55,10 +55,12 @@ export default function Playground({
   // While a slider moves, the stage goes first and the source follows as soon as it can.
   const settled = useDeferredValue(values);
   const written = useMemo(() => dressed(settled), [target, sample, settled]);
-  const styled = written !== sample;
-  const markup = useMemo(() => htmlCode(written, lab.nativeScript, styled), [written, lab]);
-  // The frame loads once for a choice. Variables reach the open document instead.
+  // The frame and the code share the same markup until someone sets a style variable.
   const bare = useMemo(() => htmlCode(sample, lab.nativeScript), [sample, lab]);
+  const markup = useMemo(
+    () => (written === sample ? bare : htmlCode(written, lab.nativeScript, true)),
+    [written, sample, bare, lab],
+  );
   const frameClasses = useMemo(
     () => (mode === 'tailwind' ? tailwindFrame(bare) : undefined),
     [mode, bare],
@@ -88,10 +90,8 @@ export default function Playground({
   useEffect(() => {
     if (stage.look) loadLook(stage.look);
   }, [stage.look]);
-  useEffect(() => {
-    shareSetup(query);
-    return () => shareSetup('');
-  }, [query]);
+  useEffect(() => shareSetup(query), [query]);
+  useEffect(() => () => shareSetup(''), []);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -117,17 +117,20 @@ export default function Playground({
 
   /* On a phone the stage stays in view above its controls, unless it would leave them no room. */
   const tray = useRef<HTMLDivElement>(null);
-  const [pinned, setPinned] = useState(false);
   const room = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = tray.current;
     if (!node) return;
     const measure = () => {
-      const pinned = node.offsetHeight < window.innerHeight * 0.42;
-      setPinned(pinned);
+      // Pinning only changes the layout. Keep the controls and sample out of resize updates.
+      const height = node.offsetHeight;
+      const pinned = height < window.innerHeight * 0.42;
+      if (pinned !== node.hasAttribute('data-pinned')) {
+        if (pinned) node.dataset.pinned = 'true';
+        else delete node.dataset.pinned;
+      }
       // What gets the focus stops below it, with a little room for the ring.
-      const taken = pinned ? node.offsetHeight + 12 + 'px' : '0px';
-      room.current?.style.setProperty('--pinned-stage', taken);
+      room.current?.style.setProperty('--pinned-stage', pinned ? height + 12 + 'px' : '0px');
     };
     const observer = new ResizeObserver(measure);
     observer.observe(node);
@@ -153,7 +156,6 @@ export default function Playground({
             data-example={id}
             data-theme={stage.mode}
             data-look={stage.look}
-            data-pinned={pinned || undefined}
           >
             <StageBar
               stage={stage}

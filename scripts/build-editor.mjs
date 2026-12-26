@@ -44,4 +44,11 @@ async function optionalModule(name, entry) {
   const text = notices.join('\n\n');
   if (previous !== text) await writeFile(file, text);
 }
-await optionalModule('editor-engine', directory + '/editor-engine-source/index.js');
+export async function buildEditor() {
+  await optionalModule(
+    'editor-engine',
+    'packages/core/typescript/src/rich/editor-engine-source/index.ts',
+  );
+}
+
+if (process.argv[1] === import.meta.filename) await buildEditor();

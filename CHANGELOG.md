@@ -1,15 +1,24 @@
 # Forma UI changelog
 
-## Next
+## 0.3.0 (2026-12-26)
+
+The components use your page’s font by default. The `fui` command finds examples faster and reuses unchanged files in watch mode.
 
 ### Look at these when you update
 
 1. Components now use your page’s font and load no fonts by default. To keep DM Sans and its matching digits for tables, import `formafui/styles/typography.css` or link `/forma/styles/typography.css` after the main stylesheet.
 2. If you copied the `font` rule for the body, replace `var(--fui-font)` with `var(--fui-font, system-ui, sans-serif)` so the rule works when no font is set.
 
+### Tailwind and the fui command
+
+1. `fui search` finds components and examples faster.
+2. In watch mode, `fui` reuses unchanged CSS or JavaScript when only the other file needs rebuilding.
+
 ### Fixed in components
 
 1. A **Filter bar** now shows both dates in an ISO range even with a monospaced font.
+2. In a **Gallery**, the up and down arrow keys no longer cause an error when the caption cannot scroll any farther.
+3. In a **Composer**, moving the pointer over an attachment name that fits no longer causes an error.
 
 ## 0.2.2 (2026-12-26)
 

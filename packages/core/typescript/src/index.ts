@@ -1,0 +1,43 @@
+import * as common from './common.js';
+import { enhanceWith, onDemand, prepareWith } from './enhance.js';
+import { commandOpenBehavior } from './rich/command-open.js';
+export { whenReady } from './enhance.js';
+export { contextOf } from './rich/overlays.js';
+export { copyText } from './copy.js';
+export { notify } from './toast.js';
+export { setWords } from './words.js';
+export { clearProblem, reportProblems, showProblem, standFor } from './validation.js';
+
+const dates = ['calendar', 'date-picker', 'datetime-picker', 'time-picker'];
+const behaviors = [
+  ...Object.values(common).flat(),
+  commandOpenBehavior,
+  onDemand('[data-fui="carousel"]', () => import('./on-demand/carousel.js')),
+  onDemand('[data-fui="chart"]', () => import('./on-demand/chart.js')),
+  onDemand('[data-fui="color-picker"]', () => import('./on-demand/color-picker.js')),
+  onDemand('[data-fui="command"]', () => import('./on-demand/command.js')),
+  onDemand('[data-fui="file-upload"]', () => import('./on-demand/file-upload.js')),
+  onDemand('[data-fui="gallery"], [data-viewer]:not(a)', () => import('./on-demand/gallery.js')),
+  onDemand('[data-fui="heatmap"]', () => import('./on-demand/heatmap.js')),
+  onDemand('[data-fui="kanban"]', () => import('./on-demand/kanban.js')),
+  onDemand('[data-fui="tags-input"]', () => import('./on-demand/tags-input.js')),
+  onDemand('[data-fui="tree"]', () => import('./on-demand/tree.js')),
+  onDemand(dates.map((id) => `[data-fui="${id}"]`).join(), () => import('./on-demand/dates.js')),
+];
+
+/**
+ * Enhance current and future components under a Document, ShadowRoot or Element.
+ * Every caller owns its own cleanup; overlapping roots share mounted behaviors. The code of some
+ * components comes a moment later: whenReady() says when all have started.
+ */
+export function enhance(root: Document | Element | ShadowRoot = document) {
+  return enhanceWith(behaviors, root);
+}
+
+/**
+ * Fetch the code that the components under a root need, before that root is on the page. Once it is,
+ * they all start before it is painted.
+ */
+export function prepare(root: Document | DocumentFragment | Element = document) {
+  return prepareWith(behaviors, root);
+}

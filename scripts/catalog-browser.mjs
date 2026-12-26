@@ -228,22 +228,29 @@ export function previewRoot(section, language) {
  * grow. So this goes back to the example until it is there, and leaves it in the middle. A busy
  * machine with four pages open can take a while for that.
  */
-export async function showExample(page, slug) {
-  const section = page.locator('[data-doc-example="' + slug + '"]');
-  await revealPreview(
-    section,
-    section.locator('iframe, .react-example [data-preview-content]').first(),
+export async function showExample(page, slug, mode) {
+  // Recenter during layout, without a separate Playwright round trip for every retry.
+  // A mode change can leave the previous version mounted until the new one is ready.
+  const selector =
+    mode === 'HTML'
+      ? '.native-preview[data-drawn] iframe[aria-label$=" HTML example"]'
+      : mode === 'React'
+        ? '.react-example [data-preview-content] [data-fui]'
+        : 'iframe, .react-example [data-preview-content]';
+  const ready = await page.waitForFunction(
+    ({ slug, selector, single }) => {
+      const sections = document.querySelectorAll(`[data-doc-example="${CSS.escape(slug)}"]`);
+      if (sections.length !== 1) return false;
+      const section = sections[0];
+      section.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return single
+        ? section.querySelectorAll(selector).length === 1
+        : !!section.querySelector(selector);
+    },
+    { slug, selector, single: mode === 'HTML' },
+    { timeout: patience },
   );
-}
-
-export async function revealPreview(section, loaded) {
-  const center = () =>
-    section.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await expect(async () => {
-    await center();
-    await expect(loaded).toBeAttached({ timeout: 250 });
-  }).toPass({ timeout: patience, intervals: [50] });
-  await center();
+  await ready.dispose();
 }
 
 export async function fitsViewport(page, root) {

@@ -180,7 +180,7 @@ const checks = {
       await tab.setViewportSize({ width: 390, height: 844 });
       await openComponent(tab, origin, 'composer');
       await selectLanguage(tab, 'React');
-      await showExample(tab, 'team-reply');
+      await showExample(tab, 'team-reply', 'React');
       const wider = await tab.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -272,6 +272,9 @@ const checks = {
     await expect(page.locator('[data-part="tip"], [data-fui="tooltip"]').last()).toHaveText(name);
     assert.ok(await long.evaluate(({ firstChild: a }) => a.scrollWidth > a.clientWidth));
     assert.ok(await short.evaluate(({ firstChild: a }) => a.scrollWidth <= a.clientWidth));
+    // With a hint already showing, the next name is checked at once.
+    await short.hover();
+    await expect(page.locator('[data-part="tip"]:popover-open')).toHaveCount(0);
   },
 
   'file-upload': async ({ page, expect }) => {

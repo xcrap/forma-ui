@@ -1,7 +1,7 @@
 import { highlight } from '../code-syntax';
 import { withStyles } from '../example-styles';
 import { attributeOwners } from '../documented-attributes';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Copy } from 'lucide-react';
 import { Button } from 'formafui/react';
 import { CopyStatus, useCopy } from './copying';
@@ -85,7 +85,7 @@ function changedLines(before: string, after: string) {
   return changed.length > lines.length / 2 ? [] : changed;
 }
 
-export function CodeBlock({
+export const CodeBlock = memo(function CodeBlock({
   source,
   label,
   styles = '',
@@ -107,16 +107,18 @@ export function CodeBlock({
   const long = collapsible && lines > 24;
   const block = useRef<HTMLDivElement>(null);
   const code = useRef<HTMLElement>(null);
-  const shown = useRef({ source, label });
-  const [written, setWritten] = useState<number[]>([]);
-  const highlighted = useMemo(() => markLibrary(highlight(source, label)), [source, label]);
-  const markup = useMemo(() => setInLines(highlighted, written), [highlighted, written]);
-  useLayoutEffect(() => {
-    const before = shown.current;
-    shown.current = { source, label };
-    if (!live || before.source === source) return;
-    setWritten(before.label === label ? changedLines(before.source, source) : []);
-  }, [live, source, label]);
+  // Work out the marks before React writes the code, so it only replaces the lines once.
+  const [shown, setShown] = useState({ source, label, written: [] as number[] });
+  let { written } = shown;
+  if (shown.source !== source || shown.label !== label) {
+    if (live && shown.source !== source)
+      written = shown.label === label ? changedLines(shown.source, source) : [];
+    setShown({ source, label, written });
+  }
+  const markup = useMemo(
+    () => ({ __html: setInLines(markLibrary(highlight(source, label)), written) }),
+    [source, label, written],
+  );
 
   /** Where the browser refuses, the code is selected, so a key is enough. */
   async function copySource() {
@@ -189,7 +191,7 @@ export function CodeBlock({
           );
         }}
       >
-        <code ref={code} dangerouslySetInnerHTML={{ __html: markup }} />
+        <code ref={code} dangerouslySetInnerHTML={markup} />
       </pre>
       {long && (
         <Button
@@ -205,4 +207,4 @@ export function CodeBlock({
       )}
     </div>
   );
-}
+});
