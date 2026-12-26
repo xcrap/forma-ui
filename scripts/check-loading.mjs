@@ -410,18 +410,21 @@ async function checkShowcase(browser, origin, size) {
       await expect(page.locator('h1').first(), path + ' shows its content').toBeVisible();
       // What comes later than the page itself: a chart, and letters that nobody asked for early.
       await quiet();
-      const { moved, faded, described } = await page.evaluate(async () => {
+      const { moved, faded, described, waits } = await page.evaluate(async () => {
         await document.fonts.ready;
         await new Promise((resolve) => setTimeout(resolve, 500));
         return {
           moved: window.moved,
           faded: window.faded,
           described: !!document.querySelector('meta[name="description"]')?.content,
+          // Chrome can paint a page that is still arriving, and half a button grows with the rest.
+          waits: !!document.querySelector('link[rel="expect"][href="#main"][blocking="render"]'),
         };
       });
       faults.push(...moved.map((what) => `${path}: ${what}`));
       if (faded) faults.push(`${path}: ${faded} controls fade in from the look of the browser`);
       if (!described) faults.push(path + ' has no description');
+      if (!waits) faults.push(path + ' can be painted before all of it is here');
       await context.close();
     }
   }
