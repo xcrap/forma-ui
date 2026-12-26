@@ -48,7 +48,7 @@ export default function CommandList() {
     // The button goes away, so the focus moves to the one of the next task first.
     const buttons = [...list.current!.querySelectorAll('button')];
     const at = buttons.indexOf(button);
-    (buttons[at + 1] ?? buttons[at - 1] ?? list.current).focus();
+    (buttons[at + 1] ?? buttons[at - 1] ?? list.current)?.focus();
     run('done:' + id);
   }
 
