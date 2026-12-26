@@ -134,7 +134,10 @@
 72. In forced colors the marks of a slider, the dash in a code, the tick of a chosen figure and the edge of a flag can be seen.
 73. On touch screens the box for all rows of a table stays in line when only some rows are chosen. In Chrome the thumb of a slider stays one shape in an enlarged page.
 74. A message in a settings row, at one end of a date range and in a checkbox group looks the same as in a field.
-75. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+75. In Safari, the bar for chosen rows of a table appears, the arrow keys of the command palette keep their row under a resting mouse, and the words of an empty album leave when a picture is added.
+76. An amount is never broken inside its digits, in any browser.
+77. Suggestions follow the mouse in browsers that do not say how far it moved.
+78. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
