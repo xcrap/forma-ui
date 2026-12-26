@@ -1608,7 +1608,7 @@
     line-height: max(var(--_field-line, 1.25rem), 1.25em);
   }
   [data-fui='radio-group'][data-variant='cards'] > label {
-    padding: var(--fui-space-3) var(--fui-space-4);
+    padding: var(--fui-space-3) min(var(--fui-space-4), 5vw);
     border: var(--fui-line-width) solid var(--fui-control-border);
     @apply rounded-fui;
     transition: border-color var(--fui-duration-fast) var(--fui-ease);

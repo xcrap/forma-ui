@@ -1,0 +1,108 @@
+import { only } from '../catalog-browser.mjs';
+import { inWebKit, plain } from './standards.mjs';
+
+/*
+  Little room: a narrow card, a phone with large letters, a line that is just full. Each key is a
+  catalog id.
+*/
+
+const large = { root: 'style="font-size: 200%"' };
+
+const checks = {
+  stat: {
+    'a figure on its own fits its card in every engine': async ({ page, expect }) => {
+      const run = async (tab, origin) => {
+        await plain(
+          tab,
+          `<article data-fui="card" style="inline-size:240px"><div data-part="content">
+            <dl data-fui="stat" data-size="lg"><dt>Revenue</dt>
+            <dd data-part="value"><bdi>€8,888,888</bdi></dd></dl></div></article>`,
+          { origin },
+        );
+        const free = await tab.evaluate(() => {
+          const [card, figure] = ['[data-fui="card"]', 'bdi'].map((name) =>
+            document.querySelector(name).getBoundingClientRect(),
+          );
+          return card.right - figure.right;
+        });
+        expect(free, 'it ends inside the card').toBeGreaterThan(8);
+      };
+      await run(page);
+      await inWebKit(page, run);
+    },
+  },
+  'tags-input': {
+    'a line that is just full has no empty one below it': async ({ page, expect }) => {
+      const field = (width) =>
+        `<div style="inline-size:${width}px"><div data-fui="tags-input"><label for="t${width}">Tags</label>
+         <input id="t${width}" name="tags" value="Lisbon, Azores, Porto"></div></div>`;
+      const widths = Array.from({ length: 40 }, (_, step) => 200 + step);
+      await plain(page, widths.map(field).join(''));
+      const below = () =>
+        page.locator('[data-part="pills"]').evaluateAll((boxes) =>
+          boxes.map((box) => {
+            const last = [...box.querySelectorAll('[data-part="pill"]')].at(-1);
+            return Math.round(
+              box.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom,
+            );
+          }),
+        );
+      await expect(page.locator('[data-part="pill"]')).toHaveCount(120);
+      expect(Math.max(...(await below()))).toBeLessThan(12);
+      // Whoever comes to write sees where.
+      const draft = page.locator('[data-part="draft"]').first();
+      await draft.focus();
+      await page.keyboard.type('Faro');
+      await expect(draft).toBeInViewport();
+      const [text, pill] = [await draft.boundingBox(), page.locator('[data-part="pill"]').nth(2)];
+      const { x, y, width, height } = await pill.boundingBox();
+      expect(text.x >= x + width || text.y >= y + height, 'beside or below the last').toBe(true);
+    },
+  },
+  radio: {
+    'what is wrong with one option has its sign': async ({ page, expect }) => {
+      const option = (kind) =>
+        `<fieldset data-fui="${kind}-group"><legend>Plan</legend><label>
+         <input data-fui="${kind}" type="${kind}" name="${kind}"><span><strong>Yearly</strong>
+         <small data-part="error">This plan has ended.</small></span></label></fieldset>`;
+      await plain(page, option('radio') + option('checkbox'));
+      const signs = await page
+        .locator('small')
+        .evaluateAll((all) =>
+          all.map((one) => getComputedStyle(one, '::before').maskImage.includes('alert.svg')),
+        );
+      expect(signs).toEqual([true, true]);
+    },
+  },
+  switch: {
+    'large letters on a small phone keep whole words': async ({ page, expect }) => {
+      await page.setViewportSize({ width: 320, height: 700 });
+      const row = `<div data-fui="card"><label data-fui="settings-row"><span><strong>Review requests</strong>
+        <small>When an editor assigns you a story.</small></span>
+        <input data-fui="switch" type="checkbox" role="switch"></label></div>`;
+      await plain(page, row, large);
+      const text = await page.locator('span').boundingBox();
+      const control = await page.getByRole('switch').boundingBox();
+      expect(control.y, 'the switch goes below the words').toBeGreaterThanOrEqual(
+        text.y + text.height,
+      );
+      // With letters of the usual size it stays beside them.
+      await plain(page, row);
+      const [words, beside] = [
+        await page.locator('span').boundingBox(),
+        await page.getByRole('switch').boundingBox(),
+      ];
+      expect(beside.x).toBeGreaterThanOrEqual(words.x + words.width);
+      expect(beside.y).toBeLessThan(words.y + words.height / 2);
+    },
+  },
+};
+
+export default Object.fromEntries(
+  Object.entries(checks).map(([id, all]) => [
+    id,
+    only('HTML', async (tools) => {
+      for (const run of Object.values(all)) await run(tools);
+    }),
+  ]),
+);

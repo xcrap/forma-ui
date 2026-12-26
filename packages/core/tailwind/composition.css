@@ -168,7 +168,9 @@
     lines up with the title; a taller control centers against the whole text block.
   */
   :where([data-fui='settings-row']) {
-    @apply flex gap-fui-4;
+    /* With less room than for a short word beside the text, the control goes to a line of its own. */
+    @apply flex flex-wrap;
+    gap: var(--fui-space-2) var(--fui-space-4);
     align-items: start;
     @apply justify-between;
     min-inline-size: 0;
@@ -177,14 +179,9 @@
     @apply cursor-pointer;
   }
   :where([data-fui='settings-row']) > :where(span, div):first-child {
-    flex: var(--_setting-flex, 0 1 auto);
+    flex: 1 1 5em;
     min-inline-size: 0;
     @apply wrap-anywhere;
-  }
-  /* A number field is wide. With less room than for a short word it goes to a line of its own. */
-  :where([data-fui='settings-row']):has(> [data-fui='number-input']) {
-    --_setting-flex: 1 1 5em;
-    @apply flex-wrap gap-y-fui-2;
   }
   /* A row and a radio group draw every small line as a hint, also what the server says. */
   :is([data-fui='settings-row'], [data-fui='radio-group']) small[data-part='error'] {

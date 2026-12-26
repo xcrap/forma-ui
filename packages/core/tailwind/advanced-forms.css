@@ -1056,7 +1056,7 @@
     max-block-size: var(--fui-tags-input-max-height, 15.5rem);
     padding: var(--_rim) var(--_side);
     border-radius: var(--_corner);
-    @apply overflow-y-auto scrollbar-thin;
+    @apply overflow-x-hidden overflow-y-auto scrollbar-thin;
   }
   :where([data-fui='tags-input']) [data-part='pill'] {
     --_ink: var(--fui-tags-input-pill-text, var(--_field-tone, var(--fui-text)));
@@ -1161,13 +1161,15 @@
     /* Empty after a pill, it only needs room for the caret, which can stand in the padding of the
        box. Otherwise a field at rest would show an empty line. */
     &:placeholder-shown:not(:first-child) {
+      --_caret: max(0.5rem, calc(var(--_pad) - var(--_side) + 2px));
       flex-basis: 0;
       inline-size: 0;
-      min-inline-size: max(0.5rem, calc(var(--_pad) - var(--_side) + 2px));
+      min-inline-size: var(--_caret);
       margin-inline-end: calc(-1 * var(--_slip, var(--_side)));
-      /* Without the caret it needs none, also after a pill that fills its line. */
+      /* Without the caret it takes no room, also after a pill that fills its line. */
       &:not(:focus) {
-        @apply absolute pointer-events-none;
+        @apply grow-0;
+        margin-inline-end: calc(-1 * (var(--_caret) + var(--fui-space-1)));
       }
     }
   }
