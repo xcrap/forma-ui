@@ -167,7 +167,7 @@ if (scanned)
 
 export default function forma({ addBase }) {
   if (copy) return;
-  // PostCSS has no such options, and has to move the fonts and icons itself. Vite only comes here
+  // PostCSS has no such options, and has to move the icons itself. Vite only comes here
   // when its plugin is too old: package.json gives the others the full stylesheet.
   if (!cli)
     throw new Error(
@@ -183,7 +183,7 @@ export default function forma({ addBase }) {
   });
   if (!output)
     console.warn(
-      'Forma UI: icons and fonts are only copied beside a file. Name it with -o, or they are missing.',
+      'Forma UI: icons are only copied beside a file. Name it with -o, or they are missing.',
     );
   // One line for a build, so a template that was left out does not go unnoticed.
   if (scanned) {

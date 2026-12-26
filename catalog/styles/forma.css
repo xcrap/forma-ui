@@ -2,3 +2,4 @@
    showcase needs only the components, with the same cascade order on every page. */
 @layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
 @import 'formafui/styles.css';
+@import 'formafui/styles/typography.css';

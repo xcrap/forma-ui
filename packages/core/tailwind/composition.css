@@ -91,7 +91,8 @@
   }
   :where([data-fui='card'][data-layout='panel']) > [data-part='footer'] {
     @apply text-fui-muted;
-    font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
+    font: var(--fui-type-base) / var(--fui-leading-snug) sans-serif;
+    @apply font-fui;
   }
   /* The rows of an accordion bring their own padding to the edges of the card. */
   :where([data-fui='card'], [data-fui='card'][data-layout='panel'] > [data-part='body'])
@@ -102,14 +103,16 @@
   :where([data-fui]:not([data-fui='page']) [data-part='title']:not([data-scope])) {
     margin: 0;
     @apply text-fui-text;
-    font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) sans-serif;
+    @apply font-fui;
     letter-spacing: var(--fui-tracking-md);
     text-wrap: balance;
   }
   :where([data-fui]:not([data-fui='page']) [data-part='description']:not([data-scope])) {
     margin: var(--fui-space-1) 0 0;
     @apply text-fui-muted;
-    font: var(--fui-weight-regular) var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-base) / 1.5 sans-serif;
+    @apply font-fui;
     @apply text-pretty;
   }
   :where([data-fui='card']) > [data-part='cover'] {
@@ -125,7 +128,8 @@
     /* In place of a picture that is late or missing. */
     background: var(--fui-subtle);
     @apply text-fui-muted;
-    font: var(--fui-type-sm) / 1.5 var(--fui-font);
+    font: var(--fui-type-sm) / 1.5 sans-serif;
+    @apply font-fui;
   }
   /* The picture beside the text, as tall as the text needs. */
   [data-fui='card'][data-layout='media'] {
@@ -175,7 +179,8 @@
     @apply justify-between;
     min-inline-size: 0;
     @apply text-fui-text;
-    font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
+    font: var(--fui-type-base) / var(--fui-leading-snug) sans-serif;
+    @apply font-fui;
     @apply cursor-pointer;
   }
   :where([data-fui='settings-row']) > :where(span, div):first-child {
@@ -250,7 +255,8 @@
     padding: 0;
     border: 0;
     @apply text-fui-text;
-    font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
+    font: var(--fui-type-base) / var(--fui-leading-snug) sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='settings-group']) > legend {
     @apply mbe-fui-2;
@@ -263,7 +269,8 @@
   :where([data-fui='settings-group']) > :where(p, [data-part='description']) {
     margin: 0 0 var(--fui-space-2);
     @apply text-fui-muted;
-    font: var(--fui-weight-regular) var(--fui-type-sm) / var(--fui-leading-note) var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-sm) / var(--fui-leading-note) sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='settings-group']) > [data-fui='settings-row'] {
     @apply py-fui-4;
@@ -491,7 +498,8 @@
     gap: var(--_under) var(--fui-space-4);
     min-inline-size: 0;
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-type-base) / 1.5 sans-serif;
+    @apply font-fui;
     /* Whole pixels, so that nothing under it stands on a half one. */
     @supports (width: round(1px, 1px)) {
       --_line: round(calc(var(--_title) * var(--fui-leading-tight)), 1px);
@@ -527,7 +535,8 @@
     flex: 1 1 11rem;
     @apply max-inline-full;
     font: var(--fui-page-header-weight, var(--fui-weight-medium)) var(--_title) / var(--_line)
-      var(--fui-font);
+      sans-serif;
+    @apply font-fui;
     letter-spacing: var(--_track);
     text-wrap: balance;
     @apply wrap-break-word;
@@ -546,7 +555,8 @@
       position: relative;
       inset-block-start: calc(var(--_title) * -0.1);
       @apply inline-flex flex-wrap items-center gap-fui-2 max-inline-full align-middle text-fui-text;
-      font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
+      font: var(--fui-type-base) / var(--fui-leading-snug) sans-serif;
+      @apply font-fui;
       letter-spacing: normal;
     }
     /* As large as the title and quieter. */

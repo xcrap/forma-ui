@@ -82,7 +82,7 @@ function layoutFor(preview, { sampleSelector, measureFrame }) {
 }
 
 const page =
-  'Give the body the theme with background: var(--fui-bg), color: var(--fui-text) and font: var(--fui-type-base) / 1.5 var(--fui-font).';
+  'Give the body the theme with background: var(--fui-bg), color: var(--fui-text) and font: var(--fui-type-base) / 1.5 var(--fui-font, system-ui, sans-serif).';
 const native =
   'Link forma.min.css from fui build and keep forma-assets beside it. If fui check lists behaviors, load forma.min.js with defer. Otherwise omit the script. ' +
   page;

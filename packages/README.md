@@ -57,7 +57,7 @@ import { enhanceWith, dialogBehaviors, tabsBehaviors } from 'formafui/behaviors'
 enhanceWith([...dialogBehaviors, ...tabsBehaviors]);
 ```
 
-The Tailwind CLI copies fonts and icons to `forma-assets/` beside your stylesheet. Deploy them together. If PHP or a CMS fills in a component name, the build shows you the file and the line. Name the ones it can be with `@source inline("fui-dialog fui-toast");`.
+The Tailwind CLI copies icons to `forma-assets/` beside your stylesheet. Deploy them together. If PHP or a CMS fills in a component name, the build shows you the file and the line. Name the ones it can be with `@source inline("fui-dialog fui-toast");`.
 
 Tailwind itself says which files it reads, so `@source`, `@config`, links and `.gitignore` mean the same for the components as for your utilities. This was tried with every version from 4.3.0 to 4.3.5. Where Tailwind cannot say so, as in its standalone program, the stylesheet has every component and the build tells you why.
 
@@ -92,7 +92,7 @@ Nothing to install. Paste this into the head of the page. The rule for the body 
   body {
     background: var(--fui-bg);
     color: var(--fui-text);
-    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-type-base) / 1.5 var(--fui-font, system-ui, sans-serif);
   }
 </style>
 <script type="module">
@@ -102,6 +102,14 @@ Nothing to install. Paste this into the head of the page. The rule for the body 
 ```
 
 The same files are in this package, for your own server: copy `node_modules/formafui/forma` to your public folder.
+
+## Choose a font
+
+Components inherit the font around them. Forma loads no fonts by default. Set `--fui-font` to choose another family and `--fui-font-numeric` if you need a separate font for numbers.
+
+We recommend DM Sans to match the examples. The optional stylesheet also provides DM Sans Figures for aligned numbers. After the main styles, add `import 'formafui/styles/typography.css';` in your app or `@import 'formafui/styles/typography.css';` in CSS with a bundler such as Vite.
+
+With plain HTML, the Tailwind CLI or `fui build`, link `/forma/styles/typography.css` after your stylesheet. You can also use the CDN address above with `typography.css` in place of `index.css` for this second link.
 
 ## The fui command
 
@@ -126,9 +134,10 @@ In a project that has this package, `bunx fui` works without the install.
 | ----------------------------------------- | -------------------------------------------------------------------------------- |
 | `formafui` in a stylesheet                | Components, theme and utilities for Tailwind                                     |
 | `formafui/full.css`                       | The same with every component, for PostCSS                                       |
-| `formafui/theme.css`                      | Theme, fonts and utilities, without components                                   |
+| `formafui/theme.css`                      | Theme and utilities, without components                                          |
 | `formafui/tokens.css`                     | Only the utilities, for a page that links the files of `fui build`               |
 | `formafui/styles.css`                     | Plain CSS for all components, without Tailwind                                   |
+| `formafui/styles/typography.css`          | Optional DM Sans and DM Sans Figures                                             |
 | `formafui/styles/*.css`                   | `base.css`, optional component groups and single looks in `themes/`              |
 | `formafui` in a script                    | `enhance`, notifications, translations and form validation                       |
 | `formafui/behaviors`                      | `enhanceWith` and one list for each component                                    |

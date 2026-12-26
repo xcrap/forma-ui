@@ -31,7 +31,7 @@ import { Button } from 'formafui/react';
 <Button>Save</Button>;
 ```
 
-With Tailwind the page itself gets the type and the colors of the theme from classes on the body: `bg-fui-bg font-fui text-fui-base text-fui-text leading-normal`. Without it, use the rule for the body below.
+Components inherit your page’s font. To match the catalog, [add DM Sans](#choose-a-font). For a new page with Tailwind, give the body the classes `bg-fui-bg font-fui text-fui-base text-fui-text leading-normal`. Without Tailwind, use the rule for the body below.
 
 **Plain HTML.** Paste this into the head of the page. There is nothing to install. Forma leaves the page itself alone, and the rule for the body gives it the type and the colors of the theme.
 
@@ -41,7 +41,7 @@ With Tailwind the page itself gets the type and the colors of the theme from cla
   body {
     background: var(--fui-bg);
     color: var(--fui-text);
-    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-type-base) / 1.5 var(--fui-font, system-ui, sans-serif);
   }
 </style>
 <script type="module">
@@ -95,7 +95,7 @@ Link the generated files in the page head, before your compiled Tailwind stylesh
   body {
     background: var(--fui-bg);
     color: var(--fui-text);
-    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-type-base) / 1.5 var(--fui-font, system-ui, sans-serif);
   }
 </style>
 <script defer src="/forma.min.js"></script>
@@ -186,7 +186,7 @@ The files of the head above are also in the package, for your own server. Copy `
 
 If the page links the files of `fui build`, import only the utilities, with `formafui/tokens.css`.
 
-The Tailwind CLI keeps only the components you use. Watch mode and Vite include every component, so new templates work immediately. A regular build reads the same `@source` paths as Tailwind, keeps the styles for the components it finds and prints how many components and files that were. Forma copies fonts and icons to `forma-assets/` beside the output CSS. Deploy them together.
+The Tailwind CLI keeps only the components you use. Watch mode and Vite include every component, so new templates work immediately. A regular build reads the same `@source` paths as Tailwind, keeps the styles for the components it finds and prints how many components and files that were. Forma copies icons to `forma-assets/` beside the output CSS. Deploy them together.
 
 If PHP or a CMS fills in a component name at runtime, the build tells you the file and the line. Keep those styles by adding `@source inline("fui-dialog fui-toast");` to the same stylesheet. Replace the example names with your own.
 
@@ -273,7 +273,7 @@ bun run build:forma
 cp -R dist/forma /path/to/site/public/
 ```
 
-A page names two files, `forma/src/index.js` and `forma/styles/index.css`. Keep the rest of the folder beside them: the code of the components, fonts and icons load from there. Both addresses can have a version, such as `index.js?v=2`. The build also prints a `modulepreload` line. In the head of the page it saves one round trip.
+A page names two files, `forma/src/index.js` and `forma/styles/index.css`. Keep the rest of the folder beside them for the code of the components, icons and optional fonts. Both addresses can have a version, such as `index.js?v=2`. The build also prints a `modulepreload` line. In the head of the page it saves one round trip.
 
 Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to attach interactive behaviors. Buttons, fields, checkboxes and other native controls can use the stylesheet alone. The page itself stays as it is, so give its body the type and the colors too.
 
@@ -283,7 +283,7 @@ Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to att
   body {
     background: var(--fui-bg);
     color: var(--fui-text);
-    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-type-base) / 1.5 var(--fui-font, system-ui, sans-serif);
   }
 </style>
 
@@ -303,7 +303,7 @@ Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to att
 
 For smaller files, use [`fui build`](#the-fui-command).
 
-Forma styles only what has a `data-fui` attribute. Add `data-fui="page"` to the `html` element to give your theme to what the browser draws by itself as well: selected text, scrollbars, the caret, list markers, focus rings and native controls.
+Add `data-fui="page"` to the `html` element to start with a system font and give your theme to selected text, scrollbars, the caret, list markers, focus rings and native controls.
 
 If the files are on another host than the page, such as a CDN, that host has to send `Access-Control-Allow-Origin` with them. Without it the script does not start, and ticks, arrows and icons are missing. A page opened from `file://` has the same problem.
 
@@ -518,11 +518,23 @@ A short script in the head shows the saved choice before the first paint. It is 
 @import 'formafui/styles/workspace.css';
 ```
 
-The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--fui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--fui-font-numeric`. Point it at `var(--fui-font)` if your typeface supports them.
-
 `fui build` preserves `:dir(rtl)` so right to left layouts follow the `dir` attribute. If you process the CSS again, target browsers that support this selector. Older targets can cause build tools to replace it with a list of languages.
 
 For component-specific changes, target public markup such as `[data-fui='button'][data-variant='secondary']`. Sizes use `data-size`. Interactive state uses native and ARIA attributes such as `disabled`, `checked`, `open`, `aria-pressed` and `aria-selected`.
+
+### Choose a font
+
+Forma loads no fonts by default. Components inherit the font around them and keep their own sizes, weights and line heights. Set `--fui-font` to give them a different family. If the font lacks tabular figures, set `--fui-font-numeric` to one with digits of equal width.
+
+We recommend DM Sans to match the site and examples. The optional stylesheet includes DM Sans Figures for aligned numbers. With a bundler such as Vite, add this line after the Forma import in your stylesheet.
+
+```css
+@import 'formafui/styles/typography.css';
+```
+
+In a script, use `import 'formafui/styles/typography.css';` after `import 'formafui/styles.css';`. For plain HTML, `fui build` or the Tailwind CLI, add `<link rel="stylesheet" href="/forma/styles/typography.css" />` after your stylesheet. Use the same `forma` folder or CDN address as above and keep the `fonts` folder beside `typography.css`.
+
+If you copied the old `font` rule for the body, use `var(--fui-font, system-ui, sans-serif)` in place of `var(--fui-font)` so the rule still works when no font is set.
 
 ## Author a component or example
 

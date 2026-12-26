@@ -310,7 +310,6 @@ export function buildStyles({
           '@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;',
           "@import 'formafui/tokens.css';",
         ]),
-    source(join(core, 'typography.css')),
     source(join(core, 'tokens.css')),
     selected,
   ].join('\n');

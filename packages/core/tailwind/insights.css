@@ -11,7 +11,8 @@
     @apply max-inline-full;
     margin: 0;
     @apply text-fui-text;
-    font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
+    font: var(--fui-type-base) / var(--fui-leading-snug) sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='stat'], [data-fui='description-list']) :where(dt, dd) {
     min-inline-size: 0;
@@ -254,7 +255,8 @@
   }
   [data-fui='stat'] [data-part='unit'] {
     @apply text-fui-muted;
-    font: var(--fui-weight-regular) max(0.425em, var(--fui-type-sm)) / 1 var(--fui-font);
+    font: var(--fui-weight-regular) max(0.425em, var(--fui-type-sm)) / 1 sans-serif;
+    @apply font-fui;
     letter-spacing: 0;
   }
   [data-fui='stat'] > [data-part='change'] {
@@ -819,7 +821,8 @@
   }
   [data-fui='heatmap'] > figcaption {
     @apply mbe-fui-3;
-    font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) sans-serif;
+    @apply font-fui;
     letter-spacing: var(--fui-tracking-md);
   }
   /*
@@ -1024,7 +1027,8 @@
     background: var(--fui-overlay);
     box-shadow: var(--fui-shadow);
     @apply text-fui-muted;
-    font: var(--fui-type-xs) / 1.35 var(--fui-font);
+    font: var(--fui-type-xs) / 1.35 sans-serif;
+    @apply font-fui;
     @apply pointer-events-none;
   }
   [data-fui='heatmap'] > [data-part='readout'][hidden] {

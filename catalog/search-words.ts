@@ -113,6 +113,7 @@ export const searchWords: Partial<
   toast: 'message notification notify snackbar flash saved after redirect',
   toggle: 'pressed button',
   theming: 'accent brand color dark mode customize',
+  'theming?section=font': 'font family typeface webfont tabular figures',
   'theming?section=modes': 'darkmode lightmode appearance system',
   themes:
     'accent appearance brand color dark mode editor looks skins ' + Object.keys(looks).join(' '),

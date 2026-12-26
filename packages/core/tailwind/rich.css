@@ -17,7 +17,8 @@
     [data-fui='editor'],
     [data-fui='kanban']
   ) {
-    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-type-base) / 1.5 sans-serif;
+    @apply font-fui;
     @apply text-fui-text box-border max-inline-full;
     min-inline-size: 0;
   }
@@ -187,7 +188,8 @@
     margin: 0;
   }
   :where([data-fui='carousel']) [data-part='caption'] :where(h3) {
-    font: var(--fui-weight-medium) var(--fui-type-lg) / 1.3334 var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-lg) / 1.3334 sans-serif;
+    @apply font-fui;
     letter-spacing: var(--fui-tracking-lg);
   }
   :where([data-fui='carousel']) [data-part='caption'] :where(p) {
@@ -301,7 +303,8 @@
     @apply rounded-fui-sm;
     background: transparent;
     @apply text-fui-muted;
-    font: var(--fui-weight-medium) var(--fui-type-xs) / 1 var(--fui-font-numeric);
+    font: var(--fui-weight-medium) var(--fui-type-xs) / 1 sans-serif;
+    @apply font-fui-numeric;
     font-variant-numeric: tabular-nums;
     @apply cursor-pointer;
   }
@@ -376,7 +379,8 @@
     }
   }
   :where([data-fui='chart']) figcaption {
-    font: var(--fui-weight-medium) var(--_title) / var(--fui-leading-title) var(--fui-font);
+    font: var(--fui-weight-medium) var(--_title) / var(--fui-leading-title) sans-serif;
+    @apply font-fui;
     letter-spacing: var(--fui-tracking-md);
     @apply mbe-fui-5;
   }
@@ -477,7 +481,8 @@
   }
   :where([data-fui='chart']) svg text {
     fill: var(--fui-chart-text, var(--fui-faint));
-    font: var(--fui-chart-font-size, var(--_text)) var(--fui-font);
+    font: var(--fui-chart-font-size, var(--_text)) sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='chart']) svg [data-axis='value'] {
     @apply font-fui-numeric;
@@ -608,7 +613,8 @@
   /* What the reader came for: the latest value, at the end of its line. */
   :where([data-fui='chart']) svg [data-mark='end'] {
     @apply fill-fui-text;
-    font: var(--fui-weight-medium) var(--fui-chart-font-size, var(--_text)) var(--fui-font-numeric);
+    font: var(--fui-weight-medium) var(--fui-chart-font-size, var(--_text)) sans-serif;
+    @apply font-fui-numeric;
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
   /* While another point is read, its own label is the one that stands out. */
@@ -691,7 +697,8 @@
     box-shadow: var(--fui-shadow);
     background: var(--fui-overlay);
     @apply text-fui-muted;
-    font: var(--fui-type-xs) / 1.35 var(--fui-font);
+    font: var(--fui-type-xs) / 1.35 sans-serif;
+    @apply font-fui;
     @apply pointer-events-none;
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
     @starting-style {
@@ -968,7 +975,8 @@
           var(--fui-chart-figure-font-size, var(--_figure)),
           calc(var(--_hole) * 1.32 / var(--_letters))
         ) /
-        1.2 var(--fui-font);
+        1.2 sans-serif;
+      @apply font-fui;
       letter-spacing: var(--fui-tracking-xl);
     }
     > [data-part='figure-label'] {
@@ -1387,7 +1395,8 @@
       gap: var(--fui-space-1) var(--fui-space-4);
       padding: var(--fui-space-2) var(--fui-space-5) var(--fui-space-3);
       @apply text-fui-muted;
-      font: var(--fui-type-xs) / 1.25rem var(--fui-font);
+      font: var(--fui-type-xs) / 1.25rem sans-serif;
+      @apply font-fui;
     }
   }
   :where([data-fui='command']) [data-part='hints'] > span {
@@ -1399,7 +1408,8 @@
     block-size: 1.25rem;
     @apply px-fui-1 rounded-fui-xs;
     background: var(--fui-subtle);
-    font: var(--fui-type-2xs) / 1 var(--fui-font);
+    font: var(--fui-type-2xs) / 1 sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='command']) [data-part='hints'] kbd:last-of-type {
     @apply me-fui-1;
@@ -1911,7 +1921,8 @@
     list-style: none;
     background: var(--fui-overlay);
     @apply text-fui-text;
-    font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
     box-shadow: var(--fui-shadow);
     > li {
       @apply flex items-center justify-between gap-fui-4;
@@ -2194,7 +2205,8 @@
     inline-size: auto;
     padding-inline: var(--fui-space-2);
     @apply text-fui-text;
-    font: var(--fui-weight-regular) var(--fui-type-sm) / 1.25rem var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-sm) / 1.25rem sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='editor']) [data-part='styles'] [data-part='current'] {
     @apply block truncate text-start;
@@ -2232,7 +2244,8 @@
   }
   /* Letters that wear a mark of the page, on its button and in its row. */
   :where([data-fui='editor']) [data-part='letters'] {
-    font: var(--fui-weight-medium) 0.8125rem / 1.25 var(--fui-font);
+    font: var(--fui-weight-medium) 0.8125rem / 1.25 sans-serif;
+    @apply font-fui;
     @apply whitespace-nowrap;
     [data-part='name'] {
       font-size: min(1em, 0.875rem);
@@ -2292,7 +2305,8 @@
   :where([data-fui='editor']) [data-part='document'] :where(h1, h2, h3, h4, h5, h6) {
     /* A heading belongs to the text under it. */
     margin-block: var(--fui-space-6) var(--fui-space-1-5);
-    font: var(--fui-weight-medium) 1.25em / 1.3 var(--fui-font);
+    font: var(--fui-weight-medium) 1.25em / 1.3 sans-serif;
+    @apply font-fui;
     letter-spacing: var(--fui-tracking-lg);
     text-wrap: balance;
   }
@@ -2433,7 +2447,8 @@
     @apply flex gap-fui-1;
     max-inline-size: calc(100vw - 1rem);
     @apply p-fui-1;
-    font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
     &:not(:popover-open) {
       @apply hidden;
     }
@@ -2466,7 +2481,8 @@
       @apply rounded-fui;
       background: transparent;
       @apply text-fui-text;
-      font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
+      font: var(--fui-weight-medium) var(--fui-type-sm) / 1 sans-serif;
+      @apply font-fui;
       @apply cursor-pointer;
       @media (hover: hover) {
         &:hover {
@@ -2583,7 +2599,8 @@
     min-inline-size: 0;
     margin: 0;
     @apply wrap-anywhere;
-    font: var(--fui-weight-medium) var(--_text) / var(--_text-line) var(--fui-font);
+    font: var(--fui-weight-medium) var(--_text) / var(--_text-line) sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='kanban']) [data-lane][data-tone] > header::before {
     content: '';
@@ -2601,7 +2618,8 @@
     @apply relative;
     inset-block-start: 0.03em;
     @apply flex-none text-fui-muted;
-    font: var(--fui-weight-regular) var(--_note) / 1.25rem var(--fui-font-numeric);
+    font: var(--fui-weight-regular) var(--_note) / 1.25rem sans-serif;
+    @apply font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }
   /* More cards than the lane was meant to hold. */
@@ -2694,7 +2712,8 @@
     background: var(--fui-track-bg);
   }
   :where([data-fui='kanban']) [data-card] [data-part='title'] {
-    font: var(--fui-weight-medium) var(--_text) / var(--_text-line) var(--fui-font);
+    font: var(--fui-weight-medium) var(--_text) / var(--_text-line) sans-serif;
+    @apply font-fui;
     letter-spacing: normal;
   }
   /* A title that opens the card. A press anywhere on the card does the same. */
@@ -2744,7 +2763,8 @@
     border-radius: var(--_corner);
     background: none;
     @apply text-fui-muted;
-    font: var(--fui-weight-regular) var(--_text) / 1.25rem var(--fui-font);
+    font: var(--fui-weight-regular) var(--_text) / 1.25rem sans-serif;
+    @apply font-fui;
     @apply cursor-pointer;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
     @media (hover: hover) {
@@ -2775,7 +2795,8 @@
     @apply rounded-fui-xs;
     background: transparent;
     @apply text-fui-muted;
-    font: var(--fui-weight-medium) var(--fui-type-base) / 1 var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-base) / 1 sans-serif;
+    @apply font-fui;
     @apply cursor-pointer;
   }
   :where([data-fui='kanban']) [data-move][aria-disabled='true'] {

@@ -46,7 +46,8 @@
     min-inline-size: 0;
     @apply max-inline-full text-fui-text;
     font: var(--fui-weight-regular) var(--_field-size, var(--fui-type-base)) /
-      var(--_field-line, 1.25rem) var(--fui-font);
+      var(--_field-line, 1.25rem) sans-serif;
+    @apply font-fui;
   }
   /* What is wrong with a value, in the size it has in a plain field. */
   :where([data-fui]) > [data-part='error'][data-generated] {
@@ -359,7 +360,8 @@
       background: transparent;
       @apply text-fui-text;
       /* Seven columns share the width of a phone, so large text stops growing at a point. */
-      font: var(--fui-weight-regular) min(var(--fui-type-sm), 6vw) / 1.25rem var(--fui-font);
+      font: var(--fui-weight-regular) min(var(--fui-type-sm), 6vw) / 1.25rem sans-serif;
+      @apply font-fui;
       @apply cursor-pointer;
       -webkit-tap-highlight-color: transparent;
     }
@@ -858,7 +860,8 @@
     border: var(--fui-line-width) solid transparent;
     background: var(--_fill);
     color: var(--_ink);
-    font: var(--fui-weight-medium) var(--_field-note, var(--fui-type-sm)) / 1.125rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--_field-note, var(--fui-type-sm)) / 1.125rem sans-serif;
+    @apply font-fui;
     @apply text-start wrap-anywhere;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
@@ -1289,7 +1292,8 @@
   /* Without JavaScript the zone holds the button of the browser, dressed as ours. */
   :where([data-fui='file-upload']:not([data-enhanced])) [data-part='dropzone'] input {
     @apply max-inline-full mbs-fui-2 text-fui-muted;
-    font: var(--fui-weight-regular) var(--fui-type-sm) / var(--fui-control-xs) var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-sm) / var(--fui-control-xs) sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='file-upload'][data-enhanced]) [data-part='dropzone'] input {
     @apply absolute;
@@ -1411,7 +1415,8 @@
     }
     > [data-part='retry'] {
       @apply inline-auto px-fui-2 text-fui-text;
-      font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
+      font: var(--fui-weight-medium) var(--fui-type-sm) / 1 sans-serif;
+      @apply font-fui;
     }
     > [data-part='handle'] {
       @apply cursor-grab touch-none;
@@ -1466,7 +1471,8 @@
       block-size: var(--fui-control-xs);
       border: 0;
       background: transparent;
-      font: var(--fui-weight-medium) var(--fui-type-sm) / 1.25rem var(--fui-font);
+      font: var(--fui-weight-medium) var(--fui-type-sm) / 1.25rem sans-serif;
+      @apply font-fui;
       -webkit-tap-highlight-color: transparent;
       transition: background-color var(--fui-duration-fast) var(--fui-ease);
       @media (hover: hover) {
@@ -1689,7 +1695,8 @@
           border-radius: var(--fui-badge-radius, var(--fui-radius-full));
           background: var(--_over);
           color: #fff;
-          font: var(--fui-weight-medium) var(--fui-type-xs) / 1.375rem var(--fui-font);
+          font: var(--fui-weight-medium) var(--fui-type-xs) / 1.375rem sans-serif;
+          @apply font-fui;
           @apply pointer-events-none;
           @media (forced-colors: active) {
             background: Canvas;
@@ -1786,7 +1793,8 @@
       @apply rounded-fui-menu;
       background: var(--fui-overlay);
       @apply text-fui-text;
-      font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem var(--fui-font);
+      font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem sans-serif;
+      @apply font-fui;
       box-shadow: var(--fui-shadow);
       @media (prefers-contrast: more) {
         border-color: var(--fui-control-border);
@@ -1835,7 +1843,8 @@
       @apply block;
       padding: var(--fui-space-2) var(--fui-space-1-5) var(--fui-space-1);
       @apply text-fui-muted;
-      font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
+      font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem sans-serif;
+      @apply font-fui;
     }
     [data-part='list'] > * + :is([data-part='group'], [data-create]) {
       @apply mbs-fui-2;
@@ -2145,10 +2154,10 @@
   [data-typed] > [data-part='fields']:has(> div ~ div) {
     --_letters: 25ch;
   }
-  /* 2026-06-03 – 2026-07-10 */
+  /* Allow all 23 characters of an ISO range, including the spaces, even in a fixed-width font. */
   :is([data-typed][data-format='iso'], [data-format='iso'] [data-typed]:not([data-format]))
     > [data-part='fields']:has(> div ~ div) {
-    --_letters: 20ch;
+    --_letters: 23ch;
   }
   [data-fui='input'][data-part='date-text'][size] {
     inline-size: var(--fui-field-width, auto);
@@ -2390,7 +2399,8 @@
         @apply rounded-fui-sm;
         background: transparent;
         @apply text-fui-text;
-        font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
+        font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem sans-serif;
+        @apply font-fui;
         @apply cursor-pointer;
         &:last-child {
           @apply ms-auto;
@@ -2447,7 +2457,8 @@
     @apply grid place-items-center;
     padding: 0;
     font: var(--fui-weight-medium) calc(var(--_field-size, var(--fui-type-base)) * 1.2) / 1.5rem
-      var(--fui-font);
+      sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='otp-input']) [data-part='slots'] > :empty::before {
     content: '';
@@ -2562,7 +2573,8 @@
       @apply gap-fui-1;
       padding: 0;
       @apply rounded-fui-xs text-fui-muted;
-      font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
+      font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem sans-serif;
+      @apply font-fui;
       @apply whitespace-nowrap;
       &:is(*, :hover, :active) {
         background: none;
@@ -2752,7 +2764,8 @@
     border: var(--fui-line-width) solid var(--fui-control-border);
     @apply rounded-fui-sm text-fui-muted;
     background: transparent;
-    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem sans-serif;
+    @apply font-fui;
     @apply cursor-pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
@@ -2857,7 +2870,8 @@
     @apply relative;
     inset-block-start: 0.08em;
     @apply ms-auto text-fui-muted;
-    font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='autocomplete'], [data-fui='tags-input']) [role='option'] small + small,
   :where([data-fui='autocomplete']) [data-current]:has(small)::after {
@@ -2874,7 +2888,8 @@
     background: var(--fui-field);
     box-shadow: none;
     @apply text-fui-text;
-    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem sans-serif;
+    @apply font-fui;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
   @media (hover: hover) {
@@ -3102,7 +3117,8 @@
 @layer fui.components {
   :is([data-fui='pillbox'], [data-fui='tags-input']) [data-part='selection-count'] {
     @apply text-fui-muted;
-    font: var(--fui-type-sm) / 1.25rem var(--fui-font);
+    font: var(--fui-type-sm) / 1.25rem sans-serif;
+    @apply font-fui;
     @apply font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }

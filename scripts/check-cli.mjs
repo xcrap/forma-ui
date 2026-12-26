@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -81,7 +82,7 @@ const staticOnly = /^\/\*![^*]+\*\/\s*$/;
 function css(out) {
   const text = read(out + '/forma.min.css');
   postcss.parse(text);
-  assert.doesNotMatch(text, /@(?:import|apply)\b/);
+  assert.doesNotMatch(text, /@(?:import|apply|font-face)\b|DM Sans|\.woff2\b/i);
   for (const [, url] of text.matchAll(/url\(["']?\.\/([^"'#)]+)/g))
     assert.ok(existsSync(file(out + '/' + url)), url);
   return text;
@@ -377,8 +378,13 @@ function checkOutput() {
   const build = (input = 'output/page.html') => run(command(input, 'output/out'));
   const notices = 'output/out/forma-assets/THIRD-PARTY-NOTICES.md';
   build();
+  const copied = readdirSync(file('output/out/forma-assets'), { recursive: true });
+  assert.deepEqual(
+    copied.filter((name) => name.endsWith('.woff2')),
+    [],
+  );
   const text = read(notices);
-  // A new version brings new icons, fonts and notices.
+  // A new version brings new icons and notices.
   write(notices, 'The notices of an older version');
   build();
   assert.equal(read(notices), text);

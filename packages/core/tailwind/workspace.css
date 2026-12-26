@@ -39,7 +39,8 @@
       Below a certain width the panel is a sheet. The query counts in em, which are those of the
       shell, so its font size sets that width: 40em are 40, 48, 64 or 80rem. The parts bring their own.
     */
-    font: 1rem / 1.25rem var(--fui-font);
+    font: 1rem / 1.25rem sans-serif;
+    @apply font-fui;
     > * {
       font-size: var(--_type);
     }
@@ -150,7 +151,8 @@
       margin: 0;
       padding-inline: calc((var(--_item) - var(--_icon)) / 2);
       @apply text-fui-muted;
-      font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
+      font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem sans-serif;
+      @apply font-fui;
       @apply whitespace-nowrap;
     }
     > ul,
@@ -221,7 +223,8 @@
         @apply relative;
         inset-block-start: var(--_drop, 0.08em);
         color: var(--_words-ink);
-        font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font-numeric);
+        font: var(--fui-weight-regular) var(--fui-type-xs) / 1 sans-serif;
+        @apply font-fui-numeric;
         font-variant-numeric: tabular-nums;
       }
       > [data-part='badge'] {
@@ -1005,7 +1008,8 @@
     padding: 0;
     list-style: none;
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
   }
   [data-fui='tree'][data-size='sm'] {
     --_drop: 0;
@@ -1120,7 +1124,8 @@
     @apply relative;
     inset-block-start: var(--_drop, 0.08em);
     @apply flex-none ms-auto text-fui-muted;
-    font: var(--fui-type-xs) / 1rem var(--fui-font);
+    font: var(--fui-type-xs) / 1rem sans-serif;
+    @apply font-fui;
   }
   /* A guide drops from the chevron that opened the branch. */
   [data-fui='tree']:not([data-guides='none']) ul::before {
@@ -1269,7 +1274,8 @@
     @apply box-border flex flex-wrap;
     min-inline-size: 0;
     @apply inline-full block-full overflow-auto text-fui-text;
-    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
   }
   [data-fui='resizable']:is([data-orientation='vertical'], [data-stack='never']) {
     @apply flex-nowrap;
@@ -1496,7 +1502,8 @@
     padding: 0;
     list-style: none;
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
     /* Not `* 0.25rem`: esbuild would shorten that to `/ 4rem`, which no browser accepts. */
     font-size: calc(max(4, var(--_steps)) * 1rem / 4);
   }
@@ -1576,8 +1583,8 @@
     border-radius: var(--fui-stepper-marker-radius, 50%);
     background: var(--_fill);
     color: var(--_ink);
-    font: var(--fui-weight-medium) min(var(--_digit), var(--_marker) * 0.55) / 1
-      var(--fui-font-numeric);
+    font: var(--fui-weight-medium) min(var(--_digit), var(--_marker) * 0.55) / 1 sans-serif;
+    @apply font-fui-numeric;
     font-variant-numeric: tabular-nums;
     transition:
       background-color var(--fui-duration-fast) var(--fui-ease),

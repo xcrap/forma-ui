@@ -19,18 +19,19 @@ export async function checkTailwind(root, browser) {
   const cli = join(import.meta.dirname, '../node_modules/.bin/tailwindcss');
   // The whole library is one line. A sheet made by the scanner needs the order of the layers.
   const order = '@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;';
-  const entry = (name) => `${name.startsWith('.') ? order : ''}
+  const entry = (name, typography = false) => `${name.startsWith('.') ? order : ''}
 @import "tailwindcss" source(none);
 @import "${name}";
+${typography ? '@import "formafui/styles/typography.css";' : ''}
 @source "./templates";`;
   const markup = `<!doctype html><html data-fui="page" data-theme="light">
     <meta charset="utf-8"><meta name="viewport" content="width=device-width">
     <link rel="icon" href="data:,"><link rel="stylesheet" href="/app.css">
-    <main class="bg-fui-surface">
+    <main class="bg-fui-surface" style="font-family: monospace">
       <button type="button" class="rounded-fui-full px-8 w-full sm:w-auto" data-fui="button" data-dialog-open="review">Review</button>
       <dialog data-fui="dialog" id="review" aria-label="Review"><button type="button" data-fui="button" data-dialog-close>Done</button></dialog>
       <span data-fui="icon" data-icon="calendar"></span>
-      <p class="text-fui-muted">Note</p>
+      <p class="text-fui-muted font-fui-numeric">Note 123</p>
     </main>
     <script type="module">import {enhance} from 'formafui'; enhance();</script>`;
   await mkdir(join(root, 'templates'));
@@ -60,6 +61,9 @@ export async function checkTailwind(root, browser) {
   await write('app.css', entry('./forma.css'));
   const full = await read('full.css');
   const small = await read('small.css');
+  const noFonts = (css) => assert.doesNotMatch(css, /@font-face|DM Sans|\.woff2\b/i);
+  noFonts(full);
+  noFonts(small);
   assert.match(full, /data-fui=.?kanban/);
   // The shared density reset excludes charts and tables even when neither is present.
   assert.doesNotMatch(
@@ -79,9 +83,13 @@ export async function checkTailwind(root, browser) {
   for (const name of ['button', 'calendar', 'date-picker', 'toast', 'dialog'])
     assert.match(css, new RegExp('data-fui=.?' + name + '\\b'));
   const urls = Array.from(css.matchAll(/url\(["']?(\/forma-assets\/[^"')]+)["']?\)/g), (m) => m[1]);
-  assert.ok(
-    urls.some((path) => path.endsWith('.woff2')) && urls.some((path) => path.endsWith('.svg')),
+  noFonts(css);
+  const copied = await readdir(join(root, 'public/forma-assets'), { recursive: true });
+  assert.deepEqual(
+    copied.filter((file) => file.endsWith('.woff2')),
+    [],
   );
+  assert.ok(urls.some((path) => path.endsWith('.svg')));
   for (const url of urls) assert.ok((await readFile(join(root, 'public', url))).length > 0, url);
   await write('index.html', markup);
   run(fui, '--out', 'forma.css', 'templates');
@@ -102,6 +110,9 @@ export async function checkTailwind(root, browser) {
     const button = page.getByRole('button', { name: 'Review' });
     await expect(button).toHaveCSS('padding-left', '32px');
     await expect(button).toHaveCSS('display', 'inline-flex');
+    await expect(button).toHaveCSS('font-family', 'monospace');
+    await expect(page.locator('main > p')).toHaveCSS('font-family', 'monospace');
+    assert.equal(await page.evaluate(() => document.fonts.size), 0);
     await expect(page.locator('[data-fui=icon]')).not.toHaveCSS('mask-image', 'none');
     await button.click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -140,12 +151,33 @@ export async function checkTailwind(root, browser) {
     return result;
   };
   let reference;
-  for (const file of ['formafui', './forma.css']) {
-    await write('app.css', entry(file));
+  for (const [file, typography] of [['formafui'], ['./forma.css'], ['formafui', true]]) {
+    await write('app.css', entry(file, typography));
     await build({ ...config, plugins: [tailwind()] });
     const server = await preview({ ...config, preview: { host: '127.0.0.1', port: 0 } });
     try {
-      const result = await capture(server.resolvedUrls.local[0]);
+      const url = server.resolvedUrls.local[0];
+      if (typography) {
+        await page.goto(url);
+        await expect(page.getByRole('button', { name: 'Review' })).toHaveCSS(
+          'font-family',
+          /DM Sans Variable/,
+        );
+        await expect(page.locator('main > p')).toHaveCSS('font-family', /DM Sans Figures/);
+        const loaded = await page.evaluate(async () => {
+          await document.fonts.ready;
+          return Array.from(document.fonts)
+            .filter((face) => face.status === 'loaded')
+            .map((face) => face.family);
+        });
+        for (const name of ['DM Sans Variable', 'DM Sans Figures'])
+          assert.ok(
+            loaded.some((family) => family.includes(name)),
+            name,
+          );
+        continue;
+      }
+      const result = await capture(url);
       if (reference) assert.deepEqual(result, reference);
       reference = result;
     } finally {
@@ -237,6 +269,7 @@ export async function checkTailwind(root, browser) {
   }
 
   await standalone();
+  noFonts(await read('guarded/site.css'));
   const stamp = (await stat(join(root, license))).mtimeMs;
   await auto();
   assert.equal((await stat(join(root, license))).mtimeMs, stamp);
@@ -255,7 +288,7 @@ export async function checkTailwind(root, browser) {
   assert.equal(await read(license), 'Edited after build');
 
   const assets = Array.from(site.matchAll(/url\(["']?([^"')]+)["']?\)/g), (m) => m[1]);
-  assert.ok(assets.some((path) => path.endsWith('.woff2')));
+  noFonts(site);
   assert.ok(assets.some((path) => path.endsWith('.svg')));
   for (const path of assets) {
     assert.match(path, /^(?:\.\/)?forma-assets\//);
@@ -387,6 +420,7 @@ export async function checkTailwind(root, browser) {
       onDependency() {},
     });
   await assert.rejects(throughPostcss('formafui'), /Import 'formafui\/full\.css'/);
+  noFonts((await throughPostcss('formafui/theme.css')).build([]));
   assert.match((await throughPostcss('formafui/full.css')).build([]), /data-fui=.?kanban/);
 
   // A name that is filled in later cannot be found. The build says where, unless the names are listed.
@@ -604,7 +638,7 @@ export async function checkSources(root) {
     args: ['-i', 'src/site.css'],
   });
   assert.ok(printed.has('card') && !printed.whole);
-  assert.match(printed.stderr, /icons and fonts are only copied beside a file/);
+  assert.match(printed.stderr, /icons are only copied beside a file/);
 
   // The assets are ours when Git wrote other line ends, or the stylesheet had another name.
   const license = join(page, 'forma-assets/LICENSE');

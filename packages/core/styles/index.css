@@ -1,5 +1,4 @@
 @layer fui.tokens, fui.looks, fui.components;
-@import './typography.css';
 @import './tokens.css';
 @import './primitives.css';
 @import './interactions.css';

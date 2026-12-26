@@ -90,7 +90,8 @@
     @apply inline-full;
     min-inline-size: 0;
     @apply text-fui-text;
-    font: var(--_field-size, var(--fui-type-base)) / 1.25rem var(--fui-font);
+    font: var(--_field-size, var(--fui-type-base)) / 1.25rem sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='file-picker']) > label {
     font-weight: var(--fui-weight-medium);
@@ -112,7 +113,8 @@
     border-radius: var(--_nest);
     background: var(--_field-part, var(--fui-subtle));
     @apply text-fui-text;
-    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem sans-serif;
+    @apply font-fui;
     @apply cursor-pointer;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
@@ -156,7 +158,8 @@
     padding-inline: min(var(--fui-space-3), 3.75vw);
     border-radius: var(--_nest);
     background: var(--_field-part, var(--fui-subtle));
-    font: var(--fui-weight-medium) min(var(--fui-type-sm), 6vw) / 1.125rem var(--fui-font);
+    font: var(--fui-weight-medium) min(var(--fui-type-sm), 6vw) / 1.125rem sans-serif;
+    @apply font-fui;
     transition:
       background-color var(--fui-duration-fast) var(--fui-ease),
       transform var(--fui-duration-fast) var(--fui-ease);

@@ -60,7 +60,9 @@ async function checkPaste(browser, codes) {
     }),
   );
   await page.goto('http://forma.test/');
-  await expect(page.locator('body')).toHaveCSS('font-family', /DM Sans/);
+  await expect(page.locator('body')).toHaveCSS('font-family', /^system-ui/);
+  await expect(page.locator('[data-fui="button"]').first()).toHaveCSS('font-family', /^system-ui/);
+  assert.equal(await page.evaluate(() => document.fonts.size), 0);
   await page.getByRole('button', { name: 'Review article' }).click();
   await expect(page.getByRole('dialog', { name: 'Article review' })).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();

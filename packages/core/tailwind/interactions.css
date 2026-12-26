@@ -23,7 +23,8 @@
     --_ink: var(--fui-tabs-current-text, var(--fui-on-raised, var(--fui-text)));
     min-inline-size: 0;
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-type-base) / 1.5 sans-serif;
+    @apply font-fui;
     &[data-tone]:not([data-tone='neutral']) {
       --_tone: var(--_tint);
       --_tone-soft: var(--_tint-soft);
@@ -92,7 +93,8 @@
     border-radius: var(--_round);
     background: transparent;
     color: var(--fui-tabs-text, var(--fui-muted));
-    font: var(--fui-weight-medium) var(--_type) / var(--fui-leading-tight) var(--fui-font);
+    font: var(--fui-weight-medium) var(--_type) / var(--fui-leading-tight) sans-serif;
+    @apply font-fui;
     text-decoration: none;
     @apply whitespace-nowrap cursor-pointer;
     -webkit-user-select: none;
@@ -393,7 +395,8 @@
     --_side: 0px;
     --_before: 0px;
     @apply text-fui-text;
-    font: var(--fui-accordion-font-size, var(--_text)) / 1.5 var(--fui-font);
+    font: var(--fui-accordion-font-size, var(--_text)) / 1.5 sans-serif;
+    @apply font-fui;
   }
   :where([data-fui='accordion'][data-size='sm']) {
     --_row: var(--fui-control-md);
@@ -529,8 +532,8 @@
     box-shadow: var(--fui-shadow-raised);
     background: var(--fui-tooltip-bg, var(--fui-text));
     color: var(--fui-tooltip-text, var(--fui-bg));
-    font: var(--fui-weight-medium) var(--fui-tooltip-font-size, var(--fui-type-xs)) / 1.5
-      var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-tooltip-font-size, var(--fui-type-xs)) / 1.5 sans-serif;
+    @apply font-fui;
     @apply wrap-anywhere;
     text-wrap: balance;
     &:where(:popover-open, [data-open]) {
@@ -616,7 +619,8 @@
     @apply whitespace-nowrap;
     > :is(kbd, small) {
       @apply ms-fui-2;
-      font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font);
+      font: var(--fui-weight-regular) var(--fui-type-xs) / 1 sans-serif;
+      @apply font-fui;
       opacity: 0.72;
     }
   }
@@ -765,7 +769,8 @@
     border-radius: var(--_row-radius);
     background: transparent;
     @apply text-fui-text;
-    font: var(--fui-weight-regular) var(--_row-type) / max(1.125rem, 1.25em) var(--fui-font);
+    font: var(--fui-weight-regular) var(--_row-type) / max(1.125rem, 1.25em) sans-serif;
+    @apply font-fui;
     @apply text-start;
     text-decoration: none;
     @apply cursor-pointer;
@@ -906,7 +911,8 @@
   :where([data-fui='dropdown'] > [data-part='panel'], [data-fui='context'], [data-fui='command'])
     [data-part='shortcut'] {
     @apply ms-auto ps-fui-5 text-fui-muted;
-    font: var(--fui-weight-regular) var(--fui-type-xs) / 1.25rem var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-xs) / 1.25rem sans-serif;
+    @apply font-fui;
     letter-spacing: 0.04em;
     @apply whitespace-nowrap;
     /* Keys are pressed in one order in every language, at the end of a row in both directions. */
@@ -958,7 +964,8 @@
     margin: 0;
     padding: var(--fui-space-2) var(--_row-pad) var(--fui-space-1);
     @apply text-fui-muted;
-    font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem sans-serif;
+    @apply font-fui;
   }
   :where(
       :is([data-fui='dropdown'], [data-fui='context'])
@@ -1051,7 +1058,8 @@
     box-shadow: var(--fui-dialog-shadow, var(--fui-shadow-lg));
     background: var(--_fill);
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-type-base) / 1.5 sans-serif;
+    @apply font-fui;
     opacity: 0;
     transform: scale(0.97);
     transition:
@@ -1081,7 +1089,8 @@
   :where([data-fui='dialog']) > :where(h1, h2, h3):first-child {
     margin: 0 0 var(--fui-space-1-5);
     @apply text-fui-text;
-    font: var(--fui-weight-medium) var(--_title) / 1.3334 var(--fui-font);
+    font: var(--fui-weight-medium) var(--_title) / 1.3334 sans-serif;
+    @apply font-fui;
     letter-spacing: var(--fui-tracking-lg);
     @apply wrap-anywhere;
     text-wrap: balance;
@@ -1297,7 +1306,8 @@
     box-shadow: var(--fui-toast-shadow, var(--fui-shadow));
     background: var(--fui-toast-bg, var(--fui-overlay));
     @apply text-fui-text;
-    font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
     @apply wrap-anywhere pointer-events-auto;
     /* The script moves the other messages in the time of the last transition. */
     transition:
@@ -1386,7 +1396,8 @@
     @apply rounded-fui-sm;
     background: color-mix(in srgb, currentColor 7%, transparent);
     @apply text-inherit;
-    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.25rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.25rem sans-serif;
+    @apply font-fui;
     @apply cursor-pointer;
   }
   /* Under a long message, in line with its text. */

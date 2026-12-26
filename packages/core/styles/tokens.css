@@ -183,11 +183,10 @@
   :root,
   [data-look],
   :host(:is([data-fui='page'], [data-look])) {
-    /* Set --fui-font-numeric with it, to the same face if that has tabular figures. */
-    --fui-font: var(--fui-look-font, 'DM Sans Variable', 'DM Sans', system-ui, sans-serif);
-    /* For columns of numbers and numbers that count in place: digits of one width, and the text
-       face for everything else. A brand face with tabular figures of its own goes here. */
-    --fui-font-numeric: var(--fui-look-font-numeric, 'DM Sans Figures', var(--fui-font));
+    /* Without a look or the optional typography sheet these stay unset. Components take the
+       surrounding family, including on native buttons and inputs. */
+    --fui-font: var(--fui-look-font, var(--_default-font));
+    --fui-font-numeric: var(--fui-look-font-numeric, var(--_default-font-numeric, var(--fui-font)));
 
     --fui-radius: var(--fui-look-radius, 0.625rem);
     /* Badges, switches, sliders, avatars. A square look can square these too. */
@@ -533,10 +532,15 @@
 
 /* A section with a look or a mode of its own: <section data-fui="theme" data-look="mist">. */
 @layer fui.components {
+  /* Only a page that asks for Forma's defaults gets a system stack. */
+  :where(:root[data-fui='page']),
+  :host([data-fui='page']) {
+    font-family: var(--fui-font, system-ui, sans-serif);
+  }
   :where([data-fui='theme']) {
     background-color: var(--fui-bg);
     color: var(--fui-text);
-    font-family: var(--fui-font);
+    font-family: var(--fui-font, inherit);
     accent-color: var(--fui-accent);
   }
 }

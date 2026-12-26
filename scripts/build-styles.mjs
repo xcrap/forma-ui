@@ -17,7 +17,7 @@ export async function buildStyles() {
   const files = await importsOf('tailwind/index.css');
   assert.deepEqual(
     await importsOf('styles/index.css'),
-    ['typography.css', 'tokens.css', ...files],
+    ['tokens.css', ...files],
     'Keep the standalone and Tailwind components in the same cascade order',
   );
   if (!files.length) throw new Error('No Forma component styles found');

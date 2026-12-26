@@ -242,7 +242,7 @@ export function init(named) {
       console.log(`${show(file)} already imports Forma UI.`);
       continue;
     }
-    // PostCSS moves fonts and icons only for the full stylesheet.
+    // PostCSS moves icons only for the full stylesheet.
     const name = full.includes(sheet) ? 'formafui/full.css' : 'formafui';
     const last = imports.at(-1);
     const own = last[0].trimEnd();

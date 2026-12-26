@@ -11,7 +11,8 @@
     @apply rounded-fui-xs;
     color: var(--fui-brand-text, var(--fui-text));
     font: var(--fui-brand-weight, var(--fui-weight-medium))
-      var(--fui-brand-font-size, var(--fui-type-md)) / var(--fui-leading-tight) var(--fui-font);
+      var(--fui-brand-font-size, var(--fui-type-md)) / var(--fui-leading-tight) sans-serif;
+    @apply font-fui;
     letter-spacing: var(--fui-tracking-lg);
     text-decoration: none;
   }
@@ -95,7 +96,8 @@
     @apply overflow-hidden align-middle;
     border-radius: var(--fui-flag-radius, min(var(--fui-radius-xs), 0.1875rem));
     @apply bg-fui-subtle text-fui-text;
-    font: var(--fui-weight-medium) var(--fui-type-2xs) / var(--fui-leading-none) var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-2xs) / var(--fui-leading-none) sans-serif;
+    @apply font-fui;
     box-shadow: 0 0 0 1px var(--fui-flag-border, var(--fui-edge-dark));
   }
   [data-fui='flag']::after {
@@ -130,7 +132,8 @@
     --_control-icon: 1rem;
     --_type: var(--fui-type-base);
     color: var(--fui-breadcrumbs-text, var(--fui-muted));
-    font: var(--fui-breadcrumbs-font-size, var(--_type)) / var(--fui-leading-snug) var(--fui-font);
+    font: var(--fui-breadcrumbs-font-size, var(--_type)) / var(--fui-leading-snug) sans-serif;
+    @apply font-fui;
     @apply wrap-anywhere;
     /* In a grid or a row it gives way too, and does not push the page wide. */
     min-inline-size: 0;
@@ -246,7 +249,8 @@
     border-radius: var(--fui-callout-radius, var(--fui-radius));
     background: var(--fui-callout-bg, var(--_fill));
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
   }
   [data-fui='callout'][hidden]:not([hidden='until-found' i]) {
     @apply hidden;
@@ -417,7 +421,8 @@
     color: var(--fui-heading-text, var(--fui-text));
     font: var(--fui-heading-weight, var(--fui-weight-medium))
       var(--fui-heading-font-size, var(--fui-type-xl)) /
-      var(--fui-heading-line-height, var(--fui-leading-tight)) var(--fui-font);
+      var(--fui-heading-line-height, var(--fui-leading-tight)) sans-serif;
+    @apply font-fui;
     letter-spacing: var(--fui-heading-tracking, var(--fui-tracking-xl));
     text-wrap: balance;
     @apply wrap-break-word;
@@ -451,7 +456,8 @@
     max-inline-size: var(--fui-text-width, 70ch);
     @apply text-fui-text;
     font: var(--fui-text-weight, var(--fui-weight-regular))
-      var(--fui-text-font-size, var(--fui-type-md)) / var(--fui-leading-relaxed) var(--fui-font);
+      var(--fui-text-font-size, var(--fui-type-md)) / var(--fui-leading-relaxed) sans-serif;
+    @apply font-fui;
     @apply wrap-anywhere text-pretty;
   }
   [data-fui='text'][data-size='sm'] {
@@ -807,7 +813,8 @@
     @apply inline-flex items-center;
     min-inline-size: 0;
     @apply text-fui-text;
-    font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
+    font: var(--fui-type-base) / var(--fui-leading-snug) sans-serif;
+    @apply font-fui;
   }
   [data-fui='item'] {
     --_ground: var(--fui-item-bg, var(--fui-surface));
@@ -1046,7 +1053,8 @@
     );
     background: var(--fui-navbar-bg, var(--fui-surface));
     @apply text-fui-text;
-    font: var(--fui-weight-medium) 1rem / 1.25 var(--fui-font);
+    font: var(--fui-weight-medium) 1rem / 1.25 sans-serif;
+    @apply font-fui;
   }
   /*
     Below a certain width the links wait behind a button. The query counts in em, which are those of
@@ -1415,7 +1423,8 @@
       color-mix(in srgb, var(--fui-accent) 6%, transparent)
     );
     --_current-ink: var(--fui-pagination-current-text, var(--_tone));
-    font: var(--fui-weight-medium) var(--_type) / 1.25rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--_type) / 1.25rem sans-serif;
+    @apply font-fui;
     font-variant-numeric: tabular-nums;
     @apply text-fui-text;
   }
@@ -1577,7 +1586,8 @@
     padding: 0;
     border: 0;
     @apply text-fui-text;
-    font: var(--_field-size, var(--fui-type-base)) / var(--_field-line, 1.25rem) var(--fui-font);
+    font: var(--_field-size, var(--fui-type-base)) / var(--_field-line, 1.25rem) sans-serif;
+    @apply font-fui;
     @apply wrap-anywhere;
   }
   [data-fui='radio-group'] > legend {
@@ -1827,7 +1837,8 @@
     padding: 0;
     border: 0;
     @apply text-fui-text;
-    font: var(--_field-size, var(--fui-type-base)) / var(--_field-line, 1.25rem) var(--fui-font);
+    font: var(--_field-size, var(--fui-type-base)) / var(--_field-line, 1.25rem) sans-serif;
+    @apply font-fui;
     --_track: 0.375rem;
   }
   [data-fui='slider'][data-size='sm'] {
@@ -2121,7 +2132,8 @@
     padding: 0;
     list-style: none;
     @apply text-fui-text;
-    font: var(--fui-timeline-font-size, var(--fui-type-base)) / var(--_line) var(--fui-font);
+    font: var(--fui-timeline-font-size, var(--fui-type-base)) / var(--_line) sans-serif;
+    @apply font-fui;
   }
   [data-fui='timeline'][data-size='sm'] {
     --_line: 1.125rem;
@@ -2242,7 +2254,8 @@
       @apply block;
       margin: 0 0 var(--fui-space-4);
       @apply text-fui-muted;
-      font: var(--fui-weight-medium) var(--fui-type-sm) / 1.25rem var(--fui-font);
+      font: var(--fui-weight-medium) var(--fui-type-sm) / 1.25rem sans-serif;
+      @apply font-fui;
     }
   }
 
@@ -2269,7 +2282,8 @@
     box-shadow: var(--fui-shadow-button);
     color: var(--_toggle-fg);
     font: var(--fui-toggle-weight, var(--fui-weight-medium)) var(--fui-type-base) / 1.25rem
-      var(--fui-font);
+      sans-serif;
+    @apply font-fui;
     @apply cursor-pointer;
     -webkit-user-select: none;
     user-select: none;

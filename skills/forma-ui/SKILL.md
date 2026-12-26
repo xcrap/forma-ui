@@ -20,7 +20,7 @@ Inspect nearby templates, imports and build scripts. Preserve the existing setup
 1. With `fui build`, link the scoped `forma.min.css` and the generated `forma.min.js` when needed. The script starts automatically. Leave `forma-assets/` next to the CSS. Module imports such as `/forma/src/index.js` need the `forma` folder of the package, and so does the file of a look such as `/forma/styles/themes/mist.css`.
 2. Tailwind still builds the app's utilities. Match the project's existing theme imports and literal class names. Keep the project's original `@source` scope.
 3. React components own their behavior. Use public exports from `formafui/react`. Put interactive examples inside a client boundary when the framework requires one. Avoid running a second initializer on the same components.
-4. Forma leaves the page itself alone. Give the body `background: var(--fui-bg)`, `color: var(--fui-text)` and `font: var(--fui-type-base) / 1.5 var(--fui-font)`, or the matching utilities, unless the project has its own.
+4. Components inherit the page font. Keep the project's typography. For a new page, give the body `background: var(--fui-bg)`, `color: var(--fui-text)` and `font: var(--fui-type-base) / 1.5 var(--fui-font, system-ui, sans-serif)`, or the matching utilities. To match the catalog, load the optional DM Sans stylesheet after the main styles with `formafui/styles/typography.css` in a bundler or `/forma/styles/typography.css` on your server.
 
 ## Verify the change
 
@@ -28,4 +28,4 @@ Use the same inputs as the affected build, for example `fui check -i ./sources/s
 
 Run the relevant existing builds and tests. Verify the interaction and focus behavior in a browser when available. Check the reported behavior list for unnecessary modules and confirm that unrelated bundles stay unchanged.
 
-<!-- fui d9ed38f2dc111ca5 -->
+<!-- fui 96c252af9c5eeeb2 -->

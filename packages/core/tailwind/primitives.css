@@ -932,7 +932,8 @@
     gap: var(--fui-field-gap, var(--fui-space-2));
     @apply text-fui-text;
     font: var(--_field-size, var(--fui-type-base)) / max(var(--_field-line, 1.25rem), 1.25em)
-      var(--fui-font);
+      sans-serif;
+    @apply font-fui;
   }
   /* Three times as far from one field to the next as from a label to its control. */
   [data-fui='stack']:has(
@@ -1318,7 +1319,8 @@
     color: var(--fui-field-text, var(--fui-text));
     font: var(--fui-weight-regular)
       var(--fui-field-font-size, var(--_field-size, var(--fui-type-base))) /
-      max(var(--_field-line, 1.25rem), 1.25em) var(--fui-font);
+      max(var(--_field-line, 1.25rem), 1.25em) sans-serif;
+    @apply font-fui;
     transition:
       border-color var(--fui-duration-fast) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease),
@@ -1651,7 +1653,8 @@
     border-radius: var(--_nest, var(--fui-radius-xs));
     background: var(--_field-part, var(--fui-subtle));
     @apply text-fui-text;
-    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem sans-serif;
+    @apply font-fui;
     @apply align-top cursor-pointer;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
@@ -1998,7 +2001,8 @@
         background: var(--fui-overlay);
         @apply text-fui-text;
         box-shadow: var(--fui-shadow);
-        font: var(--fui-type-base) / 1.25rem var(--fui-font);
+        font: var(--fui-type-base) / 1.25rem sans-serif;
+        @apply font-fui;
         transition:
           opacity var(--fui-duration-fade) var(--fui-ease),
           scale var(--fui-motion-duration) var(--fui-ease),
@@ -2038,7 +2042,8 @@
             @apply block;
             padding: var(--fui-space-2) var(--fui-space-1-5) var(--fui-space-1);
             @apply text-fui-muted;
-            font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
+            font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem sans-serif;
+            @apply font-fui;
           }
         }
       }
@@ -2061,7 +2066,8 @@
         padding: var(--fui-space-1) var(--fui-space-1-5);
         @apply rounded-fui-sm;
         font: var(--fui-weight-regular) var(--_field-size, var(--fui-type-base)) /
-          var(--_field-line, 1.25rem) var(--fui-font);
+          var(--_field-line, 1.25rem) sans-serif;
+        @apply font-fui;
         text-indent: 0;
         @apply whitespace-normal wrap-anywhere cursor-pointer;
       }
@@ -2181,7 +2187,8 @@
     padding: 0;
     border: 0;
     @apply text-fui-text;
-    font: var(--_field-size, var(--fui-type-base)) / var(--_field-line, 1.25rem) var(--fui-font);
+    font: var(--_field-size, var(--fui-type-base)) / var(--_field-line, 1.25rem) sans-serif;
+    @apply font-fui;
     @apply wrap-anywhere;
   }
   /* These words are part of the button. A second click must not leave a block of color on them. */
@@ -2353,7 +2360,8 @@
       grid-area: 1 / 1;
       block-size: 0;
       padding-inline: var(--_near) var(--_far);
-      font: var(--fui-weight-medium) calc(var(--_size) * 0.55) / var(--_size) var(--fui-font);
+      font: var(--fui-weight-medium) calc(var(--_size) * 0.55) / var(--_size) sans-serif;
+      @apply font-fui;
       @apply text-center whitespace-pre;
       transform: translateY(calc(var(--_size) * -1.5));
     }
@@ -2545,7 +2553,8 @@
     @apply items-baseline;
     gap: var(--fui-space-2) min(var(--fui-space-3), 3.75vw);
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
     @apply wrap-anywhere;
   }
   [data-fui='progress-group'] > :is(label, [data-part='label']) {
@@ -2789,7 +2798,8 @@
     @apply flex items-center gap-fui-3;
     border-width: 0;
     color: var(--fui-separator-text, var(--fui-muted));
-    font: var(--fui-type-sm) / 1.25rem var(--fui-font);
+    font: var(--fui-type-sm) / 1.25rem sans-serif;
+    @apply font-fui;
     @apply text-center;
   }
   [data-fui='separator']:not(hr, :empty)::before,
@@ -2837,7 +2847,8 @@
     border-spacing: 0;
     background: var(--fui-table-bg, none);
     @apply text-fui-text;
-    font: var(--fui-table-font-size, var(--fui-type-base)) / max(1.25rem, 1.4em) var(--fui-font);
+    font: var(--fui-table-font-size, var(--fui-type-base)) / max(1.25rem, 1.4em) sans-serif;
+    @apply font-fui;
     @apply text-start;
   }
   [data-fui='table'][data-size='sm'] {
@@ -3502,7 +3513,8 @@
     background: var(--fui-table-bg, var(--fui-surface));
     box-shadow: var(--fui-shadow-sm);
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
   }
   @media (width < 40rem) {
     [data-fui='table-frame'] {

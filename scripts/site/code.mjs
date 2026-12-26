@@ -39,7 +39,7 @@ async function checkNativeSetup(page, command) {
 }
 
 /** The page itself has the type and the ground of the theme, not those of the browser. */
-async function wearsTheme(page, made) {
+async function wearsTheme(page, made, family = 'system-ui, sans-serif') {
   const { font, size, ground, wanted } = await page.evaluate(() => {
     const { fontFamily, fontSize, backgroundColor } = getComputedStyle(document.body);
     const probe = document.body.appendChild(document.createElement('i'));
@@ -48,7 +48,8 @@ async function wearsTheme(page, made) {
     probe.remove();
     return { font: fontFamily, size: fontSize, ground: backgroundColor, wanted };
   });
-  assert.match(font, /DM Sans/, made);
+  assert.equal(font, family, made);
+  assert.equal(await page.evaluate(() => document.fonts.size), 0, made);
   assert.equal(size, '14px', made);
   assert.equal(ground, wanted, made);
 }
@@ -384,7 +385,10 @@ async function checkTailwind(page, origin) {
   await made.setContent(
     `<style>${build(bodyClasses.match(/class="([^"]*)"/)[1].split(' '))}</style>${bodyClasses}</body>`,
   );
-  await wearsTheme(made, 'A page with the classes of the Tailwind guide');
+  const inherited = await made
+    .locator('html')
+    .evaluate((node) => getComputedStyle(node).fontFamily);
+  await wearsTheme(made, 'A page with the classes of the Tailwind guide', inherited);
   await made.close();
   const [script] = await codeOf(page, 'src/site.js');
   assert.equal(script, "import { enhance } from 'formafui';\n\nenhance();");

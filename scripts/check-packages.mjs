@@ -92,6 +92,57 @@ async function checkReady(page, requested) {
   }
 }
 
+/** Form controls follow the surrounding text. The recommended web fonts are a separate choice. */
+async function checkFonts(page, requested) {
+  const panel = page.locator('#type');
+  await page.evaluate(() => {
+    document.documentElement.dataset.fui = 'page';
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<section id="type" data-look="mist" style="font: bold 22px/2 monospace">
+        <button data-fui="button">Save</button>
+        <input data-fui="input" aria-label="Reference" value="Invoice">
+        <table data-fui="table"><tbody><tr><td data-numeric>1234</td></tr></tbody></table>
+      </section>`,
+    );
+  });
+  const button = panel.locator('button');
+  const input = panel.locator('input');
+  const number = panel.locator('td');
+  await expect(page.locator('html')).toHaveCSS('font-family', /^system-ui/);
+  for (const control of [button, input, number])
+    await expect(control).toHaveCSS('font-family', 'monospace');
+  await expect(input).toHaveCSS('font-size', '14px');
+  await expect(input).toHaveCSS('font-weight', '400');
+  await expect(input).toHaveCSS('line-height', '20px');
+  await expect(number).toHaveCSS('font-variant-numeric', 'tabular-nums');
+  assert.equal(await page.evaluate(() => document.fonts.size), 0);
+  assert.deepEqual(
+    requested.filter((path) => path.endsWith('.woff2')),
+    [],
+  );
+
+  await panel.evaluate((node) => node.style.setProperty('--fui-font', 'serif'));
+  for (const control of [button, input, number])
+    await expect(control).toHaveCSS('font-family', 'serif');
+  await panel.evaluate((node) => node.style.removeProperty('--fui-font'));
+
+  await page.addStyleTag({ url: '/ready/styles/typography.css' });
+  await expect(input).toHaveCSS('font-family', /DM Sans Variable/);
+  await expect(number).toHaveCSS('font-family', /DM Sans Figures/);
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return Array.from(document.fonts)
+      .filter((face) => face.status === 'loaded')
+      .map((face) => face.family);
+  });
+  for (const name of ['DM Sans Variable', 'DM Sans Figures'])
+    assert.ok(
+      fonts.some((family) => family.includes(name)),
+      name,
+    );
+}
+
 /** The address of index.js can have a version, or another name. Nothing is there twice then. */
 async function checkAddresses(page, requested, origin) {
   const field =
@@ -409,6 +460,7 @@ try {
     await page.goto(origin + path);
     const button = page.getByRole('button', { name: 'Open review' });
     await expect(button).toHaveCSS('display', 'inline-flex');
+    assert.equal(await page.evaluate(() => document.fonts.size), 0, path);
     await button.click();
     await expect(page.getByRole('dialog', { name: 'Review article' })).toBeVisible();
     await page.getByRole('button', { name: 'Finished' }).click();
@@ -416,6 +468,7 @@ try {
     if (path === '/ready.html') {
       await checkReady(page, requested);
       await checkValues(page);
+      await checkFonts(page, requested);
       await checkAddresses(page, requested, origin);
       await checkTwoCopies(page, origin);
     }

@@ -47,7 +47,8 @@
     background: var(--fui-action-bar-bg, var(--fui-overlay));
     box-shadow: var(--fui-action-bar-shadow, var(--fui-shadow));
     color: var(--fui-action-bar-text, var(--fui-text));
-    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
     transition:
       opacity var(--fui-duration-fade) var(--fui-ease),
       transform var(--fui-motion-duration) var(--fui-ease),

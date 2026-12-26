@@ -22,7 +22,7 @@ const html = `<!doctype html>
 <link rel="stylesheet" href="/forma.min.css">
 <script defer src="/forma.min.js"></script>
 <style>
-  body { margin: 0; background: var(--fui-bg); color: var(--fui-text); font-family: var(--fui-font) }
+  body { margin: 0; background: var(--fui-bg); color: var(--fui-text); font-family: monospace }
   main { display: grid; justify-items: center; margin: 10vh auto; padding: var(--fui-space-4); gap: var(--fui-space-4) }
 </style>
 <main>${contents}</main>
@@ -119,6 +119,7 @@ async function inspect(browser, viewport, colorScheme, reference) {
     await page.goto(origin);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const trigger = page.getByRole('button', { name: 'View checklist' });
+    await expect(trigger).toHaveCSS('font-family', 'monospace');
     const dialog = page.getByRole('dialog', { name: 'Before publishing' });
     for (const late of [false, true]) {
       // Replace the whole subtree after startup, as a server-rendered app would.

@@ -1,3 +1,13 @@
+/* Optional. Keep the font files and the equal-width digits together. */
+@layer fui.tokens {
+  :root,
+  [data-look],
+  :host(:is([data-fui='page'], [data-look])) {
+    --_default-font: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+    --_default-font-numeric: 'DM Sans Figures', var(--fui-font);
+  }
+}
+
 /* The optical-size axis gives headings their display cut and small text its sturdier one. */
 @font-face {
   font-family: 'DM Sans Variable';

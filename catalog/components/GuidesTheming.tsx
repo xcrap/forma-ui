@@ -127,6 +127,38 @@ export function Theming() {
           ),
         },
         {
+          id: 'font',
+          children: (
+            <>
+              <p>
+                Components inherit the font around them and keep their own sizes, weights and line
+                heights. Forma loads no fonts by default. To choose another family for the
+                components, set <code>--fui-font</code>. If your font lacks tabular figures, set{' '}
+                <code>--fui-font-numeric</code> to one with digits of equal width.
+              </p>
+              <p>
+                To match this site and its examples, we recommend DM Sans. One extra stylesheet
+                brings it in along with DM Sans Figures for numbers in columns. Add it after the
+                main stylesheet. In 0.2.2 and earlier, the main stylesheet already includes DM Sans.
+              </p>
+              <Snippet
+                html={[
+                  'Page head',
+                  `<link rel="stylesheet" href="${ready}/styles/typography.css">`,
+                ]}
+                react={['main.tsx', `import 'formafui/styles/typography.css';`]}
+              />
+              <p>
+                With a bundler such as Vite, you can use{' '}
+                <code>@import 'formafui/styles/typography.css';</code> in your stylesheet. With{' '}
+                <code>fui build</code> or the Tailwind CLI, link the file separately. To serve it
+                yourself, copy the <code>forma</code> folder from the package and link{' '}
+                <code>/forma/styles/typography.css</code>.
+              </p>
+            </>
+          ),
+        },
+        {
           id: 'accent',
           children: (
             <>

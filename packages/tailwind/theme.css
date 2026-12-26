@@ -1,4 +1,3 @@
 @layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
-@import '../core/styles/typography.css';
 @import '../core/styles/tokens.css';
 @import './tokens.css';

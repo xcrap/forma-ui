@@ -4,7 +4,8 @@
     padding: 0;
     @apply text-fui-text;
     font: var(--fui-weight-medium) var(--_field-size, var(--fui-type-base)) /
-      max(var(--_field-line, 1.25rem), 1.25em) var(--fui-font);
+      max(var(--_field-line, 1.25rem), 1.25em) sans-serif;
+    @apply font-fui;
     @apply wrap-anywhere;
   }
   :is([data-fui='segmented'], [data-fui='rating']) > [data-part='error'] {
@@ -47,7 +48,8 @@
     padding: 0;
     border: 0;
     color: var(--fui-segmented-text, var(--fui-muted));
-    font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
   }
   [data-fui='segmented']:is(
     [data-size='sm'],
@@ -452,7 +454,8 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     @apply gap-fui-2 text-fui-muted;
-    font: var(--fui-type-sm) / var(--fui-leading-note) var(--fui-font);
+    font: var(--fui-type-sm) / var(--fui-leading-note) sans-serif;
+    @apply font-fui;
   }
   [data-fui='password-input'] input::-ms-reveal {
     @apply hidden;
@@ -511,7 +514,8 @@
   }
   [data-fui='password-input'] [data-part='caps-lock'] > :not([hidden]) {
     @apply block me-fui-2 text-fui-warning;
-    font: var(--fui-weight-medium) var(--fui-type-xs) / 1rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-xs) / 1rem sans-serif;
+    @apply font-fui;
   }
   /* One segment for each requirement. It stays neutral until everything is met. */
   [data-fui='password-input'] > meter {

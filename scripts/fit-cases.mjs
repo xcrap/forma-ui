@@ -420,7 +420,8 @@ async function checkReset(page, draw) {
     const measure = async (head) => {
       await draw(
         body,
-        head + '<style>body { margin: 0; font: 14px / 1.5 var(--fui-font) }</style>',
+        head +
+          '<style>body { margin: 0; font: 14px / 1.5 var(--fui-font, system-ui, sans-serif) }</style>',
       );
       return page.evaluate(() =>
         Array.from(document.querySelectorAll('body [data-fui], body [data-part], label, td'))

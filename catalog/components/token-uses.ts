@@ -1,8 +1,8 @@
 /** What each variable is for. A variable without a line here is still listed in the token guide. */
 export const uses: Record<string, string> = {
-  font: 'Interface and text.',
+  font: 'Interface and text. Components inherit the surrounding font by default.',
   'font-mono': 'Code.',
-  'font-numeric': 'Numbers in columns, in a face whose digits share one width.',
+  'font-numeric': 'Numbers in columns. Choose a font with digits of equal width.',
   radius: 'Corner of controls. Every other radius derives from it.',
   'radius-xs': 'Parts inside a control.',
   'radius-sm': 'Rows of a menu and small parts.',

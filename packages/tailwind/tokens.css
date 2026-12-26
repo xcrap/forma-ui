@@ -92,9 +92,11 @@
   --ring-width-fui: var(--fui-ring-width);
   --ring-offset-width-fui: var(--fui-ring-offset);
 
-  --font-fui: var(--fui-font);
+  /* A font shorthand needs a concrete family. Apply these after it so the family alone
+     can inherit, without losing the component's weight, size or line height. */
+  --font-fui: var(--fui-font, inherit);
   --font-fui-mono: var(--fui-font-mono);
-  --font-fui-numeric: var(--fui-font-numeric);
+  --font-fui-numeric: var(--fui-font-numeric, var(--fui-font, inherit));
   --text-fui-2xs: var(--fui-type-2xs);
   --text-fui-xs: var(--fui-type-xs);
   --text-fui-sm: var(--fui-type-sm);

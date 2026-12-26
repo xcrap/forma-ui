@@ -33,7 +33,7 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
 const bodyRule = `body {
   background: var(--fui-bg);
   color: var(--fui-text);
-  font: var(--fui-type-base) / 1.5 var(--fui-font);
+  font: var(--fui-type-base) / 1.5 var(--fui-font, system-ui, sans-serif);
 }`;
 const bodyStyle = `<style>
 ${bodyRule.replace(/^/gm, '  ')}
@@ -163,9 +163,8 @@ enhance();`}
         <h2>What ends up in your files</h2>
         <p>
           The Tailwind CLI keeps only the components that your templates use, and tells you how many
-          it found. It copies fonts and icons to <code>forma-assets/</code> beside the stylesheet,
-          so deploy them together. With <code>--watch</code> and in Vite, every component is
-          included.
+          it found. It copies icons to <code>forma-assets/</code> beside the stylesheet, so deploy
+          them together. With <code>--watch</code> and in Vite, every component is included.
         </p>
         <p>
           The build reads the <code>@source</code> paths of your stylesheet. If a CMS or PHP fills
@@ -200,8 +199,8 @@ function HtmlSteps() {
       <ol role="list" className="steps">
         <Step title="Paste this into the head">
           <p>
-            That is all there is to install. The rule for the body gives the page the type and the
-            colors of the theme.
+            The rule for the body gives a new page the system font and the colors of the theme. If
+            your page already sets its font, keep it.
           </p>
           <CodeBlock label="index.html" collapsible={false} source={readyHead} />
         </Step>
@@ -378,8 +377,8 @@ function Install() {
 import './site.css';`}
                     />
                     <p>
-                      Forma leaves the page itself alone. With and without Tailwind, this rule gives
-                      it the type and the colors of the theme.
+                      For a new page, this rule gives it the system font and the colors of the
+                      theme. If your page already sets its font, keep it.
                     </p>
                     <CodeBlock label="site.css" collapsible={false} source={bodyRule} />
                   </Step>
@@ -448,10 +447,13 @@ fui check -i ${language === 'tailwind' ? './src/site.css' : language === 'react'
         <Download name="docs">Download offline docs</Download>
         <NoteTitle id="page" />
         <p>
-          Forma styles only what has a <code>data-fui</code> attribute. Put{' '}
-          <code>data-fui="page"</code> on the <code>html</code> element to give your theme to what
-          the browser draws by itself as well: selected text, scrollbars, the caret, list markers,
-          focus rings and native controls.
+          Components use the font of your page. To match this site, follow the{' '}
+          <a href="/guides/theming/#font">instructions for DM Sans</a>.
+        </p>
+        <p>
+          Put <code>data-fui="page"</code> on the <code>html</code> element to start with a system
+          font and give your theme to selected text, scrollbars, the caret, list markers, focus
+          rings and native controls.
         </p>
         <CodeBlock
           label="index.html"
@@ -514,7 +516,7 @@ fui check -i ${language === 'tailwind' ? './src/site.css' : language === 'react'
           has the same problem.
         </p>
         <p>
-          Let browsers keep the fonts and icons of Forma for a day or longer, for example with{' '}
+          Let browsers keep icons and any fonts you use for a day or longer, for example with{' '}
           <code>Cache-Control: max-age=86400</code>. With <code>no-cache</code>, Safari asks for
           them again on every page, and icons can be missing for a moment.
         </p>

@@ -1,5 +1,16 @@
 # Forma UI changelog
 
+## Next
+
+### Look at these when you update
+
+1. Components now use your page’s font and load no fonts by default. To keep DM Sans and its matching digits for tables, import `formafui/styles/typography.css` or link `/forma/styles/typography.css` after the main stylesheet.
+2. If you copied the `font` rule for the body, replace `var(--fui-font)` with `var(--fui-font, system-ui, sans-serif)` so the rule works when no font is set.
+
+### Fixed in components
+
+1. A **Filter bar** now shows both dates in an ISO range even with a monospaced font.
+
 ## 0.2.2 (2026-12-26)
 
 Long command lists, trees and tables respond faster. The fui command does less work when you edit a template and ships less JavaScript for four common controls.

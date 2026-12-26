@@ -224,9 +224,9 @@ const stop = enhanceWith(
 stop();`}
               />
               <p>
-                Styles stop at a shadow root, so link the stylesheet inside it, and in the page as
-                well: a browser takes fonts only from there. If the page does not use Forma, write{' '}
-                <code>data-fui="page"</code> on the host of the root.
+                Styles stop at a shadow root, so link the stylesheet inside it. If the page does not
+                use Forma, write <code>data-fui="page"</code> on the host of the root. Load any web
+                fonts in the page itself.
               </p>
               <CodeBlock
                 label="widget.html"

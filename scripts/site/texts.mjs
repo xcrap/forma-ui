@@ -108,7 +108,10 @@ async function checkSearchWords() {
     if (name in published) assert.ok(answers(name).length, 'The search finds nothing for ' + name);
   for (const [query, id] of Object.entries({
     typography: 'text',
-    fonts: 'tokens',
+    fonts: 'theming?section=font',
+    'font family': 'theming?section=font',
+    'DM Sans': 'theming?section=font',
+    'Use your color': 'theming?section=accent',
     rtl: 'accessibility',
     translation: 'control?section=words',
     rust: 'installation',

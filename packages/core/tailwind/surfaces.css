@@ -31,7 +31,8 @@
   /* A sign stands between the start of the dialog and its title. */
   [data-fui='alert-dialog'] > dialog > h1 {
     margin: 0 0 var(--fui-space-1-5);
-    font: var(--fui-weight-medium) var(--_title) / 1.3334 var(--fui-font);
+    font: var(--fui-weight-medium) var(--_title) / 1.3334 sans-serif;
+    @apply font-fui;
     letter-spacing: var(--fui-tracking-lg);
     @apply wrap-anywhere;
     text-wrap: balance;
@@ -112,7 +113,8 @@
     border-radius: var(--_corner);
     box-shadow: var(--fui-hover-card-shadow, var(--fui-shadow));
     background: var(--fui-hover-card-bg, var(--fui-overlay));
-    font: var(--fui-weight-regular) var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-base) / 1.5 sans-serif;
+    @apply font-fui;
     letter-spacing: normal;
     @apply text-start;
     @apply normal-case whitespace-normal;
@@ -167,7 +169,8 @@
     /* A size container is empty to its parent, so it would collapse in a flex row. */
     @apply inline-full;
     color: var(--fui-banner-text, var(--fui-text));
-    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
     transition:
       grid-template-rows var(--fui-motion-duration) var(--fui-ease),
       opacity var(--fui-duration-fade) var(--fui-ease),
@@ -407,7 +410,8 @@
     border-radius: var(--fui-empty-state-radius, var(--fui-radius-lg));
     background: var(--fui-empty-state-bg, none);
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-type-base) / 1.5 sans-serif;
+    @apply font-fui;
     @apply text-center;
   }
   [data-fui='empty-state'][data-surface='dashed'] {
@@ -429,7 +433,8 @@
   }
   [data-fui='empty-state'] > [data-part='title'] {
     margin: 0;
-    font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) sans-serif;
+    @apply font-fui;
     letter-spacing: var(--fui-tracking-md);
     text-wrap: balance;
     @apply wrap-anywhere;
@@ -510,7 +515,8 @@
     min-inline-size: 0;
     margin: 0;
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    font: var(--fui-type-base) / 1.5 sans-serif;
+    @apply font-fui;
   }
   [data-fui='compare'] > [data-part='frame'] {
     @apply relative grid;
@@ -550,7 +556,8 @@
     border-radius: var(--fui-badge-radius, var(--fui-radius-full));
     background: color-mix(in srgb, var(--_shade) 72%, transparent);
     color: var(--_chrome);
-    font: var(--fui-weight-medium) var(--fui-type-xs) / 1.25rem var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-xs) / 1.25rem sans-serif;
+    @apply font-fui;
     @apply text-ellipsis whitespace-nowrap;
     /* On a right-to-left page a Latin label that is cut keeps its beginning. */
     unicode-bidi: plaintext;
@@ -727,7 +734,8 @@
     @apply inline-flex;
     gap: 0.1875rem;
     @apply text-fui-text;
-    font: var(--fui-weight-medium) var(--fui-type-xs) / 1 var(--fui-font);
+    font: var(--fui-weight-medium) var(--fui-type-xs) / 1 sans-serif;
+    @apply font-fui;
     @apply whitespace-nowrap;
     unicode-bidi: plaintext;
   }
@@ -773,7 +781,8 @@
     min-inline-size: 0;
     margin: 0;
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
     > div {
       @apply flex flex-wrap items-center justify-between;
       gap: var(--fui-space-1) var(--fui-space-4);
@@ -908,7 +917,8 @@
     --_cap-ink: initial;
     --_cap-shadow: none;
     @apply gap-px ms-auto ps-fui-5 text-fui-muted;
-    font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font);
+    font: var(--fui-weight-regular) var(--fui-type-xs) / 1 sans-serif;
+    @apply font-fui;
   }
   :where(
       [data-fui='dropdown'] > [data-part='panel'],

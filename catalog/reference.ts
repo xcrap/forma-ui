@@ -1176,7 +1176,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'data-numeric on <th>, <td>',
       html: 'data-numeric on <th>, <td>',
       detail:
-        'Align a column of numbers to the end, with digits of equal width. Put it on the header of the column too. A date in a <time> has such digits by itself, and stays at the start. For any other text, set font-family: var(--fui-font-numeric), or font-fui-numeric in Tailwind. The digits of the normal font differ in width, so tabular-nums alone changes nothing.',
+        'Align a column of numbers to the end. Put it on the header too. Numbers and dates in a <time> use tabular figures when the font has them. Dates stay at the start. If your font lacks digits of equal width, set --fui-font-numeric to one that has them.',
     },
     {
       react: '<TableScroll sticky>',

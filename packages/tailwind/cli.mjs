@@ -148,7 +148,7 @@ forma-assets/ directory. Use --watch to rebuild when your templates change.
 
 For Tailwind, pass --out without --standalone. Import the generated stylesheet
 after Tailwind. For the Tailwind CLI, set --public-dir to the site root to
-serve fonts and icons under /forma-assets/.`);
+serve icons under /forma-assets/.`);
   process.exit(values.help || command === 'help' ? 0 : 1);
 }
 const { buildStyles, isSource, signature, unknownNote, unnamedNote, unreadableNote } =

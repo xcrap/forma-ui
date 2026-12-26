@@ -17,11 +17,14 @@ Object.assign(window, { standInForUploads });
 standInForUploads(window);
 type SampleWindow = Window & { carrier?: HTMLElement; drawn?: Promise<unknown> };
 
-/** The library as this page has it. A frame that asks for the same file has it, and its fonts, at once. */
-const library =
-  Array.from(document.styleSheets, ({ href }) => href ?? '').find((href) =>
-    /\/forma(-[\w-]+)?\.css$/.test(href),
-  ) ?? '/forma/styles/index.css';
+/** Reuse the site's sheet, which includes DM Sans, or load both files from the ready-made library. */
+const sheet = (href: string) => `<link rel="stylesheet" href="${href}">`;
+const library = Array.from(document.styleSheets, ({ href }) => href ?? '').find((href) =>
+  /\/forma(-[\w-]+)?\.css$/.test(href),
+);
+const sheets = library
+  ? sheet(library)
+  : sheet('/forma/styles/index.css') + sheet('/forma/styles/typography.css');
 
 function htmlDocument(
   markup: string,
@@ -34,7 +37,7 @@ function htmlDocument(
   // Only checked-in examples are rendered here. The module is the public native entry point.
   return `<!doctype html><html lang="en" data-fui="page" data-theme="${dark ? 'dark' : 'light'}"${direction ? ` dir="${direction}"` : ''}><head><meta charset="utf-8"><title>${title}</title>
     <meta name="color-scheme" content="${dark ? 'dark' : 'light'}"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_parent">
-    <link rel="stylesheet" href="${library}">${look ? `<link rel="stylesheet" href="/forma/styles/themes/${look}.css">` : ''}
+    ${sheets}${look ? sheet(`/forma/styles/themes/${look}.css`) : ''}
     <style>
       /* Shares the token layer, like the catalog's own reset, so component rules always win. */
       @layer fui.tokens{*,*::before,*::after{box-sizing:border-box}

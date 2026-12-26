@@ -26,7 +26,8 @@
     @apply relative isolate;
     min-inline-size: 0;
     @apply text-fui-text;
-    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
   }
   [data-fui='gallery'][data-size='sm'] {
     --_room: 9rem;
@@ -665,7 +666,8 @@
       grid-area: 1 / 1;
       padding-block-start: env(safe-area-inset-top);
       padding-inline-start: max(var(--fui-space-5), env(safe-area-inset-left));
-      font: var(--fui-type-sm) / 1.25rem var(--fui-font-numeric);
+      font: var(--fui-type-sm) / 1.25rem sans-serif;
+      @apply font-fui-numeric;
       font-variant-numeric: tabular-nums;
       color: color-mix(in srgb, #fff 72%, transparent);
     }
@@ -725,7 +727,8 @@
         max(var(--fui-space-5), env(safe-area-inset-bottom) + var(--fui-space-2));
       @apply overflow-auto overscroll-contain text-center;
       touch-action: pan-y;
-      font: var(--fui-type-sm) / 1.4286 var(--fui-font);
+      font: var(--fui-type-sm) / 1.4286 sans-serif;
+      @apply font-fui;
       text-wrap: balance;
       color: color-mix(in srgb, #fff 78%, transparent);
       user-select: text;
@@ -738,7 +741,8 @@
       block-size: fit-content;
       padding-inline: var(--fui-space-5);
       @apply text-center pointer-events-none;
-      font: var(--fui-type-base) / 1.4286 var(--fui-font);
+      font: var(--fui-type-base) / 1.4286 sans-serif;
+      @apply font-fui;
       color: color-mix(in srgb, #fff 82%, transparent);
       > [data-fui='icon'] {
         font-size: 1.5rem;

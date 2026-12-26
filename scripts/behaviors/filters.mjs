@@ -196,19 +196,24 @@ async function checkPeriod({ page, expect }) {
   await field.fill('2026-06-03 - 2026-07-10');
   await field.press('Tab');
   await expect(field).toHaveValue('2026-06-03 – 2026-07-10');
-  const room = await field.evaluate((element) => {
-    const own = getComputedStyle(element);
-    const pen = document.createElement('span');
-    pen.style.cssText = 'position:absolute;white-space:pre';
-    for (const name of ['fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric'])
-      pen.style[name] = own[name];
-    pen.textContent = element.value;
-    document.body.append(pen);
-    const [text, whole] = [pen, element].map((one) => one.getBoundingClientRect().width);
-    return whole - text - parseFloat(own.paddingLeft) - parseFloat(own.paddingRight);
-  });
-  expect(room, 'the days fit').toBeGreaterThanOrEqual(0);
-  expect(room, 'and there is not much more').toBeLessThan(40);
+  for (const family of ['system-ui', 'monospace']) {
+    await field.evaluate((input, face) => (input.closest('form').style.fontFamily = face), family);
+    await expect(field).toHaveCSS('font-family', family);
+    const room = await field.evaluate((element) => {
+      const own = getComputedStyle(element);
+      const pen = document.createElement('span');
+      pen.style.cssText = 'position:absolute;white-space:pre';
+      for (const name of ['fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric'])
+        pen.style[name] = own[name];
+      pen.textContent = element.value;
+      document.body.append(pen);
+      const [text, whole] = [pen, element].map((one) => one.getBoundingClientRect().width);
+      pen.remove();
+      return whole - text - parseFloat(own.paddingLeft) - parseFloat(own.paddingRight);
+    });
+    expect(room, 'the days fit').toBeGreaterThanOrEqual(0);
+    expect(room, 'and there is not much more').toBeLessThan(40);
+  }
 }
 
 export const fixture = true;
