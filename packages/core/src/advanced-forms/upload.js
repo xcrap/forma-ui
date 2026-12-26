@@ -1,3 +1,4 @@
+import { showBusy } from '../busy.js';
 import { made, starting } from '../enhance.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
@@ -5,8 +6,13 @@ import { word } from '../words.js';
 import { bindFiles } from './files.js';
 import { glyph } from './shared.js';
 
+/** How many files the page changes at the same time. A photograph takes much memory while it is open. */
+const CHANGES = 2;
+/** Files that a page has changed, or has seen and left as they are. They are not asked about again. */
+const settled = new WeakMap();
+
 /** Send one file as a form would. The answer of the server is what it calls the file from now on. */
-function post(url, name, { file, signal, progress, done, fail }) {
+function post(url, name, { headers, credentials }, { file, signal, progress, done, fail }) {
   const request = new XMLHttpRequest();
   const body = new FormData();
   body.append(name, file);
@@ -17,14 +23,17 @@ function post(url, name, { file, signal, progress, done, fail }) {
   request.addEventListener('error', () => fail());
   signal.addEventListener('abort', () => request.abort());
   request.open('POST', url);
+  request.withCredentials = credentials;
+  for (const [key, value] of headers) request.setRequestHeader(key, value);
   request.send(body);
 }
 
 /**
  * Files to send with a form, or one by one as they are added. A page takes them with the event
- * `fui:upload`, and `data-upload-url` sends them by itself. The list can also hold what the server
- * has already, as `<li data-part="file" data-value="id">`. The form sends those values under a name
- * of their own, `data-order-name` or `uploaded-` and the name of the input, so a page that also
+ * `fui:upload`, and `data-upload-url` sends them by itself, in one request each or, with
+ * `data-resumable`, in parts that go on after a lost connection. The list can also hold what the
+ * server has already, as `<li data-part="file" data-value="id">`. The form sends those values under a
+ * name of their own, `data-order-name` or `uploaded-` and the name of the input, so a page that also
  * sends them itself does not get them twice.
  */
 export function enhanceUpload(root) {
@@ -43,6 +52,118 @@ export function enhanceUpload(root) {
   const percent = new Intl.NumberFormat(localeOf(root), { style: 'percent' });
   root.setAttribute('data-enhanced', '');
 
+  // What the form waits for: files that the page changes first, and those that go in parts.
+  const held = new Set();
+  const inParts = () => root.hasAttribute('data-resumable') && Boolean(root.dataset.uploadUrl);
+  let bound;
+  function hold(file) {
+    held.add(file);
+    const { form } = input;
+    if (!form || form === bound) return;
+    bound = form;
+    // On the form itself, so its fields have been checked before.
+    form.addEventListener('submit', holdForm, { signal, capture: true });
+  }
+
+  // The page can change a file before anything else happens to it.
+  const asked = new Map();
+  const line = [];
+  let changing = 0;
+  /** Ask the page. Says whether it wants to. */
+  function ask(file) {
+    if (settled.has(file)) return false;
+    const own = new AbortController();
+    let open = true;
+    let work;
+    const respondWith = (answer) => {
+      if (!open) throw new Error('Call respondWith() before the listener of fui:transform ends.');
+      work = answer;
+      // One that is not waited for in the end does not fail for nobody.
+      answer?.catch?.(() => {});
+    };
+    const detail = { file, signal: own.signal, respondWith };
+    root.dispatchEvent(new CustomEvent('fui:transform', { bubbles: true, detail }));
+    open = false;
+    if (work) asked.set(file, { own, work });
+    return Boolean(work);
+  }
+  async function change(file, row) {
+    const job = asked.get(file);
+    const { own, work } = job;
+    const meta = row.querySelector('small');
+    row.dataset.size = meta.textContent;
+    row.dataset.state = 'preparing';
+    meta.textContent = word(root, 'preparingLabel');
+    // The list was drawn again, and the work goes on.
+    if (job.runs) return;
+    job.runs = true;
+    hold(file);
+    if (changing === CHANGES) await new Promise((resolve) => line.push(resolve));
+    else changing++;
+    let next = file;
+    let problem;
+    try {
+      if (!own.signal.aborted) next = (await (typeof work === 'function' ? work() : work)) ?? file;
+      if (typeof next.name !== 'string') throw new TypeError('A file is changed into a File.');
+    } catch (error) {
+      // A sentence for the reader, or a fault in the page.
+      problem = error?.name === 'Error' && error.message;
+      if (!problem && !own.signal.aborted) reportError(error);
+      problem ||= word(root, 'unpreparedLabel', { name: file.name });
+    }
+    if (line.length) line.shift()();
+    else changing--;
+    if (own.signal.aborted) return;
+    asked.delete(file);
+    held.delete(file);
+    if (problem || !files.fits(next)) {
+      files.refuse(file, problem || undefined);
+      return goOn();
+    }
+    settled.set(next, next !== file);
+    row = files.rows.get(file);
+    row.querySelector('small').textContent = row.dataset.size;
+    delete row.dataset.state;
+    delete row.dataset.size;
+    if (next !== file) files.swap(file, next);
+    send(next, row);
+    goOn();
+  }
+  function add(file, row) {
+    // Without `multiple` it takes the place of the last one.
+    if (!input.multiple) clearSent();
+    if (asked.has(file) || ask(file)) change(file, row);
+    else send(file, row);
+  }
+
+  /** What the page wants to send with each request, asked anew because a token can change. */
+  function settings(file) {
+    const { uploadHeaders } = root.dataset;
+    const headers = new Headers(uploadHeaders ? JSON.parse(uploadHeaders) : undefined);
+    root.dispatchEvent(
+      new CustomEvent('fui:upload-request', { bubbles: true, detail: { file, headers } }),
+    );
+    return { headers, credentials: root.hasAttribute('data-with-credentials') };
+  }
+  let queue;
+  /** Its code comes with the first component that needs it. */
+  const queued = () =>
+    (queue ??= import('./upload-queue.js').then(({ uploadQueue }) => {
+      if (signal.aborted) return { add() {}, keep() {} };
+      const own = uploadQueue(root, {
+        list,
+        settings,
+        isNew: (file) => settled.get(file),
+        finished(file, row, value) {
+          held.delete(file);
+          keep(file, row, value);
+        },
+        changed: goOn,
+      });
+      signal.addEventListener('abort', own.dispose);
+      return own;
+    }));
+
   function send(file, row) {
     const own = new AbortController();
     const detail = { file, signal: own.signal, progress, done, fail };
@@ -51,6 +172,11 @@ export function enhanceUpload(root) {
     );
     const { uploadUrl } = root.dataset;
     if (!taken && !uploadUrl) return;
+    if (!taken && inParts()) {
+      hold(file);
+      queued().then((all) => files.rows.has(file) && all.add(file, files.rows.get(file)));
+      return;
+    }
     const meta = row.querySelector('small');
     const size = (row.dataset.size ??= meta.textContent);
     const bar = doc.createElement('progress');
@@ -64,7 +190,7 @@ export function enhanceUpload(root) {
       row.dataset.state = 'uploading';
       progress(0);
     }
-    if (!taken) post(uploadUrl, input.name || 'file', detail);
+    if (!taken) post(uploadUrl, input.name || 'file', settings(file), detail);
 
     function progress(value) {
       bar.value = value;
@@ -79,13 +205,7 @@ export function enhanceUpload(root) {
     function done(value) {
       if (own.signal.aborted) return;
       finish('done', size);
-      if (value) {
-        // The server has it now, so the form sends its name there and not the file once more.
-        row.dataset.value = value;
-        sent.add(row);
-        settle();
-        files.release(file);
-      }
+      if (value) keep(file, row, value);
       // What went wrong with another file stays in sight.
       if (!status?.hasAttribute('data-invalid'))
         files.tell(word(root, 'uploadedLabel', { name: file.name }));
@@ -106,6 +226,83 @@ export function enhanceUpload(root) {
       row.querySelector('[data-part="remove"]').before(retry);
     }
   }
+
+  /** The server has it now, so the form sends its name there and not the file once more. */
+  function keep(file, row, value) {
+    row.dataset.value = value;
+    sent.add(row);
+    settle();
+    files.release(file);
+    root.dispatchEvent(new CustomEvent('fui:uploaded', { bubbles: true, detail: { file, value } }));
+  }
+  function clearSent() {
+    for (const row of sent) {
+      URL.revokeObjectURL(row.querySelector('img')?.src);
+      row.remove();
+    }
+    sent.clear();
+  }
+
+  // Whoever sends the form does not have to watch the files. It waits for them and goes by itself.
+  let waiting;
+  const stateOf = (file) => files.rows.get(file)?.dataset.state;
+  const sayHeld = (label, all) => word(root, label, { count: all.length, name: all[0].name });
+  function stopWaiting() {
+    if (waiting.button) showBusy(waiting.button, false);
+    waiting = undefined;
+    files.say('');
+  }
+  /** Says what stands in the way of the form, and takes whoever wanted to send it there. */
+  function tellStuck(stuck) {
+    files.say(sayHeld('stuckLabel', stuck));
+    files.rows
+      .get(stuck[0])
+      .querySelector(':scope > :is([data-part="retry"], [data-part="pause"])')
+      ?.focus();
+  }
+  const stuckFiles = () =>
+    Array.from(held).filter((file) => ['error', 'paused'].includes(stateOf(file)));
+  /** Something has moved. The form goes if it was waiting for that. */
+  function goOn() {
+    if (!waiting) return;
+    const stuck = stuckFiles();
+    const { form, submitter } = waiting;
+    if (stuck.length) {
+      stopWaiting();
+      return tellStuck(stuck);
+    }
+    if (held.size) return files.note(sayHeld('holdLabel', Array.from(held)));
+    // A page that keeps the values itself has them after its next render.
+    const mine = waiting;
+    setTimeout(() => {
+      if (signal.aborted || waiting !== mine || held.size) return;
+      stopWaiting();
+      form.requestSubmit(submitter?.form === form ? submitter : undefined);
+    });
+  }
+  function holdForm(event) {
+    const { submitter, target: form } = event;
+    if (!held.size || form !== input.form) return;
+    const method = submitter?.getAttribute('formmethod') ?? form.getAttribute('method');
+    if (method?.toLowerCase() === 'dialog') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (waiting) return;
+    const button = submitter ?? Array.from(form.elements).find(({ type }) => type === 'submit');
+    if (button) showBusy(button, true);
+    waiting = { form, submitter, button };
+    goOn();
+  }
+  root.getRootNode().addEventListener(
+    'formdata',
+    ({ target, formData }) => {
+      if (target !== input.form || !inParts() || !input.name) return;
+      // Only names go with the form, also when a script reads it while files are on their way.
+      formData.delete(input.name);
+      for (const file of input.files) if (!held.has(file)) formData.append(input.name, file);
+    },
+    { signal },
+  );
 
   const nameOf = (tile) =>
     tile.querySelector('[data-part="name"]')?.textContent.trim() ||
@@ -220,8 +417,17 @@ export function enhanceUpload(root) {
     list,
     status,
     adds: true,
-    onAdd: (file, row) => (files ? send(file, row) : added.push([file, row])),
-    onRender() {
+    onTake: ask,
+    onAdd: (file, row) => (files ? add(file, row) : added.push([file, row])),
+    onRender(current) {
+      for (const [file, { own }] of asked)
+        if (!current.includes(file)) {
+          own.abort();
+          asked.delete(file);
+        }
+      for (const file of held) if (!current.includes(file)) held.delete(file);
+      queue?.then((all) => all.keep(Array.from(input.files)));
+      goOn();
       for (const [file, own] of running)
         if (!Array.from(input.files).includes(file)) {
           own.abort();
@@ -230,14 +436,15 @@ export function enhanceUpload(root) {
       settle();
     },
     onReset() {
-      for (const row of sent) {
-        URL.revokeObjectURL(row.querySelector('img')?.src);
-        row.remove();
-      }
-      sent.clear();
+      if (waiting) stopWaiting();
+      clearSent();
     },
   });
-  for (const pair of added) send(...pair);
+  // A page adds its listeners right after this, so it hears of files that are here already.
+  queueMicrotask(() => {
+    if (!signal.aborted) for (const pair of added.splice(0)) add(...pair);
+  });
+  if (inParts()) starting(queued());
   settle();
   // A file that the server has already. The page decides, or it leaves the list.
   files.listen(list, 'click', (event) => {
@@ -256,7 +463,9 @@ export function enhanceUpload(root) {
     settle();
   });
   return () => {
+    if (waiting) stopWaiting();
     life.abort();
+    for (const { own } of asked.values()) own.abort();
     for (const own of running.values()) own.abort();
     files();
     if (needed) input.required = true;

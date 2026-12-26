@@ -47,6 +47,14 @@ export const guideSections = {
     scope: 'One part of a page',
     events: 'Follow what happens',
   },
+  uploads: {
+    sending: 'Files that go right away',
+    protocol: 'What goes over the network',
+    php: 'A server in PHP',
+    node: 'A server in Node',
+    change: 'Change a file first',
+    more: 'Tokens, cookies and other servers',
+  },
   accessibility: {
     'built-in': 'What you get',
     yours: 'What you write',

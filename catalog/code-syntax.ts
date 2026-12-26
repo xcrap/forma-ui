@@ -14,7 +14,8 @@ export function highlight(source: string, label: string) {
     ? 'html'
     : label.endsWith('.css')
       ? 'css'
-      : label.endsWith('.tsx')
+      : // PHP has the same comments and strings, and one language less to load.
+        /\.(?:tsx|m?js|php)$/.test(label)
         ? 'typescript'
         : 'bash';
   return hljs.highlight(source.trim(), { language, ignoreIllegals: true }).value;

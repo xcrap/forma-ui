@@ -235,6 +235,12 @@ async function probe(root, family, group) {
       .setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: content });
     return await root.locator('img').count();
   }
+  if (family === 'file-upload' && group === 'Sending') {
+    const file = { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(9) };
+    await root.locator('input[type=file]').evaluate((input) => input.removeAttribute('accept'));
+    await root.locator('input[type=file]').setInputFiles(file);
+    return await root.locator('li[data-state]').count();
+  }
   if (family === 'composer' && group === 'Send key') {
     const input = root.locator('textarea');
     await input.fill('Local proof');

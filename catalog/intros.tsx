@@ -32,6 +32,8 @@ const texts: Record<string, ReactNode> = {
     'The rules are the browser’s own, such as required and max. Forma shows what is wrong under the control, in your words, in place of the browser’s bubble.',
   'server-html':
     'Send markup from any server. One script gives it behavior, and keeps doing so for whatever you add to the page later.',
+  uploads:
+    'A file can go to your server as soon as it is chosen, in parts that continue where they stopped. The form then sends a short name for each. Here is all that the server has to know.',
   stack:
     'Two plain elements that keep the space between components: a stack puts them one under the other, a cluster side by side. Many examples in these pages use them.',
   accessibility:

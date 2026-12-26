@@ -252,6 +252,11 @@ export const guides = [
     description: 'Markup from any server, and markup that arrives later.',
   },
   {
+    id: 'uploads',
+    name: 'Uploads',
+    description: 'Files in parts that go on after a lost connection, with two small servers.',
+  },
+  {
     id: 'accessibility',
     name: 'Accessibility',
     description: 'What the components do, what you write, and how it is checked.',

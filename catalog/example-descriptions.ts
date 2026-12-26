@@ -142,6 +142,12 @@ export const notes: Record<string, string> = {
     'Underline, strikethrough, highlight and alignment come one by one, each with its name in the toolbar.',
   'date-picker/guesthouse-stay':
     'For a stay with a shortest and a longest length. Once one day is chosen, the days out of reach are off.',
+  'file-upload/sends-in-parts':
+    'Pause a file, or lose the connection: it goes on where it was. On this page your browser plays the server, and nothing leaves your computer.',
+  'file-upload/form-that-waits':
+    'Press the button while photographs are on their way. The form waits for them and goes by itself. Nothing leaves your computer here.',
+  'file-upload/smaller-photographs':
+    'Choose a photograph from a camera. Its row shows the new name and size, and the form sends that file.',
   'tooltip/names-of-icon-buttons':
     'One attribute on the toolbar shows the name of each icon button. The first hint waits, the next ones do not.',
   'dialog/closes-after-saving':

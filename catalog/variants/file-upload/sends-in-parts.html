@@ -1,0 +1,19 @@
+<div data-fui="file-upload" data-upload-url="/uploads" data-resumable>
+  <label for="sends-in-parts-files">Recordings and films</label>
+  <div data-part="dropzone">
+    <span data-part="upload-icon" aria-hidden="true">
+      <span data-fui="icon" data-icon="upload"></span>
+    </span>
+    <strong>Add recordings and films</strong>
+    <small id="sends-in-parts-files-hint">Up to 2 GB each. You can go on writing meanwhile.</small>
+    <input
+      multiple=""
+      id="sends-in-parts-files"
+      type="file"
+      aria-describedby="sends-in-parts-files-hint"
+      name="media"
+    />
+  </div>
+  <ul role="list" data-part="files"></ul>
+  <div data-part="status" role="status"></div>
+</div>

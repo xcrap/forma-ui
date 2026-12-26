@@ -676,7 +676,8 @@ export const advancedForms = [
     name: 'File upload',
     category: 'Forms',
     icon: FileUp,
-    description: 'Browse or drop files, inspect the selection and remove individual items.',
+    description:
+      'Browse or drop files, change them, and send them with the form or in parts that go on after a lost connection.',
     api: [
       {
         html: 'data-layout="inline|grid"',
@@ -711,6 +712,35 @@ export const advancedForms = [
         react: 'uploadUrl',
         detail:
           'Or let the component send each file there with POST, under the name of the input. The text of the answer is the value of the file from then on.',
+      },
+      {
+        html: 'data-resumable',
+        react: 'resumable',
+        detail:
+          'Send the files to that address in parts, with tus 1.0.0. They go on after a lost connection, a pause or a reload, each has a button to pause it and one to try again, and one line sums up several. A form that is sent too early waits for its files and then goes by itself. The guide on uploads has the protocol, and a small server in PHP and in Node.',
+      },
+      {
+        html: 'data-part-size / data-parallel',
+        react: 'partSize / parallel',
+        detail:
+          'The most bytes in one request, 5 MB unless you say so, and how many files go at the same time, three unless you say so.',
+      },
+      {
+        html: 'data-upload-headers / fui:upload-request / data-with-credentials',
+        react: 'uploadHeaders / withCredentials',
+        detail:
+          'Headers for the requests to data-upload-url, as JSON in the attribute, or set on event.detail.headers before each request. In React, pass an object or a function. With credentials, cookies also go to another origin.',
+      },
+      {
+        html: 'fui:uploaded',
+        react: 'onUploaded(value, file)',
+        detail: 'The server has a file, and this is what it calls it.',
+      },
+      {
+        html: 'fui:transform',
+        react: 'transform(file, { signal })',
+        detail:
+          'Change a new file before it is sent or added to the form. In HTML, call event.detail.respondWith() with a function that returns another File, a promise of one, or nothing. An Error refuses the file, and its message says why. data-max-size counts for what comes out, and the form waits for it.',
       },
       {
         html: 'name="uploaded-images"',

@@ -1,0 +1,47 @@
+<form id="new-bowl">
+  <div data-fui="stack">
+    <div
+      data-fui="file-upload"
+      data-layout="grid"
+      data-fit="cover"
+      data-preview-images=""
+      data-max-files="6"
+      data-upload-url="/uploads"
+      data-resumable=""
+      data-sortable=""
+      data-first-label="Cover"
+    >
+      <label for="form-that-waits-files">Photographs of the bowl</label>
+      <div data-part="dropzone">
+        <span data-part="upload-icon" aria-hidden="true">
+          <span data-fui="icon" data-icon="upload"></span>
+        </span>
+        <strong>Add photographs</strong>
+        <small id="form-that-waits-files-hint">Up to 6. The first one is the cover.</small>
+        <input
+          multiple=""
+          accept="image/jpeg,image/png,image/webp"
+          id="form-that-waits-files"
+          type="file"
+          aria-describedby="form-that-waits-files-hint"
+          name="photos"
+        />
+      </div>
+      <ul role="list" data-part="files"></ul>
+      <div data-part="status" role="status"></div>
+    </div>
+    <div data-fui="cluster">
+      <button type="submit" data-fui="button">Add to the shop</button>
+      <p data-fui="text" data-size="sm" data-tone="muted" role="status"></p>
+    </div>
+  </div>
+</form>
+<script type="module">
+  const form = document.getElementById('new-bowl');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    // Every photograph is on the server by now, and the form has only what it calls them.
+    const photos = new FormData(form).getAll('uploaded-photos');
+    form.querySelector('p').textContent = `In the shop, with ${photos.length} photographs.`;
+  });
+</script>

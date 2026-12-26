@@ -110,6 +110,18 @@ export interface FormaEventMap {
   'fui:tree-load': CustomEvent<Value & { fail(): void }>;
   /** `selected` and `values` come with a tree that has several choices. */
   'fui:tree-select': CustomEvent<Value & { selected?: boolean; values?: string[] }>;
+  /**
+   * A new file, before it is sent or added to the form. Call `respondWith` with a changed `File`, a
+   * promise of one, or a function that makes one, which only runs for a few files at the same time.
+   * Nothing leaves the file as it is, and an `Error` refuses it with its message.
+   */
+  'fui:transform': CustomEvent<{
+    file: File;
+    signal: AbortSignal;
+    respondWith(
+      answer: File | Promise<File | void> | (() => File | void | Promise<File | void>),
+    ): void;
+  }>;
   /** Prevent it to send the file yourself, and call `done` with its name or `fail` with why not. */
   'fui:upload': CustomEvent<{
     file: File;
@@ -118,6 +130,10 @@ export interface FormaEventMap {
     done(value?: string | void): void;
     fail(message?: string): void;
   }>;
+  /** Before each request to `data-upload-url`. Set the headers that your server needs. */
+  'fui:upload-request': CustomEvent<{ file: File; headers: Headers }>;
+  /** The server has the file, and calls it `value`. */
+  'fui:uploaded': CustomEvent<Value & { file: File }>;
 }
 
 // So `addEventListener('fui:tab-change', …)` knows its event on every element, the document and the

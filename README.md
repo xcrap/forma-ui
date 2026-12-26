@@ -6,7 +6,7 @@ Made by [Cesar Couto](https://www.cesarcouto.com).
 
 **Early version.** While the number starts with 0, the HTML markup, `data-*` attributes, CSS variables and React APIs may still change. The [changelog](CHANGELOG.md) says what to do then.
 
-Forma UI provides **75 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **422 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
+Forma UI provides **75 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **425 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
 
 ## Use Forma in a project
 

@@ -40,10 +40,14 @@ export function fileName(doc, name) {
  * The files of a native input as rows that can be removed, and a zone that takes dropped files.
  * The input keeps the files, so they are sent with the form. `data-max-size` in bytes and
  * `data-max-files` limit them. With `adds`, a second choice adds to the first. `onAdd` gets each
- * new file with its row, and `onReset` hears that the form starts again. The list can hold rows of
- * the page as well, about files it already has.
+ * new file with its row, and `onReset` hears that the form starts again. `onTake` says whether a file
+ * is changed first, so its size counts only after that. The list can hold rows of the page as well,
+ * about files it already has.
  */
-export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRender, onReset }) {
+export function bindFiles(
+  root,
+  { input, zone, list, status, adds, onTake, onAdd, onRender, onReset },
+) {
   const doc = root.ownerDocument;
   const rows = new Map();
   const urls = new Map();
@@ -112,6 +116,12 @@ export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRend
     status.toggleAttribute('data-invalid', Boolean(message));
     status.removeAttribute('data-quiet');
   }
+  /** Something that is not a problem. */
+  function note(message) {
+    if (!status || status.textContent === message) return;
+    say(message);
+    status.removeAttribute('data-invalid');
+  }
   /** Something to read out that everybody else can see. */
   function tell(message) {
     say(message);
@@ -145,8 +155,13 @@ export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRend
       problems.push(word(root, label, { count: out.length, name, limit }));
     };
     sift('refusedLabel', (file) => accepts(file, input.accept));
+    const first = files.filter((file) => onTake?.(file));
     if (maxSize)
-      sift('tooBigLabel', ({ size }) => size <= Number(maxSize), fileSize(Number(maxSize), locale));
+      sift(
+        'tooBigLabel',
+        (file) => first.includes(file) || file.size <= Number(maxSize),
+        fileSize(Number(maxSize), locale),
+      );
     if (maxFiles && input.multiple) {
       const taken = kept.length + list.querySelectorAll(':scope > [data-value]').length;
       sift('tooManyLabel', (_, index) => taken + index < Number(maxFiles), maxFiles);
@@ -156,6 +171,12 @@ export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRend
     say(problems.join(' '));
     return files;
   }
+  const tooBig = ({ name }) =>
+    word(root, 'tooBigLabel', {
+      count: 1,
+      name,
+      limit: fileSize(Number(root.dataset.maxSize), locale),
+    });
   const scope = formScope(root, input, (reset) => {
     if (reset) {
       say('');
@@ -226,6 +247,44 @@ export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRend
       const files = Array.from(rows.keys());
       assign(ownRows().map((row) => files.find((file) => rows.get(file) === row)));
     },
+    /** Put another file in the place of one, in the same row. */
+    swap(file, next) {
+      const row = rows.get(file);
+      const all = Array.from(rows);
+      rows.clear();
+      for (const [other, its] of all) rows.set(other === file ? next : other, its);
+      const old = row.querySelector(':scope > :is(img, [data-fui="icon"])');
+      const url = urls.get(file);
+      urls.delete(file);
+      const picture = preview(next);
+      // The old picture stays until the new one can be drawn.
+      const drawn = picture.decode?.() ?? Promise.resolve();
+      drawn
+        .catch(() => {})
+        .then(() => {
+          old.replaceWith(picture);
+          URL.revokeObjectURL(url);
+        });
+      row.querySelector('[data-part="name"]').replaceWith(fileName(doc, next.name));
+      row.querySelector('small').textContent = fileSize(next.size, locale);
+      for (const [name, label] of [
+        ['remove', 'removeLabel'],
+        ['handle', 'moveLabel'],
+      ])
+        row
+          .querySelector(`:scope > [data-part="${name}"]`)
+          ?.setAttribute('aria-label', word(root, label, { name: next.name }));
+      assign(Array.from(input.files, (other) => (other === file ? next : other)));
+    },
+    /** Take a file out that cannot stay, and say why beside what was said before. */
+    refuse(file, message = tooBig(file)) {
+      const said = status?.hasAttribute('data-invalid') ? status.textContent : '';
+      assign(Array.from(input.files).filter((other) => other !== file));
+      say(said.includes(message) ? said : [said, message].filter(Boolean).join(' '));
+    },
+    fits: ({ size }) => !root.dataset.maxSize || size <= Number(root.dataset.maxSize),
+    say,
+    note,
     /** Take a file out of the form and leave its row, because the server has the file now. */
     release(file) {
       forget(file, true);

@@ -101,6 +101,7 @@ const language = (root) => root.evaluate(({ ownerDocument }) => ownerDocument.do
 /** One file, chosen on a page in en_US, is listed with its size. */
 async function checkFileSize(tools, size) {
   await reloadInUnderscoreLocale(tools);
+  await showExample(tools.page, 'overview');
   const root = tools.example();
   await root
     .locator('input[type="file"]')

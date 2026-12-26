@@ -1087,6 +1087,28 @@ export type FileUploadProps = Omit<InputFieldProps, 'value' | 'defaultValue'> & 
   /** Or let the component send each file there, as a form would. The answer is its name. */
   uploadUrl?: string | undefined;
   /**
+   * Send the files to `uploadUrl` in parts, with the tus protocol. They go on after a lost
+   * connection, a pause or a reload, and a form that is sent too early waits for them.
+   */
+  resumable?: boolean | undefined;
+  /** The most bytes in one request, 5 MB if you do not say. */
+  partSize?: number | undefined;
+  /** How many files go at the same time, 3 if you do not say. */
+  parallel?: number | undefined;
+  /** Headers for the requests to `uploadUrl`, such as a CSRF token. A function is asked each time. */
+  uploadHeaders?: HeadersInit | ((file: File) => HeadersInit) | undefined;
+  /** Send the cookies along when `uploadUrl` is on another origin. */
+  withCredentials?: boolean | undefined;
+  /** The server has a file now, and this is what it calls it. */
+  onUploaded?: ((value: string, file: File) => void) | undefined;
+  /**
+   * Change each file before it is sent or added to the form. Return the new one, or nothing to leave
+   * it as it is. An `Error` refuses the file, and its message says why.
+   */
+  transform?:
+    | ((file: File, options: { signal: AbortSignal }) => File | void | Promise<File | void>)
+    | undefined;
+  /**
    * The form field of the files. Those that the server has already are sent by their names, as
    * `uploaded-` and this name, or as `orderName` if you set that.
    */
@@ -1127,6 +1149,13 @@ export function FileUpload({
   onItemRemove,
   onUpload,
   uploadUrl,
+  resumable,
+  partSize,
+  parallel,
+  uploadHeaders,
+  withCredentials,
+  onUploaded,
+  transform,
   sortable,
   onSort,
   orderName,
@@ -1140,6 +1169,17 @@ export function FileUpload({
   const say = useWords('file-upload');
   const root = useBehavior<HTMLDivElement>(fileUploadBehaviors, { refresh: true });
   useEvents(root, {
+    'fui:transform': (event) => {
+      const { file, signal, respondWith } = event.detail;
+      // A function, so that only a few files are open at the same time.
+      if (transform) respondWith(() => transform(file, { signal }));
+    },
+    'fui:upload-request': (event) => {
+      const { file, headers } = event.detail;
+      const own = typeof uploadHeaders === 'function' ? uploadHeaders(file) : uploadHeaders;
+      new Headers(own).forEach((value, name) => headers.set(name, value));
+    },
+    'fui:uploaded': (event) => onUploaded?.(event.detail.value, event.detail.file),
     'fui:upload': (event) => {
       if (!onUpload) return;
       event.preventDefault();
@@ -1152,8 +1192,10 @@ export function FileUpload({
     },
     'fui:sort': (event) => onSort?.(event.detail.order),
     'fui:file-remove': (event) => {
-      event.preventDefault();
-      onItemRemove?.(event.detail.value);
+      const { value } = event.detail;
+      // One that was sent from here goes by itself, unless the page draws it by now.
+      if (items?.some((item) => item.value === value)) event.preventDefault();
+      onItemRemove?.(value);
     },
   });
   const generated = useId();
@@ -1174,6 +1216,10 @@ export function FileUpload({
         'max-size': maxSize,
         'max-files': maxFiles,
         'upload-url': uploadUrl,
+        resumable,
+        'part-size': partSize,
+        parallel,
+        'with-credentials': withCredentials,
         sortable,
         'order-name': orderName,
         'first-label': firstLabel,

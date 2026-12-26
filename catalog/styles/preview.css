@@ -72,7 +72,8 @@
 }
 [data-preview-content]:has(
   > :is([data-fui='slider'], [data-fui='file-upload'], [data-fui='radio-group'], [data-fui='tabs'])
-) {
+),
+[data-preview-content]:has(> form > [data-fui='stack'] > [data-fui='file-upload']) {
   inline-size: min(100%, 25rem);
 }
 

@@ -10,6 +10,7 @@ export const guideIds = [
   'stack',
   'validation',
   'server-html',
+  'uploads',
   'accessibility',
 ] as const;
 const alone = ['components', 'guides', 'patterns', 'themes', 'tokens', 'showcase'];

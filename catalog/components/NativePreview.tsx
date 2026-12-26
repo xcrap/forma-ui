@@ -8,9 +8,13 @@ import { placed } from '../addresses';
 import type { Stage } from '../playground/address';
 import type { KnobValues } from '../playground/knobs';
 import { handleSearchShortcut } from '../search-shortcut';
+import { standInForUploads } from '../stand-in-uploads';
 
 /** The element of a sample that carries style variables, found before any script moves things. */
 export type Carrier = { path: readonly number[]; values: KnobValues };
+/** Plays the server of the upload examples, here and in the frames, which find it by this name. */
+Object.assign(window, { standInForUploads });
+standInForUploads(window);
 type SampleWindow = Window & { carrier?: HTMLElement; drawn?: Promise<unknown> };
 
 /** The library as this page has it. A frame that asks for the same file has it, and its fonts, at once. */
@@ -41,6 +45,7 @@ function htmlDocument(
       ${previewStyles}
     </style></head><body${look ? ` data-look="${look}"` : ''}${density ? ` data-density="${density}"` : ''}><main data-preview-content${frameClasses ? ` class="${frameClasses}"` : ''}>${markup}</main>
     ${carrier ? `<script>{let node=document.querySelector('main');for(const index of ${JSON.stringify(carrier.path)})node=node?.children[index];window.carrier=node;for(const [name,value] of Object.entries(${JSON.stringify(carrier.values)}))node?.style.setProperty(name,value)}</script>` : ''}
+    ${markup.includes('data-upload-url') ? '<script>parent.standInForUploads(window)</script>' : ''}
     <script type="module">import { enhance, whenReady } from '/forma/src/index.js'; import { syncTheme } from '/forma/src/theme.js'; enhance(); syncTheme(document, window.parent); window.drawn = whenReady();</script></body></html>`;
 }
 

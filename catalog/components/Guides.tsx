@@ -15,6 +15,7 @@ import { Validation } from './GuidesForms';
 import { ServerHtml } from './GuidesServer';
 import { StackAndCluster } from './GuidesStack';
 import { Theming } from './GuidesTheming';
+import { Uploads } from './GuidesUploads';
 import { NativePreview } from './NativePreview';
 import { ready, twoLines } from './setup';
 import { saveLanguage, useLanguage, type Language } from './language';
@@ -283,6 +284,7 @@ const guides = {
   stack: StackAndCluster,
   validation: Validation,
   'server-html': ServerHtml,
+  uploads: Uploads,
   accessibility: Accessibility,
 };
 export type GuideId = keyof typeof guides;

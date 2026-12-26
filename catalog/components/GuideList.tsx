@@ -5,7 +5,7 @@ type GuideId = (typeof guides)[number]['id'];
 const groups: { name: string; ids: GuideId[] }[] = [
   { name: 'Start', ids: ['installation', 'stack', 'patterns'] },
   { name: 'Make it yours', ids: ['theming', 'control', 'tokens'] },
-  { name: 'On a real site', ids: ['validation', 'server-html', 'accessibility'] },
+  { name: 'On a real site', ids: ['validation', 'server-html', 'uploads', 'accessibility'] },
 ];
 
 /** Every page that explains something. scripts/build-pages.mjs writes it into the file as well. */

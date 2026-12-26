@@ -751,9 +751,11 @@ async function checkFiles(browser, origin) {
       if (link.startsWith('/')) linked.add(link);
       else
         assert.ok(
-          ['https://github.com/xcrap/forma-ui/releases', 'https://www.cesarcouto.com/'].includes(
-            link,
-          ),
+          [
+            'https://github.com/xcrap/forma-ui/releases',
+            'https://tus.io/protocols/resumable-upload',
+            'https://www.cesarcouto.com/',
+          ].includes(link),
           'Unexpected external link ' + link,
         );
     }
@@ -1271,6 +1273,10 @@ for (const [query, id] of Object.entries({
   cdn: 'installation?section=html',
   docs: 'guides',
   ssr: 'server-html',
+  'resumable upload': 'file-upload',
+  webp: 'file-upload',
+  tus: 'uploads?section=protocol',
+  csrf: 'uploads?section=more',
 }))
   assert.equal(answers(query)[0], id, 'The search for ' + query);
 const owners = new Map();

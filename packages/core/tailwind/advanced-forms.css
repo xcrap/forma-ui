@@ -1077,6 +1077,43 @@
   :where([data-fui='file-upload']) [data-part='files']:empty {
     @apply hidden;
   }
+  /* How far one file is, and all of them. */
+  :where([data-fui='file-upload']) :is([data-part='files'] > li, [data-part='summary']) > progress {
+    --_ink: var(--fui-accent);
+    @apply appearance-none absolute pointer-events-none;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    @apply inline-full;
+    block-size: 2px;
+    border: 0;
+    @apply rounded-fui-full;
+    background: var(--fui-rail-bg);
+    @apply overflow-hidden;
+    &::-webkit-progress-bar {
+      background: transparent;
+    }
+    &::-webkit-progress-value {
+      @apply rounded-fui-full;
+      background: var(--_ink);
+      transition: inline-size var(--fui-motion-duration) linear;
+    }
+    &::-moz-progress-bar {
+      @apply rounded-fui-full;
+      background: var(--_ink);
+    }
+    :is([data-state='paused'], [data-paused]) > & {
+      --_ink: var(--fui-control-strong);
+    }
+    /* Forced colors take away every background. */
+    @media (forced-colors: active) {
+      --_ink: Highlight;
+      @apply forced-color-adjust-none;
+      background: color-mix(in srgb, CanvasText 25%, Canvas);
+      :is([data-state='paused'], [data-paused]) > & {
+        --_ink: CanvasText;
+      }
+    }
+  }
   /* One file: its frame, its picture or icon, what it is called and how far it is. */
   :where([data-fui='file-upload']) [data-part='files'] > li {
     @apply relative;
@@ -1086,31 +1123,22 @@
       block-size: 2.25rem;
       @apply flex-none object-cover rounded-fui-sm;
     }
-    > progress {
-      @apply appearance-none absolute;
-      inset: auto 0 0;
-      @apply inline-full;
-      block-size: 2px;
-      border: 0;
-      background: var(--fui-subtle);
-      @apply overflow-hidden;
-      &::-webkit-progress-bar {
-        background: transparent;
-      }
-      &::-webkit-progress-value {
-        background: var(--fui-accent);
-        transition: inline-size var(--fui-motion-duration) linear;
-      }
-      &::-moz-progress-bar {
-        background: var(--fui-accent);
-      }
-    }
     > small {
       font-variant-numeric: tabular-nums;
     }
-    /* The bar runs along the bottom line of the row, inside its corners. */
-    &[data-state='uploading'] {
-      @apply overflow-hidden;
+    /* The bar runs along the bottom line of the row, under the name. */
+    > progress {
+      inset-inline-start: calc(1rem + var(--fui-space-2));
+      inline-size: calc(100% - 1rem - var(--fui-space-2));
+    }
+    &:has(> img) > progress {
+      inset-inline-start: calc(2.25rem + var(--fui-space-2));
+      inline-size: calc(100% - 2.25rem - var(--fui-space-2));
+    }
+    /* Room for every figure, so the name does not move while they count. */
+    &[data-state='uploading'] > small {
+      min-inline-size: 4ch;
+      @apply text-end;
     }
     &[data-state='error'] > small {
       @apply text-fui-danger whitespace-normal;
@@ -1125,6 +1153,73 @@
     &[data-dragging] {
       z-index: 2;
       @apply cursor-grabbing;
+    }
+  }
+  /* A server can say more than one line has room for. It stands under the name. */
+  [data-fui='file-upload'][data-resumable]:not([data-layout='grid'])
+    > [data-part='files']
+    > li[data-state='error'] {
+    @apply flex-wrap;
+    row-gap: 0;
+    > small {
+      order: 1;
+      flex-basis: 100%;
+      padding-inline-start: calc(1rem + var(--fui-space-2));
+    }
+    &:has(> img) > small {
+      margin-block-start: calc(var(--fui-space-2) * -1);
+      padding-inline-start: calc(2.25rem + var(--fui-space-2));
+    }
+  }
+  /* One line for all of them. */
+  :where([data-fui='file-upload']) > [data-part='summary'] {
+    @apply relative flex flex-wrap items-center text-fui-sm;
+    container-type: inline-size;
+    gap: 0 var(--fui-space-3);
+    min-block-size: calc(var(--fui-control-xs) + var(--fui-space-3));
+    padding-block-end: var(--fui-space-1);
+    font-variant-numeric: tabular-nums;
+    > [data-part='count'] {
+      font-weight: var(--fui-weight-medium);
+    }
+    > [data-part='bytes'] {
+      @apply text-fui-muted;
+    }
+    > [data-part='failed'] {
+      @apply text-fui-danger;
+    }
+    /* On a phone what has failed is worth more than how much is there, which the bar shows. */
+    @container (inline-size < 23rem) {
+      > [data-part='bytes']:has(+ :not([hidden])) {
+        @apply hidden;
+      }
+    }
+    > [data-part='all'] {
+      @apply relative px-fui-2 rounded-fui-sm text-fui-text cursor-pointer;
+      margin-inline-start: auto;
+      block-size: var(--fui-control-xs);
+      border: 0;
+      background: transparent;
+      font: var(--fui-weight-medium) var(--fui-type-sm) / 1.25rem var(--fui-font);
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color var(--fui-duration-fast) var(--fui-ease);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--fui-hover);
+        }
+      }
+      &:active {
+        background: var(--fui-pressed);
+      }
+      @media (pointer: coarse) {
+        &::after {
+          content: '';
+          @apply absolute;
+        }
+      }
+    }
+    > [hidden] {
+      @apply hidden;
     }
   }
   /* Tiles: the pictures lead, and the zone for more is the tile after them. */
@@ -1202,12 +1297,12 @@
           @apply text-fui-xs text-center;
         }
         &:has(> img) > [data-part='name'],
-        &:not([data-state='uploading'], [data-state='error']) > small {
+        &:is(:not([data-state]), [data-state='done']) > small {
           @apply absolute inline-px block-px;
           padding: 0;
           clip-path: inset(50%);
         }
-        &:is([data-state='uploading'], [data-state='error']) {
+        &[data-state]:not(:where([data-state='done'])) {
           > small {
             background: var(--fui-surface);
             @apply text-fui-text;
@@ -1217,9 +1312,25 @@
           }
         }
         &[data-state='error'] {
-          box-shadow: inset 0 0 0 1px var(--fui-danger);
+          /* Over the words, which have a ground of their own. */
+          &::before {
+            content: '';
+            @apply absolute pointer-events-none;
+            inset: 0;
+            z-index: 1;
+            border: 1px solid var(--fui-danger);
+            border-radius: inherit;
+          }
+          > [data-fui='icon'] {
+            @apply hidden;
+          }
           > small {
-            @apply text-fui-danger;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            padding: var(--fui-space-1) var(--fui-space-2);
+            @apply overflow-hidden text-fui-danger;
+            line-height: 1rem;
           }
           > [data-part='retry'] {
             @apply absolute;
@@ -1229,15 +1340,17 @@
             box-shadow: var(--fui-shadow-sm);
           }
         }
-        &[data-state='uploading'] > img {
+        &[data-state]:not([data-state='done']) > img {
           opacity: 0.55;
         }
         > progress {
+          inset-inline-start: 0;
+          @apply inline-full rounded-none;
           block-size: 3px;
           z-index: 1;
         }
         /* Buttons on a picture bring their own ground, whatever the picture is. */
-        > :is([data-part='remove'], [data-part='handle']),
+        > :is([data-part='remove'], [data-part='handle'], [data-part='pause']),
         > [data-part='actions'] > button {
           background: var(--_over);
           color: #fff;
@@ -1264,14 +1377,36 @@
         > [data-part='actions'] {
           @apply flex gap-fui-1;
         }
+        /* In the middle of the picture, where Retry is as well. It takes the place of an icon. */
+        > [data-part='pause'] {
+          @apply absolute;
+          z-index: 1;
+          inset: 50% auto auto 50%;
+          translate: -50% -100%;
+        }
+        &:has(> [data-part='pause']) > [data-fui='icon'] {
+          opacity: 0;
+        }
         /* With a mouse the buttons come with the pointer or the focus. A finger always sees them. */
         @media (hover: hover) and (pointer: fine) {
-          > :is([data-part='remove'], [data-part='handle'], [data-part='actions']) {
+          > :is(
+            [data-part='remove'],
+            [data-part='handle'],
+            [data-part='actions'],
+            [data-part='pause']
+          ) {
             opacity: 0;
             transition: opacity var(--fui-duration-fast) var(--fui-ease);
           }
           &:is(:hover, :focus-within)
-            > :is([data-part='remove'], [data-part='handle'], [data-part='actions']),
+            > :is(
+              [data-part='remove'],
+              [data-part='handle'],
+              [data-part='actions'],
+              [data-part='pause']
+            ),
+          &[data-state='paused'] > [data-part='pause'],
+          &:not(:hover, :focus-within, [data-state='paused']) > [data-fui='icon'],
           > [data-part='handle'][aria-expanded='true'] {
             opacity: 1;
           }
@@ -1286,6 +1421,13 @@
           color: #fff;
           font: var(--fui-weight-medium) var(--fui-type-xs) / 1.25rem var(--fui-font);
           @apply pointer-events-none;
+        }
+        /* Above the line that says how far the file is. A sentence about a fault needs the room. */
+        &[data-badge][data-state]:not([data-state='done'])::after {
+          inset-block-end: calc(1.875rem + var(--fui-space-1));
+        }
+        &[data-badge][data-state='error']::after {
+          content: none;
         }
         &[data-dragging] {
           box-shadow: var(--fui-shadow);
@@ -2642,6 +2784,23 @@
     }
     :where([data-fui='pillbox']) [data-part='pills'] button {
       min-block-size: 2rem;
+    }
+    /* Each button of a file on its way has the 44px to itself. */
+    [data-fui='file-upload']
+      :is([data-part='files'] > li, [data-part='summary'])
+      > :is(
+        [data-part='pause'],
+        [data-part='retry'],
+        [data-part='remove'],
+        [data-part='all']
+      )::after {
+      inset: -0.625rem;
+    }
+    [data-fui='file-upload']:not([data-layout='grid'])
+      [data-part='files']
+      > li
+      > [data-part='pause'] {
+      margin-inline-end: 0.75rem;
     }
     /* On a picture they are drawn small, and an invisible margin makes up the 44px. */
     [data-fui='file-upload'][data-layout='grid']

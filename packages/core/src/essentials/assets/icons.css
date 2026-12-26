@@ -350,6 +350,12 @@
     &[data-icon='text-align-justify'] {
       --_glyph: 75% 100%;
     }
+    &[data-icon='pause'] {
+      --_glyph: 87.5% 100%;
+    }
+    &[data-icon='play'] {
+      --_glyph: 100% 100%;
+    }
   }
   /* The same glyphs, for buttons that hold a sign of their own. */
   [data-part='dismiss'],

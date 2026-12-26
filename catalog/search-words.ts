@@ -43,7 +43,8 @@ export const searchWords: Partial<
   'empty-state': 'blank zero no results',
   field: 'label error form hint validation formfield',
   'file-picker': 'attachment upload',
-  'file-upload': 'attachment dropzone sortable reorder photos',
+  'file-upload':
+    'attachment dropzone sortable reorder photos resumable chunked chunks progress pause resume resize compress webp',
   guides: 'docs documentation help manual',
   heading: 'title headline h1 typography',
   heatmap: 'activity contributions grid',
@@ -111,5 +112,7 @@ export const searchWords: Partial<
     'color css variables accent dark mode radius theme typography fonts spacing shadow animation motion duration easing',
   tooltip: 'hint tip',
   tree: 'treeview files folders hierarchy outline view',
+  'uploads?section=more': 'csrf token cors cookies credentials',
+  'uploads?section=protocol': 'tus chunks parts offset',
   validation: 'errors invalid messages required submit',
 };

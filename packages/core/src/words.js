@@ -194,6 +194,39 @@ export const english = {
     failedLabel: 'Not uploaded',
     retryLabel: 'Retry',
     retryFileLabel: 'Retry {name}',
+    // While the page changes a file before it goes, and when that fails.
+    preparingLabel: 'Preparing…',
+    unpreparedLabel: '{name} could not be prepared.',
+    // Files that go in parts: what stands in the row of each, and its button.
+    waitingLabel: 'Waiting',
+    againLabel: 'Trying again…',
+    offlineLabel: 'Offline',
+    pausedLabel: 'Paused',
+    pauseLabel: 'Pause {name}',
+    continueLabel: 'Continue {name}',
+    lostLabel: 'The server does not answer',
+    changedLabel: 'Changed since you chose it',
+    tooLargeLabel: 'Too large for the server',
+    // The line for all of them.
+    sumLabel: '{done} of {count} uploaded',
+    bytesLabel: '{sent} of {total}',
+    failedManyLabel: { one: '{count} failed', other: '{count} failed' },
+    pauseAllLabel: 'Pause all',
+    continueAllLabel: 'Continue all',
+    retryAllLabel: 'Retry all',
+    // Only read out, except for the second one, which also ends that line.
+    uploadingLabel: { one: 'Uploading {name}.', other: 'Uploading {count} files.' },
+    uploadedManyLabel: { one: '{count} file uploaded', other: '{count} files uploaded' },
+    notUploadedLabel: { one: '{name} is not uploaded.', other: '{count} files are not uploaded.' },
+    // A form that was sent too early waits for its files, unless one of them cannot go.
+    holdLabel: {
+      one: 'This is sent as soon as {name} is ready.',
+      other: 'This is sent as soon as {count} files are ready.',
+    },
+    stuckLabel: {
+      one: 'Not sent yet: {name} is not uploaded.',
+      other: 'Not sent yet: {count} files are not uploaded.',
+    },
     moveLabel: 'Move {name}',
     movedLabel: '{name} is now {place} of {count}.',
     toStartLabel: 'Move to the start',

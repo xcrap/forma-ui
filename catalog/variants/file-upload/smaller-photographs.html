@@ -1,0 +1,52 @@
+<div data-fui="file-upload" data-preview-images="" id="smaller-photographs">
+  <label for="smaller-photographs-files">Photographs for the story</label>
+  <div data-part="dropzone">
+    <span data-part="upload-icon" aria-hidden="true">
+      <span data-fui="icon" data-icon="upload"></span>
+    </span>
+    <strong>Add photographs</strong>
+    <small id="smaller-photographs-files-hint">
+      Large ones are made smaller before they are sent.
+    </small>
+    <input
+      multiple=""
+      accept="image/jpeg,image/png,image/webp"
+      id="smaller-photographs-files"
+      type="file"
+      aria-describedby="smaller-photographs-files-hint"
+      name="photos"
+    />
+  </div>
+  <ul role="list" data-part="files"></ul>
+  <div data-part="status" role="status"></div>
+</div>
+<script type="module">
+  /** A photograph as WebP, at most 2400 pixels long. A small file stays as it is. */
+  async function toWebp(file) {
+    if (file.size < 300_000) return;
+    // Turned the way the camera was held.
+    const picture = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const { width, height } = picture;
+    if (Math.min(width, height) < 400) throw new Error(`${file.name} is too small to print.`);
+    const scale = Math.min(1, 2400 / Math.max(width, height));
+    const canvas = new OffscreenCanvas(Math.round(width * scale), Math.round(height * scale));
+    const context = canvas.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    picture.close();
+    // Safari cannot write WebP, so there a JPEG stays one.
+    for (const type of ['image/webp', file.type]) {
+      const blob = await canvas.convertToBlob({ type, quality: 0.82 });
+      if (blob.type !== type) continue;
+      // Some pictures do not get smaller.
+      if (blob.size >= file.size) return;
+      const name = type === file.type ? file.name : file.name.replace(/\.\w+$/, '') + '.webp';
+      return new File([blob], name, { type, lastModified: file.lastModified });
+    }
+  }
+
+  const upload = document.getElementById('smaller-photographs');
+  upload.addEventListener('fui:transform', ({ detail: { file, respondWith } }) => {
+    respondWith(() => toWebp(file));
+  });
+</script>

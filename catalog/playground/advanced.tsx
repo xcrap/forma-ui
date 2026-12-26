@@ -307,9 +307,10 @@ export const advancedLabs = {
       choice('Layout', ['Dropzone', 'Inline', 'Grid']),
       choice('Files', ['Multiple', 'Single']),
       choice('Image previews', ['Hidden', 'Visible']),
+      choice('Sending', ['With the form', 'In parts']),
       scale,
     ],
-    ([layout, files, previews, size]) => (
+    ([layout, files, previews, sending, size]) => (
       <FileUpload
         id="lab-files"
         label="Story photographs"
@@ -318,6 +319,8 @@ export const advancedLabs = {
         layout={unless<'inline' | 'grid'>('Dropzone', layout)}
         size={sizes(size)}
         previewImages={previews === 'Visible'}
+        uploadUrl={sending === 'In parts' ? '/uploads' : undefined}
+        resumable={sending === 'In parts'}
         dropLabel={files === 'Multiple' ? 'Add photographs' : 'Add a photograph'}
         hint="JPEG, PNG or WebP"
         accept="image/jpeg,image/png,image/webp"

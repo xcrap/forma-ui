@@ -531,6 +531,15 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     maxFiles: 'number',
     onUpload: '(file: File, upload: UploadProgress) => Promise<void | string>',
     uploadUrl: 'string',
+    resumable: 'boolean',
+    partSize: 'number',
+    parallel: 'number',
+    uploadHeaders:
+      '[string, string][] | Headers | Record<string, string> | (file: File) => HeadersInit',
+    withCredentials: 'boolean',
+    onUploaded: '(value: string, file: File) => void',
+    transform:
+      '(file: File, options: { signal: AbortSignal; }) => void | File | Promise<void | File>',
     items: 'UploadedFile[]',
     onItemRemove: '(value: string) => void',
     sortable: 'boolean',

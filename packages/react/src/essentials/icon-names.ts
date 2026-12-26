@@ -114,5 +114,7 @@ export const iconNames = [
   'text-align-end',
   'monitor',
   'text-align-justify',
+  'pause',
+  'play',
 ] as const;
 export type IconName = (typeof iconNames)[number];
