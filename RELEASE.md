@@ -51,7 +51,7 @@ Commit the bump on `main`, push it, and wait until every check on GitHub is gree
 gh workflow run publish.yml --ref main
 ```
 
-It builds and tests `fui` on all four systems, packs everything, puts the systems and then `formafui` on npm, and installs the new version as everybody does. There is no login, no key and no code to type, because npm trusts that file. If it stops halfway, start it again: it leaves out what is on npm already. To try everything without publishing, add `-f try=true`.
+It builds and tests `fui` on all four systems, packs everything, puts the systems and then `formafui` on npm, and installs the new version as everybody does. There is no login, no key and no code to type, because npm trusts that file. If it stops halfway, start it again: it leaves out what is on npm already. If GitHub had no Mac to give within 15 minutes, restart only that part with `gh run rerun <number> --failed`. To try everything without publishing, add `-f try=true`.
 
 The site shows the new number as soon as the checks are green, so publish right after that.
 
@@ -67,7 +67,7 @@ for name in formafui formafui-linux-x64 formafui-windows-x64 formafui-macos-x64 
 done
 ```
 
-When npm asks, choose to skip the question for the next five minutes. `npm trust list formafui` shows the entry. Do it again only if the project or the file gets another name.
+npm can ask for each of the five. `npm trust list formafui` shows the entry. All five have been trusted since 0.2.1, so do it again only if the project or the file gets another name.
 
 ### By hand
 
