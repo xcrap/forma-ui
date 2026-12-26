@@ -8,15 +8,31 @@ import { glyph } from './shared.js';
 
 /** How many files the page changes at the same time. A photograph takes much memory while it is open. */
 const CHANGES = 2;
+/** Nothing has come or gone for so long: the connection is dead and nobody told us. */
+const SILENT = 120_000;
 /** Files that a page has changed, or has seen and left as they are. They are not asked about again. */
 const settled = new WeakMap();
 
 /** Send one file as a form would. The answer of the server is what it calls the file from now on. */
-function post(url, name, { headers, credentials }, { file, signal, progress, done, fail }) {
+function post(url, name, { headers, credentials }, { file, signal, progress, done, fail, lost }) {
   const request = new XMLHttpRequest();
   const body = new FormData();
   body.append(name, file);
-  request.upload.addEventListener('progress', ({ loaded, total }) => progress(loaded / total));
+  let timer;
+  const watch = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      request.abort();
+      lost();
+    }, SILENT);
+  };
+  request.upload.addEventListener('progress', ({ loaded, total }) => {
+    watch();
+    progress(loaded / total);
+  });
+  // An answer that comes slowly is one.
+  request.addEventListener('progress', watch);
+  request.addEventListener('loadend', () => clearTimeout(timer));
   request.addEventListener('load', () =>
     request.status >= 200 && request.status < 300 ? done(request.responseText.trim()) : fail(),
   );
@@ -25,6 +41,7 @@ function post(url, name, { headers, credentials }, { file, signal, progress, don
   request.open('POST', url);
   request.withCredentials = credentials;
   for (const [key, value] of headers) request.setRequestHeader(key, value);
+  watch();
   request.send(body);
 }
 
@@ -206,7 +223,10 @@ export function enhanceUpload(root) {
       row.dataset.state = 'uploading';
       progress(0);
     }
-    if (!taken) post(uploadUrl, input.name || 'file', settings(file), detail);
+    if (!taken) {
+      const lost = () => fail(word(root, 'lostLabel'));
+      post(uploadUrl, input.name || 'file', settings(file), { ...detail, lost });
+    }
 
     function progress(value) {
       bar.value = value;

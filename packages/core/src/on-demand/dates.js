@@ -1,5 +1,6 @@
 import { enhanceCalendar } from '../advanced-forms/calendar.js';
 import { enhanceDatePicker } from '../advanced-forms/date-picker.js';
+import { followFormat } from '../advanced-forms/follow-format.js';
 import { enhanceTimePicker } from '../advanced-forms/time-picker.js';
 import { enhanceField } from '../validation.js';
 
@@ -16,17 +17,21 @@ export const calendarBehaviors = [
     enhanceCalendar,
     (root) => [root.querySelector('[data-part="month"]'), ...fields(root)],
   ],
+  ['[data-fui="calendar"]', followFormat],
   ['[data-fui="calendar"]', enhanceField],
 ];
 export const datePickerBehaviors = [
   ['[data-fui="date-picker"]', enhanceDatePicker, fields],
+  ['[data-fui="date-picker"]', followFormat],
   ['[data-fui="date-picker"]', enhanceField],
 ];
 export const datetimePickerBehaviors = [
   ['[data-fui="datetime-picker"]', enhanceTimePicker, fields],
+  ['[data-fui="datetime-picker"]', followFormat],
   ['[data-fui="datetime-picker"]', enhanceField],
 ];
 export const timePickerBehaviors = [
   ['[data-fui="time-picker"]', enhanceTimePicker, fields],
+  ['[data-fui="time-picker"]', followFormat],
   ['[data-fui="time-picker"]', enhanceField],
 ];

@@ -38,7 +38,8 @@ async function shaOf(file) {
 /**
  * The server, and what it was asked. `rule` gets each request with how many of its method came
  * before, and says what goes wrong with it: `cut` in the middle of its bytes, `mute` after the work is
- * done, `twice`, a number for a status, or a promise that the answer waits for.
+ * done, `twice`, a number for a status, a function that answers, or a promise that the answer waits
+ * for.
  */
 async function serverFor(page) {
   const site = new URL(page.url());
@@ -55,9 +56,10 @@ async function serverFor(page) {
     };
     seen.push(entry);
     const fault = await state.rule(entry);
+    if (typeof fault === 'function') return fault(request, response);
     if (typeof fault === 'number') {
       request.resume();
-      response.writeHead(fault, { 'Content-Type': 'text/plain' });
+      response.writeHead(fault, { 'Content-Type': 'text/plain', ...state.headers });
       return response.end(state.words);
     }
     if (fault === 'cut') {
@@ -322,6 +324,72 @@ async function saysWhy(tools, server) {
   server.rule = () => {};
   await page.getByRole('button', { name: 'Retry letter.pdf' }).click();
   await expect(done).toHaveCount(3);
+
+  // The server can name the time to come back. It means its own clock, which is another one here.
+  const asked = server.count('POST');
+  server.headers = {
+    Date: 'Mon, 04 May 2026 10:00:00 GMT',
+    'Retry-After': 'Mon, 04 May 2026 10:05:00 GMT',
+  };
+  server.rule = ({ method, before }) => method === 'POST' && before === asked && 503;
+  await input.setInputFiles([paper('note.pdf')]);
+  await expect(row('note.pdf')).toContainText('Trying again…');
+  await page.clock.fastForward(240_000);
+  await page.waitForTimeout(500);
+  expect(server.count('POST'), 'not before that').toBe(asked + 1);
+  await page.clock.fastForward(90_000);
+  await expect(done).toHaveCount(4);
+}
+
+/** A file in one request ends when nothing moves any more, however long it takes until then. */
+async function endsInSilence(tools, server) {
+  const { page, expect } = tools;
+  await openForm(tools, {
+    html: `<form>${zone('data-upload-url="/uploads"', 'multiple')}</form>`,
+    jsx: `return <form><Forma.FileUpload id="files" name="papers" label="Files" multiple
+      uploadUrl="/uploads" /></form>;`,
+  });
+  await page.evaluate(() => {
+    window.heard = 0;
+    const { send } = XMLHttpRequest.prototype;
+    XMLHttpRequest.prototype.send = function (body) {
+      this.addEventListener('progress', () => window.heard++);
+      return send.call(this, body);
+    };
+  });
+  await page.clock.install();
+  const row = page.locator('[data-part="files"] > li');
+  server.rule = () => new Promise(() => {});
+  await page.locator('#files').setInputFiles([paper('map.pdf', 20_000_000)]);
+  await expect.poll(() => server.count('POST')).toBe(1);
+  await page.clock.fastForward(100_000);
+  await expect(row).toHaveAttribute('data-state', 'uploading');
+  await page.clock.fastForward(130_000);
+  await expect(row).toContainText('The server does not answer');
+  // The next answer takes five minutes, and comes in pieces.
+  let answer;
+  server.rule = () => (request, response) => {
+    request.resume();
+    request.on('end', () => {
+      response.writeHead(201, {
+        'Content-Type': 'text/plain',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      answer = response;
+    });
+  };
+  await page.getByRole('button', { name: 'Retry map.pdf' }).click();
+  await expect.poll(() => Boolean(answer)).toBe(true);
+  for (const piece of ['m', 'a', 'p']) {
+    const heard = await page.evaluate(() => window.heard);
+    answer.write(piece);
+    await expect.poll(() => page.evaluate(() => window.heard)).toBeGreaterThan(heard);
+    await page.clock.fastForward(100_000);
+  }
+  await expect(row).toHaveAttribute('data-state', 'uploading');
+  answer.end();
+  await expect(row).toHaveAttribute('data-state', 'done');
+  await expect(page.locator('input[name="uploaded-papers"]')).toHaveValue('map');
 }
 
 /** The form waits for its files, and goes by itself. */
@@ -696,6 +764,7 @@ const scenes = {
   goesOnFromMemory,
   comesLate,
   saysWhy,
+  endsInSilence,
   formWaits,
   many,
   large,

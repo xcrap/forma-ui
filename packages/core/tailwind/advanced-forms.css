@@ -2847,6 +2847,16 @@
     /* Room for a flag and for the longest code. It is always the same, so the number never moves. */
     --_lead: calc(var(--_pad) + 1.3125rem + 4.2ch + var(--fui-chevron-size) + 1rem);
   }
+  /* Each has an outline of its own, so the row itself takes the sizes that a field has. */
+  [data-fui='phone-input'][data-layout='separate'] > [data-part='phone-fields'] {
+    --_pad: var(--fui-field-padding, var(--_field-pad, var(--_field-inset, var(--fui-space-3))));
+    --_height: var(--fui-field-height, var(--_field-height, var(--fui-control-md)));
+    font-size: var(--fui-field-font-size, var(--_field-size, var(--fui-type-base)));
+    @media (pointer: coarse) {
+      --_height: max(3rem, var(--fui-field-height, var(--_field-height, var(--fui-control-md))));
+      font-size: max(1rem, var(--fui-field-font-size, 1rem));
+    }
+  }
   [data-fui='phone-input']:not([data-layout='separate']) > [data-part='phone-fields'] {
     @apply flex-nowrap;
     gap: 0;
@@ -3256,6 +3266,27 @@
       > [data-part='phone-fields']
       > :is(select, [data-fui='select-menu']) {
       inline-size: var(--_lead);
+    }
+    /* On its own it is as wide for every country, or as the field where the two are stacked. */
+    [data-fui='phone-input'][data-layout='separate']
+      > [data-part='phone-fields']:not(:has(> :is(select, [data-fui='select-menu'])))::before,
+    [data-fui='phone-input'][data-layout='separate']
+      > [data-part='phone-fields']
+      > :is(select, [data-fui='select-menu']) {
+      flex: 1 0 var(--_lead);
+      inline-size: auto;
+      min-inline-size: 0;
+    }
+    [data-fui='phone-input'][data-layout='separate']
+      > [data-part='phone-fields']:not(:has(> :is(select, [data-fui='select-menu'])))::before {
+      content: '';
+      block-size: var(--_height);
+    }
+    [data-fui='phone-input'][data-layout='separate']
+      > [data-part='phone-fields']
+      > [data-fui='select-menu']
+      :is(select, [data-part='trigger']) {
+      inline-size: 100%;
     }
     [data-fui='calendar'] > [data-part='month']:empty,
     [data-fui='calendar'][data-months='2'] > [data-part='month'] {

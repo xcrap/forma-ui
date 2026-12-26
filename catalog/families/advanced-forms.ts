@@ -83,7 +83,7 @@ const everywhere = {
   html: 'data-format="iso" on html or any other parent',
   react: '<Words dateFormat="iso">',
   detail:
-    'Set it once for all the date and time fields inside. The closest one counts, and system brings back the format of the visitor. In React, Words also writes the dates on a server.',
+    'Set it once for all the date and time fields inside. The closest one counts, and system brings back the format of the visitor. It can change while the page is open. In React, Words also writes the dates on a server.',
 };
 const typed = {
   html: 'data-typed',
@@ -884,7 +884,7 @@ export const advancedForms = [
         html: 'data-upload-url',
         react: 'uploadUrl',
         detail:
-          'Or let the component send each file there with POST, under the name of the input. The text of the answer is the value of the file from then on.',
+          'Or let the component send each file there with POST, under the name of the input. The text of the answer is the value of the file from then on. When nothing has moved for two minutes, the file says that the server does not answer, with a button to try again.',
       },
       {
         html: 'data-resumable',

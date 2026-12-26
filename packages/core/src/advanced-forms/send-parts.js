@@ -34,10 +34,21 @@ export class Refused extends Error {
 export class Changed extends Error {}
 /** It can work the next time. */
 export class Again extends Error {
-  constructor(after) {
+  /** `after` is the time in milliseconds that the server asks for. */
+  constructor(after = 0) {
     super();
-    this.after = Number(after) || 0;
+    this.after = after;
   }
+}
+/** What a server asks for: a number of seconds, or a moment by its own clock. */
+function pauseOf(reply) {
+  const after = reply.getResponseHeader('Retry-After');
+  const seconds = Number(after);
+  const time = Number.isNaN(seconds)
+    ? Date.parse(after) - (Date.parse(reply.getResponseHeader('Date')) || Date.now())
+    : seconds * 1000;
+  // A timer cannot be longer, and one that is ends at once.
+  return Math.min(Math.max(time, 0) || 0, 2 ** 31 - 1);
 }
 
 /** XMLHttpRequest, because only this one tells how much of a body has left. */
@@ -228,7 +239,7 @@ export async function sendParts(
     const { status } = reply;
     if (isFine(reply)) return;
     if (status >= 500 || [408, 409, 423, 425, 429].includes(status))
-      throw new Again(reply.getResponseHeader('Retry-After'));
+      throw new Again(pauseOf(reply));
     throw new Refused(reply);
   }
   function forget() {
@@ -323,7 +334,7 @@ export async function sendParts(
         const time = offline
           ? STALLED
           : Math.min(30, 2 ** (tries - 1)) * (800 + Math.random() * 400);
-        await rest(Math.max(time, error.after * 1000), signal);
+        await rest(Math.max(time, error.after), signal);
       }
     }
     if (name) memory.forget(name);

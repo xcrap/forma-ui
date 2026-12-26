@@ -67,6 +67,48 @@ const ownList = (id, more = '') => `<div data-fui="phone-input"><label for="${id
     <option value="US" data-prefix="+1" data-national-prefix="1">US +1</option></select>
   <input data-fui="input" id="${id}" type="tel" name="${id}" autocomplete="tel"
     pattern="\\+[1-9][0-9]{1,14}" ${more} /></div></div>`;
+/** Two fields beside each other, or one below the other: the number stays where it is. */
+async function staysInPlace({ page, mode, expect }) {
+  // Both write the same markup, and only a plain page can be looked at before its script.
+  if (mode === 'React') return;
+  const apart = (id, more) =>
+    ownList(id).replace('phone-input"', 'phone-input" data-layout="separate" ' + more);
+  const html = [
+    apart('own', ''),
+    apart('small', 'data-size="sm"'),
+    apart('large', 'data-size="lg"'),
+    `<div style="max-width: 13rem">${apart('narrow', '')}</div>`,
+    apart('automatic', 'data-country="PT"').replace(/<select[^]*<\/select>/, ''),
+  ].join('');
+  const start = () =>
+    page.evaluate((html) => {
+      window.placed = () =>
+        Array.from(document.querySelectorAll('input[type="tel"]'), (input) => {
+          const { x, y, width } = input.getBoundingClientRect();
+          return [input.id, Math.round(x), Math.round(y), Math.round(width)].join(' ');
+        });
+      document.querySelector('main').innerHTML = html;
+      // The script hears of it after this.
+      return window.placed();
+    }, html);
+  const placed = () => page.evaluate(() => window.placed());
+  const menus = page.locator('[data-fui="select-menu"][data-enhanced]');
+  // Once for the fonts.
+  await start();
+  await expect(menus).toHaveCount(5);
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
+  const before = await start();
+  await expect(menus).toHaveCount(5);
+  expect(await placed(), 'when the script starts').toEqual(before);
+  await page.locator('select').evaluateAll((all) => {
+    for (const select of all) {
+      select.value = 'US';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+  await expect(menus.locator('[data-part="trigger"]').first()).toHaveText('+1');
+  expect(await placed(), 'with a shorter code').toEqual(before);
+}
 /** The one that brings its list along: figures in groups, and E.164 for the form. */
 async function checkPhone(tools) {
   const { page, expect } = tools;
@@ -331,6 +373,7 @@ export default {
     await expect(page.locator('select').first()).toHaveValue('');
     await expect(button('#phone')).toHaveText('+');
     await checkPhone(tools);
+    await staysInPlace(tools);
   },
 
   async pillbox(tools) {

@@ -212,6 +212,27 @@ async function meetsLimits(tools) {
   await native(page, 'release').evaluate((input) => (input.value = ''));
   await expect(text, 'a script empties the field').toHaveValue('');
   await expect(error(page)).toBeHidden();
+
+  // The first key gives a day that the field takes: the next one, or the last before the end.
+  for (const [limits, found] of [
+    ['min="2000-01-01" step="400"', undefined],
+    ['min="2000-01-01" step="36500" max="2090-01-01"', '2000-01-01'],
+  ]) {
+    const [html, jsx] = scene('date-picker', {
+      root: 'data-format="iso"',
+      props: 'format="iso"',
+      field: limits,
+      ends: [['Pay day', 'pay']],
+    });
+    await mount(tools, html, jsx);
+    await box(page, 'Pay day').press('ArrowUp');
+    const { value, valid } = await native(page, 'pay').evaluate((input) => ({
+      value: input.value,
+      valid: input.validity.valid,
+    }));
+    expect(valid && value, limits).toBeTruthy();
+    if (found) expect(value).toBe(found);
+  }
 }
 
 /** A year that is being typed starts as 0002, two thousand years before the other end. */
@@ -278,6 +299,7 @@ async function readsWords(tools) {
     ['5 jan 2027 - 10 feb', '5 Jan – 10 Feb 2027', '2027-01-05', '2027-02-10'],
     ['3 to 10 June 2026', '3 – 10 Jun 2026', '2026-06-03', '2026-06-10'],
     ['2026-03-01 2026-03-04', '1 – 4 Mar 2026', '2026-03-01', '2026-03-04'],
+    ['2026-04-01T09:00+02:00 2026-04-04T17:15-03:00', '1 – 4 Apr 2026', '2026-04-01', '2026-04-04'],
     ['spring', '1 Apr – 30 Jun 2026', '2026-04-01', '2026-06-30'],
     ['4 May 2026', '4 May 2026', '2026-05-04', '2026-05-04'],
   ]) {
@@ -392,6 +414,84 @@ async function countsForAll(tools) {
   await expect(page.locator('[data-date="2027-03-05"]')).toHaveAttribute('aria-pressed', 'true');
 }
 
+/** The word around them comes, goes and changes while the page is open. */
+async function followsLater(tools) {
+  const { page, expect } = tools;
+  const one = (kind, type, id, value, root = '') => `<div data-fui="${kind}" ${root}>
+    <div data-part="fields"><div><label for="${id}">${id}</label>
+      <input data-fui="input" type="${type}" id="${id}" value="${value}" />
+    </div></div>${kind === 'calendar' ? '<div data-part="month"></div>' : ''}</div>`;
+  const set = (value) =>
+    page.evaluate((value) => {
+      if (value) document.documentElement.dataset.format = value;
+      else delete document.documentElement.dataset.format;
+    }, value);
+  await page.evaluate(() => {
+    const { observe } = MutationObserver.prototype;
+    window.watching = 0;
+    MutationObserver.prototype.observe = function (node, options) {
+      if (options.attributeFilter?.includes('data-format')) window.watching++;
+      return observe.call(this, node, options);
+    };
+    window.watchNoMore = () => (MutationObserver.prototype.observe = observe);
+  });
+  const watching = () => page.evaluate(() => window.watching);
+  await mount(
+    tools,
+    '<button data-fui="button">Save</button>',
+    '<Forma.Button>Save</Forma.Button>',
+  );
+  await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
+  expect(await watching(), 'a page without dates is not watched').toBe(0);
+  await mount(
+    tools,
+    `<main>${one('date-picker', 'date', 'Day', '2026-08-30')}
+      ${one('time-picker', 'time', 'Hour', '17:15')}
+      ${one('calendar', 'date', 'Month', '2026-08-30')}
+      ${one('date-picker', 'date', 'Words', '2026-08-30', 'data-typed')}
+      ${one('date-picker', 'date', 'Button', '2026-08-30', 'data-layout="button"')}</main>`,
+    `<main><Forma.DatePicker id="Day" label="Day" defaultValue="2026-08-30" />
+      <Forma.TimePicker id="Hour" label="Hour" defaultValue="17:15" />
+      <Forma.Calendar id="Month" label="Month" defaultValue="2026-08-30" />
+      <Forma.DatePicker id="Words" label="Words" typed defaultValue="2026-08-30" />
+      <Forma.DatePicker id="Button" label="Button" layout="button" defaultValue="2026-08-30" />
+    </main>`,
+  );
+  const texts = page.locator('[data-part="date-text"]');
+  const button = page.locator('[data-part="trigger"] [data-part="value"]');
+  await expect(box(page, 'Words')).toHaveValue('30 Aug 2026');
+  await expect(button).toHaveText('30 Aug 2026');
+  await expect(texts).toHaveCount(1);
+  // Whoever is in a field stays there, and what is chosen since then stays as well.
+  await native(page, 'Day').evaluate((input) => {
+    input.value = '2026-09-02';
+    input.focus();
+  });
+  await set('iso');
+  await expect(texts).toHaveCount(4);
+  await expect(box(page, 'Day')).toHaveValue('2026-09-02');
+  await expect(box(page, 'Day')).toBeFocused();
+  await expect(box(page, 'Hour')).toHaveValue('17:15');
+  await expect(box(page, 'Month')).toHaveValue('2026-08-30');
+  await expect(box(page, 'Words')).toHaveValue('2026-08-30');
+  await expect(button).toHaveText('2026-08-30');
+  // The closest word counts, also on the picker itself.
+  const day = page.locator('[data-fui]', { has: native(page, 'Day') }).last();
+  await day.evaluate((node) => (node.dataset.format = 'system'));
+  await expect(texts).toHaveCount(3);
+  await expect(native(page, 'Day')).toBeFocused();
+  await expect(native(page, 'Day')).toHaveValue('2026-09-02');
+  await day.evaluate((node) => delete node.dataset.format);
+  await expect(texts).toHaveCount(4);
+  await expect(box(page, 'Day')).toHaveValue('2026-09-02');
+  await set();
+  await expect(texts).toHaveCount(1);
+  await expect(box(page, 'Words')).toHaveValue('30 Aug 2026');
+  await expect(button).toHaveText('30 Aug 2026');
+  expect(await watching(), 'one looks after all of them').toBe(1);
+  await page.evaluate(() => window.watchNoMore());
+}
+
 /** A finger on the text brings the keyboard, and one on the button the calendar. */
 async function underFinger({ page, mode, expect, assert }) {
   const phone = await page
@@ -451,9 +551,12 @@ const otherKinds = (kind, cases) => async (tools) => {
     await text.evaluate((node) => node.setSelectionRange(node.value.length, node.value.length));
     await text.press('ArrowUp');
     await expect(text).toHaveValue(arrow);
-    await write(text, 'noon');
-    await text.press('Tab');
-    await expect(error(page)).toHaveText(/^Write a (date and a )?time such as .*17:15\.$/);
+    // Two times are no time and its distance to Greenwich.
+    for (const wrong of ['08:00-12:30', 'noon']) {
+      await write(text, wrong);
+      await text.press('Tab');
+      await expect(error(page)).toHaveText(/^Write a (date and a )?time such as .*17:15\.$/);
+    }
     await text.press('F4');
     // Twenty-four hours, whatever the language does.
     const panel = page.locator('[data-part="date-surface"]');
@@ -472,9 +575,11 @@ async function fromServer({ page, expect }) {
         import { DatePicker, DatetimePicker, TimePicker, Words } from 'formafui/react';
         function Scene() {
           const [day, setDay] = useState('2026-08-30');
+          const [format, setFormat] = useState('iso');
           const [from, setFrom] = useState('2026-06-03');
           const [to, setTo] = useState('2026-07-10');
-          return <Words lang="en-GB" dateFormat="iso">
+          return <Words lang="en-GB" dateFormat={format}>
+            <button type="button" onClick={() => setFormat(format ? undefined : 'iso')}>Format</button>
             <DatePicker label="Day" value={day} onChange={(event) => setDay(event.target.value)} />
             <button type="button" onClick={() => setDay('2027-01-01')}>New year</button>
             <output>{day}</output>
@@ -538,6 +643,12 @@ async function fromServer({ page, expect }) {
   await box(page, 'Period').press('Tab');
   await expect(box(page, 'Period')).toHaveValue('1 – 4 Aug 2026');
   await expect(page.locator('p')).toHaveText('2026-08-01 2026-08-04');
+  // The word around them can change as well.
+  const shown = ['2027-01-01', '2026-09-01 08:00', '09:30', '1 – 4 Aug 2026'];
+  await page.getByRole('button', { name: 'Format' }).click();
+  await expect.poll(values).toEqual(shown.slice(3));
+  await page.getByRole('button', { name: 'Format' }).click();
+  await expect.poll(values).toEqual(shown);
   expect(await page.evaluate(() => window.said)).toEqual([]);
 }
 
@@ -554,6 +665,7 @@ export default {
     await readsWords(tools);
     await keepsOrder(tools);
     await countsForAll(tools);
+    await followsLater(tools);
     await underFinger(tools);
     if (tools.mode === 'React') await fromServer(tools);
   }),
@@ -564,6 +676,11 @@ export default {
       shown: '2026-08-30 17:15',
       typed: [
         ['202609010930', '2026-09-01 09:30', '2026-09-01T09:30'],
+        // As programs write it, with or without seconds.
+        ['2026-09-03T10:05+02:00', '2026-09-03 10:05', '2026-09-03T10:05'],
+        ['2026-09-04T10:06-03:00', '2026-09-04 10:06', '2026-09-04T10:06'],
+        ['2026-09-05T10:07Z', '2026-09-05 10:07', '2026-09-05T10:07'],
+        ['2026-09-06T10:08:09-0300', '2026-09-06 10:08', '2026-09-06T10:08'],
         ['2026-09-02T8:05', '2026-09-02 08:05', '2026-09-02T08:05'],
       ],
       arrow: '2026-09-02 08:06',

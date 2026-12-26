@@ -23,18 +23,20 @@ export const daysIn = (year, month) =>
   month >= 1 && month <= 12 ? new Date(Date.UTC(2000 + (year % 400), month, 0)).getUTCDate() : 0;
 
 const dates = /^(\d{4})(?:([-/. ])(\d\d?)\2(\d\d?)|(\d\d)(\d\d))(?!\d(?!\d{3}))/;
-// The distance to Greenwich only stands after seconds. In 08:00-12:30 it would be another time.
 const clocks =
-  /^(?:(\d\d?)(?:h|[:.h](\d\d)(?:[:.](\d\d)(?:[.,]\d+)?(?: ?[+-]\d\d:?\d\d)?)?)?|(\d\d?)(\d\d)(\d\d)?) ?(?:([ap])\.?m?\.?)?z?$/;
+  /^(?:(\d\d?)(?:h|[:.h](\d\d)(?:[:.](\d\d)(?:[.,]\d+)?)?( ?[+-]\d\d:?\d\d)?)?|(\d\d?)(\d\d)(\d\d)?) ?(?:([ap])\.?m?\.?)?z?$/;
 
-function timeIn(text, seconds) {
+/** `written` says that a program has written the text, with a T between the day and the time. */
+function timeIn(text, seconds, written) {
   const found = clocks.exec(text);
   if (!found) return undefined;
-  const [, h = found[4], m = found[5] ?? '00', s = found[6] ?? '00', , , , half] = found;
+  const [, h = found[5], m = found[6] ?? '00', s = found[7], away, , , , half] = found;
+  // The distance to Greenwich changes nothing. But in 08:00-12:30 it would be another time.
+  if (away?.includes('-') && !s && !written) return undefined;
   // Twelve is the first hour of each half.
   const hour = half ? (Number(h) % 12) + (half === 'p' ? 12 : 0) : Number(h);
   if (hour > 23 || (half && !(h >= 1 && h <= 12)) || m > 59 || s > 59) return undefined;
-  return two(String(hour)) + ':' + m + (seconds && s !== '00' ? ':' + s : '');
+  return two(String(hour)) + ':' + m + (seconds && s && s !== '00' ? ':' + s : '');
 }
 
 /**
@@ -50,7 +52,7 @@ export function readDate(type, text, seconds) {
     .replace(/[‐-―−]/g, '-');
   const found = dates.exec(words);
   const rest = found ? words.slice(found[0].length).replace(/^(?:t|, ?| )/, '') : words;
-  const time = rest && timeIn(rest, seconds);
+  const time = rest && timeIn(rest, seconds, found && words[found[0].length] === 't');
   if (type === 'time') return time ? { value: time } : {};
   if (!found) return {};
   const [, year, , month = found[5], date = found[6]] = found;

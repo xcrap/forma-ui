@@ -219,6 +219,20 @@ export function bindText(root, inputs, typed) {
     settle();
   }
 
+  /** The closest value that `step` lets the field have: the next one, or the last before the end. */
+  function stepped(value, open) {
+    const copy = first.cloneNode();
+    // The browser does not step where the end is before the start.
+    if (open) copy.removeAttribute('max');
+    copy.value = value;
+    if (!copy.validity.stepMismatch) return value;
+    copy.stepUp();
+    if (copy.value <= value) {
+      copy.value = value;
+      copy.stepDown();
+    }
+    return copy.value;
+  }
   /** The arrow keys change the part that the caret is in, as in the field of the browser. */
   function turn(by) {
     take();
@@ -239,6 +253,7 @@ export function bindText(root, inputs, typed) {
       // Today can be too early or too late, and the first key has to do something.
       if (!open && max && next > max) next = max;
       if (!open && min && next < min) next = min;
+      next = stepped(next, open);
     } else {
       const date = new Date(
         (type === 'time' ? '2000-01-01T' : '') + first.value + (type === 'date' ? '' : 'Z'),
@@ -445,7 +460,11 @@ export function bindText(root, inputs, typed) {
         set(input, 'tabindex', tabs[at] || null);
       });
       delete root.dataset.typedReady;
-      if (mine) part.remove();
+      if (!mine) return;
+      // Whoever is in the text goes on in the field behind it.
+      const here = focusedIn(face) === face;
+      part.remove();
+      if (here) first.focus();
     },
   };
 }

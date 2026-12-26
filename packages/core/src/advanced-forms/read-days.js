@@ -137,7 +137,7 @@ function rulesOf(root, locale) {
   const patterns = [
     ...phrases,
     [
-      /(\d{4})([-/.])(\d\d?)\2(\d\d?)(?:t[\d:.]+z?)?(?!\d)/y,
+      /(\d{4})([-/.])(\d\d?)\2(\d\d?)(?:t[\d:.]+(?:z|[+-]\d\d:\d\d|[+-]\d{4}(?!-\d))?)?(?!\d)/y,
       (all, y, sign, m, d) => figures(y, m, d),
     ],
     [/(\d{4})(\d\d)(\d\d)(?!\d)/y, (all, y, m, d) => figures(y, m, d)],
