@@ -24,6 +24,52 @@ pub struct Report<'a> {
 
 // Names are short ASCII identifiers. Count a pair of adjacent swapped letters
 // as a single edit so that e.g. 'crad' suggests 'card' rather than 'brand'.
+/// What other icon sets call the icons that no spelling leads to.
+const OTHER_NAMES: &[(&str, &str)] = &[
+    ("close cross times xmark cancel", "x"),
+    ("add new create", "plus"),
+    ("remove subtract", "minus"),
+    ("edit pen", "pencil"),
+    ("bin delete", "trash-2"),
+    ("email envelope", "mail"),
+    ("gear cog preferences", "settings"),
+    ("filter", "funnel"),
+    ("more dots kebab", "ellipsis"),
+    ("hamburger bars", "menu"),
+    ("spinner loading", "loader-circle"),
+    ("warning exclamation", "triangle-alert"),
+    ("error danger", "circle-alert"),
+    ("success", "circle-check"),
+    ("photo picture", "image"),
+    ("person account avatar", "user"),
+    ("people team", "users"),
+    ("chat comment", "message-square"),
+    ("notification", "bell"),
+    ("world language", "globe"),
+    ("logout sign-out", "log-out"),
+    ("password key", "key-round"),
+    ("location pin marker", "map-pin"),
+    ("time", "clock"),
+    ("cart basket bag", "shopping-bag"),
+    ("print", "printer"),
+    ("attachment clip", "paperclip"),
+    ("reload sync refresh", "refresh-cw"),
+    ("drag handle", "grip-vertical"),
+    ("chart graph stats", "chart-column"),
+    ("dashboard", "layout-dashboard"),
+    ("help support", "life-buoy"),
+    ("expand fullscreen", "maximize-2"),
+    ("dark", "moon"),
+    ("light", "sun"),
+];
+
+fn other_name(name: &str) -> Option<&'static str> {
+    OTHER_NAMES
+        .iter()
+        .find(|(words, _)| words.split(' ').any(|word| word == name))
+        .map(|(_, icon)| *icon)
+}
+
 pub fn closest<'a>(name: &str, choices: &BTreeSet<&'a str>) -> Option<&'a str> {
     near(name, choices).into_iter().min().map(|(_, item)| item)
 }
@@ -612,7 +658,10 @@ impl<'a> Report<'a> {
             if drawn.contains(name) {
                 continue;
             }
-            let meant = similar(name, &self.icons);
+            let meant = match other_name(name).filter(|item| self.icons.contains(item)) {
+                Some(item) => vec![item],
+                None => similar(name, &self.icons),
+            };
             let meant = match meant.as_slice() {
                 [] => String::new(),
                 [one] => format!("Did you mean {one}? "),

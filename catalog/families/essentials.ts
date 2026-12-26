@@ -245,7 +245,7 @@ export const essentials = [
           'Supported names: activity, archive, arrow-down, arrow-left, arrow-right, arrow-up, bell, bold, bookmark, calendar, chart-column, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-up-down, circle, circle-alert, circle-check, circle-check-solid, circle-dashed, circle-x, clock, code, columns-2, command, copy, credit-card, download, ellipsis, external-link, eye, eye-off, file, file-text, flag, folder, folder-open, funnel, globe, grid, grip-vertical, heading, highlighter, history, house, image, inbox, info, italic, key-round, layers, layout-dashboard, life-buoy, link, list, list-ordered, loader-circle, lock, log-out, mail, map-pin, maximize-2, megaphone, menu, message-square, minus, monitor, moon, outdent, package, panel-left, panel-right, paperclip, pause, pencil, pilcrow, play, plus, printer, quote, receipt, redo, refresh-cw, rotate-ccw, search, send, settings, shopping-bag, slash, sliders-horizontal, sliders-vertical, sparkles, star, store, strikethrough, sun, tag, text-align-center, text-align-end, text-align-justify, text-align-start, ticket-percent, trash-2, trending-down, trending-up, triangle-alert, truck, underline, undo, upload, user, users, wallet, x, zap.',
       },
       {
-        html: 'style="--fui-icon-image: url(…)"',
+        html: 'data-icon="custom" and style="--fui-icon-image: url(…)"',
         react: 'src',
         detail: 'A drawing of your own from an SVG file. Its shape takes the color of the text.',
       },

@@ -157,6 +157,20 @@ function checkIcons() {
   );
   for (const [at, name] of ['trash-2', 'mail', 'mail', 'trash-2'].entries())
     assert.match(diagnostics[at].suggestion, new RegExp(`^Did you mean ${name}\\b`));
+  // Another set has other words for the same thing. Each of them leads to an icon that exists.
+  const source = readFileSync(join(root, 'cli/src/check.rs'), 'utf8');
+  const table = source.match(/const OTHER_NAMES[^;]+;/)[0];
+  const words = Array.from(table.matchAll(/\("([^"]+)", "([^"]+)"\)/g), ([, names, meant]) =>
+    names.split(' ').map((name) => [name, meant]),
+  ).flat();
+  assert.ok(words.length > 50);
+  write('icons/a.html', words.map(([name]) => icon(name)).join('\n'));
+  assert.deepEqual(
+    check(['-i', 'icons/a.html']).diagnostics.map(
+      ({ suggestion }) => suggestion.match(/^Did you mean (.+?)\?/)[1],
+    ),
+    words.map(([, meant]) => meant),
+  );
   // Every icon of the library is known, also to somebody who writes HTML.
   assert.ok(iconNames.length > 100);
   write('icons/a.html', iconNames.map((name) => icon(name)).join('\n'));

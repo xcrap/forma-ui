@@ -49,6 +49,9 @@
 10. `bunx formafui` answers a mistake in the command with one sentence, and writes nothing.
 11. The `fui` program no longer contains the path of the home folder where it was built.
 12. `fui search` finds components by the name of an attribute, event, React prop or style variable, such as `fui search data-format` or `fui search --fui-gallery-gap`, and suggests an example that shows it.
+13. `fui docs` has every guide of the site as text, such as `fui docs uploads` or `fui docs server-html`. `fui docs guides` lists them, and `fui search` leads to them.
+14. `fui docs stack`, `theming` and `control` print the whole guide. Add `--format` or `--code` for just the example.
+15. `fui check` warns about an icon that does not exist, such as `data-icon="trash"`, and suggests the nearest names, in HTML and in React.
 
 ### Components
 
