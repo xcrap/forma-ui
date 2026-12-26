@@ -18,12 +18,12 @@ import { taskView } from '../task.js';
 
 const root = find('.view');
 const view = taskView(root);
-const id = new URLSearchParams(location.search).get('id');
+// Without a number it is the first of the list.
+const id = new URLSearchParams(location.search).get('id') ?? data.inOrder()[0]?.id ?? '';
 setAbout({ of: () => [id] });
 
 let shown = false;
 function draw() {
-  if (!id) return;
   const task = taskOf(id);
   document.title = `${task ? task.title : 'No task here'} · Norte`;
   find('#number').textContent = id;
@@ -34,7 +34,7 @@ function draw() {
     return fill(
       root,
       html`<div data-fui="empty-state">
-        <h1 data-part="title">There is no task ${id}</h1>
+        <h1 data-part="title">${id ? `There is no task ${id}` : 'There is no task yet'}</h1>
         <p data-part="description">It may have been deleted, or the number is not right.</p>
         <div data-part="actions">
           <a data-fui="button" data-variant="secondary" href="${home}">Show all work</a>

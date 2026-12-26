@@ -440,19 +440,29 @@ async function checkFocus(open) {
   await goals.context().close();
 }
 
-/** An address without a task leads to the list, without a transition that breaks off. */
+/**
+ * An address without a task shows the first one. It led to the list before, while its files were on
+ * their way, and the list then had to wait for letters that had been asked for already.
+ */
 async function checkNoTask(open) {
   const page = await open('examples/html/norte/', { now, reducedMotion: 'no-preference' });
   const errors = [];
   page.on('pageerror', ({ message }) => errors.push(message));
+  const row = page.locator('tr[data-id]').first();
+  await expect(row).toBeVisible();
+  const id = await row.getAttribute('data-id');
+  const documents = [];
+  page.on('request', (request) => {
+    if (request.isNavigationRequest()) documents.push(new URL(request.url()).pathname);
+  });
   await page.goto(new URL('work/', page.url()).href);
-  await expect(page).toHaveURL(/\/norte\/$/);
-  await expect(page.locator('tr[data-id]').first()).toBeVisible();
-  // Going back does not end in the same place again.
-  await page.goto(new URL('inbox/', page.url()).href);
+  await expect(page.locator('#number')).toHaveText(id);
+  await expect(page.getByRole('textbox', { name: 'Title' })).toBeVisible();
+  assert.deepEqual(documents, [new URL(page.url()).pathname], 'one page, and no way around');
+  await expect(page).toHaveURL(/\/norte\/work\/$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/norte\/$/);
-  assert.deepEqual(errors, [], 'the way from an address without a task to the list');
+  assert.deepEqual(errors, [], 'an address without a task');
   await page.context().close();
 }
 
