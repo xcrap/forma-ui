@@ -128,6 +128,8 @@ async function checkSearchWords() {
     title: 'heading',
     linen: 'themes',
     'data-density': 'theming?section=density',
+    'data-theme': 'theming?section=modes',
+    'data-look': 'theming?section=looks',
     'data-fui="badge"': 'badge',
     '--fui-radius': 'tokens',
     '--fui-button-radius': 'button',

@@ -213,12 +213,14 @@ fn documenting(data: &Value, asked: &str, typing: bool) -> Vec<Value> {
                     .then_some(1)
             });
         if let Some(away) = away {
-            // --fui-field-gap is of the field, before it is of all that have a field inside.
-            let own = ["--fui-", "data-", "fui:"]
-                .iter()
-                .find_map(|kind| start.strip_prefix(kind))
-                .and_then(|name| name.strip_prefix(text(&item["id"])))
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'));
+            // --fui-field-gap is of the field, before it is of all that have a field inside. And
+            // data-theme is of the guide that explains it, before it is of all that have it.
+            let own = guide && away == 0
+                || ["--fui-", "data-", "fui:"]
+                    .iter()
+                    .find_map(|kind| start.strip_prefix(kind))
+                    .and_then(|name| name.strip_prefix(text(&item["id"])))
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'));
             let examples = rows(&item["examples"]);
             let shown = examples.iter().find(shows);
             let mut result = summary(item);

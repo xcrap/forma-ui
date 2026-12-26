@@ -287,8 +287,13 @@ async function guideReferences(data, texts) {
         words: wordsOf(id + '?section=' + section),
       })),
       text: texts[id],
-      // What belongs to no component is set for the whole theme.
-      names: id === 'tokens' ? data.themeVariables.map((variable) => '--fui-' + variable) : [],
+      // What belongs to no component is set for the whole theme, or for the whole page.
+      names:
+        id === 'tokens'
+          ? data.themeVariables.map((variable) => '--fui-' + variable)
+          : Object.keys(data.pageAttributes).filter((name) =>
+              data.pageAttributes[name].startsWith(id + '?'),
+            ),
       api: [],
       parts: [],
       tokens: [],

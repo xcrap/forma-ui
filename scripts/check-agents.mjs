@@ -53,7 +53,9 @@ const data = await catalogData({ agent: true });
 /** Every name in the reference, and every word for a guide, leads to all that it belongs to. */
 async function checkNames() {
   const { attributeOwners, entries, propsIn, reference, styling, themeVariables } = data;
-  const owners = new Map(Object.entries(attributeOwners));
+  const owners = new Map(
+    Object.entries(attributeOwners).map(([name, ids]) => [name, ids.map((id) => id.split('?')[0])]),
+  );
   const add = (name, id) => owners.set(name, [...(owners.get(name) ?? []), id]);
   for (const [id, variables] of Object.entries(styling))
     for (const { name } of variables) add(name, id);
@@ -143,6 +145,8 @@ try {
     ['var(--fui-gallery-gap)', 'gallery'],
     ['data-icon', 'icon'],
     ['data-look', 'theming', 'default'],
+    ['data-theme', 'theming'],
+    ['data-density', 'theming'],
     // A task comes before what a guide says of it.
     ['form validation', 'field', 'validation-message'],
   ]) {
