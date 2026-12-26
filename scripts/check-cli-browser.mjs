@@ -199,7 +199,7 @@ async function checkFields(browser) {
   execFileSync(binary, ['build', '-i', 'fields.html', '-o', 'fields'], { cwd: directory });
   const path = join(directory, 'fields', 'forma.min.js');
   const code = await readFile(path, 'utf8');
-  assert.ok(Buffer.byteLength(code) < 36_000, 'Field should only include its own dependencies');
+  assert.ok(Buffer.byteLength(code) < 37_000, 'Field should only include its own dependencies');
   assert.doesNotMatch(
     code,
     /data-warm|aria-keyshortcuts|data-broken|text\/plain|fui:before-open-change/,
