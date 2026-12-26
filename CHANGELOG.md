@@ -76,7 +76,9 @@
 24. In a shadow root, words and dates follow the language of the page, and Escape closes an unfolded menu. Words for `zh-Hant` count for `zh-Hant-TW`.
 25. A saved look shows after the Back button. A look whose file did not arrive is asked for again.
 26. A form with `data-busy="auto"` is free again when a later listener of the page stops it.
-27. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+27. An upload in one request no longer stands still for ever on a dead connection. After two minutes without progress it says that the server does not answer, with Retry.
+28. A phone field with `data-layout="separate"` no longer moves when the page starts or the country changes.
+29. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
