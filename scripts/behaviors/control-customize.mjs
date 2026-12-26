@@ -135,8 +135,9 @@ const englishLeft = () => {
   const main = document.querySelector('main');
   const plain = (text) => text.replace(/\s+/g, ' ').trim();
   const known = window.authorText ?? '';
-  // Names of keys and of formats, which stay as they are in other languages.
-  const same = /^(Esc|H2|B|I|K|Ctrl|PT|\d.*)$/;
+  // Names of keys and of formats, which stay as they are in other languages. A Mac has signs for the
+  // keys that are held, and other systems say Ctrl+Alt+0.
+  const same = /^(Esc|H2|B|I|K|((Ctrl|Alt|Shift)(\+(?=.)|$))+(Enter|Esc|.)?|PT|\d.*)$/;
   const left = new Set();
   const judge = (text, where) => {
     // The name of what a heatmap counts comes from the author, in an attribute.

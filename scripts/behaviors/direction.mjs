@@ -63,7 +63,12 @@ const checks = {
   slider: mirrors(
     '<div data-fui="slider"><input type="range" value="20" aria-label="Volume"></div>',
   ),
-  link: mirrors('<a data-fui="link" data-external href="#a" aria-label="Away">|</a>'),
+  // A square in place of words, because Linux puts letters on whole pixels and then they are not quite
+  // mirrored. At this size each width of the arrow is a whole number too.
+  link: mirrors(
+    '<a data-fui="link" data-external href="#a" aria-label="Away" style="font-size:200px">' +
+      '<span style="display:inline-block;inline-size:8px;block-size:8px;background:red"></span></a>',
+  ),
 
   tabs: async ({ page, expect }) => {
     await plain(page, await read('variants/tabs/underline-tabs.html'));
