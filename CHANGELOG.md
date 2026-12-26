@@ -17,7 +17,6 @@ Four new components, dates as `2026-08-30`, uploads that go on after a lost conn
 9. A toast that your HTML already has in its `toast-region` closes by itself now, after 5 seconds, or after 20 with a button or a link in it. To keep it until somebody closes it, set `data-duration="0"`.
 10. A typed period no longer guesses: "3 and 10 June" stays as it was typed, with a message. To read "and" as "until" again, add it to `data-join-words`.
 11. A form that was sent, and that the reader comes back to with the Back button, shows "Already sent" in its save bar until a field changes again. Before, it said that there are unsaved changes. Change the words with `data-sent-label` or `setWords()`.
-12. Tags input: a tag that was only half typed when the reader left the page comes back as text to go on with, and no longer as a finished tag.
 
 ### New components
 
@@ -162,12 +161,11 @@ Four new components, dates as `2026-08-30`, uploads that go on after a lost conn
 90. Firefox and Safari: a large figure on its own gets smaller in a narrow card, as in Chrome, and no longer runs out of it.
 91. On a small phone with large letters, a switch goes below its text when there is no room for whole words, and the names of a donut chart have more room.
 92. The error of a single option in a radio or checkbox group has its warning sign.
-93. Tags input: no empty line below a line that is just full.
-94. After `fui:saved`, a reset goes back to the saved values in all components, and files that were saved stay.
-95. The save bar no longer hides a change when somebody else has saved another value first, and still knows unsaved changes when the browser blocks storage.
-96. Components start and stop when a script changes their parts or attributes in place, as Turbo and htmx do.
-97. Code that did not arrive because the connection was lost is loaded once it is back, also for sorting, dragging and swiping.
-98. Two quick moves on a board are both read out when the page draws them later.
+93. After `fui:saved`, a reset goes back to the saved values in all components, and files that were saved stay.
+94. The save bar no longer hides a change when somebody else has saved another value first, and still knows unsaved changes when the browser blocks storage.
+95. Components start and stop when a script changes their parts or attributes in place, as Turbo and htmx do.
+96. Code that did not arrive because the connection was lost is loaded once it is back, also for sorting, dragging and swiping.
+97. Two quick moves on a board are both read out when the page draws them later.
 
 ### Fixed in React
 

@@ -1048,7 +1048,11 @@
   :where([data-fui='tags-input']) > [data-part='pills'] {
     --_line: max(1.25rem, calc(var(--_height) - 0.625rem));
     --_rim: calc((var(--_height) - var(--_line)) / 2 - var(--fui-line-width));
-    --_side: min(var(--_rim), var(--_pad));
+    /* With a padding of your own, the words of a pill start where the ones of a plain field do. */
+    --_side: max(
+      min(var(--_rim), var(--_pad)),
+      calc(var(--fui-field-padding, 0px) - var(--fui-space-2))
+    );
     /* A tall box: its corners stop at half a control, and the pills nest in them. */
     --_corner: min(var(--_radius), calc(var(--fui-control-md) / 2));
     @apply flex flex-wrap items-center gap-fui-1 cursor-text;

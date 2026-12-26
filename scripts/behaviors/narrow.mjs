@@ -58,6 +58,23 @@ const checks = {
       const { x, y, width, height } = await pill.boundingBox();
       expect(text.x >= x + width || text.y >= y + height, 'beside or below the last').toBe(true);
     },
+    'a padding of your own moves the pills too': async ({ page, expect }) => {
+      const field = (kind) =>
+        `<div data-fui="${kind}"><label for="${kind}">Tags</label>
+         <input id="${kind}" name="${kind}" value="Lisbon"></div>`;
+      await plain(
+        page,
+        `<div style="--fui-field-padding: 2rem">${field('tags-input')}
+         <input data-fui="input" id="plain" value="Lisbon"></div>`,
+      );
+      const [pill, box] = [page.locator('[data-part="pill"]'), page.locator('#plain')];
+      const starts = await pill.evaluate((one) => {
+        const words = document.createRange();
+        words.selectNodeContents(one);
+        return words.getBoundingClientRect().left;
+      });
+      expect(starts - (await box.boundingBox()).x).toBeCloseTo(33, 0);
+    },
   },
   radio: {
     'what is wrong with one option has its sign': async ({ page, expect }) => {
