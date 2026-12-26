@@ -155,6 +155,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
   page.setDefaultTimeout(patience);
   await page.goto(origin + top);
+  // The static page already has this link. Wait for the app to take over before testing interception.
+  await expect(page.locator('main.still')).toHaveCount(0);
   await page.evaluate(() => (window.same = true));
   await page.getByRole('link', { name: 'See the components' }).click();
   await expect(page).toHaveURL(origin + top + 'components/');

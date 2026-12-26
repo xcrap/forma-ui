@@ -13,8 +13,20 @@ import { openForm } from './details.mjs';
 
 const store = await mkdtemp(join(tmpdir(), 'forma-uploads-'));
 process.on('exit', () => rmSync(store, { recursive: true, force: true }));
-process.env.UPLOADS = store;
-const { uploads, uploaded } = await import('../../examples/servers/uploads.mjs');
+// The guide server shares a cleanup pass across all people. A POST in the other mode
+// must not start that pass halfway through backdating the files in the expiry check.
+const servers = {};
+const previous = process.env.UPLOADS;
+try {
+  for (const mode of ['HTML', 'React']) {
+    const root = join(store, mode);
+    process.env.UPLOADS = root;
+    servers[mode] = { root, ...(await import('../../examples/servers/uploads.mjs?' + mode)) };
+  }
+} finally {
+  if (previous === undefined) delete process.env.UPLOADS;
+  else process.env.UPLOADS = previous;
+}
 
 // The local server usually receives each part in milliseconds. Keep the full patience for a busy machine.
 const progress = (expect, read) => expect.poll(read, { intervals: [10, 20, 40, 100, 250] });
@@ -44,9 +56,9 @@ async function shaOf(file) {
  * done, `twice`, a number for a status, a function that answers, or a promise that the answer waits
  * for.
  */
-async function serverFor(page, site) {
+async function serverFor(page, site, { root, uploads, uploaded }) {
   const seen = [];
-  const state = { rule: () => {}, seen, most: 0 };
+  const state = { rule: () => {}, seen, most: 0, uploads, uploaded };
   let open = 0;
   async function take(request, response) {
     const { method, headers, url, socket } = request;
@@ -113,7 +125,7 @@ async function serverFor(page, site) {
   state.origin = 'http://127.0.0.1:' + server.address().port;
   // Each scene is a person of its own, with an empty folder.
   const person = Math.random().toString(36).slice(2);
-  state.folder = join(store, sha(person));
+  state.folder = join(root, sha(person));
   await page.context().addCookies([{ name: 'session', value: person, url: state.origin }]);
   await page.goto(state.origin + '/forma/LICENSE');
   state.close = () => {
@@ -984,6 +996,7 @@ async function comesLate({ page, mode, expect }, server) {
 
 /** The server of the guide alone: what a form may take from it, and whether old files make room. */
 async function givesOnlyWhatItChecked({ page, assert }, server) {
+  const { uploads, uploaded } = server;
   const [{ value }] = await page.context().cookies(server.origin);
   const headers = { 'tus-resumable': '1.0.0', cookie: 'session=' + value };
   const start = async (size) => {
@@ -1080,7 +1093,7 @@ export default {
       tab.setDefaultTimeout(patience);
       const faults = [];
       tab.on('pageerror', (error) => faults.push(error.message));
-      const server = await serverFor(tab, site);
+      const server = await serverFor(tab, site, servers[tools.mode]);
       try {
         await run({ ...tools, page: tab }, server);
         tools.assert.deepEqual(faults, []);
