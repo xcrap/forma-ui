@@ -101,7 +101,13 @@
 44. React: the `ref` of a `Slider` with two thumbs is the lower one, which also has the `id` and the `name`.
 45. Firefox no longer shows its own calendar icon in date fields and calendars, and the fields keep their width while the page loads. The icon no longer covers the year in a locked or disabled field.
 46. In Firefox, a chart number beside the goal line is whole again, suggestions also list the options that cannot be chosen, and a heatmap stays at its latest week when it gets narrower.
-47. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+47. Tables with thousands of rows sort and select many times faster. With 10,000 rows, sorting took 7 seconds or more and takes less than 2.
+48. After the Back button, the bar for chosen rows and the count of a filter bar are right again.
+49. The focus stays in the table when the chosen rows go, also after a question in a dialog. A table inside an opened row no longer changes the bar of the table around it.
+50. Carousel: a drag ends when the mouse button went up elsewhere, and slides can be removed during a drag.
+51. `fui:editor-insert` inserts what fits when the text would be over its limit.
+52. A second finger no longer disturbs a drag of `resizable`. The heatmap keeps the focus on its day when the page draws the days again.
+53. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
