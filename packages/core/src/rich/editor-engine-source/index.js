@@ -216,6 +216,20 @@ export function mountEditor(root, library) {
     const rtl = doc.defaultView.getComputedStyle(content).direction === 'rtl';
     return (value === 'left') === rtl ? 'end' : 'start';
   }
+  /** As much of it as there is room for. */
+  function fitting(slice) {
+    const { doc: before, selection } = editor.state;
+    const { from, to } = selection;
+    const room = limit() - lengthOf(before) + before.textBetween(from, to, '\n').length;
+    if (lengthOf(slice.content) <= room) return slice;
+    let [low, high] = [0, slice.content.size];
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (lengthOf(slice.content.cut(0, middle)) <= room) low = middle;
+      else high = middle - 1;
+    }
+    return low ? Slice.maxOpen(slice.content.cut(0, low)) : Slice.empty;
+  }
   const editor = new EditorView(
     { mount: content },
     {
@@ -258,17 +272,7 @@ export function mountEditor(root, library) {
         const { openStart, openEnd } = pasted;
         const slice = new Slice(cleaned(pasted.content, asText || !foreign), openStart, openEnd);
         foreign = false;
-        const { doc: before, selection } = editor.state;
-        const { from, to } = selection;
-        const room = limit() - lengthOf(before) + before.textBetween(from, to, '\n').length;
-        if (lengthOf(slice.content) <= room) return slice;
-        let [low, high] = [0, slice.content.size];
-        while (low < high) {
-          const middle = Math.ceil((low + high) / 2);
-          if (lengthOf(slice.content.cut(0, middle)) <= room) low = middle;
-          else high = middle - 1;
-        }
-        return low ? Slice.maxOpen(slice.content.cut(0, low)) : Slice.empty;
+        return fitting(slice);
       },
       transformPastedHTML(html) {
         foreign = !html.includes('data-pm-slice');
@@ -555,7 +559,7 @@ export function mountEditor(root, library) {
       if (detail.html === undefined) holder.content.append(detail.text);
       else holder.innerHTML = policy.createHTML(detail.html);
       const slice = parser.parseSlice(holder.content, { preserveWhitespace: true });
-      editor.dispatch(editor.state.tr.replaceSelection(slice).scrollIntoView());
+      editor.dispatch(editor.state.tr.replaceSelection(fitting(slice)).scrollIntoView());
       editor.focus();
     },
     { signal },

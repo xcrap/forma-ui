@@ -1,6 +1,8 @@
 import { glyph } from '../advanced-forms/shared.js';
 import { made, starting } from '../enhance.js';
+import { focusedIn } from '../focus.js';
 import { isLate } from '../late.js';
+import { standIn } from '../overlay-state.js';
 import { showAll } from '../select-all.js';
 import { word } from '../words.js';
 
@@ -49,6 +51,8 @@ export function enhanceGallery(root) {
   const boxOf = (item) => item.querySelector(':scope > [data-part="select"] > input');
   const boxes = () => items().map(boxOf).filter(Boolean);
   let last;
+  /** Where choosing began, for the focus of a bar that goes. */
+  const firstBox = () => (last?.isConnected ? last : boxes()[0]);
   let known = '[]';
   function count(tell) {
     const all = boxes();
@@ -57,6 +61,9 @@ export function enhanceGallery(root) {
     // Safari does not tell the bar when the last item is unchecked, or leaves the page.
     bar?.toggleAttribute('data-empty', !values.length);
     root.toggleAttribute('data-choosing', values.length > 0);
+    if (bar) standIn(bar, firstBox);
+    // The buttons go with the bar.
+    if (!values.length && bar?.contains(focusedIn(bar))) firstBox()?.focus({ preventScroll: true });
     const every = root.querySelector('input[data-select="all"]');
     if (every && !isLate(every)) showAll(every, all, values.length > 0);
     const number = bar?.querySelector('[data-part="count"]');
@@ -88,8 +95,8 @@ export function enhanceGallery(root) {
       } else if (target.closest('[data-select="none"]')) {
         check(all, false);
         count(true);
-        // The button goes with the bar, so the focus returns to where it all began.
-        (last?.isConnected ? last : all[0])?.focus({ preventScroll: true });
+        // Safari does not focus the button that was pressed.
+        firstBox()?.focus({ preventScroll: true });
       } else if (target.matches('input[data-select="all"]')) check(all, target.checked);
       else if (all.includes(target)) {
         const [from, to] = [all.indexOf(last), all.indexOf(target)];

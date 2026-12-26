@@ -127,6 +127,11 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
 
   /** At rest only the picture and its two neighbors stay. */
   function settle() {
+    // One that had left the page is not there to go back to.
+    if (links.some((link) => !link.isConnected && link !== here().link)) {
+      recount();
+      tell();
+    }
     for (const [at, { box, frame }] of slides) {
       if (Math.abs(at - index) > 1) {
         box.remove();
@@ -256,7 +261,12 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
 
   function tell() {
     const { link, failed, picture } = here();
-    const place = say('positionLabel', { index: index + 1, count: links.length });
+    // One that has left the page is still open, but does not count.
+    const there = links.filter((one) => one.isConnected);
+    const place = say('positionLabel', {
+      index: link.isConnected ? there.indexOf(link) + 1 : Math.min(index + 1, there.length),
+      count: there.length,
+    });
     const single = links.length < 2;
     count.textContent = place;
     count.hidden = previous.hidden = next.hidden = single;
@@ -450,17 +460,18 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
     link.focus({ preventScroll: true });
     onChange(null);
   }
+  /** Opened by the page, as any other dialog. */
+  function opened() {
+    links = linksOf(root);
+    if (links.length) begin(0);
+    else dialog.close();
+  }
   dialog.addEventListener(
     'fui:open-change',
     ({ target, detail }) => {
       if (target !== dialog) return;
       if (!detail.open) end();
-      else if (index < 0) {
-        // Opened by the page, as any other dialog.
-        links = linksOf(root);
-        if (links.length) begin(0);
-        else dialog.close();
-      }
+      else if (index < 0) opened();
     },
     { signal },
   );
@@ -805,6 +816,7 @@ export function createLightbox(root, { onChange, linksOf, valueOf }) {
     draw();
   });
   watch.observe(stage);
+  if (dialog.open) opened();
 
   return {
     /** Not any more when the page has replaced what is around it. */

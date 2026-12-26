@@ -1,5 +1,6 @@
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
+import { focusedIn } from '../focus.js';
 import { localeOf } from '../locale.js';
 
 const arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
@@ -23,6 +24,8 @@ export function enhanceHeatmap(root) {
   let shown;
   // The day whose value was closed with Escape, until the pointer goes somewhere else.
   let dismissed;
+  // The day with the focus, for a page that draws all of them again.
+  let held;
   const role = table.getAttribute('role');
   function restoreRole() {
     if (role == null) table.removeAttribute('role');
@@ -115,6 +118,11 @@ export function enhanceHeatmap(root) {
     }
     const current = table.querySelector(dayCells + '[tabindex="0"]') ?? ends()[1];
     if (current) makeCurrent(current);
+    const now = focusedIn(root);
+    if (held && (!now || now === doc.body))
+      Array.from(table.querySelectorAll('tbody ' + dayCells))
+        .find((cell) => dateOf(cell) === held)
+        ?.focus({ preventScroll: true });
     // A grid promises something to move through. Without a day this is a table with empty cells.
     if (current) table.setAttribute('role', 'grid');
     else restoreRole();
@@ -180,10 +188,21 @@ export function enhanceHeatmap(root) {
       if (!target.matches(dayCells)) return;
       makeCurrent(target);
       show(target);
+      held = dateOf(target);
     },
     { signal },
   );
-  table.addEventListener('focusout', hide, { signal });
+  table.addEventListener(
+    'focusout',
+    () => {
+      hide();
+      // Chrome reports a day that is being removed like this too. The observer runs before the timer.
+      win.setTimeout(() => {
+        if (!table.contains(focusedIn(root))) held = undefined;
+      });
+    },
+    { signal },
+  );
   table.addEventListener(
     'click',
     ({ target }) => {

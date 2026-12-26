@@ -122,8 +122,10 @@ export function trackOpen(element, { isOpen, floats = isOpen, show, hide, signal
 
 const focusable =
   'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex], [contenteditable]:not([contenteditable="false"])';
-// A closing surface keeps its boxes until its exit has finished, and so do the rows inside it.
-const closing = '[popover]:not(:popover-open), dialog:not([open])';
+// A closing surface keeps its boxes until its exit has finished, and so do the rows inside it. The
+// bar for chosen rows fades out as well.
+const closing =
+  '[popover]:not(:popover-open), dialog:not([open]), [data-part="selection"][data-empty]';
 // An open dialog can be used even when the panel around it has closed.
 const inClosed = (node) => node.closest(closing + ', dialog[open]')?.matches(closing);
 const canHold = (node) =>
@@ -174,6 +176,10 @@ function attend(doc) {
 // From the start, because the first overlay of a page may only be made by the click that opens it.
 if (typeof document !== 'undefined') attend(document);
 
+const standIns = new WeakMap();
+/** What takes the focus in place of a part that goes without leaving the page. */
+export const standIn = (part, find) => standIns.set(part, find);
+
 /** Where each open surface came from. Outlives a mount, because StrictMode repeats that. */
 const origins = new WeakMap();
 
@@ -209,6 +215,8 @@ export function createFocusReturn(surface, signal) {
   function nearest(path) {
     for (const [node, next, previous, parent, at] of path) {
       if (node === doc.body) return;
+      const other = inClosed(node) && standIns.get(node)?.();
+      if (other && canHold(other)) return other;
       // Where a row has gone, the ones beside it are closer than the start of the list. A list that
       // was drawn anew has the same row again, or another one in its place.
       const same = parent?.isConnected && (parent.children[at] ?? parent.lastElementChild);

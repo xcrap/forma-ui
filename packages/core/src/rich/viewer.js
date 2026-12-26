@@ -1,4 +1,5 @@
 import { starting } from '../enhance.js';
+import { isLate } from '../late.js';
 
 const pictures = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
 
@@ -128,6 +129,20 @@ export function enhanceViewer(root) {
     if (detail.index == null) leave();
     else show(detail.index, detail);
   });
+  // The page can open the dialog that it wrote by itself, before any picture.
+  const own = root.querySelector('dialog[data-part="viewer"]');
+  const begin = () => {
+    if (!own.open || viewer) return;
+    if (linksOf(root).length) show(0, {});
+    else own.close();
+  };
+  const opened = new win.MutationObserver(begin);
+  if (own) {
+    // A button with data-dialog-open looks for it.
+    if (!isLate(own)) own.dataset.fui = 'dialog';
+    opened.observe(own, { attributeFilter: ['open'] });
+    begin();
+  }
   if (named) {
     for (const type of ['popstate', 'hashchange'])
       win.addEventListener(type, () => follow(), { signal });
@@ -135,6 +150,7 @@ export function enhanceViewer(root) {
   }
   return () => {
     life.abort();
+    opened.disconnect();
     viewer?.destroy();
     if (pushed) win.history.scrollRestoration = restoration;
   };

@@ -271,6 +271,8 @@ export function enhanceFilterBar(form) {
     },
     { signal },
   );
+  // After the Back button Chrome fills the filters in without an event, when the page has loaded.
+  win.addEventListener('pageshow', sync, { signal });
   sync();
   return () => {
     life.abort();

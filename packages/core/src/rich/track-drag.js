@@ -128,8 +128,8 @@ export function enableTrackDrag(track, { signal, land, position, settle }) {
     'pointermove',
     (event) => {
       if (!drag || event.pointerId !== drag.id) return;
-      // The button went up somewhere else, before there was a drag.
-      if (!drag.moved && !event.buttons) return lift(event);
+      // The button went up somewhere else.
+      if (!event.buttons) return lift(event);
       const travel = event.clientX - drag.x;
       if (!drag.moved) {
         if (Math.abs(travel) < THRESHOLD) return;

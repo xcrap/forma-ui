@@ -25,8 +25,8 @@ async function mouseOf(page) {
       x,
       y,
       buttons,
-      button: type === 'mousePressed' ? 'left' : 'none',
-      clickCount: type === 'mousePressed' ? 1 : 0,
+      button: type === 'mouseMoved' && !buttons ? 'none' : 'left',
+      clickCount: type === 'mouseMoved' ? 0 : 1,
     });
 }
 
@@ -100,6 +100,65 @@ const paste = (target, data, files = []) =>
     [data, files],
   );
 
+const slides = (count) =>
+  '<div style="inline-size: 500px"><section data-fui="carousel" aria-label="Pictures"><div data-part="controls">' +
+  '<span data-part="position" role="status"></span></div><div data-part="track" tabindex="0" role="group" aria-label="Slides">' +
+  Array.from(
+    { length: count },
+    (_, at) => `<div role="group" aria-label="${at}" style="block-size: 200px">${at}</div>`,
+  ).join('') +
+  '</div></section></div>';
+/** The slides, with a mouse over them that can lose its button. */
+async function slidesOf(page, expect) {
+  const track = page.locator('[data-part="track"]');
+  const send = await mouseOf(page);
+  let [x, y] = await middleOf(track);
+  await page.mouse.move(x, y);
+  await expect(track).toHaveAttribute('data-draggable', '');
+  return {
+    track,
+    position: page.locator('[data-part="position"]'),
+    down: () => send('mousePressed', [x, y], 1),
+    up: () => send('mouseReleased', [x, y], 0),
+    async move(by, buttons = 1) {
+      for (let step = 0; step < 5; step += 1) await send('mouseMoved', [(x += by / 5), y], buttons);
+    },
+  };
+}
+/** A bar for chosen things, with a button that asks first. */
+const askingBar =
+  '<div data-fui="action-bar" role="group" aria-label="Chosen" data-part="selection">' +
+  '<p data-part="message"><span data-part="count">0</span> selected</p><div data-part="actions">' +
+  '<button type="button" data-fui="button" data-dialog-open="sure">Delete</button></div></div>';
+const question =
+  '<dialog data-fui="dialog" id="sure" aria-label="Delete them?"><form method="dialog">' +
+  '<button data-fui="button" value="yes">Yes</button></form></dialog>';
+/** Press the button and Yes with the keys. What is chosen leaves the page before the dialog closes, or after. */
+async function answerYes(page, button, chosen, type = 'submit') {
+  await page.evaluate(
+    ([chosen, type]) => {
+      document.querySelector('dialog#sure').addEventListener(type, () => {
+        for (const one of document.querySelectorAll(chosen)) one.remove();
+      });
+    },
+    [chosen, type],
+  );
+  await page.getByRole('button', { name: button }).press('Enter');
+  const yes = page.getByRole('button', { name: 'Yes' });
+  await yes.focus();
+  await yes.press('Enter');
+}
+const chosenTable = (count = 3) =>
+  '<section data-fui="table-frame"><div data-part="toolbar"><input type="search" data-fui="input" aria-label="Search"></div>' +
+  '<div data-fui="table-scroll"><table data-fui="table" data-selectable aria-label="Orders">' +
+  '<thead><tr><th><input type="checkbox" data-fui="checkbox" aria-label="All"></th><th>Name</th></tr></thead><tbody>' +
+  Array.from(
+    { length: count },
+    (_, at) =>
+      `<tr><td><input type="checkbox" data-fui="checkbox" name="order" value="${at}" aria-label="Order ${at}"></td><td>Order ${at}</td></tr>`,
+  ).join('') +
+  `</tbody></table></div>${askingBar}</section>${question}`;
+
 const checks = {
   gallery: {
     'goes on in the list that the page has now': async ({ page, expect }) => {
@@ -167,6 +226,53 @@ const checks = {
       });
       await expect(dialog).toBeHidden();
     },
+    'counts only the pictures that the page still has': async ({ page, expect }) => {
+      for (const reducedMotion of ['no-preference', 'reduce']) {
+        await page.emulateMedia({ reducedMotion });
+        await plain(page, gallery());
+        const { root, links, heard } = partsOf(page);
+        await links.nth(1).click();
+        await expect(heard).toHaveText('2 of 6, dawn');
+        await root.evaluate((root) => root.querySelector('[data-value="dawn"]').remove());
+        await expect(heard).toHaveText('2 of 5, dawn');
+        await page.keyboard.press('ArrowRight');
+        await expect(heard).toHaveText('2 of 5, violet');
+        // It is not there to go back to, once the next one stands still.
+        await expect(page.locator('dialog [data-part="slide"]')).toHaveCount(3);
+        await page.keyboard.press('ArrowLeft');
+        await expect(heard).toHaveText('1 of 5, sunset');
+        await page.keyboard.press('Escape');
+        await expect(links.first()).toBeFocused();
+      }
+    },
+    'starts with the first picture when the page opens its own dialog': async ({
+      page,
+      expect,
+    }) => {
+      const own =
+        '<dialog data-part="viewer" id="own"><div data-part="actions"><button type="button" data-fui="button">Like</button></div></dialog></div>';
+      const opener = '<button type="button" data-dialog-open="own">Look</button>';
+      await plain(page, gallery().replace(/<\/div>$/, own) + opener);
+      const { root, links, dialog, heard } = partsOf(page);
+      await page.getByRole('button', { name: 'Look' }).click();
+      await expect(heard).toHaveText('1 of 6, sunset');
+      await expect(dialog.getByRole('button', { name: 'Like' })).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await expect(heard).toHaveText('2 of 6, dawn');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(links.nth(1)).toBeFocused();
+      // Without a picture there is nothing to open.
+      await plain(
+        page,
+        gallery()
+          .replace(/<li.*<\/li>/, '')
+          .replace(/<\/div>$/, own) + opener,
+      );
+      await expect(root).toBeAttached();
+      await page.getByRole('button', { name: 'Look' }).click();
+      await expect(dialog).toBeHidden();
+    },
     'shows a very long picture in its own size': async ({ page, expect }) => {
       const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='10000'/>";
       await plain(
@@ -216,6 +322,26 @@ const checks = {
       await page.mouse.move(...to, { steps: 4 });
       await page.mouse.up();
       assert.deepEqual(await orderOf(page), names);
+    },
+    'keeps the focus when the chosen pictures go': async ({ page, expect }) => {
+      const choose = (name) =>
+        `<label data-part="select"><input type="checkbox" data-fui="checkbox" name="pick" value="${name}" aria-label="${name}"></label></li>`;
+      const list = names.map((name) => item(name).replace('</li>', choose(name))).join('');
+      for (const asks of [true, false]) {
+        await plain(
+          page,
+          `<div data-fui="gallery" data-columns="3"><ul data-part="items" role="list">${list}</ul>${askingBar}</div>${question}`,
+        );
+        await page.getByRole('checkbox', { name: 'dawn' }).check({ force: true });
+        const chosen = '[data-part="item"]:has(:checked)';
+        if (asks) await answerYes(page, 'Delete', chosen);
+        else {
+          await page.getByRole('button', { name: 'Delete' }).focus();
+          await page.evaluate((chosen) => document.querySelector(chosen).remove(), chosen);
+        }
+        await expect(page.locator('[data-part="item"]')).toHaveCount(5);
+        await expect(page.getByRole('checkbox', { name: 'sunset' })).toBeFocused();
+      }
     },
     'selects up to a press beside the box': async ({ page, expect }) => {
       const choose = (name) =>
@@ -278,6 +404,19 @@ const checks = {
     },
   },
   kanban: {
+    'keeps the focus when a card goes after a question': async ({ page, expect }) => {
+      const card = (name) =>
+        `<article data-card="${name}" draggable="true"><strong data-part="title">${name}</strong>` +
+        `<button type="button" data-fui="button" data-dialog-open="sure" aria-label="Delete ${name}">x</button></article>`;
+      await plain(
+        page,
+        '<div role="region" aria-label="Board" data-fui="kanban"><div data-part="lanes"><section data-lane="draft"><header><h3>Draft</h3></header>' +
+          `<div data-part="cards">${['one', 'two', 'three'].map(card).join('')}</div></section></div></div>` +
+          question,
+      );
+      await answerYes(page, 'Delete two', '[data-card="two"]');
+      await expect(page.getByRole('button', { name: 'Delete three' })).toBeFocused();
+    },
     'lets go of a card when the button went up elsewhere': async ({ page, expect }) => {
       const lane = (name, cards) =>
         `<section data-lane="${name}"><header><h3>${name}</h3></header><div data-part="cards">${cards}</div></section>`;
@@ -301,7 +440,161 @@ const checks = {
       await expect(page.locator('[data-lane="draft"] [data-card]')).toHaveCount(1);
     },
   },
+  carousel: {
+    'lets go when the button went up elsewhere': async ({ page, expect }) => {
+      await plain(page, slides(4));
+      const { track, position, down, move } = await slidesOf(page, expect);
+      await down();
+      await move(-200);
+      await expect(track).toHaveAttribute('data-dragging', '');
+      await move(-20, 0);
+      await expect(track).not.toHaveAttribute('data-free');
+      await expect(position).toHaveText('1 / 4');
+      const left = await track.evaluate((track) => track.scrollLeft);
+      await move(100, 0);
+      expect(await track.evaluate((track) => track.scrollLeft)).toBe(left);
+    },
+    'comes to rest when the page takes slides away during a drag': async ({ page, expect }) => {
+      for (const left of [2, 0]) {
+        await plain(page, slides(8));
+        const { track, position, down, move, up } = await slidesOf(page, expect);
+        await track.evaluate((track) =>
+          track.scrollTo({ left: track.scrollWidth, behavior: 'instant' }),
+        );
+        await expect(position).toHaveText('8 / 8');
+        await down();
+        await move(150);
+        await expect(track).toHaveAttribute('data-dragging', '');
+        await track.evaluate((track, left) => {
+          while (track.children.length > left) track.lastElementChild.remove();
+        }, left);
+        await move(20);
+        await up();
+        await expect(track).not.toHaveAttribute('data-free');
+        await expect(position).toHaveText(left ? '2 / 2' : '');
+        await expect(track.locator('[style*="translate"]')).toHaveCount(0);
+      }
+    },
+  },
+  'filter-bar': {
+    'counts the filters that the Back button brings back': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<form data-fui="filter-bar" action="/"><input type="search" name="q" aria-label="Title" data-fui="input">' +
+          '<label><input type="checkbox" name="cover" value="yes" data-fui="checkbox"> Cover</label>' +
+          '<button type="submit" data-fui="button">Apply</button>' +
+          '<button type="button" data-part="clear" data-fui="button" hidden>Clear <span data-part="count">0</span></button></form>',
+      );
+      const clear = page.locator('[data-part="clear"]');
+      await page.getByRole('searchbox').fill('sand');
+      await page.getByRole('checkbox').check();
+      await expect(clear).toHaveText('Clear 2');
+      await page.goto(new URL('/examples/html/art/dawn.webp', page.url()).href);
+      await page.goBack();
+      await expect(page.getByRole('searchbox')).toHaveValue('sand');
+      await expect(clear).toBeVisible();
+      await expect(clear).toHaveText('Clear 2');
+    },
+  },
+  heatmap: {
+    'keeps the focus on its day when the page draws them again': async ({ page, expect }) => {
+      const weeks = ['2025-09-29', '2025-10-06', '2025-10-13'];
+      const week = (day) => `<th scope="col"><time datetime="${day}">${day}</time></th>`;
+      const row = (name) =>
+        `<tr><th scope="row">${name}</th>${weeks.map(() => '<td data-level="1">3</td>').join('')}</tr>`;
+      await plain(
+        page,
+        '<div data-fui="heatmap" data-measure="Stories"><div data-part="scroll"><table aria-label="Stories">' +
+          `<thead><tr data-part="weeks"><td></td>${weeks.map(week).join('')}</tr></thead>` +
+          `<tbody>${['Mon', 'Tue', 'Wed'].map(row).join('')}</tbody></table></div></div><button>Next</button>`,
+      );
+      const day = page.getByRole('gridcell', { name: 'Tuesday, October 7, 2025' });
+      const redraw = () =>
+        page.evaluate(() => {
+          const body = document.querySelector('tbody');
+          const html = body.innerHTML.replace(/ (?:tabindex|aria-label|data-active)="[^"]*"/g, '');
+          body.innerHTML = html;
+        });
+      await page.locator('td[tabindex="0"]').focus();
+      for (const key of ['ArrowLeft', 'ArrowUp']) await page.keyboard.press(key);
+      await expect(day).toBeFocused();
+      await redraw();
+      await expect(day).toBeFocused();
+      await expect(page.locator('td[tabindex="0"]')).toHaveCount(1);
+      // It does not take the focus back from somewhere else.
+      const next = page.getByRole('button', { name: 'Next' });
+      await next.focus();
+      await redraw();
+      await expect(next).toBeFocused();
+    },
+  },
+  stat: {
+    'can be pressed where its tick stands': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<form action="/away" style="inline-size: 300px"><dl data-fui="stat"><dt><button type="button" data-part="link" aria-pressed="false">Late</button></dt><dd data-part="value">7</dd></dl></form>',
+      );
+      const button = page.getByRole('button', { name: 'Late' });
+      await button.evaluate((button) =>
+        button.addEventListener('click', () => {
+          button.ariaPressed = String(button.ariaPressed !== 'true');
+        }),
+      );
+      const { x, y, width, height } = await page.locator('dt').boundingBox();
+      for (const pressed of ['true', 'false']) {
+        await page.mouse.click(x + width - 7, y + height / 2);
+        await expect(button).toHaveAttribute('aria-pressed', pressed);
+      }
+    },
+  },
+  resizable: {
+    'goes on for a finger while another one lets go': async ({ page, expect }) => {
+      const panel = (at) =>
+        `<div data-part="panel" id="p${at}" style="--fui-panel-size: 33">${at}</div>`;
+      const handle = (at) =>
+        `<div data-part="handle" role="separator" aria-label="${at}" aria-controls="p${at}" aria-orientation="vertical"></div>`;
+      const html = `<div data-fui="resizable">${panel(0) + handle(0) + panel(1) + handle(1) + panel(2)}</div>`;
+      const cdp = await page.context().newCDPSession(page);
+      for (const second of [0, 1]) {
+        await plain(page, html);
+        const root = page.locator('[data-fui="resizable"]');
+        const handles = page.getByRole('separator');
+        const size = async () => Number(await handles.first().getAttribute('aria-valuenow'));
+        const before = await size();
+        const [x, y] = await middleOf(handles.first());
+        const touch = (type, ...touchPoints) =>
+          cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+        await touch('touchStart', { x, y });
+        await touch('touchMove', { x: x + 40, y });
+        await expect.poll(size).toBeGreaterThan(before);
+        const between = await size();
+        // A mouse is the second pointer here, because only that one can be let go by itself.
+        const [mouseX, mouseY] = await middleOf(handles.nth(second));
+        await page.mouse.move(mouseX, mouseY + 5);
+        await page.mouse.down();
+        await page.mouse.up();
+        await expect(root).toHaveAttribute('data-dragging', '');
+        await touch('touchMove', { x: x + 120, y });
+        await expect.poll(size).toBeGreaterThan(between);
+        await touch('touchEnd');
+        await expect(root).not.toHaveAttribute('data-dragging');
+      }
+    },
+  },
   editor: {
+    'inserts as much as there is room for': async ({ page, expect }) => {
+      await plain(page, editor('<p>One two</p>', ['bold'], 'data-max-length="12"'));
+      await ready(page, expect);
+      await select(page, 'two');
+      const insert = (detail) =>
+        page.locator('[data-fui="editor"]').evaluate((root, detail) => {
+          root.dispatchEvent(new CustomEvent('fui:editor-insert', { detail }));
+        }, detail);
+      await insert({ text: 'and a much longer text' });
+      await expect(written(page)).toHaveValue('<p>One and a mu</p>');
+      await insert({ html: '<b>more</b>' });
+      await expect(written(page)).toHaveValue('<p>One and a mu</p>');
+    },
     'takes a link with a bold word in it as one': async ({ page, expect }) => {
       await plain(
         page,
@@ -427,6 +720,159 @@ const checks = {
     },
   },
   table: {
+    'shows the bar again after the Back button': async ({ page, expect }) => {
+      await plain(page, chosenTable());
+      const boxes = page.locator('tbody [type="checkbox"]');
+      const bar = page.locator('[data-part="selection"]');
+      await boxes.nth(0).check();
+      await boxes.nth(1).check();
+      await expect(bar).toBeVisible();
+      await page.goto(new URL('/examples/html/art/dawn.webp', page.url()).href);
+      await page.goBack();
+      await expect(boxes.nth(1)).toBeChecked();
+      await expect(bar).toBeVisible();
+      await expect(bar.locator('[data-part="count"]')).toHaveText('2');
+    },
+    'counts only its own rows when there is a table in one of them': async ({ page, expect }) => {
+      const inner = (frame) => {
+        const table =
+          '<table data-fui="table" data-selectable aria-label="Parts"><thead><tr><th><input type="checkbox" data-fui="checkbox" aria-label="All parts"></th><th>Part</th></tr></thead>' +
+          '<tbody><tr><td><input type="checkbox" data-fui="checkbox" aria-label="Lens"></td><td>Lens</td></tr></tbody></table>';
+        const bar =
+          '<div data-part="selection"><span data-part="count">0</span> parts <button type="button" data-select="none">No parts</button></div>';
+        return frame ? `<section data-fui="table-frame">${bar}${table}</section>` : table;
+      };
+      for (const framed of [false, true]) {
+        await plain(
+          page,
+          chosenTable().replace(
+            '</tbody>',
+            `<tr data-part="detail"><td colspan="2">${inner(framed)}</td></tr></tbody>`,
+          ),
+        );
+        const count = page.locator('[data-fui="action-bar"] [data-part="count"]');
+        await page.getByRole('checkbox', { name: 'Order 0' }).check();
+        await page.getByRole('checkbox', { name: 'Order 1' }).check();
+        await expect(count).toHaveText('2');
+        await page.getByRole('checkbox', { name: 'All parts' }).check();
+        await expect(page.getByRole('checkbox', { name: 'Lens' })).toBeChecked();
+        await expect(count).toHaveText('2');
+        await page.getByRole('checkbox', { name: 'Order 1' }).uncheck();
+        await expect(count).toHaveText('1');
+        if (framed) {
+          await expect(page.locator('td [data-part="count"]')).toHaveText('1');
+          await page.getByRole('button', { name: 'No parts' }).click();
+          await expect(page.getByRole('checkbox', { name: 'Lens' })).not.toBeChecked();
+          await expect(page.getByRole('checkbox', { name: 'Order 0' })).toBeChecked();
+        }
+        await page.getByRole('checkbox', { name: 'Order 0' }).uncheck();
+        await expect(page.locator('[data-fui="action-bar"]')).toHaveAttribute('data-empty', '');
+      }
+    },
+    'keeps the focus when the chosen rows go after a question': async ({ page, expect }) => {
+      for (const [type, reducedMotion, bar] of [
+        ['submit', 'no-preference'],
+        ['close', 'no-preference'],
+        ['submit', 'reduce'],
+        ['submit', 'no-preference', 'plain'],
+      ]) {
+        await page.emulateMedia({ reducedMotion });
+        const html = chosenTable();
+        await plain(page, bar ? html.replace('data-fui="action-bar"', '') : html);
+        await page.locator('tbody [type="checkbox"]').first().check();
+        await answerYes(page, 'Delete', 'tbody tr:has(:checked)', type);
+        await expect(page.locator('tbody tr')).toHaveCount(2);
+        await expect(page.getByRole('checkbox', { name: 'All' })).toBeFocused();
+      }
+    },
+    'draws no tick for thousands of boxes at once': async ({ page, expect }) => {
+      await plain(page, chosenTable(600));
+      const press = (name) =>
+        page.getByRole('checkbox', { name, exact: true }).evaluate((box) => {
+          box.click();
+          box.getBoundingClientRect();
+          return document.getAnimations().length;
+        });
+      expect(await press('All')).toBeLessThan(50);
+      await expect(page.locator('tbody :checked')).toHaveCount(600);
+      await expect(page.locator('[data-instant]')).toHaveCount(0);
+      // A box that somebody presses draws its tick as always.
+      expect(await press('Order 5')).toBeGreaterThan(0);
+    },
+    'does not go through all rows for one of them': async ({ page, expect }) => {
+      await plain(page, chosenTable(0));
+      // Eight times the rows take eight times as long, and not sixty times.
+      const time = (count) =>
+        page.evaluate(async (count) => {
+          const body = document.querySelector('tbody');
+          const cells = (at) =>
+            `<tr><td><input type="checkbox" data-fui="checkbox" value="${at}"></td><td>${at}</td></tr>`;
+          body.innerHTML = Array.from({ length: count }, (_, at) => cells(at)).join('');
+          const boxes = [...body.querySelectorAll('input')];
+          const measure = (run) => {
+            document.body.getBoundingClientRect();
+            const start = performance.now();
+            run();
+            return performance.now() - start;
+          };
+          const check = (on) => () => boxes.forEach((box) => (box.checked = on));
+          const move = () => [...body.rows].reverse().forEach((row) => body.append(row));
+          check(true)();
+          document.body.getBoundingClientRect();
+          const runs = [check(false), check(true), check(false), move].map(measure);
+          return Math.max(...runs) / count;
+        }, count);
+      await time(500);
+      const [few, many] = [await time(1000), await time(8000)];
+      expect(many / few, `${few} and ${many} ms for a row`).toBeLessThan(4);
+    },
+    'draws the last row, chosen rows and open rows as before': async ({ page, expect }) => {
+      const row = (name, attributes = '', box = '') =>
+        `<tr ${attributes}><td><input type="checkbox" data-fui="checkbox" aria-label="${name}" ${box}></td><td>${name}</td></tr>`;
+      const open = (is) =>
+        `<tr><td><button data-part="expand" aria-expanded="${is}" aria-controls="d${is}">More</button></td><td>A</td></tr>` +
+        `<tr data-part="detail" id="d${is}" ${is ? '' : 'hidden'}><td colspan="2">Words</td></tr>`;
+      await plain(
+        page,
+        '<table data-fui="table" data-selectable><tbody>' +
+          row('a', '', 'checked') +
+          row('b', '', 'checked') +
+          row('c') +
+          row('d', 'aria-selected="true"') +
+          row('e', '', 'checked') +
+          row('f', 'data-selected') +
+          row('g') +
+          row('h', 'hidden') +
+          `</tbody></table><table data-fui="table"><tbody>${open(true)}${open(false)}</tbody></table>`,
+      );
+      const look = () =>
+        page.evaluate(() =>
+          Array.from(document.querySelectorAll('tr:not([hidden])'), (row) => {
+            const style = getComputedStyle(row);
+            return (
+              (style.getPropertyValue('--_join') ? 'joined ' : '') +
+              (style.getPropertyValue('--_row-width') === '0px' ? 'last ' : '') +
+              (style.getPropertyValue('--_row-line') === 'transparent' ? 'open' : '')
+            ).trim();
+          }),
+        );
+      const second = ['open', '', 'last'];
+      await expect
+        .poll(look)
+        .toEqual(['joined', '', '', 'joined', 'joined', '', 'last', ...second]);
+      await page.getByRole('checkbox', { name: 'c' }).check();
+      await page
+        .locator('[data-fui="table"] tr[hidden]')
+        .first()
+        .evaluate((row) => {
+          row.hidden = false;
+        });
+      await expect
+        .poll(look)
+        .toEqual(['joined', 'joined', 'joined', 'joined', 'joined', '', '', 'last', ...second]);
+      await page.getByRole('button', { name: 'More' }).first().click();
+      await expect.poll(async () => (await look()).slice(-2)).toEqual(['', 'last']);
+    },
     'opens a row inside a shadow root': async ({ page, expect }) => {
       await plain(page, '<div id="host"></div>');
       await page.evaluate(async () => {

@@ -136,10 +136,12 @@ export function enhanceCarousel(root) {
     /** The slide that a throw would reach, one at most from where the drag began. */
     land(from, distance) {
       const items = slides();
+      // The page can take slides away during a drag.
+      if (!items.length) return { index: -1, distance: 0 };
       const ahead = items.map((slide) => Math.abs(offset(slide) - distance));
       const nearest = ahead.indexOf(Math.min(...ahead));
       const most = visible();
-      const index = Math.max(from - most, Math.min(nearest, from + most, lastStop()));
+      const index = Math.min(lastStop(), Math.max(from - most, Math.min(nearest, from + most)));
       return { index, distance: offset(items[index]) };
     },
     position,

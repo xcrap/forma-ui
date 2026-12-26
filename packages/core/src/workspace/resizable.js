@@ -184,7 +184,8 @@ export function enhanceResizable(root) {
   }
 
   function press(event, handle, index) {
-    if (event.button !== 0) return;
+    // A second finger waits until the first one has let go.
+    if (event.button !== 0 || dragging) return;
     const along = (e) => (vertical() ? e.clientY : e.clientX);
     const reach = sum(panels.map((panel) => (vertical() ? panel.offsetHeight : panel.offsetWidth)));
     const rtl = !vertical() && win.getComputedStyle(root).direction === 'rtl';
@@ -217,7 +218,13 @@ export function enhanceResizable(root) {
       },
       options,
     );
-    handle.addEventListener('lostpointercapture', stop, options);
+    handle.addEventListener(
+      'lostpointercapture',
+      (e) => {
+        if (e.pointerId === event.pointerId) stop();
+      },
+      options,
+    );
     handle.addEventListener(
       'keydown',
       (e) => {

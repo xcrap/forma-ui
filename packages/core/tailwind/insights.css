@@ -108,6 +108,8 @@
         mask: var(--fui-check-mask) center / contain no-repeat;
         opacity: 0;
         scale: 0.6;
+        /* It lies above the link, and would take its clicks. */
+        @apply pointer-events-none;
         transition:
           opacity var(--fui-duration-fast) var(--fui-ease),
           scale var(--fui-duration-fast) var(--fui-ease);

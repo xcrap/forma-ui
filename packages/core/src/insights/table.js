@@ -4,6 +4,7 @@ import { focusedIn } from '../focus.js';
 import { isLate } from '../late.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
+import { standIn } from '../overlay-state.js';
 import { showAll } from '../select-all.js';
 import { offerSteps, SLIP } from '../steps.js';
 import { word } from '../words.js';
@@ -21,7 +22,10 @@ export function enhanceTable(table) {
   const win = doc.defaultView;
   const life = new AbortController();
   const { signal } = life;
-  const frame = table.closest('[data-fui="table-frame"]');
+  const around = table.closest('[data-fui="table-frame"]');
+  // The frame of a table in an opened row is that of the table around it.
+  const isInner = around?.contains(table.parentElement.closest('[data-fui="table"]'));
+  const frame = isInner ? null : around;
   const on = (name) => name in table.dataset;
   // A row that was opened can hold a table too, which looks after itself.
   const isMine = ({ target }) => target.closest('[data-fui="table"]') === table;
@@ -56,16 +60,30 @@ export function enhanceTable(table) {
     boxes()
       .filter((input) => input.checked)
       .map((input) => input.value);
+  /** Chosen rows that follow each other look like one block. */
+  function join() {
+    if (!table.querySelector('tbody > tr > :first-child > ' + box)) return;
+    const isChosen = (row) =>
+      row?.matches('[aria-selected="true"], [data-selected]') ||
+      row?.firstElementChild?.querySelector(':scope > ' + box)?.checked;
+    for (const row of Array.from(table.tBodies).flatMap(rowsOf))
+      if (!isLate(row))
+        row.toggleAttribute('data-joined', !!isChosen(row) && !!isChosen(row.nextElementSibling));
+  }
   let last;
   let known = '';
   function count(tell) {
-    const bar = frame?.querySelector('[data-part="selection"]');
+    join();
+    const bar = Array.from(frame?.querySelectorAll('[data-part="selection"]') ?? []).find(
+      (part) => part.closest('[data-fui="table-frame"]') === frame,
+    );
     if (!bar && !on('selectable')) return;
     const values = chosen();
     // Safari does not tell the bar when the last row is unchecked, or leaves the page.
     bar?.toggleAttribute('data-empty', !values.length);
     if (!on('selectable')) return;
     const all = table.tHead?.querySelector(box);
+    if (bar) standIn(bar, () => table.tHead?.querySelector(box));
     // The buttons go with the bar, so the focus goes to the box that rules all rows.
     if (!values.length && bar?.contains(focusedIn(bar))) all?.focus({ preventScroll: true });
     // A row that is chosen for good counts as well.
@@ -83,6 +101,11 @@ export function enhanceTable(table) {
     else say(textOf(bar?.firstElementChild) || String(values.length));
   }
   function check(inputs, checked) {
+    // Every box draws its tick. Thousands of them at once would hold up the page for seconds.
+    if (inputs.length > 500) {
+      table.setAttribute('data-instant', '');
+      win.requestAnimationFrame(() => win.setTimeout(() => table.removeAttribute('data-instant')));
+    }
     for (const input of inputs) if (!input.disabled) input.checked = checked;
   }
   function press(input, event) {
@@ -333,7 +356,8 @@ export function enhanceTable(table) {
   frame?.addEventListener(
     'click',
     (event) => {
-      if (!event.target.closest('[data-select="none"]')) return;
+      const none = event.target.closest('[data-select="none"]');
+      if (none?.closest('[data-fui="table-frame"]') !== frame) return;
       check(boxes(), false);
       count(true);
       // The button goes with the bar, so the focus returns to the box that rules all rows.
@@ -417,6 +441,8 @@ export function enhanceTable(table) {
     attributeFilter: ['aria-sort', 'data-narrow', 'data-resizable', 'data-selectable'],
   });
   table.addEventListener('fui:refresh', () => count(false), { signal });
+  // After the Back button Chrome checks the boxes again without an event, when the page has loaded.
+  win.addEventListener('pageshow', () => count(false), { signal });
   return () => {
     life.abort();
     observer.disconnect();
