@@ -445,6 +445,8 @@ const checks = {
   },
   carousel: {
     'lets go when the button went up elsewhere': async ({ page, expect }) => {
+      // Only Chromium lets a check say what a mouse or a finger does without a button of its own.
+      if (!inChromium) return;
       await plain(page, slides(4));
       const { track, position, down, move } = await slidesOf(page, expect);
       await down();
@@ -458,6 +460,8 @@ const checks = {
       expect(await track.evaluate((track) => track.scrollLeft)).toBe(left);
     },
     'comes to rest when the page takes slides away during a drag': async ({ page, expect }) => {
+      // Only Chromium lets a check say what a mouse or a finger does without a button of its own.
+      if (!inChromium) return;
       for (const left of [2, 0]) {
         await plain(page, slides(8));
         const { track, position, down, move, up } = await slidesOf(page, expect);
@@ -552,6 +556,8 @@ const checks = {
   },
   resizable: {
     'goes on for a finger while another one lets go': async ({ page, expect }) => {
+      // Only Chromium lets a check say what a mouse or a finger does without a button of its own.
+      if (!inChromium) return;
       const panel = (at) =>
         `<div data-part="panel" id="p${at}" style="--fui-panel-size: 33">${at}</div>`;
       const handle = (at) =>
