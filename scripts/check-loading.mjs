@@ -421,6 +421,32 @@ async function checkShowcase(browser, origin, size) {
           waits: !!document.querySelector('link[rel="expect"][href="#main"][blocking="render"]'),
         };
       });
+      // A response can pause between the account name and the role. Compare both layouts
+      // in one frame so the check doesn't depend on where the network happens to pause.
+      if (path === '/examples/html/admin/' && !isMobile) {
+        const steady = await page.locator('#account > button').evaluate((button) => {
+          const name = button.querySelector('strong');
+          const role = button.querySelector('small');
+          const icon = button.querySelector('[data-icon="chevrons-up-down"]');
+          const positions = () => {
+            const { top, height } = button.getBoundingClientRect();
+            const arrow = getComputedStyle(button, '::after').content;
+            return [top, height, name.getBoundingClientRect().top, arrow];
+          };
+          const complete = positions();
+          icon.remove();
+          role.remove();
+          const partial = positions();
+          name.after(role);
+          button.append(icon);
+          return { complete, partial };
+        });
+        assert.deepEqual(
+          steady.partial,
+          steady.complete,
+          'The account stays put as its role arrives',
+        );
+      }
       faults.push(...moved.map((what) => `${path}: ${what}`));
       if (faded) faults.push(`${path}: ${faded} controls fade in from the look of the browser`);
       if (!described) faults.push(path + ' has no description');

@@ -1,6 +1,7 @@
 // How far every component can be made one's own: the class of an author wins, every element has a name
 // to reach it by, props and refs arrive where they should, every built-in word can be replaced, and
 // each component works with nothing but its own behavior loaded.
+import { openDocument } from '../behavior-fixture.mjs';
 import { engine } from '../engine.mjs';
 import { readdir, readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
@@ -92,6 +93,7 @@ const bundle = (mode) =>
     bundle: true,
     write: false,
     format: 'iife',
+    minifyWhitespace: true,
     jsx: 'automatic',
     define: { 'process.env.NODE_ENV': '"development"' },
     logLevel: 'silent',
@@ -105,6 +107,7 @@ export const plugins = [
       for (const mode of Object.keys(entry))
         server.middlewares.use('/__customize-' + mode + '.js', (_request, response, next) => {
           response.setHeader('content-type', 'text/javascript; charset=utf-8');
+          response.setHeader('cache-control', 'private, max-age=3600');
           bundle(mode).then((code) => response.end(code), next);
         });
     },
@@ -112,23 +115,19 @@ export const plugins = [
 ];
 
 /** A page with one component on it, before anything has run. The names of days are not in English. */
-async function openScene(page, mode, id, markup = '') {
+async function openScene(page, origin, mode, id, markup = '') {
   const html = markup.replace('data-locale="en"', 'data-locale="ja"');
-  const url = new URL('/customize-' + Math.random(), page.url()).href;
-  await page.route(url, (route) =>
-    route.fulfill({
-      contentType: 'text/html; charset=utf-8',
-      body: `<!doctype html><html lang="ja"><title>${id}</title><link rel="icon" href="data:," />
+  await openDocument(
+    page,
+    `<!doctype html><html lang="ja"><title>${id}</title><link rel="icon" href="data:," />
         <link rel="stylesheet" href="/forma/styles/index.css" />
         <style>
           *, ::before, ::after { transition: none !important; animation: none !important; }
           .author { color: rgb(1 2 3); background-color: rgb(4 5 6); border-radius: 7px;
             padding: 9px; font-size: 17px; }
-        </style><main>${html}</main>`,
-    }),
+        </style><main>${html}</main><script defer src="/__customize-${mode}.js"></script>`,
+    { origin },
   );
-  await page.goto(url);
-  await page.addScriptTag({ url: '/__customize-' + mode + '.js' });
 }
 
 /** Open what opens, so that the parts a script makes on demand are there too. */
@@ -223,7 +222,7 @@ const lostOnParts = () => {
 };
 
 const checks = {
-  async HTML({ page, assert }, id) {
+  async HTML({ page, origin, assert }, id) {
     const versions = await versionsOf(id);
     const listed = (parts[id] ?? []).map((part) => ({
       name: part.name,
@@ -235,7 +234,7 @@ const checks = {
     const seen = new Set();
     const reached = new Set();
     for (const { name, markup } of versions) {
-      await openScene(page, 'HTML', id, markup);
+      await openScene(page, origin, 'HTML', id, markup);
       await page.evaluate(() => window.start({ words: true }));
       await openAll(page);
       assert.deepEqual(
@@ -357,7 +356,7 @@ const checks = {
     // On its own: the same parts appear when only this component's behavior is on the page.
     const list = id.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()) + 'Behaviors';
     const madeBy = async (options) => {
-      await openScene(page, 'HTML', id, versions[0].markup);
+      await openScene(page, origin, 'HTML', id, versions[0].markup);
       const found = await page.evaluate((given) => window.start(given), options);
       await openAll(page);
       const parts = await page.evaluate(
@@ -379,8 +378,8 @@ const checks = {
       assert.deepEqual(alone.parts, (await madeBy({})).parts, 'Parts missing when loaded alone');
   },
 
-  async React({ page, assert }, id) {
-    await openScene(page, 'React', id);
+  async React({ page, origin, assert }, id) {
+    await openScene(page, origin, 'React', id);
     await page.evaluate((given) => window.start(given), { id });
     const reach = await page.evaluate(() => {
       const outer = document.querySelectorAll('main .mine');
@@ -465,5 +464,5 @@ const checks = {
   },
 };
 
-export const fixture = true;
+export const fixture = 'blank';
 export default Object.fromEntries(ids.map((id) => [id, (scene) => checks[scene.mode](scene, id)]));

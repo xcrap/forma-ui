@@ -46,6 +46,7 @@ const modules = await Promise.all((filter ? [filter] : files).map(suite));
 
 // A standalone suite (true) also works with a library-only build. Lists identify
 // cases that create their own scene but may still visit the docs in another tab.
+// A blank fixture navigates directly to a document served at the supplied origin.
 const wanted = modules.flatMap(({ file, fixture, default: checks }) =>
   Object.entries(checks)
     .filter(([id]) => !args.length || args.includes(id))
@@ -54,7 +55,7 @@ const wanted = modules.flatMap(({ file, fixture, default: checks }) =>
         file,
         id,
         run,
-        fixture: fixture === true || fixture?.includes(id),
+        fixture: fixture === 'blank' ? 'blank' : fixture === true || fixture?.includes(id),
         mode,
       })),
     ),
@@ -105,8 +106,8 @@ await withCatalog(
           if (message.type() === 'error' && !isHarmless(message.text())) report(message.text());
         });
         try {
-          if (fixture) await page.goto(origin + '/__fixture');
-          else {
+          if (fixture === true) await page.goto(origin + '/__fixture');
+          if (!fixture) {
             // Start in the requested language so a throwaway Tailwind preview never mounts.
             // Keep the real click and its checked-state assertion, and leave reloads untouched.
             const seed = await page.addInitScript((language) => {
@@ -122,7 +123,7 @@ await withCatalog(
             assert.ok(!fixture, 'A fixture cannot use a catalog example');
             return previewRoot(page.locator('[data-doc-example="' + slug + '"]'), mode);
           };
-          await run({ page, mode, example, expect, assert });
+          await run({ page, mode, origin, example, expect, assert });
         } catch (error) {
           report(error.message);
           const frozen = await watched.frozen();

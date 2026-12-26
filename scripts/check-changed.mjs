@@ -71,7 +71,8 @@ if (requested[0] === '--suite') {
       type === 'ExportNamedDeclaration' &&
       declaration?.kind === 'const' &&
       declaration.declarations.some(
-        ({ id, init }) => id.name === 'fixture' && init?.value === true,
+        ({ id, init }) =>
+          id.name === 'fixture' && (init?.value === true || init?.value === 'blank'),
       ),
   );
   if (!standalone) run('bun', 'run', 'build');

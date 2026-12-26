@@ -1,3 +1,4 @@
+import { openDocument } from '../behavior-fixture.mjs';
 import { engine } from '../engine.mjs';
 import { readFile } from 'node:fs/promises';
 import { webkit } from '@playwright/test';
@@ -10,21 +11,17 @@ export async function plain(
   body,
   { headers = {}, root = '', style = '', origin, until } = {},
 ) {
-  const at = (origin ?? new URL(page.url()).origin) + '/plain-' + Math.random();
-  await page.route(at, (route) =>
-    route.fulfill({
-      headers: { 'content-type': 'text/html; charset=utf-8', ...headers },
-      body:
-        `<!doctype html><html lang="en" data-fui="page" ${root}><title>Plain</title>` +
-        '<meta name="viewport" content="width=device-width">' +
-        '<link rel="stylesheet" href="/forma/styles/index.css">' +
-        `<style>${style}</style><body style="margin:1rem">` +
-        body +
-        '<script type="module">import { enhance } from "/forma/src/index.js";' +
-        'enhance(); document.documentElement.dataset.done = "";</script>',
-    }),
+  await openDocument(
+    page,
+    `<!doctype html><html lang="en" data-fui="page" ${root}><title>Plain</title>` +
+      '<meta name="viewport" content="width=device-width">' +
+      '<link rel="stylesheet" href="/forma/styles/index.css">' +
+      `<style>${style}</style><body style="margin:1rem">` +
+      body +
+      '<script type="module">import { enhance } from "/forma/src/index.js";' +
+      'enhance(); document.documentElement.dataset.done = "";</script>',
+    { origin, headers, until },
   );
-  await page.goto(at, { waitUntil: until });
   await page.locator('html[data-done]').waitFor({ state: 'attached' });
 }
 /** The same markup where no script will ever run. */

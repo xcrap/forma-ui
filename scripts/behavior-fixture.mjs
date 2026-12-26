@@ -56,9 +56,41 @@ async function bundle(options) {
 }
 
 const path = (mode) => '/__scene-' + mode + '.js';
+
+// Playwright routes turn off HTTP caching for the whole page, including every stylesheet,
+// font and script on the next visit. Give each document its own address on the preview
+// server instead. Keep it until the tab closes so reload and Back can still fetch it.
+const documents = new Map();
+const tabs = new WeakMap();
+let serial = 0;
+export function openDocument(page, body, { origin, headers, until } = {}) {
+  const path = '/__document-' + ++serial;
+  if (!tabs.has(page)) {
+    const paths = [];
+    tabs.set(page, paths);
+    page.once('close', () => {
+      for (const address of paths) documents.delete(address);
+    });
+  }
+  tabs.get(page).push(path);
+  documents.set(path, { body, headers });
+  return page.goto(new URL(path, origin ?? page.url()).href, { waitUntil: until });
+}
+
 export const fixtureScripts = {
   name: 'behavior-scripts',
   configurePreviewServer(server) {
+    server.middlewares.use((request, response, next) => {
+      const document = documents.get(request.url);
+      if (!document) return next();
+      response
+        .writeHead(200, {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store',
+          ...document.headers,
+        })
+        .end(document.body);
+    });
     for (const [mode, options] of Object.entries(scripts)) {
       let script;
       server.middlewares.use(path(mode), (_request, response, next) => {

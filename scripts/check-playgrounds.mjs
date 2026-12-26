@@ -394,14 +394,11 @@ async function readSample(page, lab, mode, renders, values, family, group, label
       label,
     );
   }
-  await Promise.all([
+  const [live] = await Promise.all([
+    waitForPreview(root, lab, mode, source, family, label),
     checkCopy(),
     checkSource(),
-    waitForPreview(root, lab, mode, source, family, label),
   ]);
-  // A new option replaces the React root or navigates the HTML frame. Resolve the
-  // live node only after this sample is ready, and share it just across its resizes.
-  const live = await root.elementHandle();
   try {
     for (const width of [320, 741, 1366]) {
       await page.setViewportSize({ width, height: 900 });
@@ -440,21 +437,28 @@ async function waitForPreview(root, lab, mode, source, family, label) {
       )
       .toBe(true);
   }
-  // Check and settle the same live root in one trip, retrying if it is still mounting.
+  // A new option replaces the React root or navigates the HTML frame. Reuse
+  // the exact node that settled, with no second selector lookup before resizing.
+  let live;
   await expect
     .poll(
-      () =>
-        root.evaluate(async (element, editor) => {
-          if (!element.isConnected || !element.querySelector('[data-fui]')) return false;
-          if (editor && element.querySelectorAll('.ProseMirror').length !== 1) return false;
+      async () => {
+        const handle = await root.evaluateHandle(async (element, editor) => {
+          if (!element.isConnected || !element.querySelector('[data-fui]')) return null;
+          if (editor && element.querySelectorAll('.ProseMirror').length !== 1) return null;
           await new Promise((resolve) =>
             requestAnimationFrame(() => requestAnimationFrame(resolve)),
           );
-          return element.isConnected;
-        }, family === 'editor'),
+          return element.isConnected ? element : null;
+        }, family === 'editor');
+        live = handle.asElement();
+        if (!live) await handle.dispose();
+        return Boolean(live);
+      },
       { message: 'Ready preview for ' + label, intervals: [16, 32, 64, 100] },
     )
     .toBe(true);
+  return live;
 }
 
 /**
@@ -524,15 +528,19 @@ async function checkStyle(page, lab, id, knobs) {
     await slider.press((await slider.evaluate((el) => el.value === el.max)) ? 'Home' : 'End');
     await expect(code).toContainText(knob.name);
     await lab.getByRole('button', { name: 'Reset ' + knob.label, exact: true }).click();
-    await expect(code).toHaveText(before, { useInnerText: false });
-    await expect(slider, id + ' keeps the focus on what was reset').toBeFocused();
+    await Promise.all([
+      expect(code).toHaveText(before, { useInnerText: false }),
+      expect(slider, id + ' keeps the focus on what was reset').toBeFocused(),
+    ]);
     await slider.press('End');
     await expect(reset).toBeEnabled();
     await reset.click();
     await expect(open, id + ' keeps the focus after a reset').toBeFocused();
   }
-  await expect(code).toHaveText(before, { useInnerText: false });
-  await expect(reset).toBeDisabled();
+  await Promise.all([
+    expect(code).toHaveText(before, { useInnerText: false }),
+    expect(reset).toBeDisabled(),
+  ]);
   await lab.getByRole('tab', { name: 'Options', exact: true }).click();
 }
 

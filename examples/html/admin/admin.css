@@ -43,6 +43,18 @@
     var(--fui-space-8);
 }
 
+/* The name can arrive before the role. Reserve both lines until the sidebar can size the
+   complete profile. On touch screens the button already has this height. */
+#account > [data-fui='button']:not(:has(small)) {
+  @media not (pointer: coarse) {
+    block-size: var(--fui-touch-target);
+    margin-block: calc((var(--fui-control-md) - var(--fui-space-1) - var(--fui-touch-target)) / 2);
+  }
+  [data-part='identity'] {
+    grid-template-rows: repeat(2, 1fr);
+  }
+}
+
 .skip {
   @apply fixed;
   z-index: 100;
