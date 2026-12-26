@@ -20,12 +20,26 @@ const colorRules = ['color-contrast', 'link-in-text-block'];
 const violations = [];
 let scans = 0;
 
-async function audit(target, name, selector = null, rules = null) {
+/** `opened` is what somebody has just opened. The size of what it covers was read before that. */
+async function audit(target, name, selector = null, rules = null, opened = null) {
   if (!(await target.evaluate(() => Boolean(window.axe)))) {
     await target.addScriptTag({ content: source });
   }
   const found = await target.evaluate(
-    async ({ selector, runOnly }) => {
+    async ({ selector, runOnly, opened }) => {
+      // The list can stand out of the element that opens.
+      const surfaces = opened ? Array.from(document.querySelectorAll(opened)) : [];
+      const covers = surfaces
+        .flatMap((surface) => [surface, ...surface.querySelectorAll('*')])
+        .map((part) => part.getBoundingClientRect());
+      const isCovered = ({ target }) => {
+        const node = document.querySelector(target);
+        if (!node || surfaces.some((surface) => surface.contains(node))) return false;
+        const { left, right, top, bottom } = node.getBoundingClientRect();
+        return covers.some(
+          (box) => left < box.right && right > box.left && top < box.bottom && bottom > box.top,
+        );
+      };
       // Native previews are scanned in their own documents once their contents have mounted.
       const context = selector ? document.querySelector(selector) : document;
       const result = await window.axe.run(context, {
@@ -34,14 +48,16 @@ async function audit(target, name, selector = null, rules = null) {
         runOnly,
       });
       return result.violations.flatMap((rule) =>
-        rule.nodes.map((node) => ({
-          rule: rule.id,
-          target: node.target,
-          reason: node.failureSummary,
-        })),
+        rule.nodes
+          .filter((node) => rule.id !== 'target-size' || !isCovered(node))
+          .map((node) => ({
+            rule: rule.id,
+            target: node.target,
+            reason: node.failureSummary,
+          })),
       );
     },
-    { selector, runOnly: rules ?? { type: 'tag', values: tags } },
+    { selector, runOnly: rules ?? { type: 'tag', values: tags }, opened },
   );
   violations.push(...found.map((issue) => ({ page: name, ...issue })));
   scans++;
@@ -114,7 +130,7 @@ async function checkOverlay(page, section, mode, id, theme, rules) {
   await settled(root.locator(opened));
   const target = mode === 'HTML' ? await nativeFrame(section) : page;
   const inside = mode === 'HTML' ? '[data-preview-content]' : null;
-  await audit(target, `${id}/${mode}/open ${theme}`, inside, rules);
+  await audit(target, `${id}/${mode}/open ${theme}`, inside, rules, opened);
   await page.keyboard.press('Escape');
   await expect(root.locator(opened)).toHaveCount(0);
 }
