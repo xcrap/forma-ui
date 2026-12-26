@@ -1,7 +1,7 @@
 import { composing } from './composing.js';
 import { focusInside } from './focus.js';
 import { checkRow, createMenuKeys, followPointer, pressLink } from './menu-keys.js';
-import { followPlace, placeBeside, seenIn, setOverlayOrigin } from './overlay-origin.js';
+import { followPlace, onSeen, placeBeside, seenIn, setOverlayOrigin } from './overlay-origin.js';
 import { createSubmenus, menuOf } from './submenu.js';
 import {
   answersEscape,
@@ -72,12 +72,11 @@ export function enhanceDropdown(root) {
     const box = anchor().getBoundingClientRect();
     const isRtl = win.getComputedStyle(anchor()).direction === 'rtl';
     const rtl = isRtl !== (root.dataset.align === 'end');
-    const seen = seenIn(win);
     // The styles place it, unless they cannot.
-    const isPlaced = !anchored || seen.covered;
+    const isPlaced = !anchored || seenIn(win).covered;
     surface.toggleAttribute('data-placed', isPlaced);
     if (!isPlaced) return;
-    const { x, y } = placeBeside(surface, box, { gap: 6, cap: '--_dropdown-room', rtl, seen });
+    const { x, y } = placeBeside(surface, box, { gap: 6, cap: '--_dropdown-room', rtl });
     surface.style.setProperty('--_dropdown-x', x + 'px');
     surface.style.setProperty('--_dropdown-y', y + 'px');
     setOverlayOrigin(surface, box, x, y);
@@ -147,10 +146,9 @@ export function enhanceDropdown(root) {
       const follow = followPlace(root, place);
       follow(surface, anchor());
       signal.addEventListener('abort', () => follow());
-      for (const node of [win, win.visualViewport])
-        node.addEventListener('resize', place, { signal });
-      for (const node of [doc, win.visualViewport])
-        node.addEventListener('scroll', place, { capture: true, passive: true, signal });
+      onSeen(win, place, signal);
+      win.addEventListener('resize', place, { signal });
+      doc.addEventListener('scroll', place, { capture: true, passive: true, signal });
     }
     // The browser watches for clicks outside an auto popover. The rest is up to this script.
     if (panel().getAttribute('popover') === 'manual')

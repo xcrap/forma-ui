@@ -24,15 +24,22 @@ export function seenIn(win) {
   };
 }
 
+/** Runs when a keyboard on the screen comes, goes or moves the page. */
+export function onSeen(win, run, signal) {
+  for (const type of ['resize', 'scroll'])
+    win.visualViewport.addEventListener(type, () => run(type), { passive: true, signal });
+}
+
 /**
  * Place a panel below or above its anchor: on the wanted side if it fits there, else on the one
  * with more room, where `cap` limits its height. With hardly any room on either side it keeps
- * its height and covers the anchor. `seen` leaves out what a keyboard on the screen covers.
+ * its height and covers the anchor. What a keyboard on the screen covers is no room.
  */
-export function placeBeside(surface, anchor, { gap, cap, rtl, above = false, seen }) {
+export function placeBeside(surface, anchor, { gap, cap, rtl, above = false }) {
   const edge = 4;
-  const { clientWidth, clientHeight } = surface.ownerDocument.documentElement;
-  const { covered, top, bottom } = seen ?? { top: 0, bottom: clientHeight };
+  const { defaultView, documentElement } = surface.ownerDocument;
+  const { clientWidth } = documentElement;
+  const { covered, top, bottom } = seenIn(defaultView);
   const over = anchor.top - top - gap - edge;
   const under = bottom - anchor.bottom - gap - edge;
   // The height without a cap that is still there from the last time.

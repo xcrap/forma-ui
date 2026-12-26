@@ -101,6 +101,17 @@ const cover = (page, top, bottom) =>
     [top, bottom],
   );
 
+/** The keyboard comes while a surface is open, and the surface moves out of its way. */
+async function staysAbove(page, expect, surface, bottom) {
+  await cover(page, 0, bottom);
+  await expect
+    .poll(async () => {
+      const { y, height } = await surface.boundingBox();
+      return y >= 0 && y + height <= bottom;
+    }, 'above the keyboard')
+    .toBe(true);
+}
+
 /** The words that a server puts into the region, and React in the browser, which takes them over. */
 const written = `
   import { StrictMode, useState } from 'react';
@@ -374,6 +385,49 @@ const checks = {
       await expect(list).toBeVisible();
       const { y, height } = await list.boundingBox();
       expect(y + height).toBeLessThanOrEqual(480);
+    },
+    'its bubble stays above the keyboard': async ({ page, expect }) => {
+      await page.setViewportSize({ width: 390, height: 780 });
+      const bubble = editor.replace('data-fui="editor"', 'data-fui="editor" data-toolbar="bubble"');
+      await plain(page, `<div style="padding-block:380px 900px">${bubble}</div>`);
+      await page.locator('[data-ready] [data-part="document"]').click();
+      await page.keyboard.press('ControlOrMeta+a');
+      const tools = page.getByRole('toolbar', { name: 'Tools' });
+      await expect(tools).toBeVisible();
+      await staysAbove(page, expect, tools, 380);
+    },
+  },
+  autocomplete: {
+    'its list stays above the keyboard': async ({ page, expect }) => {
+      await page.setViewportSize({ width: 390, height: 780 });
+      const names = ['Alfama', 'Belém', 'Chiado', 'Estrela', 'Graça', 'Lapa', 'Rato', 'Sé'];
+      await plain(
+        page,
+        `<div style="padding-block:360px 900px"><div data-fui="autocomplete"><input aria-label="Area" list="areas">
+        <datalist id="areas">${names.map((name) => `<option value="${name}"></option>`).join('')}</datalist></div></div>`,
+      );
+      await page.getByRole('combobox', { name: 'Area' }).click();
+      const list = page.getByRole('listbox');
+      await expect(list).toBeVisible();
+      await staysAbove(page, expect, list, 450);
+      // What somebody types into is never covered.
+      const field = await page.getByRole('combobox').boundingBox();
+      const { y, height } = await list.boundingBox();
+      expect(y + height <= field.y || y >= field.y + field.height).toBe(true);
+    },
+  },
+  'date-picker': {
+    'its calendar stays above the keyboard': async ({ page, expect }) => {
+      await page.setViewportSize({ width: 390, height: 940 });
+      await plain(
+        page,
+        `<div style="padding-block:440px 900px"><div data-fui="date-picker" data-typed><div data-part="fields">
+        <label>From <input type="date" value="2027-06-03"></label><label>To <input type="date" value="2027-06-10"></label></div></div></div>`,
+      );
+      await page.getByRole('button', { name: 'Choose date range' }).click();
+      const calendar = page.locator('[data-part="date-surface"]:popover-open');
+      await expect(calendar).toBeVisible();
+      await staysAbove(page, expect, calendar, 520);
     },
   },
   toast: {

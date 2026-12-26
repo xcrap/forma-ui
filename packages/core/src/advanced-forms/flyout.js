@@ -1,4 +1,4 @@
-import { placeBeside, setOverlayOrigin } from '../overlay-origin.js';
+import { onSeen, placeBeside, seenIn, setOverlayOrigin } from '../overlay-origin.js';
 import { around, focusedIn, followInput } from '../overlay-state.js';
 import { byFinger, closeOnEscape, focusLeft } from './shared.js';
 
@@ -109,7 +109,8 @@ export function bindFlyout(
     if (!shrinks) return height + boxOf().height + 32 > win.innerHeight;
     if (!anchor.matches('input')) return false;
     const { top, bottom } = boxOf();
-    const room = Math.max(top, win.innerHeight - bottom) - 10;
+    const seen = seenIn(win);
+    const room = Math.max(top - seen.top, seen.bottom - bottom) - 10;
     return height > room && room < 96;
   }
   function flow() {
@@ -255,6 +256,13 @@ export function bindFlyout(
       { capture: true, passive: true, signal },
     );
     win.addEventListener('resize', () => position(true), { signal });
+    // The keyboard of a phone comes after the panel has opened. A list then has to fit above it.
+    const follow = (type) => {
+      if (type === 'scroll') position();
+      else if (shrinks) settle();
+      else position(true);
+    };
+    onSeen(win, follow, signal);
     if (shrinks) return;
     // A month with one week less would leave a gap over its field.
     const sized = new win.ResizeObserver(() => position());

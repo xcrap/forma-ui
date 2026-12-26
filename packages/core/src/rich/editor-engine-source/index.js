@@ -568,6 +568,9 @@ export function mountEditor(root, library) {
   for (const [node, type] of [
     [doc, 'scroll'],
     [doc.defaultView, 'resize'],
+    // A keyboard on the screen, which covers a part of the page.
+    [doc.defaultView.visualViewport, 'resize'],
+    [doc.defaultView.visualViewport, 'scroll'],
   ])
     node.addEventListener(
       type,
