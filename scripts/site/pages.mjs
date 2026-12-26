@@ -1,6 +1,6 @@
 /* The pages of the docs at work: the menu, the search, the way from page to page. */
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test';
+import { launchChrome } from '../engine.mjs';
 import { expect, patience, quietOf } from '../patience.mjs';
 import { addressOf, guideIds } from '../../catalog/addresses.ts';
 import { selectLanguage, showExample } from '../catalog-browser.mjs';
@@ -439,8 +439,7 @@ async function checkHandedOn(open) {
 /** With larger type set in the browser the header still fits its window. */
 async function checkLargeType(origin) {
   for (const size of [20, 24, 32]) {
-    const browser = await chromium.launch({
-      channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+    const browser = await launchChrome({
       args: ['--blink-settings=defaultFontSize=' + size],
     });
     try {

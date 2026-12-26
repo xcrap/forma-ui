@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { chromium } from '@playwright/test';
+import { launchChrome } from './engine.mjs';
 import { build } from 'esbuild';
 import { agentCatalog } from './agent-catalog.mjs';
 
@@ -56,7 +56,7 @@ const { outputFiles } = await build({
   loader: { '.css': 'text' },
 });
 
-const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+const browser = await launchChrome();
 try {
   const page = await browser.newPage();
   await page.route('**/*', (route) => route.abort());

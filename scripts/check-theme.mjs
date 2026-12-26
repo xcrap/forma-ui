@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { chromium } from '@playwright/test';
+import { launchChrome } from './engine.mjs';
 import { expect } from './patience.mjs';
 import { createServer } from 'vite';
 import * as api from '../packages/core/src/theme.js';
@@ -15,7 +15,7 @@ let browser;
 try {
   await server.listen();
   const url = server.resolvedUrls.local[0];
-  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+  browser = await launchChrome();
   const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await context.newPage();
   const editor = page.getByRole('dialog', { name: 'Theme editor' });

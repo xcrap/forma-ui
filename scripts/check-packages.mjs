@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import { chromium } from '@playwright/test';
+import { launchChrome } from './engine.mjs';
 import { expect } from './patience.mjs';
 import { build as bundle } from 'esbuild';
 import { build, createServer, preview } from 'vite';
@@ -394,7 +394,7 @@ try {
   await build(config);
   server = await preview({ ...config, preview: { host: '127.0.0.1', port: 0 } });
   const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
-  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+  browser = await launchChrome();
   const page = await browser.newPage();
   const failures = [];
   page.on('pageerror', (error) => failures.push(error.message));

@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
+import { launchChrome } from './engine.mjs';
 import { selectLanguage, share, workers } from './catalog-browser.mjs';
 import { expect, leave, patience, quietOf, watch } from './patience.mjs';
 
@@ -108,7 +108,7 @@ try {
   for (const name of ['og:url', 'og:image'])
     assert.match(start, new RegExp(`${name}" content="https://example\\.github\\.io${top}`), name);
 
-  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+  browser = await launchChrome();
   const left = share(paths);
   const assigned = left.length;
   let links = 0;

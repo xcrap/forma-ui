@@ -73,10 +73,26 @@ export async function typeParts(page, ...parts) {
   }
 }
 
-export async function launch() {
-  const browser = await engines[engine].launch({
+/**
+ * Starts Chrome. Every check that needs it comes through here, because without the switch below a
+ * page can stop for good now and then on the machines of GitHub.
+ *
+ * Where Chrome draws without a graphics card, it draws what is just out of view in a job of the
+ * lowest priority. When other work wants its place, that job can end without a word to the one that
+ * shows the page, which then waits forever: https://issues.chromium.org/issues/590693531. With the
+ * switch nothing is drawn in such a job. It can go once a Chrome with the repair is in use here.
+ * Only on Linux: a Mac draws with its graphics card, never had the fault, and is better left alone.
+ */
+export const launchChrome = ({ args = [], ...options } = {}) =>
+  chromium.launch({
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+    ...options,
+    args: process.platform === 'linux' ? ['--disable-best-effort-tasks', ...args] : args,
   });
+
+export async function launch() {
+  if (inChromium) return launchChrome();
+  const browser = await engines[engine].launch();
   if (engine === 'webkit') {
     const page = await browser.newPage();
     followSafari(page);

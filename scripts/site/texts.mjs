@@ -249,6 +249,13 @@ async function checkAttributes() {
   assert.deepEqual(unexplained, [], 'Attributes of the examples that the reference leaves out');
 }
 
+/** Chrome is started in one place, with the switch that keeps its pages from stopping. */
+async function checkBrowsers() {
+  for (const file of files('scripts/**/*.mjs'))
+    if (!file.endsWith('engine.mjs'))
+      assert.ok(!/\bchromium\s*[,.}]/.test(await read(file)), file + ' starts Chrome by itself');
+}
+
 /** No page keeps the number of an older version. */
 async function checkVersions() {
   const { version } = JSON.parse(await read('package.json'));
@@ -278,4 +285,5 @@ export const texts = {
   events: checkEvents,
   attributes: checkAttributes,
   versions: checkVersions,
+  browsers: checkBrowsers,
 };

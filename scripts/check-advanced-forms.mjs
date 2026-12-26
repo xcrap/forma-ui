@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { chromium } from '@playwright/test';
+import { launchChrome } from './engine.mjs';
 import { expect } from './patience.mjs';
 import { createServer } from 'vite';
 import { openComponent, selectLanguage } from './catalog-browser.mjs';
@@ -20,7 +20,7 @@ let browser;
 try {
   await server.listen();
   const origin = server.resolvedUrls.local[0];
-  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+  browser = await launchChrome();
   const snapshotDirectory = process.env.FORMA_SCREENSHOTS;
   if (snapshotDirectory) await mkdir(snapshotDirectory, { recursive: true });
   const page = await browser.newPage();

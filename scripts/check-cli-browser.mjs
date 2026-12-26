@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { releaseBinary } from './cli-environment.mjs';
-import { chromium } from '@playwright/test';
+import { launchChrome } from './engine.mjs';
 import { expect, patience } from './patience.mjs';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
@@ -256,7 +256,7 @@ try {
     cwd: directory,
     stdio: 'inherit',
   });
-  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+  browser = await launchChrome();
   await checkFields(browser);
   await checkEditor(browser);
   for (const viewport of [
