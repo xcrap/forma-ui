@@ -81,14 +81,22 @@ export async function typeParts(page, ...parts) {
  * lowest priority. When other work wants its place, that job can end without a word to the one that
  * shows the page, which then waits forever: https://issues.chromium.org/issues/590693531. With the
  * switch nothing is drawn in such a job. It can go once a Chrome with the repair is in use here.
- * Only on Linux: a Mac draws with its graphics card, never had the fault, and is better left alone.
+ * Playwright's default headless shell on macOS also uses software rasterization (SwiftShader).
+ * Leave explicitly selected Mac browsers alone.
  */
-export const launchChrome = ({ args = [], ...options } = {}) =>
-  chromium.launch({
-    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+export const launchChrome = ({
+  args = [],
+  channel = process.env.PLAYWRIGHT_CHANNEL || undefined,
+  ...options
+} = {}) => {
+  const macShell = process.platform === 'darwin' && !channel && options.headless !== false;
+  return chromium.launch({
+    channel,
     ...options,
-    args: process.platform === 'linux' ? ['--disable-best-effort-tasks', ...args] : args,
+    args:
+      process.platform === 'linux' || macShell ? ['--disable-best-effort-tasks', ...args] : args,
   });
+};
 
 export async function launch() {
   if (inChromium) return launchChrome();

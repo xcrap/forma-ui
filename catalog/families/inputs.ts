@@ -45,9 +45,15 @@ export const inputs = [
       },
       {
         html: 'name, value, checked',
-        react: 'name, value or defaultValue',
+        react: 'name, value, defaultValue, onValueChange',
         detail:
           'Radios submit and reset with their form. Listen to change in HTML, or onValueChange in React. Without a name, the React control stays out of the submitted data.',
+      },
+      {
+        html: 'data-clearable, fui:before-segment-change',
+        react: 'clearable',
+        detail:
+          'Press a choice again to clear it. Use the arrows, Home or End to move between buttons and Space or Enter to choose. In React, an empty string means no choice in value, defaultValue and onValueChange. In HTML, wrap each label in a span. The script adds the buttons. To refuse a change, call preventDefault() on the event.',
       },
       {
         html: 'required, data-error-required',

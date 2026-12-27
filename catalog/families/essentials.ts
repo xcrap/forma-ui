@@ -502,13 +502,13 @@ export const essentials = [
     name: 'Pagination',
     category: 'Navigation',
     icon: ListOrdered,
-    description: 'Move through pages with real links or an in-place result list.',
+    description: 'Move through pages with links or change the results in place with buttons.',
     api: [
       {
-        html: 'a[rel="prev"], a[rel="next"]',
+        html: 'a[rel="prev"], a[rel="next"], button[data-part="previous"], button[data-part="next"]',
         react: 'previousLabel, nextLabel',
         detail:
-          'Optional adjacent-page links follow the current result and disable at the first or last page.',
+          'Give each arrow a visible label. Previous stops at the first page and Next stops at the last.',
       },
       {
         html: 'a[data-page]',
@@ -519,7 +519,19 @@ export const essentials = [
         html: '<li data-part="gap" aria-hidden="true">',
         react: 'count, href(page), siblings',
         detail:
-          'For many pages give their number and a function that returns an address. The first, the last and the ones around the current page are listed. siblings says how many on each side. The arrows never move.',
+          'For many pages, give their number and a function that returns each address. The first and last pages stay in view. siblings sets how many numbers appear on each side of the current page.',
+      },
+      {
+        html: 'button[type="button"][data-page]',
+        react: 'count, current, onPageChange(page)',
+        detail:
+          'For results without URLs, omit href and pages. The buttons request a page starting at 1. Update current when the results arrive. The current page button is disabled. Use links for pages that must work without scripts.',
+      },
+      {
+        html: 'button[disabled], aria-busy="true"',
+        react: 'disabled, loading',
+        detail:
+          'Either option prevents changes to the page and the number of rows. loading also marks the navigation busy for assistive technology.',
       },
       {
         html: '[data-part="status"], data-layout="compact"',
@@ -546,7 +558,7 @@ export const essentials = [
       {
         html: 'aria-current="page"',
         react: 'current',
-        detail: 'Use a one-based current page. Without a target, links navigate normally.',
+        detail: 'Number the first page 1. Links navigate normally unless you handle the change.',
       },
       {
         html: 'data-page-target',
@@ -558,7 +570,7 @@ export const essentials = [
         html: 'fui:before-page-change, fui:page-change',
         react: 'onPageChange(page)',
         detail:
-          'The first event comes before a link is followed. Call preventDefault() to load the page yourself, and read detail.page. The second follows a change in place. React does both for you.',
+          'The first event carries detail.page when a button is pressed or a link is followed. Call preventDefault() on a link to load the page yourself. The second event follows a change in the target. In React, onPageChange receives the page number.',
       },
       {
         html: '<a>',

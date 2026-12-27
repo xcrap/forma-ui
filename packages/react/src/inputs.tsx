@@ -41,7 +41,16 @@ export interface SegmentedOption<Value extends string = string> {
   disabled?: boolean | undefined;
 }
 
-export type SegmentedProps<Value extends string = string> = FieldsetProps & {
+type SegmentValue<Value extends string> = {
+  value?: Value | undefined;
+  defaultValue?: Value | undefined;
+  onValueChange?: ((value: Value) => void) | undefined;
+};
+
+export type SegmentedProps<
+  Value extends string = string,
+  Clearable extends boolean = false,
+> = FieldsetProps & {
   /** Leave it out only inside a FormField, which brings its own label. */
   legend?: ReactNode;
   /** Keep the legend for assistive technology only. */
@@ -50,9 +59,6 @@ export type SegmentedProps<Value extends string = string> = FieldsetProps & {
   options: readonly SegmentedOption<Value>[];
   /** The form field. Without it the choice stays out of the submitted data. */
   name?: string | undefined;
-  value?: Value | undefined;
-  defaultValue?: Value | undefined;
-  onValueChange?: ((value: Value) => void) | undefined;
   size?: ComponentSize | undefined;
   /** What the choice means. */
   tone?: Tone | undefined;
@@ -75,7 +81,10 @@ export type SegmentedProps<Value extends string = string> = FieldsetProps & {
         count: 'span';
       }>
     | undefined;
-};
+} & (Clearable extends true
+    ? /** Press the selected option again to clear it. An empty string means no choice. */
+      { clearable: true } & SegmentValue<Value | ''>
+    : { clearable?: false | undefined } & SegmentValue<Value>);
 
 /** One choice among a few, always in view. Native radios, so it submits and resets with its form. */
 export function Segmented<Value extends string = string>({
@@ -83,6 +92,7 @@ export function Segmented<Value extends string = string>({
   hideLegend,
   options,
   name,
+  clearable,
   value,
   defaultValue,
   onValueChange,
@@ -96,9 +106,17 @@ export function Segmented<Value extends string = string>({
   parts,
   ref,
   ...props
-}: SegmentedProps<Value>) {
+}: SegmentedProps<Value, boolean>) {
   const radioName = useRadioName(name);
-  const root = useBehavior<HTMLFieldSetElement>(segmentedBehaviors, { refresh: true });
+  const root = useBehavior<HTMLFieldSetElement>(segmentedBehaviors, {
+    refresh: true,
+    structure: clearable && JSON.stringify(options.map((option) => option.value)),
+    event: clearable ? 'fui:before-segment-change' : undefined,
+    onEvent(event) {
+      if (value !== undefined) event.preventDefault();
+      if (clearable) onValueChange?.(event.detail.value as Value | '');
+    },
+  });
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
     <fieldset
@@ -107,6 +125,7 @@ export function Segmented<Value extends string = string>({
         size,
         tone,
         appearance,
+        clearable,
         'icon-only': iconOnly,
         'full-width': fullWidth,
       })}
@@ -119,28 +138,31 @@ export function Segmented<Value extends string = string>({
         </legend>
       )}
       <div {...parts?.track} data-part="track">
-        {options.map((option) => (
-          <label {...parts?.option} key={option.value}>
-            <NativeBox
-              {...join(parts?.input, { onChange: () => onValueChange?.(option.value) })}
-              type="radio"
-              name={radioName}
-              form={form}
-              value={option.value}
-              {...choiceState(option.value, value, defaultValue)}
-              disabled={option.disabled}
-              required={required}
-              aria-label={iconOnly ? option.label : undefined}
-            />
-            {option.icon}
-            {!iconOnly && <span {...parts?.label}>{option.label}</span>}
-            {option.count != null && (
-              <span {...parts?.count} data-part="count">
-                {option.count}
-              </span>
-            )}
-          </label>
-        ))}
+        {options.map((option) => {
+          const choice = (
+            <label {...parts?.option} key={option.value}>
+              <NativeBox
+                {...join(parts?.input, { onChange: () => onValueChange?.(option.value) })}
+                type="radio"
+                name={radioName}
+                form={form}
+                value={option.value}
+                {...choiceState(option.value, value, defaultValue)}
+                disabled={option.disabled}
+                required={required}
+                aria-label={iconOnly ? option.label : undefined}
+              />
+              {option.icon}
+              {!iconOnly && <span {...parts?.label}>{option.label}</span>}
+              {option.count != null && (
+                <span {...parts?.count} data-part="count">
+                  {option.count}
+                </span>
+              )}
+            </label>
+          );
+          return clearable ? <span key={option.value}>{choice}</span> : choice;
+        })}
       </div>
     </fieldset>
   );

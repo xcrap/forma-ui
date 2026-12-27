@@ -1483,6 +1483,9 @@
     min-inline-size: 0;
     max-inline-size: calc(100vw - 0.75rem);
   }
+  :where([data-fui='popover']) > dialog[data-part='surface']::backdrop {
+    @apply bg-transparent overflow-hidden overscroll-contain;
+  }
   /* Beside a button at the edge of a phone there is no room for a form or a list. */
   @media (width < 30rem) {
     [data-fui='popover'][data-narrow='sheet'] > [data-part='surface'] {
@@ -1502,10 +1505,12 @@
         display calc(var(--fui-motion-duration) * 1.2);
       @apply transition-discrete;
     }
-    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:not(:popover-open) {
+    [data-fui='popover'][data-narrow='sheet']
+      > [data-part='surface']:not(:is(:popover-open, dialog[open])) {
       translate: 0 100%;
     }
-    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open {
+    [data-fui='popover'][data-narrow='sheet']
+      > [data-part='surface']:is(:popover-open, dialog[open]) {
       transition-duration: var(--fui-duration-slow);
     }
     [data-fui='popover'][data-narrow='sheet'] > [data-part='surface'][data-dragging] {
@@ -1522,14 +1527,17 @@
         display var(--fui-duration-fade);
       @apply transition-discrete;
     }
-    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
+    [data-fui='popover'][data-narrow='sheet']
+      > [data-part='surface']:is(:popover-open, dialog[open])::backdrop {
       @apply bg-fui-scrim;
     }
     @starting-style {
-      [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open {
+      [data-fui='popover'][data-narrow='sheet']
+        > [data-part='surface']:is(:popover-open, dialog[open]) {
         translate: 0 100%;
       }
-      [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
+      [data-fui='popover'][data-narrow='sheet']
+        > [data-part='surface']:is(:popover-open, dialog[open])::backdrop {
         @apply bg-transparent;
       }
     }

@@ -82,9 +82,29 @@ export type TabsProps<Value extends string = string> = Omit<
   onClose?: ((value: Value) => void) | undefined;
   /** `manual` waits for Enter or Space after the arrow keys, for panels that load. */
   activation?: 'automatic' | 'manual' | undefined;
+  /** Mount all panels by default, keep each after its first visit, or mount only the active one. */
+  mount?: 'always' | 'lazy' | 'active' | undefined;
+  /** Hide the tab list while another control chooses the panel through `value`. */
+  hideList?: boolean | undefined;
   /** `list` holds the tabs. */
   parts?: Parts<{ list: 'div'; tab: 'button'; panel: 'div' }> | undefined;
 } & TabsLook;
+
+// Each panel remembers its own visit. Moving it keeps that state and removing it clears it.
+function TabContent({
+  active,
+  mount,
+  children,
+}: {
+  active: boolean;
+  mount: TabsProps['mount'];
+  children: ReactNode;
+}) {
+  const [visited, setVisited] = useState(mount === 'lazy' && active);
+  const keep = mount === 'lazy' && (active || visited);
+  if (keep !== visited) setVisited(keep);
+  return active || mount === 'always' || keep ? children : null;
+}
 
 export function Tabs<Value extends string = string>({
   items,
@@ -95,6 +115,8 @@ export function Tabs<Value extends string = string>({
   onValueChange,
   onClose,
   activation,
+  mount = 'always',
+  hideList,
   appearance,
   size,
   tone,
@@ -150,7 +172,7 @@ export function Tabs<Value extends string = string>({
   // Also after a choice that the script made: React then writes a plain `hidden` on the old panel.
   useEffect(() => {
     root.current?.dispatchEvent(new Event('fui:refresh'));
-  }, [root, active?.value, orientation]);
+  }, [root, active?.value, orientation, hideList]);
 
   return (
     <div
@@ -160,7 +182,13 @@ export function Tabs<Value extends string = string>({
       data-fui="tabs"
       ref={root}
     >
-      <div {...parts?.list} role="tablist" aria-label={label} aria-orientation={orientation}>
+      <div
+        {...parts?.list}
+        role="tablist"
+        aria-label={label}
+        aria-orientation={hideList ? undefined : orientation}
+        hidden={hideList || parts?.list?.hidden}
+      >
         {items.map((item) => (
           <button
             {...join(parts?.tab, item.props)}
@@ -188,13 +216,15 @@ export function Tabs<Value extends string = string>({
         <div
           {...parts?.panel}
           key={item.value}
-          role="tabpanel"
+          role={hideList ? 'region' : 'tabpanel'}
           id={idOf('panel', item)}
           aria-labelledby={idOf('tab', item)}
           tabIndex={0}
           hidden={item !== active}
         >
-          {item.content}
+          <TabContent active={item === active} mount={mount}>
+            {item.content}
+          </TabContent>
         </div>
       ))}
     </div>

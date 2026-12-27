@@ -51,6 +51,8 @@ export interface FormaEventMap {
   'fui:before-accordion-change': CustomEvent<Section>;
   'fui:before-open-change': CustomEvent<OpenChange & ContextAbout>;
   'fui:before-page-change': CustomEvent<Page>;
+  /** An empty value clears the choice. */
+  'fui:before-segment-change': CustomEvent<Value>;
   'fui:before-tab-change': CustomEvent<Value>;
   'fui:before-tags-change': CustomEvent<Tags>;
   'fui:changes': CustomEvent<{ count: number; changed: boolean }>;

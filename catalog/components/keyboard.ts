@@ -146,11 +146,23 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
   ],
   popover: [
     ['Enter Space', 'Open it from its button.'],
+    ['Tab Shift+Tab', 'Move between controls inside a modal panel.'],
     ['Escape', 'Close it and return to the button.'],
   ],
   radio: radios,
   rating: radios,
-  segmented: radios,
+  segmented: [
+    ['Tab', 'Enter the group or move past it.'],
+    [
+      'ArrowLeft ArrowRight ArrowUp ArrowDown',
+      'Choose the next option. In a clearable group, move focus without changing the choice.',
+    ],
+    ['Home End', 'Focus the first or last available option in a clearable group.'],
+    [
+      'Enter Space',
+      'In a clearable group, choose the focused option or clear it if already selected.',
+    ],
+  ],
   resizable: [
     ['ArrowLeft ArrowRight', 'Move the divider that has focus.'],
     ['Home End', 'Make the panel as small or as large as it goes.'],

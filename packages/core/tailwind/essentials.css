@@ -1441,7 +1441,7 @@
   }
   [data-fui='pagination'][data-appearance='outline'] {
     --_edge: var(--fui-control-border);
-    a:any-link:not([aria-current='page'], :hover, :active) {
+    :is(a:any-link, button[data-page]):not([aria-current='page'], :hover, :active) {
       background: var(--fui-button-face);
     }
   }
@@ -1456,7 +1456,7 @@
   [data-fui='pagination'] ol {
     gap: var(--fui-pagination-gap, var(--fui-space-1));
   }
-  [data-fui='pagination'] a,
+  [data-fui='pagination'] :is(a, button:where([data-page])),
   [data-fui='pagination'] [data-part='gap'] {
     @apply box-border inline-flex items-center justify-center gap-fui-1;
     min-inline-size: var(--_size);
@@ -1469,23 +1469,37 @@
       color var(--fui-duration-fast) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
-  [data-fui='pagination'] a {
+  [data-fui='pagination'] :is(a, button:where([data-page])) {
     border-color: var(--_edge);
   }
+  [data-fui='pagination'] button:where([data-page]) {
+    @apply appearance-none bg-transparent;
+    margin: 0;
+    font: inherit;
+    &:enabled {
+      @apply cursor-pointer;
+    }
+  }
   [data-fui='pagination']
-    :is(a:not([aria-current='page']), [data-part='gap'], [data-part='summary']) {
+    :is(
+      :is(a, button:where([data-page])):not([aria-current='page']),
+      [data-part='gap'],
+      [data-part='summary']
+    ) {
     color: var(--fui-pagination-text, var(--fui-muted));
   }
   @media (hover: hover) {
-    [data-fui='pagination'] a:any-link:not([aria-current='page']):hover {
+    [data-fui='pagination']
+      :is(a:any-link, button:where([data-page]):enabled):not([aria-current='page']):hover {
       background: var(--fui-hover);
       color: var(--fui-pagination-text, var(--fui-text));
     }
   }
-  [data-fui='pagination'] a:any-link:not([aria-current='page']):active {
+  [data-fui='pagination']
+    :is(a:any-link, button:where([data-page]):enabled):not([aria-current='page']):active {
     background: var(--fui-pressed);
   }
-  [data-fui='pagination'] a[aria-current='page'] {
+  [data-fui='pagination'] :is(a, button)[aria-current='page'] {
     background: var(--_current);
     @apply border-transparent;
     color: var(--_current-ink);
@@ -1495,7 +1509,7 @@
     @apply hidden px-fui-2 whitespace-nowrap;
   }
   [data-fui='pagination'][data-layout='compact'] {
-    li:has(> a:not([rel])),
+    li:has(> :is(a:not([rel]), button[data-part='link'])),
     [data-part='gap'] {
       @apply hidden;
     }
@@ -1514,14 +1528,16 @@
   [data-fui='pagination'][data-size='lg'] {
     --_room: 30;
   }
-  [data-fui='pagination']:has(a[rel]:not([aria-label])) {
+  [data-fui='pagination']:has(
+    :is(a[rel], button[data-part='previous'], button[data-part='next']):not([aria-label])
+  ) {
     --_room: 36;
   }
   [data-fui='pagination']:has(> [data-part='summary'], > [data-part='page-size']) {
     --_room: 42;
   }
   [data-fui='pagination']:has(> [data-part='summary'], > [data-part='page-size']):has(
-      a[rel]:not([aria-label])
+      :is(a[rel], button[data-part='previous'], button[data-part='next']):not([aria-label])
     ) {
     --_room: 48;
   }
@@ -1566,7 +1582,7 @@
   }
   @container fui-pagination (max-width: 20em) {
     [data-fui='pagination'] ol:has([data-part='status']) {
-      li:has(> a:not([rel])),
+      li:has(> :is(a:not([rel]), button[data-part='link'])),
       [data-part='gap'] {
         @apply hidden;
       }
@@ -1958,7 +1974,7 @@
     [data-fui='slider'] input {
       --_slider-rail: var(--fui-slider-track-bg, var(--fui-control-strong));
     }
-    [data-fui='pagination'] a[aria-current='page'] {
+    [data-fui='pagination'] :is(a, button)[aria-current='page'] {
       @apply border-fui-control-strong;
     }
     [data-fui='navbar']:not([data-current], [data-placement='bottom'])
@@ -2500,27 +2516,31 @@
 }
 
 @layer fui.components {
-  [data-fui='pagination'] a:is([rel='prev'], [rel='next']) {
+  [data-fui='pagination'] :is(a[rel='prev'], button[data-part='previous']) {
     --_turn: 90deg;
   }
-  [data-fui='pagination'] a[rel='next'],
-  [data-fui='pagination']:dir(rtl) a[rel='prev'] {
+  [data-fui='pagination'] :is(a[rel='next'], button[data-part='next']),
+  [data-fui='pagination']:dir(rtl) :is(a[rel='prev'], button[data-part='previous']) {
     --_turn: -90deg;
   }
-  [data-fui='pagination']:dir(rtl) a[rel='next'] {
+  [data-fui='pagination']:dir(rtl) :is(a[rel='next'], button[data-part='next']) {
     --_turn: 90deg;
   }
   /* With a word beside it the arrow stands nearer to the edge. Alone it is in the middle. */
-  [data-fui='pagination'] a[rel='prev']:not([aria-label]) {
+  [data-fui='pagination'] :is(a[rel='prev'], button[data-part='previous']):not([aria-label]) {
     padding-inline: var(--fui-space-1-5) var(--fui-space-3);
   }
-  [data-fui='pagination'] a[rel='next']:not([aria-label]) {
+  [data-fui='pagination'] :is(a[rel='next'], button[data-part='next']):not([aria-label]) {
     padding-inline: var(--fui-space-3) var(--fui-space-1-5);
   }
   [data-fui='pagination']
-    a[rel='prev']:not(:has([data-fui='icon'], [data-part='direction-icon']))::before,
+    :is(a[rel='prev'], button[data-part='previous']):not(
+      :has([data-fui='icon'], [data-part='direction-icon'])
+    )::before,
   [data-fui='pagination']
-    a[rel='next']:not(:has([data-fui='icon'], [data-part='direction-icon']))::after {
+    :is(a[rel='next'], button[data-part='next']):not(
+      :has([data-fui='icon'], [data-part='direction-icon'])
+    )::after {
     content: '';
     @apply flex-none;
     inline-size: 0.875rem;
@@ -2531,7 +2551,8 @@
     @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
-  [data-fui='pagination'] [aria-disabled='true'] {
+  [data-fui='pagination'] [aria-disabled='true'],
+  [data-fui='pagination'] button[data-page]:disabled:not([aria-current='page']) {
     --fui-muted: var(--fui-text);
     @apply opacity-fui-disabled cursor-not-allowed;
   }
@@ -2698,7 +2719,7 @@
   /* Selection and progress are drawn with fills, which forced colors remove. */
   @media (forced-colors: active) {
     [data-fui='toggle'][aria-pressed='true'],
-    [data-fui='pagination'] a[aria-current='page'],
+    [data-fui='pagination'] :is(a, button)[aria-current='page'],
     [data-fui='navbar']
       [data-part='links']
       :is(

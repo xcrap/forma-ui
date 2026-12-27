@@ -6,7 +6,8 @@ import { faceOf } from './date-faces.js';
 import { bindTexts } from './date-text.js';
 import { daysText, isIso } from './day-text.js';
 import { bindPicker, emptyDate, holdsDate, pickerFooter } from './picker.js';
-import { civilToday, dayOf, daysOf, enhanceRange, glyph, updateDate } from './shared.js';
+import { civilToday, dayOf, daysOf, enhanceRange, updateDate } from './dates-shared.js';
+import { glyph } from './shared.js';
 
 /** One button in the place of the fields, for a toolbar: a name, then the days in words. */
 function rangeButton(root: HTMLElement, inputs: HTMLInputElement[]) {

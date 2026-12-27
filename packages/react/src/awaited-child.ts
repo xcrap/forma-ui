@@ -1,10 +1,10 @@
-import { use, type ReactElement } from 'react';
+import { use, type ReactNode } from 'react';
 
 /**
  * The child of a component that reads its props. A server component can send one before the code of
  * it is there, and React only waits for that when it draws the child.
  */
-export function awaitedChild<Child extends ReactElement>(child: Child): Child {
+export function awaitedChild<Child extends ReactNode>(child: Child): Child {
   const { $$typeof: kind, _payload: later } = Object(child) as {
     $$typeof?: symbol | undefined;
     _payload?: Promise<Child> | undefined;

@@ -9,7 +9,7 @@ import { localeOf } from '../locale.js';
 import { word } from '../words.js';
 import { daysFormat, isIso } from './day-text.js';
 import { daysIn, plain } from './read-date.js';
-import { civilToday, dayOf, daysOf } from './shared.js';
+import { civilToday, dayOf, daysOf } from './dates-shared.js';
 
 interface Day {
   y?: number;

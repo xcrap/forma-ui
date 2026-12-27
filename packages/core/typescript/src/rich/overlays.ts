@@ -1,15 +1,18 @@
 import type { OpenReason } from '../events.js';
+import { followSubmit, isOutside } from '../dialog.js';
 import { focusInside } from '../focus.js';
 import { checkRow, createMenuKeys, followPointer, pressLink } from '../menu-keys.js';
 import { followPlace, placeAround, placementOf, setOverlayOrigin } from '../overlay-origin.js';
 import {
   answersEscape,
+  around,
   askOpen,
   createFocusReturn,
   focusedIn,
   followInput,
   noteOutside,
   trackOpen,
+  wrapTab,
 } from '../overlay-state.js';
 import { createSubmenus, menuOf } from '../submenu.js';
 import { onSwipe } from '../on-swipe.js';
@@ -38,11 +41,29 @@ function floating(
   const life = new AbortController();
   const { signal } = life;
   const focus = createFocusReturn(panel, signal);
+  const dialog = panel instanceof win.HTMLDialogElement ? panel : undefined;
   let origin: Point | undefined;
   let returning = false;
   let refocus = false;
-  const isOpen = () => panel.matches(':popover-open');
-  const report = trackOpen(root, { isOpen, show, hide, signal, about });
+  const isOpen = () => (dialog ? dialog.open : panel.matches(':popover-open'));
+  // A retained tab or a closed parent dialog can hide a modal without unmounting it.
+  // Leave the page usable, remembering the requested state until the parent returns.
+  let suspended = false;
+  const report = trackOpen(root, {
+    isOpen: () => suspended || isOpen(),
+    floats: isOpen,
+    show,
+    hide,
+    signal,
+    about,
+  });
+  const hidden = () => !!root.closest('[hidden],dialog:not([open])') || !root.checkVisibility();
+  const parents =
+    dialog &&
+    new win.MutationObserver(() => {
+      if (suspended && !hidden()) show();
+      else if (dialog.open && hidden()) sync();
+    });
   function place() {
     if (!isOpen()) return;
     const from = triggerOf() ?? root;
@@ -75,29 +96,53 @@ function floating(
   const follow = followPlace(root, place);
   /** Catch up with the panel, whoever opened or closed it. */
   function sync() {
+    if (parents) {
+      if (dialog?.open && hidden()) {
+        suspended = true;
+        dialog.close();
+      }
+      if (suspended || isOpen()) {
+        for (const node of around(root))
+          parents.observe(node, { attributeFilter: ['hidden', 'open', 'style', 'class'] });
+      } else parents.disconnect();
+    }
     triggerOf()?.setAttribute('aria-expanded', String(isOpen()));
     place();
     follow(...(isOpen() && !signal.aborted ? [panel, triggerOf()] : []));
     if (isOpen()) focus.remember();
     else focus.forget();
-    if (signal.aborted || !report()) return;
+
+    if (signal.aborted || suspended || !report()) return;
     if (isOpen()) onOpen?.();
     else onClose?.();
   }
   function hide() {
+    if (suspended) {
+      suspended = false;
+      return sync();
+    }
     if (!isOpen()) return;
     returning = true;
+    // Nothing outside a modal can take focus until the browser releases it.
+    if (dialog) dialog.close();
     if (refocus) focus.restore(triggerOf());
     else focus.restoreLost(triggerOf());
     refocus = false;
-    panel.hidePopover();
+    if (!dialog) panel.hidePopover();
     returning = false;
     sync();
   }
   function show() {
     if (!root.isConnected) return;
+    if (dialog) {
+      suspended = hidden();
+      if (suspended) return sync();
+    }
     focus.remember();
-    if (!isOpen()) panel.showPopover();
+    if (!isOpen()) {
+      if (dialog) dialog.showModal();
+      else panel.showPopover();
+    }
     sync();
   }
   function open(reason?: OpenReason, point?: Point) {
@@ -114,11 +159,49 @@ function floating(
     'beforetoggle',
     (event) => {
       followInput(panel);
-      noteOutside(root, event);
+      if (!dialog) noteOutside(root, event);
     },
     { signal },
   );
   panel.addEventListener('toggle', sync, { signal });
+  if (dialog) {
+    // Delay dismissal until the actual click. On a touch screen the browser can otherwise
+    // remove the backdrop before it delivers the tap to the control at that point.
+    let backdrop = false;
+    dialog.addEventListener(
+      'pointerdown',
+      (event) => {
+        backdrop = isOutside(dialog, event);
+      },
+      { signal },
+    );
+    dialog.addEventListener('pointercancel', () => (backdrop = false), { signal });
+    dialog.addEventListener(
+      'cancel',
+      (event) => {
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        if (!backdrop && dialog.getAttribute('closedby') !== 'none') close('escape');
+      },
+      { signal },
+    );
+    dialog.addEventListener(
+      'click',
+      (event) => {
+        const dismiss = backdrop && isOutside(dialog, event);
+        backdrop = false;
+        if (!dismiss) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (dialog.getAttribute('closedby') === 'any') close('outside');
+      },
+      { signal },
+    );
+    dialog.addEventListener('keydown', (event) => wrapTab(dialog, event), { signal });
+    followSubmit(dialog, signal, () => askOpen(root, false, 'close'));
+    dialog.addEventListener('close', sync, { signal });
+    root.addEventListener('fui:put-away', hide, { signal });
+  }
   win.addEventListener('resize', place, { signal });
   doc.addEventListener(
     'scroll',
@@ -146,6 +229,7 @@ function floating(
     (event) => {
       if (!isOpen() || !answersEscape(event, root, panel)) return;
       event.preventDefault();
+      if (dialog?.getAttribute('closedby') === 'none') return;
       onEscape?.();
       close('escape');
     },
@@ -158,6 +242,7 @@ function floating(
     isReturning: () => returning,
     dispose() {
       life.abort();
+      parents?.disconnect();
       follow();
       if (!root.isConnected) return focus.restoreLost();
       hide();
@@ -170,6 +255,12 @@ function floating(
 }
 
 export function popoverParts(root: HTMLElement) {
+  const dialog = root.querySelector<HTMLDialogElement>(':scope > dialog[data-part="surface"]');
+  if (dialog)
+    return [
+      dialog,
+      root.querySelector<HTMLElement>('[commandfor="' + CSS.escape(dialog.id) + '"]'),
+    ];
   const panel = root.querySelector<HTMLElement>('[popover]');
   const buttons = Array.from(root.querySelectorAll<HTMLElement>('[popovertarget]'));
   return [panel, buttons.find((button) => !panel?.contains(button))];
@@ -181,16 +272,18 @@ export function enhancePopover(root: HTMLElement) {
   const doc = root.ownerDocument;
   const life = new AbortController();
   const { signal } = life;
+  const modal = panel instanceof doc.defaultView!.HTMLDialogElement;
   let timer: number | undefined;
   // Escape and the close control hold a hover preview shut until the pointer or focus comes back.
   let dismissed = false;
   const popup = floating(root, panel, () => trigger, { onEscape: () => (dismissed = true) });
-  const hover = () => root.hasAttribute('data-hover');
+  const hover = () => !modal && root.hasAttribute('data-hover');
   // On a narrow window it can be a sheet, which a finger pushes back down.
   if (root.dataset.narrow === 'sheet')
     onSwipe(panel, {
       signal,
-      edge: () =>
+      edge: ({ target, changedTouches: [{ clientX, clientY }] }) =>
+        (!modal || !isOutside(panel, { target, clientX, clientY })) &&
         doc.defaultView!.matchMedia('(width < 30rem)').matches && { vertical: true, sign: 1 },
       dismiss(_time, release) {
         popup.close('swipe');
@@ -199,18 +292,36 @@ export function enhancePopover(root: HTMLElement) {
         return true;
       },
     });
-  trigger?.addEventListener(
-    'click',
-    (event) => {
-      if (hover()) {
-        // A pointer or focus can open the preview before the click default runs.
-        event.preventDefault();
-        dismissed = false;
-        popup.open('trigger');
-      } else if (!askOpen(root, !popup.isOpen(), 'trigger')) event.preventDefault();
-    },
-    { signal },
-  );
+  function invoke(event: Event) {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    // Safari doesn't focus a button when it is tapped. Remember it for focus return too.
+    trigger?.focus({ preventScroll: true });
+    popup.open('trigger');
+  }
+  if (modal) {
+    if (trigger && 'commandForElement' in trigger)
+      panel.addEventListener(
+        'command',
+        (event) => {
+          if ((event as CommandEvent).command === 'show-modal') invoke(event);
+        },
+        { signal },
+      );
+    else trigger?.addEventListener('click', invoke, { signal });
+  } else
+    trigger?.addEventListener(
+      'click',
+      (event) => {
+        if (hover()) {
+          // A pointer or focus can open the preview before the click default runs.
+          event.preventDefault();
+          dismissed = false;
+          popup.open('trigger');
+        } else if (!askOpen(root, !popup.isOpen(), 'trigger')) event.preventDefault();
+      },
+      { signal },
+    );
   const enter = () => {
     clearTimeout(timer);
     if (hover() && !dismissed && !popup.isOpen()) popup.open('hover');
@@ -255,7 +366,8 @@ export function enhancePopover(root: HTMLElement) {
   panel.addEventListener(
     'click',
     (event) => {
-      if (!(event.target as HTMLElement).closest<HTMLElement>('[data-popover-close]')) return;
+      const button = (event.target as HTMLElement).closest<HTMLElement>('[data-popover-close]');
+      if (!button || button.closest('[data-fui="popover"]') !== root) return;
       dismissed = true;
       popup.close('close', true);
     },

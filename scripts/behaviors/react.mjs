@@ -802,6 +802,17 @@ export default {
     );
     await expect(scene.getByRole('heading', { level: 2, name: 'Today' })).toBeVisible();
   }),
+  popover: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const trigger = (window.child ??= late(<Button>Filters</Button>));
+       return <Popover modal triggerAsChild trigger={trigger}>Options</Popover>;`,
+      late,
+    );
+    await expect(scene.getByRole('button')).toHaveCount(1);
+    await scene.getByRole('button', { name: 'Filters' }).click();
+    await expect(scene.getByRole('dialog', { name: 'Filters' })).toBeVisible();
+  }),
   tooltip: checkLate(
     `return <Tooltip content="Hint">{(window.child ??= late(<button type="button">Save</button>))}</Tooltip>;`,
     'button',

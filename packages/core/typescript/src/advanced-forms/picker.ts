@@ -5,15 +5,8 @@ import { askOpen, trackOpen } from '../overlay-state.js';
 import { word } from '../words.js';
 import { faceOf, textOf } from './date-faces.js';
 import { bindFlyout, partId } from './flyout.js';
-import {
-  dateLocked,
-  formScope,
-  glyph,
-  markEmpty,
-  replacePopup,
-  unmarkEmpty,
-  updateDate,
-} from './shared.js';
+import { dateLocked, markEmpty, replacePopup, unmarkEmpty, updateDate } from './dates-shared.js';
+import { formScope, glyph } from './shared.js';
 
 interface PickerOptions {
   inputs: HTMLInputElement[];

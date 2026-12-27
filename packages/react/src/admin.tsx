@@ -70,7 +70,10 @@ export function FilterBar({
   );
 }
 
-export type MoreFiltersProps = Omit<PopoverProps, 'trigger' | 'hover'> & {
+export type MoreFiltersProps = Omit<
+  PopoverProps,
+  'trigger' | 'triggerAsChild' | 'modal' | 'hover'
+> & {
   /** The words on the button. How many of the filters are in use stands after them. */
   trigger?: ReactNode;
   applyLabel?: ReactNode;

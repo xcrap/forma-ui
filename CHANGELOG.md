@@ -1,5 +1,16 @@
 # Forma UI changelog
 
+## 0.5.0 (2026-12-27)
+
+Popovers can keep keyboard focus inside, and tabs can wait to load a panel until its first visit. Segmented controls can clear the current choice, and pagination works without page URLs.
+
+### New in components
+
+1. **Popover** can keep focus inside with `modal`. The first tap outside closes the panel without pressing anything underneath. In React, `triggerAsChild` lets your own button open it.
+2. React **Tabs** can keep a panel after its first visit with `mount="lazy"` or keep only the current content with `mount="active"`. Use `hideList` when a separate control chooses the panel.
+3. **Segmented control** can now clear the selection when you press the same option again. Set `clearable` in React or use `data-clearable` in HTML.
+4. React **Pagination** uses buttons when you supply `count`, `current` and `onPageChange` without URLs. Use `loading` or `disabled` to pause page changes.
+
 ## 0.4.1 (2026-12-27)
 
 Large tables open faster, and selecting items in a tree or filtering autocomplete suggestions takes less time. The `fui` command uses less memory and finds components more reliably in React projects.

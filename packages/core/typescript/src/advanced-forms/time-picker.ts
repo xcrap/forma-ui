@@ -7,7 +7,7 @@ import { faceOf } from './date-faces.js';
 import { bindTexts } from './date-text.js';
 import { isIso } from './day-text.js';
 import { bindPicker, emptyDate, holdsDate, pickerFooter } from './picker.js';
-import { civilToday, enhanceRange, updateDate } from './shared.js';
+import { civilToday, enhanceRange, updateDate } from './dates-shared.js';
 
 const DAY = 86_400;
 const mod = (value: number, size: number) => ((value % size) + size) % size;

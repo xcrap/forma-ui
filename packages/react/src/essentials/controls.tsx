@@ -118,7 +118,10 @@ function pagesAround(current: number, count: number, siblings: number) {
   return [1, 0, ...run(current - siblings, siblings * 2 + 1), 0, count];
 }
 
-export type PaginationProps = Omit<ComponentPropsWithRef<'nav'>, 'children'> & {
+export type PaginationProps<Control extends 'a' | 'button' = 'a'> = Omit<
+  ComponentPropsWithRef<'nav'>,
+  'children'
+> & {
   /** Every page, for a few of them. For many pages give `count` and `href` instead. */
   pages?:
     | readonly { href: string; label?: ReactNode; accessibleLabel?: string | undefined }[]
@@ -130,8 +133,12 @@ export type PaginationProps = Omit<ComponentPropsWithRef<'nav'>, 'children'> & {
   /** How many pages to list on each side of the current one. */
   siblings?: number | undefined;
   current?: number | undefined;
-  /** Receives the page instead of following its link. */
+  /** Receives the requested page. Omit `href` and `pages` for buttons controlled by `current`. */
   onPageChange?: ((page: number) => void) | undefined;
+  /** Disable page and page size changes. */
+  disabled?: boolean | undefined;
+  /** Disable changes and mark the navigation busy until the page arrives. */
+  loading?: boolean | undefined;
   previousLabel?: ReactNode;
   nextLabel?: ReactNode;
   /** `compact` shows the arrows and "3 of 13" at any width. */
@@ -153,17 +160,19 @@ export type PaginationProps = Omit<ComponentPropsWithRef<'nav'>, 'children'> & {
   parts?:
     | Parts<{
         list: 'ol';
-        link: 'a';
-        previous: 'a';
-        next: 'a';
+        link: Control;
+        previous: Control;
+        next: Control;
         gap: 'li';
         status: 'li';
         summary: 'span';
         'page-size': 'label';
       }>
     | undefined;
-};
+} & (Control extends 'button' ? { pages?: undefined; href?: undefined } : unknown);
 
+export function Pagination(props: PaginationProps<'button'>): ReactElement;
+export function Pagination(props: PaginationProps): ReactElement;
 export function Pagination({
   pages,
   count = pages?.length ?? 1,
@@ -171,6 +180,8 @@ export function Pagination({
   siblings,
   current = 1,
   onPageChange,
+  disabled,
+  loading,
   previousLabel,
   nextLabel,
   layout,
@@ -187,59 +198,77 @@ export function Pagination({
   parts,
   ref,
   ...props
-}: PaginationProps) {
+}: PaginationProps | PaginationProps<'button'>) {
   const word = useWords('pagination');
+  const buttons = !pages && !href;
+  const blocked = disabled || loading;
+  // Only links can switch between pages already present at the target.
+  const target = buttons ? undefined : targetId;
   const root = useBehavior<HTMLElement>(paginationBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   useEffect(() => {
     root.current?.dispatchEvent(new CustomEvent('fui:refresh', { detail: { page: current } }));
-  }, [current, targetId, root]);
+  }, [current, target, root]);
   useEffect(() => {
     const element = root.current;
     // With a target the script has turned the page already. Without one the app does.
-    const name = targetId ? 'fui:page-change' : 'fui:before-page-change';
+    const name = target ? 'fui:page-change' : 'fui:before-page-change';
     const turn = (event: Event) => {
-      if (!onPageChange) return;
+      if (!onPageChange || blocked || event.target !== element) return;
       event.preventDefault();
       onPageChange(Number((event as CustomEvent<{ page: string }>).detail.page));
     };
     element?.addEventListener(name, turn);
     return () => element?.removeEventListener(name, turn);
-  }, [root, onPageChange, targetId]);
+  }, [root, onPageChange, target, blocked]);
   const address = (page: number) =>
     page < 1 || page > count ? undefined : (href?.(page) ?? pages?.[page - 1]?.href);
-  // A place without an address is no link for a router.
-  const linkTo = (page: number) => (address(page) === undefined ? 'a' : linkAs);
+  const control = (page: number, text: ReactNode, name?: string, rel?: 'prev' | 'next') => {
+    const part = rel === 'prev' ? 'previous' : (rel ?? 'link');
+    const selected = !rel && page === current;
+    // An arrow at the end keeps an address, because without one it would lose the focus.
+    const url = address(page);
+    const atEnd = rel && url === undefined;
+    const destination = blocked ? undefined : atEnd ? address(current) : url;
+    const Control = buttons ? 'button' : destination === undefined ? 'a' : linkAs;
+    return (
+      <Control
+        {...parts?.[part]}
+        data-page={page}
+        aria-label={name ?? parts?.[part]?.['aria-label']}
+        aria-current={selected ? 'page' : undefined}
+        {...(buttons
+          ? {
+              type: 'button',
+              'data-part': part,
+              disabled: blocked || !onPageChange || selected || page < 1 || page > count,
+            }
+          : {
+              ...(rel && { rel }),
+              href: destination,
+              ...(blocked && { role: 'link' }),
+              ...((atEnd || blocked) && { 'aria-disabled': true }),
+            })}
+      >
+        {text}
+      </Control>
+    );
+  };
   // A list of pages without a limit has all of them. The script needs them to turn to one.
   const listed = pages && siblings === undefined ? count : (siblings ?? 1);
   const arrows = pages === undefined || layout === 'compact';
   const arrow = (rel: 'prev' | 'next', page: number, text: ReactNode, name: string) => {
     if (text == null && !arrows) return null;
-    // An arrow at the end keeps an address, because without one it would lose the focus.
-    const atEnd = address(page) === undefined;
-    const Link = linkTo(atEnd ? current : page);
-    return (
-      <li>
-        <Link
-          {...(rel === 'prev' ? parts?.previous : parts?.next)}
-          rel={rel}
-          data-page={page}
-          href={address(atEnd ? current : page)}
-          aria-label={text == null ? name : undefined}
-          aria-disabled={atEnd || undefined}
-        >
-          {text}
-        </Link>
-      </li>
-    );
+    return <li>{control(page, text, text == null ? name : undefined, rel)}</li>;
   };
   return (
     <nav
       {...props}
       {...styleOptions({ layout, size, tone, appearance })}
       data-fui="pagination"
-      data-page-target={targetId}
+      data-page-target={target}
       aria-label={label ?? word('label')}
+      aria-busy={loading || props['aria-busy']}
       ref={root}
     >
       {summary != null && (
@@ -250,18 +279,14 @@ export function Pagination({
       <ol {...parts?.list}>
         {arrow('prev', current - 1, previousLabel, word('previousLabel'))}
         {pagesAround(current, count, listed).map((page, place) => {
-          const Link = linkTo(page);
+          const item = pages?.[page - 1];
           return page ? (
             <li key={page}>
-              <Link
-                {...parts?.link}
-                data-page={page}
-                href={address(page)}
-                aria-label={pages?.[page - 1]?.accessibleLabel ?? word('pageLabel', { page })}
-                aria-current={current === page ? 'page' : undefined}
-              >
-                {pages?.[page - 1]?.label ?? page}
-              </Link>
+              {control(
+                page,
+                item?.label ?? page,
+                item?.accessibleLabel ?? word('pageLabel', { page }),
+              )}
             </li>
           ) : (
             <li {...parts?.gap} key={'gap-' + place} data-part="gap" aria-hidden="true">
@@ -282,6 +307,7 @@ export function Pagination({
           <SelectMenu
             size={size}
             search="never"
+            disabled={blocked}
             value={String(pageSize)}
             options={pageSizes.map((step) => ({ value: String(step), label: String(step) }))}
             onValueChange={(step) => onPageSizeChange?.(Number(step))}

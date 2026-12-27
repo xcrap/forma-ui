@@ -420,11 +420,13 @@ export type OverlayPlacement = {
   /** Point at the trigger. A panel that has to scroll drops the arrow. */
   arrow?: boolean | undefined;
 };
-export type PopoverProps = ComponentPropsWithRef<'div'> &
+export type PopoverProps<Modal extends boolean = false> = ComponentPropsWithRef<'div'> &
   OpenStateProps &
   OverlayPlacement & {
     /** The label of the button. Leave it out and use `open` to open the panel from elsewhere. */
     trigger?: ReactNode;
+    /** Use the button in `trigger` itself. It must pass its props to a button. */
+    triggerAsChild?: boolean | undefined;
     triggerProps?: Omit<ButtonProps, 'children' | 'type' | 'popoverTarget'> | undefined;
     label?: string | undefined;
     size?: ComponentSize | undefined;
@@ -433,10 +435,16 @@ export type PopoverProps = ComponentPropsWithRef<'div'> &
     /** Under 30rem of window, come from the bottom as a sheet. */
     narrow?: 'sheet' | undefined;
     hover?: boolean | undefined;
-    parts?: Parts<{ surface: 'div' }> | undefined;
-  };
+  } & (Modal extends true
+    ? {
+        /** Keep focus in the panel. Pressing outside closes it without activating the page. */
+        modal: true;
+        parts?: Parts<{ surface: 'dialog' }> | undefined;
+      }
+    : { modal?: false | undefined; parts?: Parts<{ surface: 'div' }> | undefined });
 export function Popover({
   trigger,
+  triggerAsChild,
   triggerProps,
   label,
   children,
@@ -448,42 +456,85 @@ export function Popover({
   gap,
   arrow,
   hover,
+  modal,
   parts,
   open,
   defaultOpen,
   onOpenChange,
   ref,
   ...props
-}: PopoverProps) {
+}: PopoverProps<boolean>) {
   const generatedId = useId();
   const id = props.id ? props.id + '-panel' : generatedId;
-  // Only a sheet can be pushed down, so the script starts again for another kind.
-  const root = useBehavior<HTMLDivElement>(popoverBehaviors, { structure: narrow });
+  const structure = `${narrow} ${!!modal} ${!!triggerAsChild}`;
+  const root = useBehavior<HTMLDivElement>(popoverBehaviors, { structure });
   useImperativeHandle(ref, () => root.current!, [root]);
-  useOpenState(root, { open, defaultOpen, onOpenChange }, narrow);
+  useOpenState(root, { open, defaultOpen, onOpenChange }, structure);
+  const candidate = triggerAsChild && awaitedChild(trigger);
+  const child = isValidElement<ButtonProps>(candidate) ? candidate : null;
+  const button = join(child?.props, triggerProps);
+  const triggerId = button?.id ?? id + '-trigger';
+  const invoker = {
+    ...button,
+    type: 'button' as const,
+    ...(modal
+      ? {
+          id: triggerId,
+          command: 'show-modal',
+          commandfor: id,
+          'aria-haspopup': 'dialog' as const,
+          'aria-controls': id,
+          'aria-expanded': false,
+        }
+      : { popoverTarget: id }),
+  };
   return (
     <div
       {...props}
-      {...styleOptions({ size, width, narrow, position, align, gap, arrow, hover })}
+      {...styleOptions({
+        size,
+        width,
+        narrow,
+        position,
+        align,
+        gap,
+        arrow,
+        hover: !modal && hover,
+      })}
       ref={root}
       data-fui="popover"
     >
-      {trigger != null && (
-        <Button variant="secondary" {...triggerProps} type="button" popoverTarget={id}>
-          {trigger}
-        </Button>
+      {child
+        ? cloneElement(child, invoker)
+        : trigger != null && (
+            <Button variant="secondary" {...invoker}>
+              {trigger}
+            </Button>
+          )}
+      {modal ? (
+        <dialog
+          aria-labelledby={!label && trigger != null ? triggerId : undefined}
+          aria-label={label}
+          {...parts?.surface}
+          {...{ closedby: 'any' }}
+          id={id}
+          data-part="surface"
+        >
+          {children}
+        </dialog>
+      ) : (
+        <div
+          {...parts?.surface}
+          id={id}
+          // The browser closes an auto popover on its own, which would overrule `open`.
+          popover={open === undefined ? 'auto' : 'manual'}
+          role="group"
+          aria-label={label}
+          data-part="surface"
+        >
+          {children}
+        </div>
       )}
-      <div
-        {...parts?.surface}
-        id={id}
-        // The browser closes an auto popover on its own, which would overrule `open`.
-        popover={open === undefined ? 'auto' : 'manual'}
-        role="group"
-        aria-label={label}
-        data-part="surface"
-      >
-        {children}
-      </div>
     </div>
   );
 }

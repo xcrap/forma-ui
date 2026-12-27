@@ -74,7 +74,7 @@
       --_ink: var(--fui-tabs-current-text, var(--fui-text));
     }
   }
-  :where([data-fui='tabs'] > [role='tablist'], nav[data-fui='tabs']) {
+  :where([data-fui='tabs'] > [role='tablist']:not([hidden]), nav[data-fui='tabs']) {
     @apply relative isolate box-border flex;
     gap: var(--_gap);
     @apply inline-fit max-inline-full;
@@ -322,7 +322,7 @@
       @apply text-fui-text;
     }
   }
-  :where([data-fui='tabs']) > [role='tabpanel']:not([hidden]) {
+  :where([data-fui='tabs']) > :is([role='tabpanel'], [role='region']):not([hidden]) {
     /* A slider, a list or a file field in here uses these names for lengths of its own. */
     --_track: initial;
     --_gap: initial;
@@ -331,10 +331,10 @@
     @apply pbs-fui-5;
   }
   /* A closed panel that the page search can look into is still there, and takes up a gap. */
-  :where([data-fui='tabs']) > [role='tabpanel'][hidden] {
+  :where([data-fui='tabs']) > :is([role='tabpanel'], [role='region'])[hidden] {
     @apply absolute;
   }
-  :where([data-fui='tabs']) > [role='tabpanel']:focus-visible {
+  :where([data-fui='tabs']) > :is([role='tabpanel'], [role='region']):focus-visible {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
     @apply rounded-fui-xs;
@@ -487,7 +487,7 @@
     &:where(:dir(rtl)) {
       transform-origin: var(--_overlay-origin, top right);
     }
-    &:where(:popover-open, [data-open]) {
+    &:where(:popover-open, dialog[open], [data-open]) {
       opacity: 1;
       @apply transform-none;
       transition-duration:
@@ -651,7 +651,7 @@
       [data-fui='context'] [data-part='surface'],
       [data-part='submenu'],
       [data-fui='popover'] [data-part='surface']
-    ):not(:is(:popover-open, [data-open])):has(dialog:modal) {
+    ):not(:is(:popover-open, dialog[open], [data-open])):has(dialog:modal) {
     @apply block;
   }
   /* A menu that is opened before it has rows shows once they arrive. */

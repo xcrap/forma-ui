@@ -168,6 +168,32 @@ const inClosed = (node: Element) =>
 const canHold = (node: Element) =>
   node.matches(focusable) && node.getClientRects().length > 0 && !inClosed(node);
 
+/** Keep Tab at the ends of a modal panel from moving to the browser's own controls. */
+export function wrapTab(panel: HTMLDialogElement, event: KeyboardEvent) {
+  if (event.defaultPrevented || event.key !== 'Tab' || event.ctrlKey || event.metaKey) return;
+  const active = event.target as Element;
+  if (active.closest('dialog') !== panel) return;
+  // A radio group has one Tab stop, even before anyone has made a selection.
+  const stops = Array.from(panel.querySelectorAll<HTMLElement>(focusable)).filter(
+    (node) =>
+      node.tabIndex >= 0 &&
+      canHold(node) &&
+      !node.matches(':disabled, [inert] *') &&
+      node.checkVisibility({ visibilityProperty: true }) &&
+      (!node.matches('input[type="radio"][name]:not(:checked, [name=""])') ||
+        node === active ||
+        !((node as HTMLInputElement).form ?? panel).querySelector(
+          `input[type="radio"][name="${CSS.escape((node as HTMLInputElement).name)}"]:is(:checked, :focus)`,
+        )),
+  );
+  const first = stops[0] ?? panel;
+  const last = stops.at(-1) ?? panel;
+  if (active === panel || active === (event.shiftKey ? first : last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+}
+
 /** Where the Tab key goes first in a part of the page, or next after a control in it. */
 export const firstControl = (part: ParentNode, after?: Element | null) =>
   Array.from(part.querySelectorAll<HTMLElement>(focusable)).find(

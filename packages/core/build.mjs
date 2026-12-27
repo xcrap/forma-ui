@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { transform } from 'esbuild';
 import { format, resolveConfig } from 'prettier';
 import { buildEditor } from '../../scripts/build-editor.mjs';
 
@@ -46,7 +47,12 @@ export async function buildCore() {
   for (const name of outputs) {
     const file = join(core, name);
     const code = readFileSync(join(dist, name), 'utf8');
-    const text = marker + (await format(code, { ...config, filepath: file }));
+    // Keep the implementation notes in TypeScript. Retain licenses, bundler annotations and
+    // all documentation in the public declarations.
+    const source = name.endsWith('.js')
+      ? (await transform(code, { legalComments: 'inline', charset: 'utf8' })).code
+      : code;
+    const text = marker + (await format(source, { ...config, filepath: file }));
     if (existing.get(name) === text) continue;
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);

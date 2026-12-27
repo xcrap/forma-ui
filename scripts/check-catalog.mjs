@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { expect, patience } from './patience.mjs';
+import { expect, patience, watch } from './patience.mjs';
 import { added } from '../catalog/additions.ts';
 import { addressOf } from '../catalog/addresses.ts';
 import { catalogData } from './catalog-data.mjs';
@@ -1158,6 +1158,7 @@ async function checkOpens(browser, origin, ids) {
   let all = 0;
   async function worker() {
     let page;
+    let watched;
     try {
       for (let next; (next = left.shift());) {
         const { id, width } = next;
@@ -1171,6 +1172,7 @@ async function checkOpens(browser, origin, ids) {
             reducedMotion: 'reduce',
           });
           page.setDefaultTimeout(patience);
+          watched = await watch(page);
           await page.addInitScript(() => {
             if (window !== window.top) return;
             localStorage.clear();
@@ -1194,7 +1196,13 @@ async function checkOpens(browser, origin, ids) {
           for (const slug of slugs) {
             const section = page.locator(`[data-doc-example="${slug}"]`);
             const root = previewRoot(section, mode);
-            await showExample(page, slug, mode);
+            try {
+              await showExample(page, slug, mode);
+            } catch (error) {
+              const frozen = await watched.frozen();
+              if (!frozen) throw error;
+              throw new Error(`${error.message}: the page ${frozen}`, { cause: error });
+            }
             await expect(root).toBeVisible();
             const own = await root.evaluate(inspectControls, { id, touch });
             const { count, faults: found } = await section.evaluate(openAll);
@@ -1305,6 +1313,14 @@ await withCatalog(async (browser, origin) => {
       // Every mode ends at 1366 px, where the following mode starts.
       if (index === 0) await page.setViewportSize({ width: 320, height: 900 });
       await selectLanguage(page, mode);
+      // The radio updates immediately. Detail swaps the examples and restores the
+      // scroll position later. Wait for that render before clicking the first link.
+      if (mode === 'React')
+        await expect(page.locator('.doc-setup .doc-import code')).toContainText('formafui/react');
+      else
+        await expect(page.locator('.doc-setup [aria-label="Tailwind setup"]')).toHaveCount(
+          mode === 'Tailwind' ? 1 : 0,
+        );
       lastLanguage.set(page, mode);
       // A revealed example stays mounted. Resize the page once per width, checking every
       // preview at every width before interacting with anything that changes its contents.

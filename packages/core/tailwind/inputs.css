@@ -183,12 +183,14 @@
     padding-inline: 0;
   }
   @media (hover: hover) {
-    [data-fui='segmented'] label:has(:enabled):hover {
+    [data-fui='segmented'] label:has(:enabled):hover,
+    [data-fui='segmented'] label:has(+ button:enabled:hover) {
       @apply text-fui-text;
     }
   }
   /* The next segment answers the press before the thumb gets there. */
-  [data-fui='segmented'] label:has(:enabled):not(:has(:checked)):active {
+  [data-fui='segmented'] label:has(:enabled):not(:has(:checked)):active,
+  [data-fui='segmented'] label:has(+ button:enabled:active):not(:has(:checked)) {
     background: var(--fui-hover);
     @apply text-fui-text;
   }
@@ -196,26 +198,42 @@
   [data-fui='segmented'] label:has(:checked):is(*, :hover) {
     color: var(--_ink);
   }
-  /* The radio covers its segment and the track around it, so no pixel in the control is dead. */
-  [data-fui='segmented'] input {
+  /* A clearable segment has a button in front of its label. */
+  [data-fui='segmented'][data-clearable] > [data-part='track'] > span {
+    @apply relative grid;
+  }
+  [data-fui='segmented'][data-clearable] > [data-part='track'] > span > button {
+    @apply bg-transparent cursor-pointer;
+    border: 0;
+    padding: 0;
+    &:disabled {
+      @apply cursor-not-allowed;
+    }
+  }
+  /* The control covers its segment and the track around it, so no pixel in the control is dead. */
+  [data-fui='segmented'] input,
+  [data-fui='segmented'][data-clearable] > [data-part='track'] > :where(span) > button {
     @apply appearance-none absolute;
     inset: calc(var(--_inset) * -1) calc(var(--_gap) * -0.5);
     margin: 0;
     border-radius: inherit;
     outline: 0;
+  }
+  [data-fui='segmented'] input {
     cursor: inherit;
   }
   /* An icon alone lies over its radio, which has the name to show. */
   [data-fui='segmented'] input[aria-label] ~ :is(span, svg, img, [data-fui]) {
     @apply pointer-events-none;
   }
-  [data-fui='segmented'] label:first-child > input {
+  [data-fui='segmented'] > [data-part='track'] > :first-child :is(input, button) {
     inset-inline-start: calc(var(--_inset) * -1);
   }
-  [data-fui='segmented'] label:last-child > input {
+  [data-fui='segmented'] > [data-part='track'] > :last-child :is(input, button) {
     inset-inline-end: calc(var(--_inset) * -1);
   }
-  [data-fui='segmented'] label:has(:focus-visible) {
+  [data-fui='segmented'] label:has(:focus-visible),
+  [data-fui='segmented'] label:has(+ button:focus-visible) {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: 0;
     @apply snap-center;
@@ -256,7 +274,7 @@
     &[data-size='sm']:not([data-icon-only]) label {
       padding-inline: var(--fui-segmented-padding, var(--fui-space-2));
     }
-    &[data-full-width] label {
+    &[data-full-width] > [data-part='track'] > * {
       @apply grow;
     }
   }

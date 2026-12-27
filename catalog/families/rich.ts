@@ -975,6 +975,18 @@ export const rich = [
           'Click outside or press Escape to dismiss. The panel is repositioned within the viewport.',
       },
       {
+        html: '<button command="show-modal" commandfor="filters"> and <dialog id="filters" data-part="surface" closedby="any">',
+        react: 'modal',
+        detail:
+          'Keep focus inside until the panel closes. Escape and a press outside return focus to the button. The first tap outside only closes the panel. Give it a label and include a Button with data-popover-close. The panel opens on activation even if hover is set.',
+      },
+      {
+        html: 'React only',
+        react: 'triggerAsChild',
+        detail:
+          'Pass a Button as trigger to use it directly, keeping its ref and click handler. A custom component must pass its props to a button. Leave triggerAsChild off for text or an icon inside the standard button.',
+      },
+      {
         html: 'data-position, data-gap',
         react: 'position, gap',
         detail:
@@ -990,7 +1002,7 @@ export const rich = [
         html: 'fui:before-open-change, fui:open-change',
         react: 'open, defaultOpen, onOpenChange(open, { reason })',
         detail:
-          'Control the panel or follow it. In HTML, preventDefault() on the first event refuses the change and panel.showPopover() opens it from a script. Use popover="manual" to refuse an outside click as well. The reason is trigger, close, escape, outside, hover or swipe. The trigger is optional.',
+          'Control the panel or follow it. In HTML, preventDefault() on the first event refuses the change. Use panel.showModal() for a modal panel or panel.showPopover() for a regular one. Use popover="manual" to refuse an outside click on a regular panel. The reason is trigger, close, escape, outside, hover or swipe. The trigger is optional.',
       },
       {
         html: 'data-size="sm | lg"',

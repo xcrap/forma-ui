@@ -6,6 +6,9 @@ import 'formafui/styles/base.css';
 import {
   Button,
   FilePicker,
+  Pagination,
+  Popover,
+  type PopoverProps,
   SelectMenu,
   Tabs,
   ToastTrigger,
@@ -16,7 +19,7 @@ import {
 import { DatePicker, Gallery, PhoneInput, Slider, TagsInput } from 'formafui/react';
 import { FormField, Input } from 'formafui/react/primitives';
 import { Sidebar, Tree } from 'formafui/react/workspace';
-import { NumberInput, Segmented } from 'formafui/react/inputs';
+import { NumberInput, Segmented, type SegmentedProps } from 'formafui/react/inputs';
 import { Heatmap, Stat } from 'formafui/react/insights';
 import { AlertDialog, Banner } from 'formafui/react/surfaces';
 import {
@@ -51,8 +54,41 @@ export const controls = (
     </ToastTrigger>
     <ToastRegion id="save-notice" />
     <Tabs label="View" items={items} onValueChange={(value) => value.toUpperCase()} />
+    <Tabs label="Reports" items={items} hideList mount="lazy" value="article" />
+    <Tabs label="Preview" items={items} mount="active" />
+    <Popover
+      modal
+      triggerAsChild
+      trigger={<Button>Reports</Button>}
+      open={false}
+      onOpenChange={(_, { reason }) => reason === 'outside'}
+      parts={{ surface: { ref: (dialog) => void dialog?.open } }}
+    />
+    <Pagination
+      current={2}
+      count={10}
+      onPageChange={(page) => page.toFixed()}
+      loading={false}
+      parts={{ next: { ref: (button) => void button?.disabled } }}
+    />
+    <Pagination
+      current={2}
+      count={10}
+      href={(page) => '?page=' + page}
+      disabled
+      parts={{ next: { onClick: (event) => event.currentTarget.href } }}
+    />
   </>
 );
+
+/** Wrappers can still supply the panel label themselves. */
+export function Filters(props: Omit<PopoverProps, 'label'>) {
+  return <Popover {...props} label="Filters" />;
+}
+
+export function Plan(props: Omit<SegmentedProps<'free' | 'pro'>, 'legend'>) {
+  return <Segmented {...props} legend="Plan" />;
+}
 
 export function mount(region: HTMLElement, picker: HTMLElement) {
   const stopEnhancements = enhance(region);
@@ -107,6 +143,7 @@ export function partial(region: HTMLElement) {
 export function Choices() {
   const { appearance, setAppearance } = useAppearance();
   const [plan, setPlan] = useState<'free' | 'pro'>('free');
+  const [filter, setFilter] = useState<'' | 'free' | 'pro'>('');
   const [several, setSeveral] = useState<('free' | 'pro')[]>(['free']);
   const [price, setPrice] = useState(20);
   const [range, setRange] = useState<[number, number]>([20, 40]);
@@ -118,6 +155,15 @@ export function Choices() {
   return (
     <>
       <Segmented legend="Plan" options={plans} value={plan} onValueChange={setPlan} />
+      <Segmented
+        clearable
+        legend="Filter"
+        options={plans}
+        value={filter}
+        onValueChange={setFilter}
+      />
+      {/* @ts-expect-error Clearing the selection also reports the empty string. */}
+      <Segmented clearable legend="Plan" options={plans} onValueChange={setPlan} />
       <Segmented
         legend="Mode"
         options={[

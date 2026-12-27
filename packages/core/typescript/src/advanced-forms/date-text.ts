@@ -17,7 +17,8 @@ import { nativeFields, putInFront } from './date-faces.js';
 import { daysText, exampleOf, hasSeconds, isIso, isoText, lettersOf, sizeOf } from './day-text.js';
 import { readDate, spaceOut } from './read-date.js';
 import { readDays } from './read-days.js';
-import { civilToday, dateLocked, writeInput } from './shared.js';
+import { civilToday, dateLocked } from './dates-shared.js';
+import { writeInput } from './shared.js';
 
 let count = 0;
 const idOf = (element: Element) => (element.id ||= 'fui-date-label-' + ++count);

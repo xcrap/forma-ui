@@ -464,9 +464,9 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
   ],
   pagination: [
     native('list', 'All the pages', 'ol'),
-    native('link', 'One page', 'a'),
-    native('previous', 'The arrow back', '[rel="prev"]'),
-    native('next', 'The arrow on', '[rel="next"]'),
+    native('link', 'One page', ':is(a:not([rel]), button[data-part="link"])'),
+    native('previous', 'The arrow back', ':is(a[rel="prev"], button[data-part="previous"])'),
+    native('next', 'The arrow on', ':is(a[rel="next"], button[data-part="next"])'),
     { name: 'gap', detail: 'The dots between pages' },
     { name: 'status', detail: 'Which page of how many' },
     { name: 'summary', detail: 'Which rows of how many' },

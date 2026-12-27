@@ -69,9 +69,8 @@ export function uploadQueue(
   const inState = (state: State) => Array.from(batch).filter((job) => job.state === state);
 
   function button(job: Job, name: string, label: string, content: string) {
-    const node = part(doc, 'button', name);
+    const node = part(doc, 'button', name, content);
     node.type = 'button';
-    node.append(content);
     node.setAttribute('aria-label', word(root, label, { name: job.file.name }));
     return node;
   }

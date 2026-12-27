@@ -14,8 +14,6 @@ import {
   enhanceRange,
   firstDayOf,
   fitsRule,
-  focusLeft,
-  formScope,
   iso,
   lengthRule,
   markEmpty,
@@ -26,7 +24,8 @@ import {
   replacePopup,
   unmarkEmpty,
   updateDate,
-} from './shared.js';
+} from './dates-shared.js';
+import { focusLeft, formScope } from './shared.js';
 
 interface CalendarOptions {
   inputs: HTMLInputElement[];

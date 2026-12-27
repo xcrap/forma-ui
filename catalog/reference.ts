@@ -306,6 +306,18 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'The arrow keys only move the focus, and Enter opens. For panels that take time to load.',
     },
     {
+      react: 'mount',
+      html: 'React only',
+      detail:
+        'By default, "always" renders the contents of every panel. Choose "lazy" to render each panel on its first visit and keep its state, or "active" to unmount its contents when you leave it.',
+    },
+    {
+      react: 'hideList',
+      html: 'React only',
+      detail:
+        'Hide the tab list when another control chooses the panel. For example, on a phone, give a Segmented control and Tabs the same value and onValueChange. The active panel becomes a named region.',
+    },
+    {
       react: '<TabLinks items label linkAs />',
       html: '<nav data-fui="tabs"> with links',
       detail:

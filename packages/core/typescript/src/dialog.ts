@@ -41,7 +41,7 @@ export function closeDialog(
   if (dialog.open && askToClose(dialog, reason, value)) dialog.close(value);
 }
 
-function isOutside(
+export function isOutside(
   dialog: HTMLDialogElement,
   { target, clientX: x, clientY: y }: Pick<MouseEvent, 'target' | 'clientX' | 'clientY'>,
 ) {
@@ -131,6 +131,25 @@ function enableSheetDrag(dialog: HTMLDialogElement, signal: AbortSignal) {
   );
 }
 
+export function followSubmit(
+  dialog: HTMLDialogElement,
+  signal: AbortSignal,
+  allow: (value?: string) => boolean,
+) {
+  // On the root of the tree, so the page's own submit handlers have their say first.
+  dialog.getRootNode().addEventListener(
+    'submit',
+    (event) => {
+      const { target: form, submitter } = event as SubmitEvent & { target: HTMLFormElement };
+      const method = submitter?.getAttribute('formmethod') ?? form.getAttribute('method');
+      if (event.defaultPrevented || method?.toLowerCase() !== 'dialog') return;
+      if (form.closest('dialog') !== dialog || !dialog.open) return;
+      if (!allow(submitter?.getAttribute('value') ?? undefined)) event.preventDefault();
+    },
+    { signal },
+  );
+}
+
 function enhanceDialog(dialog: HTMLDialogElement) {
   const doc = dialog.ownerDocument;
   const win = doc.defaultView!;
@@ -207,19 +226,7 @@ function enhanceDialog(dialog: HTMLDialogElement) {
   win.addEventListener('click', () => (pressedOutside = false), { signal });
   if (!('closedBy' in win.HTMLDialogElement.prototype)) closeOutside(dialog, signal);
   enableSheetDrag(dialog, signal);
-  // On the root of the tree, so the page's own submit handlers have their say first.
-  dialog.getRootNode().addEventListener(
-    'submit',
-    (event) => {
-      const { target: form, submitter } = event as SubmitEvent & { target: HTMLFormElement };
-      const method = submitter?.getAttribute('formmethod') ?? form.getAttribute('method');
-      if (event.defaultPrevented || method?.toLowerCase() !== 'dialog') return;
-      if (form.closest('dialog') !== dialog || !dialog.open) return;
-      if (!askToClose(dialog, 'close', submitter?.getAttribute('value') ?? undefined))
-        event.preventDefault();
-    },
-    { signal },
-  );
+  followSubmit(dialog, signal, (value) => askToClose(dialog, 'close', value));
   return () => {
     observer.disconnect();
     life.abort();

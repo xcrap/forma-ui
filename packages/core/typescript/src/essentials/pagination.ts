@@ -28,11 +28,12 @@ export function enhancePagination(nav: HTMLElement) {
     const status = nav.querySelector<HTMLElement>('[data-part="status"]');
     if (status) status.textContent = status.textContent.replace(/\p{N}+/u, String(index + 1));
     for (const control of nav.querySelectorAll<HTMLAnchorElement>('a[rel="prev"], a[rel="next"]')) {
-      const to = listed[index + (control.rel === 'next' ? 1 : -1)];
+      const to = listed[index + (control.rel === 'next' ? 1 : -1)]?.getAttribute('href');
       // An arrow at the end keeps its address, because without one it would lose the focus.
-      if (to) control.setAttribute('href', to.getAttribute('href')!);
-      if (to) control.removeAttribute('aria-disabled');
-      else control.setAttribute('aria-disabled', 'true');
+      if (to != null) {
+        control.setAttribute('href', to);
+        control.removeAttribute('aria-disabled');
+      } else control.setAttribute('aria-disabled', 'true');
     }
     return true;
   }
@@ -42,17 +43,26 @@ export function enhancePagination(nav: HTMLElement) {
     const index = listed.findIndex((link) => link.getAttribute('aria-current') === 'page');
     return listed[index + (arrow.rel === 'next' ? 1 : -1)]?.dataset.page;
   }
+  function request(page: string) {
+    return nav.dispatchEvent(
+      new CustomEvent('fui:before-page-change', {
+        bubbles: true,
+        cancelable: true,
+        detail: { page },
+      }),
+    );
+  }
   function click(event: MouseEvent) {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    )
+    if (event.defaultPrevented || event.button !== 0) return;
+    const target = event.target as HTMLElement;
+    const button = target.closest<HTMLButtonElement>('button[data-page]');
+    if (button && nav.contains(button)) {
+      // The application decides when to show the requested page.
+      if (button.dataset.page && !button.matches(':disabled')) request(button.dataset.page);
       return;
-    const clicked = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
+    }
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const clicked = target.closest<HTMLAnchorElement>('a[href]');
     if (!clicked || !nav.contains(clicked)) return;
     if (clicked.getAttribute('aria-disabled') === 'true') return event.preventDefault();
     const link =
@@ -61,12 +71,7 @@ export function enhancePagination(nav: HTMLElement) {
         : clicked;
     const page = link?.dataset.page ?? pageBeside(clicked);
     if (!page) return;
-    const before = new CustomEvent('fui:before-page-change', {
-      bubbles: true,
-      cancelable: true,
-      detail: { page },
-    });
-    if (!nav.dispatchEvent(before)) return event.preventDefault();
+    if (!request(page)) return event.preventDefault();
     if (!nav.dataset.pageTarget || !link || !select(link)) return;
     event.preventDefault();
     nav.dispatchEvent(

@@ -237,19 +237,29 @@ export async function showExample(page, slug, mode) {
       : mode === 'React'
         ? '.react-example [data-preview-content] [data-fui]'
         : 'iframe, .react-example [data-preview-content]';
-  const ready = await page.waitForFunction(
-    ({ slug, selector, single }) => {
-      const sections = document.querySelectorAll(`[data-doc-example="${CSS.escape(slug)}"]`);
-      if (sections.length !== 1) return false;
-      const section = sections[0];
-      section.scrollIntoView({ block: 'center', behavior: 'instant' });
-      return single
-        ? section.querySelectorAll(selector).length === 1
-        : !!section.querySelector(selector);
-    },
-    { slug, selector, single: mode === 'HTML' },
-    { timeout: patience },
-  );
+  const ready = await page
+    .waitForFunction(
+      ({ slug, selector, single }) => {
+        const sections = document.querySelectorAll(`[data-doc-example="${CSS.escape(slug)}"]`);
+        if (sections.length !== 1) return false;
+        const section = sections[0];
+        // Only the preview starts its lazy frame. Centering the entire example can
+        // put a long code block in the viewport while its preview stays above it.
+        const stage = section.querySelector('.detail-stage') ?? section;
+        const { top, bottom } = stage.getBoundingClientRect();
+        if (top > innerHeight / 2 || bottom < innerHeight / 2)
+          stage.scrollIntoView({ block: 'center', behavior: 'instant' });
+        return single
+          ? section.querySelectorAll(selector).length === 1
+          : !!section.querySelector(selector);
+      },
+      { slug, selector, single: mode === 'HTML' },
+      { timeout: patience },
+    )
+    .catch((cause) => {
+      const where = `${page.url()}#${slug} ${mode ?? 'preview'} at ${page.viewportSize()?.width}px`;
+      throw new Error('Could not show ' + where, { cause });
+    });
   await ready.dispose();
 }
 

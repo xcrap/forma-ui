@@ -11,10 +11,13 @@ const cores = availableParallelism();
 // An overloaded renderer makes both the wall time and the layout probes worse.
 const budget = Math.max(1, Math.floor(cores * 0.75));
 const lanes = Math.max(1, Math.min(3, Math.floor(budget / 3)));
-const pages = Math.min(4, Math.floor(budget / lanes));
+// A busy workstation can cap each suite's browsers, just as in an individual check.
+const limit = Number(process.env.FUI_CHECK_WORKERS ?? 4);
+if (!Number.isInteger(limit) || limit < 1) throw new Error('Expected a positive worker count');
+const pages = Math.min(4, limit, Math.floor(budget / lanes));
 // A behavior worker spends part of its time waiting for real timers and network
 // responses. Give this queue the remainder of the page budget first.
-const behaviorPages = Math.min(4, budget - (lanes - 1) * pages);
+const behaviorPages = Math.min(4, limit, budget - (lanes - 1) * pages);
 const initialPages = (lanes - 1) * pages + behaviorPages;
 // Reclaim capacity once both packaging jobs and their browsers have finished.
 // Keep a core for the Node processes and the preview servers.
