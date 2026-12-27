@@ -41,7 +41,7 @@ More than forty faults are gone, found in a search through every component. Most
 25. In Safari, a thumb of a **Slider** with two thumbs no longer follows the pointer after you let it go.
 26. A **Phone input** reads numbers that are typed with Hindi, Bengali, Thai and other local figures, and the bold ones that people copy from a profile.
 27. A **File upload** with `accept="*/*"` takes every file. Before, it refused them all.
-28. A very long word, such as a link, goes on in the next line in a **Card**, an **Accordion** and a **Timeline**. Before, it was cut off or made the page wider.
+28. A very long word, such as a link, goes on in the next line in a **Card**, an **Accordion** and a **Timeline**. Before, it was cut off or made the page wider. On a phone with large text, the margins of a **Card** leave more of its width to the words.
 29. In Safari, the arrows of a **Select** stay still when its list opens.
 30. The tick of a copy button keeps its size when you press it again.
 31. When a page sets light and dark right after each other, the last choice counts.

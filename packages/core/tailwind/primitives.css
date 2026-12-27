@@ -848,7 +848,8 @@
     --_line: transparent;
     --_fill: var(--fui-surface);
     --_lift: var(--fui-shadow-sm);
-    --_pad: var(--fui-card-padding, var(--_room));
+    /* It grows with the text, but on a phone the words need the width more than the margins do. */
+    --_pad: var(--fui-card-padding, min(var(--_room), max(32px, 7.5vw)));
     --_corner: var(--fui-card-radius, var(--fui-radius-lg));
     @apply relative;
     min-inline-size: 0;
