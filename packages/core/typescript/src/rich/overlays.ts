@@ -286,6 +286,8 @@ export function enhancePopover(root: HTMLElement) {
         (!modal || !isOutside(panel, { target, clientX, clientY })) &&
         doc.defaultView!.matchMedia('(width < 30rem)').matches && { vertical: true, sign: 1 },
       dismiss(_time, release) {
+        // A dialog that closes reads its styles at once, and by then they have to move the sheet.
+        release(true);
         popup.close('swipe');
         if (popup.isOpen()) return false;
         release();

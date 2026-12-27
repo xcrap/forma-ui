@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { webkit } from '@playwright/test';
 import { only, openComponent, selectLanguage, showExample } from '../catalog-browser.mjs';
 import { patience } from '../patience.mjs';
+import { restless } from '../restless.mjs';
 
 /** A page of its own, with nothing but the library and this markup. */
 export async function plain(
@@ -172,6 +173,33 @@ const checks = {
       const middle = (seen[0] + seen.at(-1)) / 2;
       assert.ok(dir === 'ltr' ? middle < 0.5 : middle > 0.5, dir + ': it stands at ' + middle);
     }
+    // Somebody who asked for less motion sees a slow fade, in the bar and in the ring.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const looks = ['', 'data-layout="ring"', 'data-layout="ring" data-size="lg"'];
+    const bar = (look) => `<progress data-fui="progress" ${look} aria-label="Upload"></progress>`;
+    await plain(page, looks.map(bar).join(''));
+    assert.ok((await page.evaluate(restless)).length, 'a ring without a value turns');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.deepEqual(await page.evaluate(restless), []);
+    const fades = await page
+      .locator('progress')
+      .evaluateAll((all) => all.map((node) => getComputedStyle(node).animationName));
+    assert.deepEqual(fades, Array(looks.length).fill('fui-progress-pulse'));
+  },
+
+  tree: async ({ page, expect }) => {
+    // An open folder is the icon of that name, wherever the sheet of icons has it.
+    const icon = (name) => `<span data-fui="icon" data-icon="${name}" aria-hidden="true"></span>`;
+    const row = (name) =>
+      `<div data-part="item">${icon(name)}<span data-part="label">A</span></div>`;
+    await plain(
+      page,
+      `<ul data-fui="tree" aria-label="Files"><li data-expanded>${row('folder')}` +
+        `<ul><li>${row('file')}</li></ul></li></ul>${icon('folder-open')}`,
+    );
+    const place = (name) =>
+      page.locator(`[data-icon="${name}"]`).evaluate((node) => getComputedStyle(node).maskPosition);
+    expect(await place('folder')).toBe(await place('folder-open'));
   },
 
   chart: async ({ page, assert }) => {
@@ -196,6 +224,15 @@ const checks = {
     await page.emulateMedia({ forcedColors: 'active' });
     const seen = await painted(page, await page.locator('#s').screenshot());
     assert.ok(seen.length, 'a line that waits shows in forced colors');
+    // No animation goes on for somebody who asked for less motion, whichever one it is.
+    await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'no-preference' });
+    const box = (animation) =>
+      `<span data-fui="skeleton" data-animation="${animation}" style="width: 6rem; height: 2rem"></span>`;
+    await plain(page, ['shimmer', 'pulse', 'static'].map(box).join(''));
+    const endless = () => page.evaluate(() => document.getAnimations().length);
+    assert.ok((await endless()) >= 2, 'one runs over it and one fades');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await endless(), 0);
   },
 
   field: async ({ page, assert }) => {

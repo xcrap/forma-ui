@@ -1836,6 +1836,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     [data-fui='skeleton'],
+    [data-fui='skeleton'][data-animation='pulse'],
     [data-fui='skeleton']::after {
       @apply animate-none;
     }

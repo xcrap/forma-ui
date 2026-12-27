@@ -111,12 +111,17 @@ function enableSheetDrag(dialog: HTMLDialogElement, signal: AbortSignal) {
       dim.onfinish = reset;
     },
     async dismiss(time: number, release: (inPlace?: boolean) => void) {
+      // A dialog that closes reads its styles at once, and by then they have to move the sheet.
+      if (time) dialog.style.transitionDuration = time + 'ms';
+      release(true);
       closeDialog(dialog, undefined, 'swipe');
       // React closes it with its next render.
       for (let frame = 0; dialog.open && frame < 3; frame++)
         await new Promise((done) => win.requestAnimationFrame(done));
-      if (dialog.open) return false;
-      if (time) dialog.style.transitionDuration = time + 'ms';
+      if (dialog.open) {
+        dialog.style.transitionDuration = '';
+        return false;
+      }
       release(!time);
       await Promise.allSettled(dialog.getAnimations().map(({ finished }) => finished));
       if (!dialog.open) reset();

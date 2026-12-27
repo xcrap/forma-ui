@@ -1,5 +1,13 @@
 # Forma UI changelog
 
+## Next
+
+### Fixed in components
+
+1. A sheet of **Dialog** or a modal **Popover** that you push away with a finger glides out over its edge in Chrome and Edge. Before, it vanished under the finger.
+2. With reduced motion, a **Progress** ring without a value fades slowly instead of turning, and a **Skeleton** with `data-animation="pulse"` stays still.
+3. Open folders in a **Tree** show the open folder icon again.
+
 ## 0.5.0 (2026-12-27)
 
 Popovers can keep keyboard focus inside, and tabs can wait to load a panel until its first visit. Segmented controls can clear the current choice, and pagination works without page URLs.

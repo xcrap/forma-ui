@@ -1,4 +1,5 @@
 import { selectLanguage, showExample } from '../catalog-browser.mjs';
+import { engine } from '../engine.mjs';
 
 /** A variant mounts when it comes near the window. */
 async function variant({ page, example }, slug) {
@@ -66,6 +67,25 @@ const still = (locator) =>
     ),
   );
 
+/** Safari takes a surface away as it closes, whatever its styles say. */
+export const leavesSlowly = engine !== 'webkit';
+/** Notes what a surface still changes slowly once it has closed. One that vanishes has nothing. */
+export const noteExit = (surface) =>
+  surface.evaluate((element) => {
+    element.exit = [];
+    element.addEventListener('transitionrun', ({ target, propertyName, pseudoElement }) => {
+      if (target === element && !pseudoElement && !element.open) element.exit.push(propertyName);
+    });
+  });
+export const exitOf = (surface) => surface.evaluate((element) => element.exit.splice(0));
+/** What a swipe writes on a surface, and has to take away again. */
+const written = (surface) =>
+  surface.evaluate(({ style, dataset }) => [
+    style.translate,
+    style.transitionDuration,
+    dataset.dragging,
+  ]);
+
 export default {
   dialog: async (tools) => {
     const { page, expect, assert } = tools;
@@ -81,6 +101,7 @@ export default {
         if (element.keep) event.preventDefault();
       });
     });
+    await noteExit(dialog);
 
     // A small move goes back, a long one closes, and the focus returns to the button.
     await trigger.click();
@@ -88,11 +109,26 @@ export default {
     await swipe(dialog, { y: 20, rest: 150 });
     await still(dialog);
     await expect(dialog).toBeVisible();
-    assert.equal(await dialog.evaluate((element) => element.style.translate), '');
+    assert.deepEqual(await written(dialog), ['', '', undefined]);
     const { height } = await dialog.boundingBox();
     await swipe(dialog, { y: height * 0.6, rest: 150 });
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
+    const faded = await exitOf(dialog);
+    if (leavesSlowly)
+      assert.ok(faded.includes('opacity') && !faded.includes('translate'), 'it fades: ' + faded);
+    await expect.poll(() => written(dialog)).toEqual(['', '', undefined]);
+
+    // With motion it goes on from under the finger to its edge, and takes nothing along.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await trigger.click();
+    await still(dialog);
+    await swipe(dialog, { y: height * 0.6, rest: 150 });
+    await expect(dialog).toBeHidden();
+    const left = await exitOf(dialog);
+    if (leavesSlowly)
+      assert.ok(left.includes('translate') && left.includes('display'), 'it glides out: ' + left);
+    await expect.poll(() => written(dialog)).toEqual(['', '', undefined]);
 
     // Someone who refuses the change keeps the sheet where it was.
     await trigger.click();
@@ -101,7 +137,8 @@ export default {
     await swipe(dialog, { y: height * 0.6, rest: 150 });
     await still(dialog);
     await expect(dialog).toBeVisible();
-    assert.equal(await dialog.evaluate((element) => element.style.translate), '');
+    assert.deepEqual(await written(dialog), ['', '', undefined]);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await dialog.evaluate((element) => (element.keep = false));
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();

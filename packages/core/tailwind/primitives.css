@@ -2631,7 +2631,8 @@
       --_fill: none;
       background: color-mix(in srgb, var(--_bar) 55%, var(--_track));
     }
-    [data-fui='progress']:not([value]) {
+    [data-fui='progress']:not([value]),
+    [data-fui='progress'][data-layout='ring']:not([value]) {
       animation: fui-progress-pulse 2.4s ease-in-out infinite;
     }
   }
