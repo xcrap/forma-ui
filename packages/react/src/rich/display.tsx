@@ -230,6 +230,10 @@ export type ChartProps = Omit<ComponentPropsWithRef<'figure'>, 'children' | 'tit
   variant?: 'bar' | 'line' | 'area' | 'donut' | undefined;
   /** The word for the total in the middle of a donut, and beside the pointer in a stack. */
   totalLabel?: string | undefined;
+  /** `thin` makes a donut a fine ring around a large number. */
+  thickness?: 'default' | 'thin' | undefined;
+  /** Draws a donut in the color of the text instead of four colors. */
+  ink?: boolean | undefined;
   /** Bars or areas on top of each other, for parts of a whole. */
   stacked?: boolean | undefined;
   /** Bars that lie down, for names that are longer than a date. */
@@ -317,6 +321,8 @@ export function Chart({
   readout,
   readoutTarget,
   totalLabel,
+  thickness,
+  ink,
   focusable,
   table,
   labelHeading,
@@ -369,6 +375,8 @@ export function Chart({
         readout: readout === 'card' ? undefined : readout,
         'readout-target': readoutTarget,
         'total-label': totalLabel,
+        thickness: thickness === 'default' ? undefined : thickness,
+        ink,
         focusable,
         table: table === 'visible' ? undefined : table,
       })}

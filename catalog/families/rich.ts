@@ -98,7 +98,19 @@ export const rich = [
         html: 'data-variant="donut", data-total-label',
         react: 'variant="donut", totalLabel',
         detail:
-          'Each row is a part of a thin ring, by its first column of numbers. The middle says the total, or the part that is read, and the legend has names, amounts and shares. Rows that are empty, zero or negative take no part. A ring is easy to read with up to six parts, so put the rest into one row, such as Everything else.',
+          'Each row is a part of a ring, by its first column of numbers. The middle says the total, or the part that is read with its note, and a fine line runs around it. The legend has names, amounts and shares. Rows that are empty, zero or negative take no part. A ring is easy to read with up to six parts, so put the rest into one row, such as Everything else.',
+      },
+      {
+        html: 'data-thickness="thin"',
+        react: 'thickness="thin"',
+        detail:
+          'Makes a donut a fine ring around a large number. The part that is read gets thicker. For one figure that matters and a few parts of it.',
+      },
+      {
+        html: 'data-ink',
+        react: 'ink',
+        detail:
+          'Draws a donut in the color of the text. Only the line around the part that is read has the accent, and the names need no color. A part with data-color keeps its own.',
       },
       {
         html: 'data-color on a row',

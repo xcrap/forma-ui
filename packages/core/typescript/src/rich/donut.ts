@@ -1,5 +1,8 @@
 import type { Point, Row, Series } from './chart.js';
+import { byKey, followInput } from '../by-key.js';
 import { made } from '../enhance.js';
+import { play, timeOf } from '../motion.js';
+import { roll } from '../roll.js';
 import { word } from '../words.js';
 
 interface Ring {
@@ -18,6 +21,12 @@ interface Geometry {
   width: number;
   gap: number;
   radius: number;
+  /** How much thicker the part is that is read. */
+  grow: number;
+  /** How far the fine line is from the ring. */
+  apart: number;
+  /** The room that both have inside the plot. */
+  inset: number;
 }
 interface ChartData {
   series: Series[];
@@ -38,6 +47,8 @@ interface Tools {
   inFull: (value: number) => string;
   show: (index: number) => void;
   hide: () => void;
+  /** The pointer has left, and may be on its way to another part. */
+  away: () => void;
   press: (link: HTMLElement, event: MouseEvent | KeyboardEvent) => void;
 }
 
@@ -100,35 +111,47 @@ function wholePath({ middle, outer, inner }: Ring) {
 }
 
 /**
- * The parts of a ring that starts at the top and goes clockwise, in every language. `at` finds the
- * part at a place in the plot, and -1 in the middle or outside.
+ * A part between two borders, also on its way there. One that is nearly nothing or nearly everything
+ * has no room for the whole gap.
  */
-function ringOf({ size, width, gap, radius, shares }: Geometry & { shares: number[] }) {
-  const middle = size / 2;
-  const outer = middle;
-  const inner = Math.max(0, outer - Math.min(width, outer * 0.6));
-  const angles = anglesOf(shares, (gap + 2) / Math.max(inner, 1));
-  let start = 0;
-  const ends = angles.map((angle) => (start += angle));
-  const paths = ends.map((to, index) =>
-    shares.length === 1
-      ? wholePath({ middle, outer, inner })
-      : partPath({ middle, outer, inner, from: ends[index - 1] ?? 0, to, gap, radius }),
-  );
-  function at({ x, y }: Point, slack: number) {
-    const [across, up] = [x - middle, middle - y];
-    const distance = Math.hypot(across, up);
-    if (distance < inner - slack || distance > outer + slack) return -1;
-    const angle = (Math.atan2(across, up) + turn) % turn;
-    const found = ends.findIndex((end) => angle < end);
-    return found < 0 ? ends.length - 1 : found;
-  }
-  return { paths, at, hole: inner * 2 };
+function shapeOf({ gap, radius, ...arc }: Arc) {
+  const size = arc.to - arc.from;
+  const others = (turn - size) * arc.inner;
+  if (others < 0.01) return wholePath(arc);
+  return partPath({
+    ...arc,
+    gap: Math.max(0, Math.min(gap, size * arc.inner - 2, others)),
+    radius: Math.min(radius, others * 3),
+  });
+}
+
+/** A number on its way to another one. Its run knows how far it has come, so the page is not asked. */
+function way(start: number) {
+  let [from, to] = [start, start];
+  let run: Animation | undefined;
+  const now = () => to + (from - to) * (1 - (run?.effect!.getComputedTiming().progress ?? 1));
+  return {
+    now,
+    /** On from where it is, and without a run it is there at once. */
+    go(goal: number, next?: Animation) {
+      [from, to, run] = [now(), goal, next];
+    },
+  };
+}
+type Way = ReturnType<typeof way>;
+interface Lane {
+  mark?: SVGPathElement;
+  from: Way;
+  to: Way;
+  thick: Way;
 }
 
 /**
  * Parts of a whole. Every row with an amount is a part of the ring, the middle says the total or the
  * part that is read, and the legend has them all with their amounts and shares.
+ *
+ * It starts at the top and goes clockwise, in every language. With new amounts its borders move, and
+ * a fine line runs to the part that is read. A key has all of it there at once.
  */
 export function donutOf({
   root,
@@ -142,6 +165,7 @@ export function donutOf({
   inFull,
   show,
   hide,
+  away,
   press,
 }: Tools) {
   const doc = root.ownerDocument;
@@ -166,6 +190,37 @@ export function donutOf({
   let label: string | undefined;
   let pointed = false;
 
+  // Where the parts begin and end and how thick they are, by name. It outlives the drawing, which is
+  // another one after every change. One that has no amount any more closes before it goes.
+  let lanes = new Map<string, Lane>();
+  // Both ends of the fine line. They count on past the top, so it always takes the short way.
+  const line = [way(0), way(turn)] as const;
+  let runs: Animation[] = [];
+  let frame = 0;
+  let said: string | undefined;
+  // The part that was shown last. Everything is -1, and nothing yet undefined.
+  let last: number | undefined;
+  let moves = false;
+  let stops: (() => void)[] = [];
+  const isGoing = () => runs.some(({ playState }) => /running|paused/.test(playState));
+  /** One of the times that the styles give the plot: far, near and an answer. */
+  function clock(at: number) {
+    const style = win.getComputedStyle(plot);
+    const time = byKey() ? 0 : timeOf(style.transitionDuration, at);
+    if (!time) return;
+    const run = play(middle, [], time, style.transitionTimingFunction);
+    runs.push(run);
+    return run;
+  }
+  function rest() {
+    win.cancelAnimationFrame(frame);
+    for (const run of runs.splice(0)) run.cancel();
+    for (const stop of stops.splice(0)) stop();
+    lanes.clear();
+    last = undefined;
+  }
+  signal.addEventListener('abort', rest);
+
   /** The rows that have an amount. The others take no part, and neither does their color. */
   function partsOf({ series, rows }: ChartData) {
     const column = series.find(({ index }) =>
@@ -177,13 +232,18 @@ export function donutOf({
       console.warn('A donut leaves out the rows with a value below zero:', root);
     }
     let slots = 0;
+    const seen = new Map<string, number>();
     return rows
       .map((row, place) => {
         const own = /^[1-4]$/.test(row.color!);
         // The color belongs to the row, and stays when another one leaves the ring.
-        const slot = own ? Number(row.color) - 1 : row.color ? 0 : slots++;
+        const slot = own ? Number(row.color) - 1 : row.color || 'ink' in root.dataset ? 0 : slots++;
         const value = row.values[column.index];
-        return { ...row, place, column, value, slot, color: own ? undefined : row.color };
+        // Two rows can have one label.
+        const nth = (seen.get(row.label) ?? 0) + 1;
+        seen.set(row.label, nth);
+        const name = row.label + '\n' + nth;
+        return { ...row, name, place, column, value, slot, color: own ? undefined : row.color };
       })
       .filter(({ value }) => value > 0)
       .map((part) => ({ ...part, text: part.texts[column.index] || inFull(part.value) }));
@@ -226,7 +286,7 @@ export function donutOf({
   }
 
   /** All that is measured. The figure in the middle takes its size from the length of its text. */
-  function measure() {
+  function measure(): Geometry {
     const style = win.getComputedStyle(plot);
     const length = (name: string) => parseFloat(style.getPropertyValue(name)) || 0;
     return {
@@ -234,11 +294,15 @@ export function donutOf({
       width: length('--_ring-width'),
       gap: length('--_ring-gap'),
       radius: length('--_bar-radius'),
+      grow: length('--_ring-grow'),
+      apart: length('--_ring-apart'),
+      inset: length('--_ring-inset'),
     };
   }
 
   /** Draw what the table says. Returns what the chart reads, or nothing when there are no parts. */
-  function draw(data: ChartData, { size, width, gap, radius }: Geometry) {
+  function draw(data: ChartData, { size, width, gap, radius, grow, apart, inset }: Geometry) {
+    win.cancelAnimationFrame(frame);
     parts = partsOf(data);
     const sum = Number(parts.reduce((sum, { value }) => sum + value, 0).toPrecision(12));
     const percent = numbers({
@@ -266,23 +330,59 @@ export function donutOf({
     if (!size) return;
     const svg = node('svg', { viewBox: `0 0 ${size} ${size}`, 'aria-hidden': 'true' });
     if (!parts.length) {
+      rest();
       const round = { cx: size / 2, cy: size / 2, r: (size - width) / 2, 'stroke-width': width };
       svg.append(node('circle', { ...round, 'data-mark': 'track' }));
       const words = root.dataset.empty || word(root, 'emptyLabel');
       plot.replaceChildren(svg, piece('p', 'empty', words));
       return;
     }
-    const ring = ringOf({
-      size,
-      width,
-      gap,
-      radius,
-      shares: parts.map(({ value }) => value / sum),
-    });
+    const center = size / 2;
+    const outer = center - inset;
+    const inner = Math.max(0, outer - Math.min(width, outer * 0.6));
+    const angles = anglesOf(
+      parts.map(({ value }) => value / sum),
+      (gap + 2) / Math.max(inner, 1),
+    );
+    let reached = 0;
+    const ends = angles.map((angle) => (reached += angle));
+
+    // The same parts with other amounts move their borders. Others are there at once.
+    const now = JSON.stringify(parts.map(({ name, value }) => [name, value]));
+    moves = parts.some(({ name }) => lanes.has(name)) && (now !== said || isGoing());
+    said = now;
+    const run = moves ? clock(0) : undefined;
+    const before = lanes;
+    // A new part opens where the one before it ends.
+    let edge = 0;
+    lanes = new Map(
+      parts.map(({ name }, index) => {
+        const lane = before.get(name) ?? { from: way(edge), to: way(edge), thick: way(0) };
+        edge = lane.to.now();
+        lane.from.go(ends[index - 1] ?? 0, run);
+        lane.to.go(ends[index], run);
+        return [name, lane];
+      }),
+    );
+    if (run) {
+      let border = 0;
+      // In the order in which they stand, as one can be closing already.
+      const standing = [...before].sort(([, one], [, other]) => one.from.now() - other.from.now());
+      for (const [name, lane] of standing) {
+        const index = parts.findIndex((part) => part.name === name);
+        if (index >= 0) border = ends[index];
+        else {
+          lanes.set(name, lane);
+          for (const end of [lane.from, lane.to]) end.go(border, run);
+          svg.append(lane.mark!.parentElement!);
+        }
+      }
+    }
+
     const marks = parts.map((part, index) => {
       const group = node('g', {});
       tell(group, part);
-      const path = node('path', { d: ring.paths[index], 'data-mark': 'part' });
+      const path = node('path', { 'data-mark': 'part' });
       path.toggleAttribute('data-highlight', part.highlight);
       if (group.getAttribute('data-round') === '1') {
         const id = prefix + '-part-' + index;
@@ -291,30 +391,111 @@ export function donutOf({
       }
       group.append(path);
       svg.append(group);
+      lanes.get(part.name)!.mark = path;
       return path;
     });
     const marked = parts.find(({ highlight }) => highlight);
     svg.toggleAttribute('data-highlighted', Boolean(marked));
-    const last = plot.querySelector('svg');
-    if (last && middle.parentElement === plot) last.replaceWith(svg);
+    const r = outer + apart;
+    const outline = node('circle', { cx: center, cy: center, r, 'data-mark': 'outline' });
+    svg.append(outline);
+    const old = plot.querySelector('svg');
+    if (old && middle.parentElement === plot) old.replaceWith(svg);
     else plot.replaceChildren(svg, middle);
     // The figure is as large for every part, so the longest one sets its size.
     const longest = Math.max(...[total[0], ...parts.map(({ text }) => text)].map((s) => s.length));
     middle.style.setProperty('--_letters', String(longest));
-    middle.style.setProperty('--_hole', ring.hole + 'px');
-    const rest = marked ? [marked.text, marked.label] : total;
+    middle.style.setProperty('--_hole', inner * 2 + 'px');
+
+    /** Everything where it is at this moment, and again in the next frame while it moves. */
+    function paint() {
+      const goes = isGoing();
+      if (goes) frame = win.requestAnimationFrame(paint);
+      else runs = [];
+      for (const [name, { mark, from, to, thick }] of lanes) {
+        if (!goes && !marks.includes(mark!)) {
+          mark!.parentElement!.remove();
+          lanes.delete(name);
+          continue;
+        }
+        const more = (grow / 2) * thick.now();
+        const arc = { middle: center, outer: outer + more, inner: inner - more, gap, radius };
+        mark!.setAttribute('d', shapeOf({ ...arc, from: from.now(), to: to.now() }));
+      }
+      const [from, to] = line.map(({ now }) => now());
+      // It is as long as its part, without the gap.
+      const cut = Math.max(0, Math.min(gap / r, turn - (to - from)));
+      const dash = Math.max(0, to - from - cut) * r;
+      outline.setAttribute('stroke-dasharray', `${dash} ${turn * r - dash}`);
+      // A circle begins on the right, and a ring at the top.
+      outline.setAttribute('stroke-dashoffset', String((turn / 4 - from - cut / 2) * r));
+    }
+
+    /** Send the fine line to a part, or around everything. */
+    function follow(index: number, far?: Animation, near?: Animation) {
+      const [start, end] = line;
+      const here = (start.now() + end.now()) / 2;
+      if (index < 0) {
+        start.go(here - turn / 2, far);
+        return end.go(here + turn / 2, far);
+      }
+      const half = angles[index] / 2;
+      let goal = ends[index] - half;
+      if (end.now() - start.now() < turn - 0.01) goal += Math.round((here - goal) / turn) * turn;
+      else {
+        // A whole circle opens on the far side, so both of its ends run the same way.
+        start.go(goal - turn / 2);
+        end.go(goal + turn / 2);
+        near = far;
+      }
+      // The end in front hurries, and the one behind follows.
+      start.go(goal - half, goal > here ? far : near);
+      end.go(goal + half, goal > here ? near : far);
+    }
     /** Show one part in the middle, or what stands there when none is read. */
     function say(index: number) {
       const part = parts![index];
       items.forEach((item, at) => item.toggleAttribute('data-active', at === index));
       plot.toggleAttribute('data-pressable', Boolean(part?.link));
-      const [amount, name] =
-        part && root.dataset.readout !== 'none' ? [part.text, part.label] : rest;
-      figure.textContent = amount;
-      words.textContent = name;
+      followInput(plot);
+      const isOther = last !== undefined && last !== index;
+      const goes = moves || isOther;
+      const own = part ?? marked;
+      // Before anything is asked of the styles, or a new line would fade in.
+      for (const name of ['style', 'data-series']) outline.removeAttribute(name);
+      if (own) tell(outline, own);
+      const shown = root.dataset.readout === 'none' ? marked : own;
+      const texts = shown
+        ? [shown.text, [shown.label, shown.note].filter(Boolean).join(', ')]
+        : total;
+      stops = [figure, words].map((element, at) =>
+        roll(element, texts[at]!, {
+          // The way that the line goes. With new amounts the number says which way.
+          direction: isOther ? (index > last! ? 'up' : 'down') : undefined,
+          whole: element === words,
+          atOnce: !goes,
+        }),
+      );
+      const at = own ? parts!.indexOf(own) : -1;
+      const far = goes ? clock(0) : undefined;
+      follow(at, far, isOther && !moves ? clock(1) : far);
+      const quick = goes && grow ? clock(2) : undefined;
+      for (const [name, { thick }] of lanes) thick.go(Number(name === own?.name), quick);
+      last = index;
+      moves = false;
+      win.cancelAnimationFrame(frame);
+      paint();
     }
-    say(-1);
-    const slack: Record<string, number> = { mouse: 8, pen: 8, touch: 16 };
+    /** The part at a place in the plot, and -1 in the middle or outside. */
+    function nearest({ x, y, type }: Point & { type: string }) {
+      const slack = (type === 'touch' ? 16 : 8) + grow * 2;
+      const [across, up] = [x - center, center - y];
+      const distance = Math.hypot(across, up);
+      if (distance < inner - slack || distance > outer + slack) return -1;
+      const angle = (Math.atan2(across, up) + turn) % turn;
+      const found = ends.findIndex((end) => angle < end);
+      return found < 0 ? ends.length - 1 : found;
+    }
     return {
       svg,
       marks: marks.map((mark) => [mark]),
@@ -322,7 +503,7 @@ export function donutOf({
       series: [parts[0].column],
       // The keys go through the parts as through the rows of the table.
       lying: true,
-      nearest: (pointer: Point & { type: string }) => ring.at(pointer, slack[pointer.type] ?? 8),
+      nearest,
       say,
     };
   }
@@ -330,6 +511,7 @@ export function donutOf({
   /** The chart has become another one. */
   function leave() {
     if (!parts) return;
+    rest();
     parts = undefined;
     items = [];
     const legend = root.querySelector<HTMLElement>('[data-part="legend"]');
@@ -351,7 +533,7 @@ export function donutOf({
       if (event.pointerType === 'touch') return;
       const index = entry(event);
       if (index >= 0) show(index);
-      else if (pointed && !plot.contains(event.target as Node)) hide();
+      else if (pointed && !plot.contains(event.target as Node)) away();
       pointed = index >= 0;
     },
     { signal },
@@ -359,7 +541,7 @@ export function donutOf({
   root.addEventListener(
     'pointerleave',
     ({ pointerType }) => {
-      if (pointed && pointerType !== 'touch') hide();
+      if (pointed && pointerType !== 'touch') away();
       pointed = false;
     },
     { signal },

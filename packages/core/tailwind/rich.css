@@ -586,6 +586,23 @@
   :where([data-fui='chart']) :is([data-mark='bar'], [data-mark='part'], g[data-series]) {
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
+  /* The part that is pressed gives way, toward the middle. */
+  :where([data-fui='chart']) [data-mark='part'] {
+    transform-box: view-box;
+    transform-origin: center;
+    transition:
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      scale var(--fui-duration-slow) var(--fui-ease-settle);
+  }
+  :where([data-fui='chart']) [data-part='plot']:active [data-mark='part'][data-active],
+  :where([data-fui='chart']):has(> [data-part='legend'] > :active) [data-mark='part'][data-active] {
+    scale: calc(0.5 + 0.5 * var(--fui-press-scale));
+    transition-duration: var(--fui-duration-exit);
+  }
+  /* What a key does is there at once. */
+  :where([data-fui='chart'][data-variant='donut']) [data-instant] > svg [data-mark] {
+    @apply transition-none;
+  }
   :where([data-fui='chart'])
     svg[data-highlighted]:not([data-active])
     :is([data-mark='bar'], [data-mark='part']):not([data-highlight], [style]) {
@@ -919,9 +936,11 @@
     --_figure: var(--fui-type-2xl);
     --_word: var(--fui-type-xs);
     --_part-row: 1.875rem;
-    /* The script reads these as pixels, too. */
+    /* The script reads these as pixels, too. The fine line runs outside, so the ring keeps its size. */
     --_ring-width: var(--fui-chart-ring-width, 12px);
     --_ring-gap: var(--fui-chart-ring-gap, 3px);
+    --_ring-apart: 5px;
+    --_line: 1.5px;
     @apply justify-center;
     gap: var(--fui-space-4) var(--fui-space-8);
     > figcaption {
@@ -952,7 +971,49 @@
     --_figure: var(--fui-type-xs);
     --_ring-width: var(--fui-chart-ring-width, 6px);
     --_ring-gap: var(--fui-chart-ring-gap, 2px);
+    --_ring-apart: 3.5px;
+    --_line: 1px;
     @apply justify-start gap-x-fui-6;
+  }
+  /* A thin ring around a big number. The part that is read is thicker, and the line has its room. */
+  :where([data-fui='chart'][data-variant='donut'][data-thickness='thin']) {
+    --_ring-width: var(--fui-chart-ring-width, 3px);
+    --_ring-gap: var(--fui-chart-ring-gap, 5px);
+    --_ring-grow: 4px;
+    --_ring-apart: 7.5px;
+    --_ring-inset: 8.5px;
+    --_figure: calc(var(--fui-chart-height, var(--_height)) * 0.22);
+    --_figure-weight: 300;
+    --_figure-tracking: 0;
+  }
+  /* Its title and controls keep a line of their own, also when the ring would fit beside them. */
+  :where(
+    [data-fui='chart'][data-variant='donut'][data-thickness='thin']:has(> [data-part='actions'])
+  ) {
+    > :is(figcaption, [data-part='actions']) {
+      order: -2;
+    }
+    > [data-part='actions'] {
+      margin-inline-end: auto;
+    }
+    &::before {
+      content: '';
+      flex: 0 0 100%;
+      order: -1;
+    }
+  }
+  :where([data-fui='chart'][data-thickness='thin'][data-density='compact']) {
+    --_ring-width: var(--fui-chart-ring-width, 2px);
+    --_ring-gap: var(--fui-chart-ring-gap, 3px);
+    --_ring-grow: 2px;
+    --_ring-apart: 4px;
+    --_ring-inset: 4.5px;
+    --_figure-weight: var(--fui-weight-regular);
+  }
+  /* All parts in the color of the text. Only the line has a color. */
+  :where([data-fui='chart'][data-variant='donut'][data-ink]) {
+    --_series-1: var(--fui-text);
+    --_line-ink: var(--fui-accent);
   }
   @media (scripting: enabled) {
     :where([data-fui='chart'][data-variant='donut']) > [data-part='plot'] {
@@ -962,9 +1023,32 @@
       aspect-ratio: 1;
     }
   }
-  /* The ring that shows the focus is a circle around it. */
-  :where([data-fui='chart'][data-variant='donut']) > [data-part='plot']:focus-visible {
-    border-radius: 50%;
+  /* The ring that shows the focus is a circle around it, and around its line. */
+  :where([data-fui='chart'][data-variant='donut']) > [data-part='plot'] {
+    /* How the script moves the borders and the line, the end of the line in front, and a part. */
+    transition-duration:
+      var(--fui-duration-settle), var(--fui-duration-slow), var(--fui-duration-fast);
+    &:focus-visible {
+      border-radius: 50%;
+      outline-offset: calc(
+        var(--_ring-apart) - var(--_ring-inset, 0px) + 1px + var(--fui-ring-offset)
+      );
+    }
+  }
+  /* A fine line around what the middle says: one part, in its color, or a trace around everything. */
+  :where([data-fui='chart']) [data-mark='outline'] {
+    @apply fill-none;
+    stroke: var(--fui-chart-ring-line, var(--_line-ink, var(--_ink-of-series)));
+    stroke-width: var(--_line);
+    stroke-linecap: round;
+    transition: stroke var(--fui-duration-fade) var(--fui-ease);
+    &:not([data-series]) {
+      stroke: color-mix(
+        in srgb,
+        var(--fui-chart-ring-line, var(--_line-ink, var(--fui-text))) 14%,
+        transparent
+      );
+    }
   }
   :where([data-fui='chart']) [data-mark='track'] {
     @apply fill-none stroke-fui-chart-grid;
@@ -982,19 +1066,26 @@
     @apply grid content-center justify-items-center text-center;
     > * {
       max-inline-size: calc(var(--_hole) * 0.8);
-      @apply overflow-hidden text-ellipsis whitespace-nowrap;
+      overflow-x: clip;
+      @apply text-ellipsis whitespace-nowrap;
+      /* A longer text still has to leave. */
+      &[data-rolling] {
+        overflow-x: visible;
+      }
     }
     > [data-part='figure'] {
       @apply text-fui-text;
       /* As large as the longest figure of the ring allows, at about 0.6em for each character. */
-      font: var(--fui-weight-medium)
+      font: var(--_figure-weight, var(--fui-weight-medium))
         min(
           var(--fui-chart-figure-font-size, var(--_figure)),
           calc(var(--_hole) * 1.32 / var(--_letters))
         ) /
         1.2 sans-serif;
       @apply font-fui;
-      letter-spacing: var(--fui-tracking-xl);
+      /* A digit on its way stands alone. */
+      font-kerning: none;
+      letter-spacing: var(--_figure-tracking, var(--fui-tracking-xl));
     }
     > [data-part='figure-label'] {
       @apply text-fui-muted;
@@ -1067,6 +1158,20 @@
       @media (forced-colors: active) {
         color: CanvasText;
       }
+    }
+  }
+  /* Names that all have one color need no key. */
+  [data-fui='chart'][data-variant='donut'][data-ink]:not([data-legend='none'], [data-no-data])
+    > [data-part='legend'] {
+    grid-template-columns: minmax(0, 14rem) auto auto;
+    @media (width < 30rem) {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    > li::before {
+      content: none;
+    }
+    [data-part='name'] {
+      margin-inline-start: 0;
     }
   }
   /* The line that opens the table stands under both. */
@@ -1145,6 +1250,13 @@
     :where([data-fui='chart']) [data-part='readout'] b,
     :where([data-fui='chart']) [data-part='legend'] li:is(*, :has(> [aria-pressed])) {
       color: CanvasText;
+    }
+    :where([data-fui='chart'][data-variant='donut'][data-ink]) {
+      --_series-1: CanvasText;
+      --_line-ink: Highlight;
+    }
+    :where([data-fui='chart']) [data-mark='outline']:not([data-series]) {
+      stroke: color-mix(in srgb, CanvasText 40%, transparent);
     }
   }
 

@@ -1,0 +1,78 @@
+<figure
+  id="trip-budget"
+  data-fui="chart"
+  data-variant="donut"
+  data-thickness="thin"
+  data-total-label="for four days"
+  data-focusable=""
+  data-format='{"style":"currency","currency":"EUR","maximumFractionDigits":0}'
+>
+  <figcaption>
+    Trip to Porto
+    <small>Two people, in May</small>
+  </figcaption>
+  <div data-part="actions">
+    <fieldset data-fui="segmented" data-size="sm">
+      <legend data-part="sr-label">Amounts</legend>
+      <div data-part="track">
+        <label>
+          <input type="radio" name="trip-amounts" value="planned" checked />
+          <span>Planned</span>
+        </label>
+        <label>
+          <input type="radio" name="trip-amounts" value="spent" />
+          <span>Spent</span>
+        </label>
+      </div>
+    </fieldset>
+  </div>
+  <div data-part="plot" aria-hidden="true"></div>
+  <ul role="list" data-part="legend"></ul>
+  <details>
+    <summary>View data</summary>
+    <table data-fui="table">
+      <thead>
+        <tr>
+          <th scope="col">Category</th>
+          <th scope="col">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Travel</th>
+          <td data-value="420">€420</td>
+        </tr>
+        <tr>
+          <th scope="row">Hotel</th>
+          <td data-value="560">€560</td>
+        </tr>
+        <tr>
+          <th scope="row">Food</th>
+          <td data-value="300">€300</td>
+        </tr>
+        <tr>
+          <th scope="row">Museums</th>
+          <td data-value="120">€120</td>
+        </tr>
+        <tr data-color="var(--fui-control-edge)">
+          <th scope="row">Left over</th>
+          <td data-value="100">€100</td>
+        </tr>
+      </tbody>
+    </table>
+  </details>
+</figure>
+<script type="module">
+  const chart = document.getElementById('trip-budget');
+  const cells = chart.querySelectorAll('tbody td');
+  const amounts = {
+    planned: [420, 560, 300, 120, 100],
+    spent: [396, 560, 84, 36, 424],
+  };
+  chart.addEventListener('change', ({ target }) => {
+    amounts[target.value].forEach((amount, index) => {
+      cells[index].dataset.value = amount;
+      cells[index].textContent = '€' + amount;
+    });
+  });
+</script>

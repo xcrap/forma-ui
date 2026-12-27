@@ -117,7 +117,7 @@ export const display = {
       { max: 24, part: 'plot', when: { 'data-variant': 'bar' } },
     ),
     length('--fui-chart-ring-width', 'Ring width', 'How thick a donut is.', '12px', '24px', {
-      min: 4,
+      min: 2,
       max: 32,
       part: 'plot',
       when: { 'data-variant': 'donut' },
@@ -129,6 +129,14 @@ export const display = {
       '3px',
       '10px',
       { max: 12, part: 'plot', when: { 'data-variant': 'donut' } },
+    ),
+    color(
+      '--fui-chart-ring-line',
+      'Ring line',
+      'The fine line around the part of a donut that is read. Transparent leaves it out.',
+      'var(--fui-chart-series-1)',
+      '#0f766e',
+      { part: 'plot', when: { 'data-variant': 'donut' } },
     ),
     length(
       '--fui-chart-figure-font-size',

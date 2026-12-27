@@ -4,7 +4,8 @@ import { play } from '../motion.js';
 /*
   New numbers move the bars from where they are to where they belong, and the numbers on them go
   along. A bar is known by the names of its row and its series, so a gap sends nobody to the place
-  of a neighbor. Lines and donuts are drawn at once: halfway they would show what nobody measured.
+  of a neighbor. Lines are drawn at once: halfway they would show what nobody measured. A ring moves
+  its own borders, in donut.ts.
 */
 /** Left, top, right and bottom, in the units of the drawing. */
 export type Box = [number, number, number, number];

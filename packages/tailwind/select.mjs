@@ -40,7 +40,7 @@ export const groups = {
   $tips: ['tooltip', 'hold-button', 'input-group', 'composer', 'segmented', 'editor', 'sidebar'],
   $menus: ['dropdown', 'context'],
   // Whatever rolls its text to the next one, with roll.ts.
-  $rolls: ['knob', 'rolling-number', 'rolling-text', 'timer'],
+  $rolls: ['chart', 'knob', 'rolling-number', 'rolling-text', 'timer'],
   $steps: ['table', 'resizable'],
   $uploads: ['composer', 'file-upload'],
   $surfaces: ['popover', 'hover-card', 'context', 'composer'],

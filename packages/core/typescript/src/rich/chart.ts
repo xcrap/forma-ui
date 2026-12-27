@@ -451,6 +451,7 @@ export function enhanceChart(root: HTMLElement) {
     // While the plot is out of sight there is nothing drawn, and the legend can still be pressed.
     show: (index: number) => drawing && show(index),
     hide,
+    away,
     press,
   });
   /** In the same steps as the others: it measures once, and everything after that is a change. */
@@ -471,13 +472,15 @@ export function enhanceChart(root: HTMLElement) {
     drawing = donut.draw(data, sizes);
     drawFocus();
     // The part that is read stays the same one, unless the pointer rests on another now.
-    const next = !drawing
-      ? -1
-      : pointer
-        ? nearest()
-        : drawing.rows.findIndex(({ place }) => place === held);
-    if (reading && next >= 0) show(next);
-    else if (reading) tellPoint(-1);
+    const next =
+      !drawing || !reading || leaving
+        ? -1
+        : pointer
+          ? nearest()
+          : drawing.rows.findIndex(({ place }) => place === held);
+    if (next >= 0) return show(next);
+    drawing?.say!(-1);
+    if (reading) tellPoint(-1);
   }
 
   function render() {
@@ -1093,6 +1096,7 @@ export function enhanceChart(root: HTMLElement) {
   /** Name every series at one position, so the reader never has to hit a thin mark. */
   function show(index: number) {
     const { svg, guide, marks, rows, spans, stacked, lying, width, height, reach } = drawing!;
+    stay();
     if (drawing!.active === index) return;
     drawing!.active = index;
     tellPoint(index);
@@ -1170,7 +1174,22 @@ export function enhanceChart(root: HTMLElement) {
     readout.style.translate = `${Math.max(0, left)}px ${top}px`;
   }
 
+  let leaving: ReturnType<typeof setTimeout> | undefined;
+  function stay() {
+    clearTimeout(leaving);
+    leaving = undefined;
+  }
+  /** From a part of a ring to another one, or to its name, is a short way over nothing. */
+  function away() {
+    pointer = undefined;
+    if (drawing?.say) leaving ??= setTimeout(hide, 90);
+    else hide();
+  }
+  // A finger that comes down in the meantime reads anew.
+  root.addEventListener('pointerdown', () => leaving && hide(), { signal, capture: true });
+
   function hide() {
+    stay();
     pointer = undefined;
     if (!drawing || drawing.active === undefined) return;
     drawing.active = undefined;
@@ -1190,7 +1209,7 @@ export function enhanceChart(root: HTMLElement) {
     // A finger first reads the values. When it presses the same place again, it means the row.
     const { active } = drawing ?? {};
     const index = drawing ? nearest() : -1;
-    if (index < 0) hide();
+    if (index < 0) away();
     else show(index);
     if (event.type === 'pointerdown')
       armed = event.pointerType !== 'touch' || (drawing && active === drawing.active);
@@ -1355,7 +1374,7 @@ export function enhanceChart(root: HTMLElement) {
     (event) => {
       // A lifted finger also leaves, and should not take the values with it. Values that the page
       // shows were never under the finger, so there they go back when it lifts.
-      if (event.pointerType !== 'touch' || root.dataset.readout === 'none') hide();
+      if (event.pointerType !== 'touch' || root.dataset.readout === 'none') away();
     },
     { signal },
   );
@@ -1386,6 +1405,8 @@ export function enhanceChart(root: HTMLElement) {
     attributeFilter: [
       'data-variant',
       'data-density',
+      'data-thickness',
+      'data-ink',
       'data-size',
       'data-orientation',
       'data-curve',
@@ -1435,6 +1456,7 @@ export function enhanceChart(root: HTMLElement) {
   together(start());
   return () => {
     life.abort();
+    stay();
     observer.disconnect();
     resize.disconnect();
     figures.restore();

@@ -88,7 +88,7 @@ export const richLabs = {
   ),
   chart: defineLab(
     [
-      choice('Mark', ['Bars', 'Line', 'Area', 'Donut']),
+      choice('Mark', ['Bars', 'Line', 'Area', 'Donut', 'Thin donut', 'Thin donut in ink']),
       choice('Series', ['Print', 'Print and digital', 'Stacked']),
       choice('Direction', ['Upright', 'Lying']),
       choice('Values', ['Auto', 'All']),
@@ -104,7 +104,15 @@ export const richLabs = {
         description="Thousands of copies"
         labelHeading="Issue"
         valueHeading="Print"
-        variant={mark === 'Bars' ? undefined : (mark.toLowerCase() as 'line' | 'area' | 'donut')}
+        variant={
+          mark === 'Bars'
+            ? undefined
+            : mark.startsWith('Thin')
+              ? 'donut'
+              : (mark.toLowerCase() as 'line' | 'area' | 'donut')
+        }
+        thickness={mark.startsWith('Thin') ? 'thin' : undefined}
+        ink={mark === 'Thin donut in ink' || undefined}
         stacked={series === 'Stacked' || undefined}
         orientation={direction === 'Lying' ? 'horizontal' : undefined}
         values={unless('Auto', values)}

@@ -619,6 +619,8 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     data: '(ChartPoint | GroupedChartPoint)[]',
     variant: "'area' | 'bar' | 'donut' | 'line'",
     totalLabel: 'string',
+    thickness: "'default' | 'thin'",
+    ink: 'boolean',
     'data[].color': '1 | 2 | 3 | 4',
     labelHeading: 'string',
     valueHeading: 'string',

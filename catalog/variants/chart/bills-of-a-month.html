@@ -1,0 +1,123 @@
+<figure
+  id="monthly-bills"
+  data-fui="chart"
+  data-variant="donut"
+  data-thickness="thin"
+  data-ink=""
+  data-size="lg"
+  data-total-label="due this month"
+  data-table="focus"
+  data-focusable=""
+  data-format='{"style":"currency","currency":"EUR","maximumFractionDigits":0}'
+>
+  <figcaption>
+    Bills in
+    <span data-fui="rolling-text" role="status">January</span>
+  </figcaption>
+  <div data-part="actions">
+    <button
+      type="button"
+      data-fui="button"
+      data-variant="ghost"
+      data-size="sm"
+      data-icon-only=""
+      data-step="-1"
+      aria-label="Previous month"
+    >
+      <span data-fui="icon" data-icon="chevron-left" aria-hidden="true"></span>
+    </button>
+    <button
+      type="button"
+      data-fui="button"
+      data-variant="ghost"
+      data-size="sm"
+      data-icon-only=""
+      data-inset="end"
+      data-step="1"
+      aria-label="Next month"
+    >
+      <span data-fui="icon" data-icon="chevron-right" aria-hidden="true"></span>
+    </button>
+  </div>
+  <div data-part="plot" aria-hidden="true"></div>
+  <ul role="list" data-part="legend"></ul>
+  <details>
+    <summary>View data</summary>
+    <table data-fui="table">
+      <thead>
+        <tr>
+          <th scope="col">Bill</th>
+          <th scope="col">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">
+            Electricity
+            <small data-part="note">Fri 8</small>
+          </th>
+          <td data-value="64">€64</td>
+        </tr>
+        <tr>
+          <th scope="row">
+            Internet
+            <small data-part="note">Tue 12</small>
+          </th>
+          <td data-value="38">€38</td>
+        </tr>
+        <tr>
+          <th scope="row">
+            Phone
+            <small data-part="note">Fri 15</small>
+          </th>
+          <td data-value="24">€24</td>
+        </tr>
+        <tr>
+          <th scope="row">
+            Heating
+            <small data-part="note">Wed 20</small>
+          </th>
+          <td data-value="72">€72</td>
+        </tr>
+        <tr>
+          <th scope="row">
+            Water
+            <small data-part="note">Thu 28</small>
+          </th>
+          <td data-value="50">€50</td>
+        </tr>
+      </tbody>
+    </table>
+  </details>
+</figure>
+<script type="module">
+  const chart = document.getElementById('monthly-bills');
+  const name = chart.querySelector('figcaption span');
+  const buttons = chart.querySelectorAll('[data-step]');
+  const rows = chart.querySelectorAll('tbody tr');
+  // The amounts and the days of each month, in the order of the rows.
+  const months = [
+    ['December', [70, 38, 31, 96, 44], ['Tue 8', 'Fri 11', 'Tue 15', 'Mon 21', 'Mon 28']],
+    ['January', [64, 38, 24, 72, 50], ['Fri 8', 'Tue 12', 'Fri 15', 'Wed 20', 'Thu 28']],
+    ['February', [92, 38, 58, 104, 27], ['Mon 8', 'Fri 12', 'Mon 15', 'Fri 19', 'Thu 25']],
+  ];
+  let month = 1;
+  function show() {
+    const [title, amounts, days] = months[month];
+    name.textContent = title;
+    rows.forEach((row, index) => {
+      row.querySelector('small').textContent = days[index];
+      row.cells[1].dataset.value = amounts[index];
+      row.cells[1].textContent = '€' + amounts[index];
+    });
+    // Only marked, because a button that is really disabled loses the focus.
+    for (const button of buttons)
+      button.setAttribute('aria-disabled', !months[month + Number(button.dataset.step)]);
+  }
+  for (const button of buttons)
+    button.addEventListener('click', () => {
+      const next = month + Number(button.dataset.step);
+      if (months[next]) month = next;
+      show();
+    });
+</script>

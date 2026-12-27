@@ -170,6 +170,10 @@ export const notes: Record<string, string> = {
     'Half a circle with a scale, drawn as a line. While you drag, the needle keeps up. After an arrow key it is there at once.',
   'dial/warns-when-full':
     'The thresholds of the native meter pick the color, and the line under it says what is wrong.',
+  'chart/bills-of-a-month':
+    'Point at a bill, or at its name. In another month the parts move to their new sizes, and the names keep their places.',
+  'chart/budget-of-a-trip':
+    'What is left over is a part as well, in gray. The total stays the same, so only the parts move.',
   'rolling-number/':
     'The digits that stay do not move. The line under the figure rolls as a whole.',
   'rolling-number/in-a-stat':
