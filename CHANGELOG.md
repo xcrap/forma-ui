@@ -4,7 +4,7 @@
 
 ### Fixed in components
 
-1. A sheet of **Dialog** or a modal **Popover** that you push away with a finger glides out over its edge in Chrome and Edge. Before, it vanished under the finger.
+1. A sheet of **Dialog** or **Popover** that you push away with a finger glides out over its edge, in Safari too. Before, it vanished under the finger.
 2. With reduced motion, a **Progress** ring without a value fades slowly instead of turning, and a **Skeleton** with `data-animation="pulse"` stays still.
 3. In a **Gallery** or **File upload** that people can arrange, a tile stays above the others until it has landed. You can catch it again on its way, and it follows your pointer.
 4. Open folders in a **Tree** show the open folder icon again.

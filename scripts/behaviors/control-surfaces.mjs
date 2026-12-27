@@ -67,15 +67,23 @@ const still = (locator) =>
     ),
   );
 
-/** Safari takes a surface away as it closes, whatever its styles say. */
-export const leavesSlowly = engine !== 'webkit';
-/** Notes what a surface still changes slowly once it has closed. One that vanishes has nothing. */
+/** Safari takes a surface away as it closes, whatever its styles say. There it has to be out by then. */
+const leavesSlowly = engine !== 'webkit';
+export const glide = leavesSlowly ? ['translate', 'display'] : ['outside'];
+/** Notes what a surface still changes slowly once it has closed, and whether it was out before that. */
 export const noteExit = (surface) =>
   surface.evaluate((element) => {
     element.exit = [];
     element.addEventListener('transitionrun', ({ target, propertyName, pseudoElement }) => {
       if (target === element && !pseudoElement && !element.open) element.exit.push(propertyName);
     });
+    const { close } = element;
+    element.close = (value) => {
+      const { top, right, bottom, left } = element.getBoundingClientRect();
+      const inside = top < innerHeight - 1 && left < innerWidth - 1 && bottom > 1 && right > 1;
+      if (!inside) element.exit.push('outside');
+      close.call(element, value);
+    };
   });
 export const exitOf = (surface) => surface.evaluate((element) => element.exit.splice(0));
 /** What a swipe writes on a surface, and has to take away again. */
@@ -115,8 +123,8 @@ export default {
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
     const faded = await exitOf(dialog);
-    if (leavesSlowly)
-      assert.ok(faded.includes('opacity') && !faded.includes('translate'), 'it fades: ' + faded);
+    assert.equal(faded.includes('opacity'), leavesSlowly, 'it fades: ' + faded);
+    assert.ok(!glide.some((step) => step !== 'display' && faded.includes(step)), 'and stays there');
     await expect.poll(() => written(dialog)).toEqual(['', '', undefined]);
 
     // With motion it goes on from under the finger to its edge, and takes nothing along.
@@ -125,10 +133,33 @@ export default {
     await still(dialog);
     await swipe(dialog, { y: height * 0.6, rest: 150 });
     await expect(dialog).toBeHidden();
-    const left = await exitOf(dialog);
-    if (leavesSlowly)
-      assert.ok(left.includes('translate') && left.includes('display'), 'it glides out: ' + left);
+    expect(await exitOf(dialog), 'it glides out').toEqual(expect.arrayContaining(glide));
     await expect.poll(() => written(dialog)).toEqual(['', '', undefined]);
+
+    // On its way it closes at once for who cannot wait, and comes back if the page opens it again.
+    for (const again of [false, true]) {
+      await trigger.click();
+      await still(dialog);
+      await dialog.evaluate((element, again) => {
+        const act = () =>
+          again
+            ? element.dispatchEvent(new CustomEvent('fui:set-open', { detail: { open: true } }))
+            : element.querySelector('[data-dialog-close]').click();
+        const soon = () => requestAnimationFrame(act);
+        element.addEventListener('fui:before-open-change', soon, { once: true });
+      }, again);
+      await swipe(dialog, { y: height * 0.6, rest: 150 });
+      if (!again) await expect(dialog).toBeHidden();
+      await expect.poll(() => written(dialog)).toEqual(['', '', undefined]);
+      await still(dialog);
+      assert.equal(await dialog.evaluate((element) => element.open), again);
+      const asked = await dialog.evaluate((element) => element.reasons.slice(-2));
+      assert.deepEqual(asked, ['trigger', 'swipe'], 'the page is asked once');
+    }
+    // The frame of an example can end on a part of a pixel.
+    await expect(dialog).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
 
     // Someone who refuses the change keeps the sheet where it was.
     await trigger.click();

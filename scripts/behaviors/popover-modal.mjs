@@ -1,6 +1,7 @@
+import { only } from '../catalog-browser.mjs';
 import { patience } from '../patience.mjs';
 import { mount as mountMarkup } from './pickers.mjs';
-import { exitOf, leavesSlowly, noteExit, swipe } from './control-surfaces.mjs';
+import { exitOf, glide, noteExit, swipe } from './control-surfaces.mjs';
 import { mount, said } from './react.mjs';
 
 const scene = `
@@ -88,8 +89,7 @@ async function swipeAway(phone, expect) {
   const { height } = await sheet.boundingBox();
   await swipe(sheet, { y: height * 0.6, rest: 150 });
   await expect(sheet).toBeHidden();
-  if (leavesSlowly)
-    expect(await exitOf(sheet)).toEqual(expect.arrayContaining(['translate', 'display']));
+  expect(await exitOf(sheet)).toEqual(expect.arrayContaining(glide));
   await expect(sheet).toHaveJSProperty('style.translate', '');
 }
 
@@ -133,6 +133,23 @@ async function keptOpen(page, expect) {
 
 export const fixture = true;
 export default {
+  /** The page closes this sheet itself, so its answer comes with the next render. */
+  dialog: only('React', ({ page, expect }) =>
+    onPhone(page, async (phone) => {
+      const root = await mount(
+        { page: phone },
+        `const [open, setOpen] = useState(false);
+         return <Dialog title="Reports" layout="sheet" side="bottom" open={open}
+           trigger="Reports" triggerProps={{ id: 'invoker' }}
+           onOpenChange={(next, { reason }) => { said.push(reason); setOpen(next); }}>
+           <p>Everything that was sent this week.</p>
+         </Dialog>;`,
+      );
+      await swipeAway(phone, expect);
+      expect(await said(phone)).toEqual(['trigger', 'swipe']);
+      await expect(root.locator('#invoker')).toBeFocused();
+    }),
+  ),
   async popover({ page, mode, expect }) {
     if (mode === 'HTML') {
       await mountMarkup(
