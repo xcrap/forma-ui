@@ -172,6 +172,23 @@ const checks = {
       );
     expect(faded).toEqual(['1']);
     expect(await pass(page, 16)).toBe(0);
+    // Many values are one fade and no flicker, and a time of the page moves nothing either.
+    await page.locator('[data-fui="dial"]').evaluate((root) => {
+      root.style.setProperty('--fui-dial-duration', '1s');
+      window.fades = 0;
+      const { animate } = Element.prototype;
+      Element.prototype.animate = function (...all) {
+        window.fades++;
+        return animate.apply(this, all);
+      };
+    });
+    await pass(page, 2000);
+    for (const value of [30, 70, 40, 60]) {
+      await set(page, { value });
+      await pass(page, 100);
+      expect(await seen(page)).toMatchObject({ needle: angle(value / 100), moving: 0 });
+    }
+    expect(await page.evaluate(() => window.fades)).toBe(1);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   },
 
@@ -232,6 +249,34 @@ const checks = {
     await set(page, { value: 40.5 });
     await pass(page, 16, 5);
     expect((await seen(page)).drawn).toMatch(/^\d+\.\d$/);
+    // The number gets smaller for its longest value, and not larger again for the next one.
+    const size = () => page.locator('b').evaluate((b) => getComputedStyle(b).fontSize);
+    const small = await size();
+    await set(page, { value: 41 });
+    expect(await size()).toBe(small);
+    // Written short, the longest number is between the two ends: 482K, from 0 to 1M.
+    await show(page, dial({ value: 482, look: 'data-scale="4" data-size="lg"' }));
+    await page.locator('[data-fui="dial"]').evaluate((root) => (root.dataset.notation = 'compact'));
+    await set(page, { max: 1_000_000, value: 482_000 });
+    await pass(page, 16, 90);
+    expect((await seen(page)).text).toBe('482K');
+    const apart = await page.evaluate(() => {
+      const { left } = document.querySelector('b').getBoundingClientRect();
+      return (
+        left -
+        document.querySelectorAll('[data-part="face"] > span')[1].getBoundingClientRect().right
+      );
+    });
+    expect(apart, 'the number keeps off the scale').toBeGreaterThan(0);
+    // A third has no end, and there is no minus zero.
+    for (const [min, max, marks] of [
+      [0, 100, '0 33 67 100'],
+      [-0.3, 0.6, '\u22120.3 0 0.3 0.6'],
+    ]) {
+      await show(page, dial({ value: 0, look: 'data-scale="3"' }));
+      await set(page, { min, max });
+      expect((await seen(page)).marks).toBe(marks);
+    }
   },
 
   'a value that is over its range, and a range that is none': async ({ page, expect }) => {
@@ -245,6 +290,31 @@ const checks = {
     await set(page, { min: -20, max: 20, value: -10 });
     await pass(page, 16, 90);
     expect(await seen(page)).toMatchObject({ text: '\u221210', needle: angle(0.25) });
+    // What is not a number is 0, as in the meter, and the next one is shown again.
+    await show(page, dial());
+    for (const value of ['NaN', 'Infinity', '']) {
+      await page.locator('meter').evaluate((meter, bad) => meter.setAttribute('value', bad), value);
+      await expect(page.locator('b')).toHaveText('0');
+      await pass(page, 16, 90);
+      expect(await pass(page, 16), value).toBe(0);
+      expect(await seen(page), value).toMatchObject({ needle: angle(0), drawn: undefined });
+      await set(page, { value: 50 });
+      await pass(page, 16, 90);
+      expect(await seen(page), value).toMatchObject({ needle: angle(0.5), drawn: undefined });
+    }
+  },
+
+  'its box is as wide as its ring, also where there is little room': async ({ page, expect }) => {
+    await show(
+      page,
+      `<div style="display: flex; width: 300px">${dial()}<p>${'word '.repeat(40)}</p></div>`,
+    );
+    const [box, face] = await page.evaluate(() =>
+      ['[data-fui="dial"]', '[data-part="face"]'].map(
+        (one) => document.querySelector(one).getBoundingClientRect().width,
+      ),
+    );
+    expect(box).toBe(face);
   },
 
   'words of the page stay, and what came before the script counts': async ({ page, expect }) => {
@@ -335,6 +405,7 @@ const checks = {
     });
     await expect(page.locator('#b [data-mounted]')).toBeAttached();
     await expect(page.locator('#b [data-part="face"]')).toHaveCount(1);
+    await expect(page.locator('#b [data-count]')).toHaveCount(0);
     await page.locator('#a meter').evaluate((meter) => {
       window.kept = meter.parentElement;
       window.kept.remove();
@@ -437,6 +508,8 @@ const inReact = {
          <Words lang="pt-PT"><div lang="pt-PT"><Dial label="A" value={1234.5} max={2469} scale={2} /></div></Words>
          <Dial label="B" value={1234.5} max={2000} unit="rpm" />
          <Dial label="C" value={1234.5} max={2000} locale="de" low={100} high={1000} optimum={0} />
+         <Dial label="D" value={130} />
+         <Dial label="E" value={0 / 0} />
        </>;
        const host = document.createElement('div');
        host.innerHTML = renderToString(<Scene />);
@@ -454,19 +527,21 @@ const inReact = {
       page
         .locator('[data-part="value"] > b')
         .evaluateAll((all) => all.map((one) => one.textContent.replace(/\s/g, ' ')));
-    expect(await texts()).toEqual(['1234,5', '1,234.5', '1.234,5']);
+    expect(await texts()).toEqual(['1234,5', '1,234.5', '1.234,5', '130', '0']);
+    // Over a range without thresholds, which has no level for the browser either.
+    await expect(page.locator('[data-level]')).toHaveCount(1);
     const third = page.locator('[data-fui="dial"]').nth(2);
     await expect(third).toHaveAttribute('data-level', 'danger');
-    await expect(page.locator('[data-part="face"] > i')).toHaveCount(3);
+    await expect(page.locator('[data-part="face"] > i')).toHaveCount(5);
     expect(await seen(page)).toMatchObject({ needle: angle(0.5) });
     await page.evaluate(() => window.start('fr'));
-    await expect.poll(texts).toEqual(['1234,5', '1 234,5', '1.234,5']);
+    await expect.poll(texts).toEqual(['1234,5', '1 234,5', '1.234,5', '130', '0']);
     await expect(page.getByRole('meter', { name: 'B' })).toHaveAttribute(
       'aria-valuetext',
       /^1\s234,5 rpm$/,
     );
     await expect(third).toHaveAttribute('data-mounted', '');
-    await expect(page.locator('[data-part="face"]')).toHaveCount(3);
+    await expect(page.locator('[data-part="face"]')).toHaveCount(5);
     await page.evaluate(() => window.root.unmount());
     expect(await page.evaluate(() => window.said)).toEqual([]);
   },

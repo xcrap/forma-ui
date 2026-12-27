@@ -1261,7 +1261,7 @@
   @media (width < 30rem) {
     :where([data-fui='dialog'], [data-fui='dialog'] > form)
       > :is([data-part='footer'], [data-fui='cluster'][data-align='end'])
-      > :where([data-fui='button']) {
+      > :where([data-fui='button'], [data-fui='hold-button']) {
       flex: 1 0 auto;
     }
   }

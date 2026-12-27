@@ -79,20 +79,25 @@ export function Knob({
   useLayoutEffect(refresh, [root, value, language, format, says]);
 
   // The same text as the script writes, for a page that comes from a server.
-  const { min = 0, max = 100, step = 1, disabled } = props;
+  const { min = 0, max = 100, disabled } = props;
+  const step =
+    props.step === 'any'
+      ? 10 ** Math.floor(Math.log10((Number(max) - Number(min)) / 100))
+      : (props.step ?? 1);
   const shown = Number(value ?? defaultValue ?? (Number(min) + Number(max)) / 2);
   const places = Math.max(...[step, min].map((one) => String(one).split('.')[1]?.length ?? 0));
-  const write = (least: number) =>
-    format?.(shown) ??
+  const write = (least: number, amount = shown) =>
+    format?.(amount) ??
     new Intl.NumberFormat(language, {
       minimumFractionDigits: least,
       maximumFractionDigits: places,
     })
-      .format(shown)
+      .format(amount)
       .replace('-', '\u2212') + unit;
   const gap = now === undefined || Math.abs(shown - now) < Number(step) / 2 ? 0 : shown - now;
   const state = disabled ? 'off' : gap > 0 ? 'above' : gap < 0 ? 'below' : 'same';
   const text = write(0);
+  const figures = { value: text, now: now === undefined ? '' : write(0, now) };
   return (
     <div
       {...parts?.root}
@@ -127,7 +132,10 @@ export function Knob({
       {line && (
         <p {...parts?.line} {...styleOptions({ ...words })} data-part="line">
           {says?.({ state, value: shown, now, text }) ??
-            words?.[state]?.replace('{value}', text).replace('{now}', String(now))}
+            words?.[state]?.replace(
+              /\{(value|now)\}/g,
+              (_, name: 'value' | 'now') => figures[name],
+            )}
         </p>
       )}
     </div>

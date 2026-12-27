@@ -121,7 +121,7 @@ export const insights = [
         html: 'data-currency, data-style, data-unit, data-notation, data-digits, data-sign',
         react: 'format',
         detail:
-          'How the number is written. React takes the options of Intl.NumberFormat. In HTML name a currency such as EUR, a style such as percent, a unit such as kilogram, compact as the notation, the number of decimals, and always or exceptZero for the sign.',
+          'How the number is written. React takes the options of Intl.NumberFormat. In HTML name a currency such as EUR, a style such as percent, a unit by its English name such as kilogram or percent, compact as the notation, the number of decimals, and always or exceptZero for the sign.',
       },
       {
         html: 'lang, data-locale',
@@ -224,7 +224,7 @@ export const insights = [
         html: '<button commandfor command>',
         react: 'running, duration',
         detail:
-          'A button needs no script of yours. Name the id of the timer, and one of --toggle, --start, --pause, --restart, --reset and --add. For --add the value of the button says how much, such as 60 or 1:00. It also works in browsers that do not know commands yet. In React, set the props from your own buttons.',
+          'A button needs no script of yours. Name the id of the timer, and one of --toggle, --start, --pause, --restart, --reset and --add. For --add the value of the button says how much, such as 60 or 1:00, and -0:30 takes some away. It also works in browsers that do not know commands yet. In React, set the props from your own buttons.',
       },
       {
         html: 'fui:timer-change',
@@ -258,7 +258,7 @@ export const insights = [
         html: 'data-layout="inline"',
         react: 'layout="inline"',
         detail:
-          'A small ring and the time, as large as the text around them, for a message or a button. It has no label, no note and no word for the end, so say in the message what happens then.',
+          'A small ring and the time, as large as the text around them and in its color, for a message or a button. It has no label, no note and no word for the end, so say in the message what happens then.',
       },
       {
         html: '[data-part="label"], [data-part="note"]',
@@ -380,16 +380,16 @@ export const insights = [
           'The number, and its unit after it. The number is as large as the longest one of the range lets it be, and keeps that size.',
       },
       {
-        html: 'data-digits, data-notation, data-format, lang',
+        html: 'data-digits, data-notation, data-format, lang, data-locale',
         react: 'format, locale',
         detail:
-          'How the numbers are written: with a fixed count of decimals, short as in 1.2K, or with other options of Intl.NumberFormat. The language is that of the page, unless you name one.',
+          'How the numbers are written: with a fixed count of decimals, short as in 1.2K, or with other options of Intl.NumberFormat. Give values with decimals a fixed count, so the number is as large with every one of them. The language is that of the page, unless you name one.',
       },
       {
         html: 'data-scale',
         react: 'scale',
         detail:
-          'Into how many parts the ring is divided, such as 4. Each end of a part has its number, which lights up when the needle is near. For the medium and the large size.',
+          'Into how many parts the ring is divided, such as 4. Each end of a part has its number, which lights up when the needle is near. Long numbers get small there, so write them short with data-notation. For the medium and the large size.',
       },
       {
         html: 'data-sweep',

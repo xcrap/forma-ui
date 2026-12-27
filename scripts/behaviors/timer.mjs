@@ -108,6 +108,19 @@ const checks = {
     expect(await waits(page), 'nothing out of the page').toBe(0);
     await page.evaluate(() => document.body.prepend(window.away));
     await expect.poll(async () => (await look(page)).time).toBe('6:24');
+    await taken(page, 'told');
+    await page.getByRole('button', { name: 'restart' }).click();
+    expect(await taken(page, 'told')).toEqual(['running 600 of 600']);
+  },
+
+  'the clock of the system is set back': async ({ page, expect }) => {
+    await open(page, timer('data-duration="10:00" data-left="5:00"', '5:00'));
+    await change(page, 'root.dataset.running = ""');
+    await page.clock.runFor(60_010);
+    expect((await look(page)).time).toBe('4:00');
+    await page.clock.setSystemTime((await page.evaluate(() => Date.now())) - 3_600_000);
+    await page.clock.runFor(30_010);
+    expect((await look(page)).time, 'a second is lost, and not an hour').toMatch(/^3:3[01]$/);
   },
 
   'a hidden page waits once, for the end': async ({ page, expect }) => {
@@ -200,6 +213,26 @@ const checks = {
     await expect(page.locator('#timer')).toHaveAttribute('data-long', '');
     await change(page, 'root.dataset.face = "line"');
     expect((await look(page)).edge).toBeCloseTo((4745 / 5400) * 60, 1);
+    // One time can end with another.
+    const note = page.locator('#timer [data-part="note"]');
+    for (const time of ['25:00', '5:00', '15:00', '1:15:00']) {
+      await change(page, `root.dataset.duration = root.dataset.left = "${time}"`);
+      await expect(note).toHaveText('of ' + time);
+    }
+    for (const [value, time] of Object.entries({ '-0:30': '1:14:30', '-1:30': '1:13:00' })) {
+      await page.getByRole('button', { name: 'add' }).evaluate((node, next) => {
+        node.value = next;
+      }, value);
+      await press('add');
+      expect((await look(page)).time, 'less by ' + value).toBe(time);
+    }
+    // Without a length, what is left is all of it. One that is over from the start stays over.
+    await open(page, timer('data-left="1:00"', '1:00'));
+    expect(await seen()).toBe('ready 1:00 60');
+    await open(page, timer('data-duration="-5"', '0:00'));
+    expect(await look(page)).toMatchObject({ machine: 'PT0S', edge: 0 });
+    await open(page, timer('data-duration="10:00" data-left="0" data-running', '0:00'));
+    expect(await seen()).toBe('done 0:00 0');
     // Before a script of ours, without one, and where the browser does not know commands.
     await silent(page, timer(), async (tab) => {
       await expect(tab.getByRole('timer', { name: 'Focus' })).toHaveText('Focus10:00of 10:00');
@@ -240,6 +273,32 @@ const checks = {
       expect.arrayContaining(['--_timer-edge', 'rotate', 'transform']),
     );
     expect(await act((button) => button.press('Enter')), 'a key').toEqual([]);
+    // Also at the end, and when it waits.
+    const own = () =>
+      page
+        .locator('#timer')
+        .evaluate(
+          (root) =>
+            root
+              .getAnimations({ subtree: true })
+              .filter(({ effect }) => effect.getComputedTiming().duration).length,
+        );
+    await open(page, timer('data-duration="120" data-left="30"', '0:30') + buttons);
+    await page.getByRole('button', { name: 'start', exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'pause' }).press('Enter');
+    expect([(await look(page)).state, await own()]).toEqual(['paused', 0]);
+    const add = page.getByRole('button', { name: 'add' });
+    await add.evaluate((node) => (node.value = '-60'));
+    await add.press('Enter');
+    expect([(await look(page)).state, await own()]).toEqual(['done', 0]);
+    // Out of sight it is simply there.
+    await open(
+      page,
+      '<div style="block-size: 300vh"></div>' +
+        timer('data-duration="60" data-face="line" data-running', '1:00'),
+    );
+    await page.clock.runFor(1_010);
+    expect(await own(), 'out of sight').toBe(0);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await act((button) => button.click()), 'less motion').toEqual([]);
     if (inChromium) {
@@ -270,6 +329,23 @@ const checks = {
     expect(places).toEqual(['0:45', true, '180deg']);
   },
 
+  'in a hold button, which has its words twice, it ends once': async ({ page, expect }) => {
+    await open(
+      page,
+      '<button type="button" data-fui="hold-button">Hold to stop ' +
+        '<span data-fui="timer" data-layout="inline" aria-label="Sends" data-duration="5" ' +
+        'data-running><time data-part="time">0:05</time></span></button>',
+    );
+    await expect(page.locator('[data-fui="timer"][data-state="running"]')).toHaveCount(2);
+    // The button and the ring both have a part called line, and circles.
+    const arc = page.locator('[data-part="arc"]').first();
+    await expect(arc).toHaveCSS('visibility', 'visible');
+    await page.clock.runFor(6_000);
+    await expect(page.locator('[data-fui="timer"][data-state="done"]')).toHaveCount(2);
+    expect(await taken(page, 'told')).toEqual(['done 0 of 5', 'over']);
+    expect(await taken(page, 'heard')).toEqual(['Sends: Done']);
+  },
+
   'in a line, with large letters and on a small screen': async ({ page, expect }) => {
     const inline = (more) =>
       `<p>Undo in <span data-fui="timer" id="timer" data-layout="inline" ${more}>` +
@@ -280,6 +356,29 @@ const checks = {
       .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
     expect(Math.abs(own - other), 'the line is as high as any other').toBeLessThan(0.6);
     expect((await look(page)).edge).toBe(48);
+    // Beside something larger it still stands on the line of the text.
+    const mixed = (last) =>
+      `<p>Undo <b style="font-size: 2.5em">now</b> <span data-fui="timer" id="timer" ` +
+      `data-layout="inline" data-duration="10"><time data-part="time">0:10</time></span>${last}</p>`;
+    await open(page, mixed(' <span id="words">0:10</span>'));
+    const [time, words] = await page
+      .locator('#timer time, #words')
+      .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().bottom));
+    expect(Math.abs(time - words), 'one line').toBeLessThan(0.6);
+    // On the color of a button the ring is still seen.
+    await open(
+      page,
+      '<button type="button" data-fui="button" data-variant="primary">Undo <span data-fui="timer" ' +
+        'id="timer" data-layout="inline" data-duration="10"><time data-part="time">0:10</time>' +
+        '</span></button>',
+    );
+    const inks = await page
+      .locator('#timer')
+      .evaluate((root) => [
+        getComputedStyle(root.querySelector('[data-part="arc"]')).stroke,
+        getComputedStyle(root).color,
+      ]);
+    expect(inks[0]).toBe(inks[1]);
     await page.setViewportSize({ width: 320, height: 640 });
     await open(page, timer('data-duration="10:00" data-size="lg"'), {
       style: 'html{font-size:200%}',
@@ -353,6 +452,47 @@ const inReact = {
       .toEqual([false, false, 'own false', false, 'done']);
   },
 
+  'over once, and the same one in another layout': async (tools) => {
+    const { page, expect } = tools;
+    await page.clock.resume();
+    await mount(
+      tools,
+      `const [shown, show] = useState(true);
+       const [layout, setLayout] = useState();
+       return <>
+         <kit.Activity mode={shown ? 'visible' : 'hidden'}>
+           <Timer id="timer" label="Focus" duration={600} left={100} running layout={layout}
+             onDone={() => said.push('done')} />
+           <Timer id="late" label="Late" duration={600} left={0} running
+             onDone={() => said.push('late')} />
+         </kit.Activity>
+         <button type="button" onClick={() => show(!shown)}>Show</button>
+         <button type="button" onClick={() => setLayout(layout ? undefined : 'inline')}>Layout</button>
+       </>;`,
+      "import * as kit from 'react';",
+    );
+    const press = (name) => page.getByRole('button', { name, exact: true }).click();
+    const states = async () => [(await look(page)).state, (await look(page, '#late')).state];
+    await hold(page);
+    await page.clock.runFor(20_000);
+    const { time } = await look(page);
+    await press('Layout');
+    await expect(page.locator('#timer')).toHaveAttribute('data-layout', 'inline');
+    expect((await look(page)).time).toBe(time);
+    await press('Layout');
+    await expect(page.locator('#timer [data-part="gone"]')).toBeAttached();
+    expect((await look(page)).time).toBe(time);
+    await page.clock.fastForward(100_000);
+    expect(await states()).toEqual(['done', 'done']);
+    await press('Show');
+    await expect(page.locator('#timer')).toBeHidden();
+    await press('Show');
+    await expect(page.locator('#timer')).toBeVisible();
+    await page.clock.runFor(2_000);
+    expect(await states(), 'nobody has started it again').toEqual(['done', 'done']);
+    expect(await page.evaluate(() => window.said)).toEqual(['late', 'done']);
+  },
+
   'the server writes the first look': async ({ page, expect }) => {
     await page.clock.resume();
     await runScene(
@@ -368,6 +508,7 @@ const inReact = {
            <div lang="pt"><Timer id="long" face="line" count="up" duration={5400} left={1800} /></div>
          </Words>
          <Timer id="last" duration={60} left={8} defaultRunning note={null} />
+         <Timer id="part" duration={60} left={39.4} note={null} />
        </StrictMode>;
        const host = document.createElement('div');
        host.innerHTML = renderToString(<Scene />);
@@ -397,9 +538,10 @@ const inReact = {
       ['Focus 6:40 of 10:00', '40', false, false],
       ['1:00:00 de 1:30:00', '40', false, true],
       ['8', '48', true, false],
+      ['0:40', '40', false, false],
     ]);
     await page.evaluate(() => window.start());
-    await expect(page.locator('[data-part="status"]')).toHaveCount(3);
+    await expect(page.locator('[data-part="status"]')).toHaveCount(4);
     expect(await shape(), 'the script draws the same').toEqual(before);
     // It draws the same ring by itself where React has not.
     const drawn = await page.evaluate(async () => {

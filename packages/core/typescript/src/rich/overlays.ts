@@ -573,8 +573,9 @@ export function enhanceContext(root: HTMLElement) {
       release();
       held = false;
       if (event.pointerType !== 'touch' || !event.isPrimary || !isMine(event)) return;
-      // A card of a board is picked up that way.
-      if ((event.target as HTMLElement).closest<HTMLElement>('[draggable="true"]')) return;
+      // A card of a board is picked up that way, and a hold button is held.
+      const kept = '[draggable="true"], [data-fui="hold-button"]';
+      if ((event.target as HTMLElement).closest<HTMLElement>(kept)) return;
       const { target } = event as typeof event & { target: HTMLElement };
       from = { x: event.clientX, y: event.clientY };
       rest = setTimeout(() => {

@@ -8,7 +8,7 @@ import { word } from '../words.js';
 // Only a donut has a number that rolls. Until this is here, the next text is there at once.
 let roll: typeof import('../roll.js').roll | undefined;
 const loadRoll = /* @__PURE__ */ retry(() =>
-  import('../roll.js').then((file) => (roll = file.roll)),
+  import('../on-demand/rolling-number.js').then((file) => (roll = file.roll)),
 );
 
 interface Ring {
@@ -195,6 +195,8 @@ export function donutOf({
   // The label that the list of parts has got here, and whether its entries are read.
   let label: string | undefined;
   let pointed = false;
+  // A finger is on a name, and its click is still to come.
+  let pressed = false;
 
   // Where the parts begin and end and how thick they are, by name. It outlives the drawing, which is
   // another one after every change. One that has no amount any more closes before it goes.
@@ -207,6 +209,8 @@ export function donutOf({
   // The part that was shown last. Everything is -1, and nothing yet undefined.
   let last: number | undefined;
   let moves = false;
+  let finish: (() => void) | undefined;
+  let stripeCount = 0;
   let stops: (() => void)[] = [];
   const isGoing = () => runs.some(({ playState }) => /running|paused/.test(playState));
   /** One of the times that the styles give the plot: far, near and an answer. */
@@ -225,7 +229,12 @@ export function donutOf({
     lanes.clear();
     last = undefined;
   }
-  signal.addEventListener('abort', rest);
+  // Half way it would stand there for ever.
+  signal.addEventListener('abort', () => {
+    for (const run of runs) run.cancel();
+    finish?.();
+    rest();
+  });
 
   /** The rows that have an amount. The others take no part, and neither does their color. */
   function partsOf({ series, rows }: ChartData) {
@@ -238,18 +247,21 @@ export function donutOf({
       console.warn('A donut leaves out the rows with a value below zero:', root);
     }
     let slots = 0;
+    // The color of the text, for all that have none of their own.
+    const ink = 'ink' in root.dataset ? 'var(--_part-ink)' : undefined;
     const seen = new Map<string, number>();
     return rows
       .map((row, place) => {
         const own = /^[1-4]$/.test(row.color!);
         // The color belongs to the row, and stays when another one leaves the ring.
-        const slot = own ? Number(row.color) - 1 : row.color || 'ink' in root.dataset ? 0 : slots++;
+        const slot = own ? Number(row.color) - 1 : row.color || ink ? 0 : slots++;
         const value = row.values[column.index];
         // Two rows can have one label.
         const nth = (seen.get(row.label) ?? 0) + 1;
         seen.set(row.label, nth);
         const name = row.label + '\n' + nth;
-        return { ...row, name, place, column, value, slot, color: own ? undefined : row.color };
+        const color = own ? undefined : row.color || ink;
+        return { ...row, name, place, column, value, slot, color };
       })
       .filter(({ value }) => value > 0)
       .map((part) => ({ ...part, text: part.texts[column.index] || inFull(part.value) }));
@@ -354,9 +366,12 @@ export function donutOf({
     let reached = 0;
     const ends = angles.map((angle) => (reached += angle));
 
-    // The same parts with other amounts move their borders. Others are there at once.
+    // The same parts with other amounts move their borders. Others are there at once, and so are
+    // parts in another order: they would go through each other.
     const now = JSON.stringify(parts.map(({ name, value }) => [name, value]));
-    moves = parts.some(({ name }) => lanes.has(name)) && (now !== said || isGoing());
+    const starts = parts.flatMap(({ name }) => lanes.get(name)?.from.now() ?? []);
+    const isInOrder = starts.every((start, at) => !at || start > starts[at - 1] - 1e-6);
+    moves = starts.length > 0 && isInOrder && (now !== said || isGoing());
     said = now;
     const run = moves ? clock(0) : undefined;
     const before = lanes;
@@ -386,13 +401,14 @@ export function donutOf({
       }
     }
 
-    const marks = parts.map((part, index) => {
+    const marks = parts.map((part) => {
       const group = node('g', {});
       tell(group, part);
       const path = node('path', { 'data-mark': 'part' });
       path.toggleAttribute('data-highlight', part.highlight);
       if (group.getAttribute('data-round') === '1') {
-        const id = prefix + '-part-' + index;
+        // One that is closing keeps its own.
+        const id = prefix + '-part-' + ++stripeCount;
         group.append(stripes(id));
         path.style.fill = `url(#${id})`;
       }
@@ -494,6 +510,7 @@ export function donutOf({
       moves = false;
       win.cancelAnimationFrame(frame);
       paint();
+      finish = paint;
     }
     /** The part at a place in the plot, and -1 in the middle or outside. */
     function nearest({ x, y, type }: Point & { type: string }) {
@@ -560,6 +577,7 @@ export function donutOf({
     'pointerdown',
     (event) => {
       finger = event.pointerType === 'touch';
+      pressed = entry(event) >= 0;
       armed = !finger || items[entry(event)]?.hasAttribute('data-active');
     },
     { signal },
@@ -568,6 +586,7 @@ export function donutOf({
     'click',
     (event) => {
       const index = entry(event);
+      pressed = false;
       if (index < 0) return;
       if (armed && parts![index].link) press(parts![index].link, event);
       else if (armed && finger) hide();
@@ -580,6 +599,6 @@ export function donutOf({
     draw,
     leave,
     owns: (event: Event) => entry(event) >= 0,
-    isPointed: () => pointed,
+    isPointed: () => pointed || pressed,
   };
 }

@@ -287,7 +287,8 @@
         > * {
           flex: 1 1 auto;
         }
-        > [data-fui='button']:not([data-icon-only]) > [data-fui='icon'] {
+        > [data-fui='button']:not([data-icon-only]) > [data-fui='icon'],
+        > [data-fui='hold-button']:not([data-icon-only], [data-shape='round']) [data-fui='icon'] {
           @apply hidden;
         }
       }
@@ -318,7 +319,8 @@
         > * {
           flex: 1 1 auto;
         }
-        > [data-fui='button']:not([data-icon-only]) > [data-fui='icon'] {
+        > [data-fui='button']:not([data-icon-only]) > [data-fui='icon'],
+        > [data-fui='hold-button']:not([data-icon-only], [data-shape='round']) [data-fui='icon'] {
           @apply hidden;
         }
       }

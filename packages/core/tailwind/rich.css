@@ -1014,7 +1014,7 @@
   }
   /* All parts in the color of the text. Only the line has a color. */
   :where([data-fui='chart'][data-variant='donut'][data-ink]) {
-    --_series-1: var(--fui-text);
+    --_part-ink: var(--fui-text);
     --_line-ink: var(--fui-accent);
   }
   @media (scripting: enabled) {
@@ -1132,6 +1132,9 @@
       margin-inline: calc(var(--fui-space-2) * -1);
       @apply px-fui-2 rounded-fui-xs;
       transition: background-color var(--fui-duration-fast) var(--fui-ease);
+      [data-instant] ~ * > & {
+        @apply transition-none;
+      }
       &[data-active] {
         background: var(--fui-hover);
       }
@@ -1254,7 +1257,7 @@
       color: CanvasText;
     }
     :where([data-fui='chart'][data-variant='donut'][data-ink]) {
-      --_series-1: CanvasText;
+      --_part-ink: CanvasText;
       --_line-ink: Highlight;
     }
     :where([data-fui='chart']) [data-mark='outline']:not([data-series]) {

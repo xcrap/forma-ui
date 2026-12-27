@@ -3,10 +3,12 @@
   of a key press, in which the browser also clicks, sends a form, opens and closes.
 */
 let keyed = false;
+let repeats = false;
 let pointed = false;
 let unkeying: number;
-function noteKey() {
+function noteKey(event: Event) {
   keyed = true;
+  repeats = (event as KeyboardEvent).repeat;
   pointed = false;
   clearTimeout(unkeying);
   unkeying = setTimeout(() => (keyed = false));
@@ -31,6 +33,8 @@ if (typeof document !== 'undefined') hearKeys(document);
 
 /** Whether a key is behind what happens now. Then nothing moves. */
 export const byKey = () => keyed;
+/** Whether that key was not pressed now, and is only still down. */
+export const byHeldKey = () => keyed && repeats;
 
 /** Does what was asked a task ago, as if the key that asked for it, if one did, were still down. */
 export function asAsked(wasKey: boolean, run: () => void) {

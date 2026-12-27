@@ -71,6 +71,8 @@ export function Meter({
   const sum = parts?.reduce((total, part) => total + part.value, 0);
   // Decimals add up with a tail, such as 0.30000000000000004.
   const amount = value ?? Number((sum ?? min).toPrecision(12));
+  // Like the browser, which holds the value in its range before it picks the color.
+  const level = levelOf(Math.max(min, Math.min(amount, max)), low, high, optimum);
   const share = (part: number) => (max > min ? round((part / (max - min)) * 100) : 0);
   const fill = Math.max(0, Math.min(100, share(amount - min)));
   // The bar ends at its range. The text says how far the amount went over it.
@@ -83,7 +85,7 @@ export function Meter({
     <div
       {...props}
       {...styleOptions({ size, tone, variant: parts ? 'segmented' : drawn && variant })}
-      {...styleOptions({ level: drawn && levelOf(amount, low, high, optimum) })}
+      {...styleOptions({ level: drawn && level })}
       id={id}
       style={drawn ? ({ ...style, '--fui-meter-fill': fill } as CSSProperties) : style}
       data-fui="meter"

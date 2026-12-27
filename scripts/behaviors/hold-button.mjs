@@ -212,7 +212,15 @@ async function checkKeys(tools) {
   await page.locator('#outside').focus();
   await expect(button, 'the focus has gone').toHaveAttribute('data-state', 'ready');
   await button.focus();
-  await page.evaluate(() => type());
+  const waits = await page.evaluate(() => {
+    const waits = [];
+    const own = window.setTimeout;
+    window.setTimeout = (run, time, ...more) => (waits.push(time), own(run, time, ...more));
+    type();
+    window.setTimeout = own;
+    return waits;
+  });
+  expect(waits, 'a key has more time for its second press').toContain(20_000);
   await page.evaluate(() => pause(450));
   await page.evaluate(() => type());
   expect(await heard(page)).toEqual([0]);
@@ -264,6 +272,104 @@ async function checkForm(tools) {
   await page.evaluate(() => pause(450));
   await page.getByLabel('Reason').press('Enter');
   await expect.poll(() => page.evaluate(() => heard.length)).toBe(2);
+}
+
+/** What could look like an answer and is none, and what the page does while it is held. */
+async function checkAccidents(tools) {
+  const { page, mode, expect } = tools;
+  const type = 'type="submit"';
+  const field = '<input name="reason" aria-label="Reason" />';
+  let button = await open(tools, { field, more: type, props: type });
+  await button.evaluate((el) => (el.type = 'submit'));
+  // The click of a press comes long after it, when the page has a lot to do in between.
+  await page.evaluate(() => {
+    const work = () => {
+      const end = performance.now() + 500;
+      while (performance.now() < end);
+    };
+    document.addEventListener('pointerup', work, { once: true });
+  });
+  await button.hover();
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.evaluate(() => pause(500));
+  expect(await heard(page), 'one press on a busy page').toEqual([]);
+  await expect(button).toHaveAttribute('data-state', 'ready');
+
+  // The key of a field repeats, which is one press.
+  await page.getByLabel('Reason').focus();
+  await page.keyboard.down('Enter');
+  await expect(button).toHaveAttribute('data-state', 'again');
+  await page.evaluate(() => pause(500));
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  expect(await heard(page), 'a key that stays down in a field').toEqual([]);
+
+  // Safari takes the focus away from a button that a mouse presses.
+  button = await open(tools);
+  await button.focus();
+  await button.hover();
+  await page.mouse.down();
+  await expect(button).toHaveAttribute('data-went');
+  await page.mouse.up();
+  expect(await heard(page), 'held with the focus on it').toEqual([1]);
+
+  // The page puts it somewhere else, and the pointer goes up over what is there now.
+  await page.evaluate(() => pause(450));
+  await button.hover();
+  await page.mouse.down();
+  await expect(button).toHaveAttribute('data-state', 'holding');
+  await button.evaluate((el) => {
+    el.style.cssText = 'position: fixed; inset: auto 0 0 auto';
+    el.form.append(el);
+  });
+  await page.mouse.up();
+  await expect(button).toHaveAttribute('data-state', 'ready');
+  await page.evaluate(() => pause(700));
+  expect((await heard(page)).filter((one) => one !== 'outside')).toEqual([]);
+
+  // The page says for itself that it is off from now on.
+  button = await open(tools, {
+    ...deleted,
+    props:
+      deleted.props + ' onClick={({ currentTarget }) => (currentTarget.ariaDisabled = "true")}',
+  });
+  if (mode === 'HTML')
+    await button.evaluate((el) => el.addEventListener('click', () => (el.ariaDisabled = 'true')));
+  const twice = () => page.evaluate(() => [tap(), pause(450).then(tap)][1]);
+  await twice();
+  await expect(button).toHaveAttribute('data-state', 'done');
+  await expect(button).toHaveAttribute('data-state', 'ready');
+  await expect(button, 'it stays off').toHaveAttribute('aria-disabled', 'true');
+
+  // No tick for what did not happen.
+  button = await open(tools, {
+    ...deleted,
+    props: deleted.props + ' onClick={() => { throw new Error("Offline"); }}',
+  });
+  await page.evaluate((mode) => {
+    addEventListener('error', (event) => event.preventDefault());
+    const fail = () => {
+      throw new Error('Offline');
+    };
+    if (mode === 'HTML') document.forms[0].elements[0].addEventListener('click', fail);
+  }, mode);
+  await twice();
+  await expect(button).toHaveAttribute('data-went');
+  await expect(button).not.toHaveAttribute('data-tick');
+  if (mode === 'HTML') return;
+
+  // The page says that nothing is busy. The tick still waits for the promise.
+  button = await open(tools, {
+    props:
+      'doneTick loading={false} onClick={() => new Promise((done) => Object.assign(window, { done }))}',
+  });
+  await twice();
+  await expect(button).toHaveAttribute('data-went');
+  await expect(button).not.toHaveAttribute('data-tick');
+  await page.evaluate(() => done());
+  await expect(button).toHaveAttribute('data-state', 'done');
 }
 
 async function checkWork(tools) {
@@ -353,6 +459,47 @@ async function checkLooks(tools) {
     expect(clip.replaceAll('0%', '0px'), direction).toMatch(edge);
     await page.evaluate(() => hand('pointercancel'));
   }
+}
+
+/** In the places that lay out the buttons in them it gets the room that a button gets. */
+async function checkPlaces({ page, expect }) {
+  const { width, height } = page.viewportSize();
+  const button = (kind, id, words = 'Hold to delete everything') =>
+    `<button type="button" data-fui="${kind}" id="${id}">${words}</button>`;
+  const row = (id) =>
+    `<tr><th scope="row">Issue</th><td data-part="actions">${button('hold-button', id)}</td></tr>`;
+  const footer = (kind, id) =>
+    `<div data-fui="${kind}"><dialog data-fui="dialog" id="${id}" aria-label="Delete?">
+       <div data-part="footer">${button('button', id + '-no', 'Cancel')}
+         ${button('hold-button', id + '-yes', 'Hold to delete')}</div></dialog></div>`;
+  await page.setViewportSize({ width: 390, height: 700 });
+  await openDocument(
+    page,
+    `<!doctype html><title>Scene</title><link rel="stylesheet" href="/forma/styles/index.css">
+     ${button('hold-button', 'free')}<table data-fui="table"><tbody>${row('cell')}</tbody></table>
+     <div style="display: flex"><p>${'Nobody can bring it back. '.repeat(9)}</p>
+       ${button('hold-button', 'tight')}</div>
+     ${footer('dialog-group', 'plain')}${footer('alert-dialog', 'alert')}`,
+  );
+  await page.evaluate(async () => {
+    const { enhance } = await import('/forma/src/index.js');
+    enhance();
+  });
+  for (const id of ['free', 'cell', 'tight'])
+    await expect(page.locator('#' + id)).toHaveAttribute('data-state', 'ready');
+  const wide = (id) => page.locator('#' + id).evaluate((el) => el.getBoundingClientRect().width);
+  expect(await wide('cell'), 'in a row of a table').toBeCloseTo(await wide('free'), 0);
+  const room = await page.locator('#tight').evaluate((el) => {
+    const words = document.createRange();
+    words.selectNodeContents(el.querySelector('[data-when="ready"]'));
+    return el.getBoundingClientRect().right - words.getBoundingClientRect().right;
+  });
+  expect(room, 'the words keep off the edge').toBeGreaterThan(8);
+  const grow = await page
+    .locator('[data-part="footer"] > *')
+    .evaluateAll((all) => all.map((one) => getComputedStyle(one).flexGrow));
+  expect(grow, 'on a phone the buttons of a dialog share the row').toEqual(['1', '1', '1', '1']);
+  await page.setViewportSize({ width, height });
 }
 
 /** Before the script nothing gets through, and after it the page is as it was. */
@@ -468,11 +615,15 @@ export default {
       checkTwice,
       checkKeys,
       checkForm,
+      checkAccidents,
       checkWork,
       checkLooks,
       checkTouch,
     ])
       await check(tools);
-    if (tools.mode === 'HTML') await checkTidy(tools);
+    if (tools.mode === 'HTML') {
+      await checkPlaces(tools);
+      await checkTidy(tools);
+    }
   },
 };

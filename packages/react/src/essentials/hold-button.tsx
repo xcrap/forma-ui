@@ -1,5 +1,10 @@
 'use client';
-import { useImperativeHandle, type ComponentPropsWithRef, type ReactNode } from 'react';
+import {
+  useImperativeHandle,
+  type ComponentPropsWithRef,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { holdButtonBehaviors } from 'formafui/behaviors';
 import { ButtonRoot } from '../button-root.js';
 import type { Parts } from '../parts.js';
@@ -62,6 +67,7 @@ export function HoldButton({
   doneLabel,
   parts,
   type = 'button',
+  onClick,
   ref,
   children,
   ...props
@@ -69,6 +75,18 @@ export function HoldButton({
   const say = useWords('hold-button');
   const root = useBehavior<HTMLButtonElement>(holdButtonBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
+  function press(event: MouseEvent<HTMLButtonElement>) {
+    // React starts a late part of the page for the press on it, and nobody has asked for more yet.
+    if (!event.currentTarget.dataset.state) {
+      event.preventDefault();
+      return event.stopPropagation();
+    }
+    const work = onClick?.(event) as unknown;
+    // Its tick comes when this is over, also where `loading` says that nothing is busy.
+    if (loading !== undefined || typeof (work as Promise<unknown> | undefined)?.then === 'function')
+      Object.assign(event.nativeEvent, { waits: true });
+    return work as void;
+  }
   const isRound = shape === 'round' || iconOnly;
   const ready = (
     <>
@@ -108,6 +126,7 @@ export function HoldButton({
       data-fui="hold-button"
       ref={root}
       type={type}
+      onClick={press}
       loading={loading}
       doneTick={Boolean(doneTick)}
     >

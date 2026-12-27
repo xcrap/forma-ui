@@ -91,13 +91,17 @@ export function RollingNumber({
         locale: isText ? locale : language,
       })}
       ref={root}
-      value={value}
+      // React has a warning for NaN in an attribute, and it is a value like others here.
+      value={Number.isNaN(value) ? 'NaN' : value}
       data-fui="rolling-number"
       suppressHydrationWarning
     >
       {isText
         ? written(children)
-        : new Intl.NumberFormat(language, format).format(value).replace('-', '\u2212')}
+        : new Intl.NumberFormat(language, format)
+            .format(value)
+            // The hyphen of a word stays.
+            .replace(/(\p{L}-\p{L})|-/u, (_, word?: string) => word ?? '\u2212')}
     </Tag>
   );
 }

@@ -1,7 +1,6 @@
 @import '../src/essentials/assets/icons.css';
 @import '../src/essentials/assets/flags.css';
 
-/* How far the thumb still has to go to the place that was pressed. The script lets it run out. */
 /*
   How far a hold button is held, from 0 to 1. The level and the ring read this one number, so letting
   go turns both round where they are.
@@ -11,6 +10,7 @@
   inherits: true;
   initial-value: 0;
 }
+/* How far the thumb still has to go to the place that was pressed. The script lets it run out. */
 @property --_slider-lag {
   syntax: '<length>';
   inherits: true;
@@ -2258,7 +2258,8 @@
     position: relative;
     @apply grid justify-items-center content-start box-border;
     /* Not min(100%, …), because a parent that is as wide as its content would then be empty. */
-    inline-size: var(--fui-knob-size, var(--_knob-size, 13rem));
+    /* The window counts, or a grid and a fieldset would get wider than a small phone. */
+    inline-size: var(--fui-knob-size, min(var(--_knob-size, 13rem), 100vi - 48px));
     min-inline-size: 0;
     @apply max-inline-full;
     aspect-ratio: 1 / max(0.72, var(--_knob-tall));
@@ -2271,7 +2272,10 @@
     @apply font-fui;
     > output {
       /* As large as it can be, and no wider than the ring leaves room for. */
-      --_type: var(--fui-knob-font-size, min(23cqi, var(--_knob-room, 58cqi) / var(--_wide, 2.5)));
+      --_type: var(
+        --fui-knob-font-size,
+        max(var(--fui-type-2xs), min(23cqi, var(--_knob-room, 58cqi) / var(--_wide, 2.5)))
+      );
       @apply block;
       margin-block-start: calc(44.5cqi - 0.5 * var(--_type));
       font-size: var(--_type);
@@ -2299,6 +2303,14 @@
       max-inline-size: 60cqi;
       margin: 3cqi 0 0;
       @apply overflow-hidden text-center text-fui-muted text-ellipsis whitespace-nowrap;
+    }
+    /* A name that is cut off is lost, so a longer one takes a second line where there is room. */
+    &:not([data-size='sm']) > label {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: normal;
+      text-wrap: balance;
     }
     > input {
       order: 2;
@@ -2367,10 +2379,11 @@
 
   /* 44 pixels of ring to touch, cut out by the script. What lies inside it scrolls the page. */
   [data-fui='knob'] > [data-part='ring'] {
-    @apply absolute aspect-square cursor-grab touch-none select-none;
+    @apply absolute cursor-grab touch-none select-none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-    inset: -0.375rem -0.375rem auto;
+    /* The script counts with these 6 pixels. As a square it would hang out below, and be scrolled to. */
+    inset: -6px;
   }
   [data-fui='knob'] > [data-part='dial'] {
     @apply absolute pointer-events-none overflow-visible;
@@ -3314,6 +3327,8 @@
     padding: var(--fui-space-1) var(--_pad);
   }
   [data-fui='hold-button'] > [data-part='words'] {
+    /* The longest word keeps its room, as in a button. */
+    min-inline-size: auto;
     color: var(--_face);
     transition:
       var(--_move),
@@ -3344,7 +3359,7 @@
   }
 
   /* All lines share one place, so the widest decides and nothing ever moves. */
-  [data-fui='hold-button'] [data-part='line'] {
+  [data-fui='hold-button'] :where([data-part='words']) > [data-part='line'] {
     grid-area: 1 / 1;
     @apply inline-flex items-center justify-center invisible opacity-0;
     gap: var(--fui-space-2);
@@ -3373,7 +3388,7 @@
   }
   /* Held to the end, and the page has the word. The level goes where it is. */
   [data-fui='hold-button'][data-went] > [data-part='fill'],
-  [data-fui='hold-button'][data-went] circle + circle {
+  [data-fui='hold-button'][data-went] > :where([data-part='ring']) circle + circle {
     animation: fui-went var(--fui-duration-slow) var(--fui-ease);
   }
   @keyframes fui-went {
@@ -3412,7 +3427,7 @@
   /* As a Button does it: the name is still there, and only what is seen of it makes room. */
   [data-fui='hold-button'][aria-busy='true'] {
     @apply cursor-progress;
-    [data-part='line'] {
+    :where([data-part='words']) > [data-part='line'] {
       @apply opacity-0;
       translate: none;
       transition:
@@ -3515,7 +3530,8 @@
     [data-part='line'] > :is([data-fui='icon'], svg) {
       @apply hidden;
     }
-    circle {
+    /* Only the ring, because the icon of the page can have a circle as well. */
+    > :where([data-part='ring']) circle {
       cx: 50%;
       cy: 50%;
       r: calc((var(--_size) - var(--_line)) / 2);
@@ -3533,18 +3549,18 @@
       }
     }
     /* It waits for the second press. */
-    &[data-state='again'] circle {
+    &[data-state='again'] > :where([data-part='ring']) circle {
       stroke: var(--_fill);
     }
     /* A part of the ring turns, and grows to the whole again when the work is over. */
-    &:is([aria-busy='true'], [data-state='done']) circle + circle {
+    &:is([aria-busy='true'], [data-state='done']) > :where([data-part='ring']) circle + circle {
       transition: stroke-dashoffset var(--fui-duration-slow) var(--fui-ease-settle);
     }
     &[aria-busy='true'] {
       > [data-part='ring'] {
         animation: fui-spin 900ms linear infinite;
       }
-      circle + circle {
+      > :where([data-part='ring']) circle + circle {
         stroke-dashoffset: 70px;
       }
     }
@@ -3686,7 +3702,7 @@
         border: 1px solid ButtonText;
       }
       > [data-part='fill'],
-      circle {
+      > :where([data-part='ring']) circle {
         @apply forced-color-adjust-none;
         --_fill: Highlight;
         --_on: HighlightText;

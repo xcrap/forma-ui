@@ -525,6 +525,8 @@
     inset-block-start: 0;
     inset-inline: 0;
     block-size: 1lh;
+    /* What hangs over is only drawn, so nothing around it starts to scroll. */
+    contain: layout;
     unicode-bidi: inherit;
     pointer-events: none;
     @apply select-none;
@@ -577,6 +579,19 @@
       unicode-bidi: inherit;
       &::before {
         content: attr(data-text);
+      }
+    }
+    /* Its top is the middle of its letters in the text. See place() in roll.ts. */
+    > [data-at]:not([data-at='w']) > span > span {
+      line-height: 0;
+    }
+    /* Many fonts lift a colon between two digits, so it stands between two here as well. */
+    > [data-at='s'] > span > [data-text=':'] {
+      display: grid;
+      justify-content: center;
+      overflow-x: clip;
+      &::before {
+        content: '0:0';
       }
     }
     > [data-at='w'] > span > span {
@@ -961,17 +976,23 @@
   /* In a line of text, a button or a message. */
   [data-fui='timer'][data-layout='inline'] {
     --_size: 1.05em;
-    @apply inline-flex items-center;
-    gap: 0.4em;
+    /* The accent is the ground of a main button, and the ring could not be seen on it. */
+    --_hand: var(--fui-timer-color, currentcolor);
+    /* The time stands on the line of the text, also beside something larger. */
+    @apply inline-flex items-baseline;
+    /* A little closer to its time than to the word before it. */
+    gap: 0.3em;
     inline-size: auto;
     block-size: auto;
     @apply text-inherit;
     font: inherit;
-    vertical-align: bottom;
+    vertical-align: baseline;
     > [data-part='ring'] {
-      @apply static flex-none;
+      @apply static flex-none self-center;
       inline-size: var(--_size);
       block-size: var(--_size);
+      /* It is a little higher than the letters, and the line is not. */
+      margin-block: -0.1em;
     }
     [data-part='line'] {
       @apply relative;
@@ -994,10 +1015,12 @@
     }
   }
 
-  /* The scripts still read the times. */
-  [data-fui='timer'][data-instant],
-  [data-fui='timer'][data-instant] * {
-    transition-property: none;
+  /* The scripts still read the times. Written twice, it is stronger than the end and its moves. */
+  [data-fui][data-fui='timer'][data-instant][data-instant] {
+    &,
+    * {
+      transition-property: none;
+    }
   }
   @media (forced-colors: active) {
     [data-fui='timer'] {
@@ -1365,6 +1388,8 @@
     justify-items: center;
     align-content: start;
     inline-size: var(--_d);
+    /* The ring is as wide as this, so the box never gives way beside a long text. */
+    min-inline-size: var(--_d);
     @apply text-fui-sm;
     line-height: var(--fui-leading-note);
   }
@@ -1420,6 +1445,10 @@
     left: 0;
     inline-size: var(--_d);
     block-size: var(--_d);
+    /* The PDF reader of macOS draws the masks of the ring wrong. As one picture they are right. */
+    @media print {
+      filter: opacity(1);
+    }
     /*
       Nothing here has a transition. The script reads the times: how long the needle takes, how long a
       tick needs to light up after it has passed, and a fade.
@@ -1516,6 +1545,9 @@
     /* Long ones keep off the ring, also where the text is twice as large. */
     font-size: min(var(--fui-type-2xs), var(--_d) * 0.34 / var(--_chars, 3));
     line-height: 1;
+    /* The sign stands where the language of the number wants it, also in a page from right to left. */
+    direction: ltr;
+    unicode-bidi: isolate;
   }
   /* The two ends of a full circle are one place. */
   [data-fui='dial'][data-sweep='full'] > [data-part='face'] > span:last-child {
@@ -1583,6 +1615,10 @@
     margin-block-start: calc(var(--_d) / 2);
     translate: 0 -50%;
   }
+  /* A long number keeps off those of the scale. */
+  [data-fui='dial'][data-scale] {
+    --_beside: 0.7;
+  }
   /* In half a circle it stands on the line between the two ends, and their numbers are beside it. */
   [data-fui='dial'][data-sweep='half'] {
     &[data-scale] {
@@ -1599,6 +1635,8 @@
   }
   [data-fui='dial'] > [data-part='value'] > b {
     color: var(--fui-dial-value-text, var(--fui-text));
+    direction: ltr;
+    unicode-bidi: isolate;
     /* A digit is as wide as it is drawn, like in Stat, and a 1 keeps off the next one. */
     letter-spacing: 0.02em;
     font-weight: var(--fui-dial-value-weight, 300);
@@ -1622,8 +1660,11 @@
     &::after {
       content: attr(data-count);
       content: attr(data-count) / '';
-      @apply absolute text-center;
-      inset: 0 -1em;
+      @apply absolute;
+      /* In the middle, also when it is much longer than the next one. */
+      top: 0;
+      left: 50%;
+      translate: -50%;
       -webkit-text-fill-color: currentcolor;
     }
   }

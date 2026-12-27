@@ -1,6 +1,6 @@
 import { byKey } from '../by-key.js';
 import { made } from '../enhance.js';
-import { play, timeOf } from '../motion.js';
+import { isStill, play, timeOf } from '../motion.js';
 import { numberLooks, numbersOf } from '../number-text.js';
 import { part } from '../part.js';
 import { dialText } from './dial-text.js';
@@ -44,7 +44,11 @@ export function enhanceDial(root: HTMLElement) {
   if (!drawn) root.prepend(face);
 
   // The needle ends at its range. The number says how far the value went over it.
-  const valueOf = () => Number(meter.getAttribute('value'));
+  // What is not a number, such as NaN, is what the browser makes of it.
+  const valueOf = () => {
+    const value = parseFloat(meter.getAttribute('value')!);
+    return Number.isFinite(value) ? value : meter.value;
+  };
   const shareOf = (value: number) => {
     const { min, max } = meter;
     return max > min ? Math.max(0, Math.min((value - min) / (max - min), 1)) : 0;
@@ -56,7 +60,9 @@ export function enhanceDial(root: HTMLElement) {
   let light = to; // What lights up the ticks. It follows the needle.
   let speed = 0;
   let frame = 0;
-  let last = 0;
+  let last = -Infinity;
+  let isAlone = true; // The one before it was a while ago.
+  let most = 0; // The characters of the longest number so far, so the number keeps its size.
   let times: number[] | undefined;
   let isRising = false;
   let isSeen = false;
@@ -69,7 +75,8 @@ export function enhanceDial(root: HTMLElement) {
     const parts = Number(root.dataset.scale ?? 0);
     const { text, count, marks, chars } = dialText(numbersOf(root), { value, min, max }, parts);
     root.style.setProperty('--_place', String(Number(shareOf(value).toFixed(4))));
-    root.style.setProperty('--_chars', String(chars));
+    most = Math.max(most, chars);
+    root.style.setProperty('--_chars', String(most));
     const level = levelOf(meter);
     if (level) root.dataset.level = level;
     else delete root.dataset.level;
@@ -124,12 +131,15 @@ export function enhanceDial(root: HTMLElement) {
       // Asked in the frame and not before, so dials that change together ask for one new style.
       const list = win.getComputedStyle(face).transitionDuration;
       times = [0, 1, 2].map((i) => timeOf(list, i));
+      // Also where the page has set a time of its own.
+      if (isStill(face)) times[0] = 0;
     }
     const [reach, lag, fade] = times as [number, number, number];
     if (!reach) {
       rest();
-      // With less motion nothing travels, and what is new comes up in a short fade.
-      play(face, { opacity: [0.3, 1] }, fade, 'ease-out');
+      // With less motion nothing travels, and what is new comes up in a short fade. For many values,
+      // one after the other, that would be a flicker.
+      if (isAlone) play(face, { opacity: [0.3, 1] }, fade, 'ease-out');
       return;
     }
     const time = Math.max(0, now - last);
@@ -149,8 +159,9 @@ export function enhanceDial(root: HTMLElement) {
     frame = win.requestAnimationFrame(step);
   }
 
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((changes) => {
     const next = valueOf();
+    if (changes.some(({ attributeName }) => attributeName !== 'value')) most = 0;
     count = write(next);
     if (next === to) return;
     to = next;
@@ -160,9 +171,13 @@ export function enhanceDial(root: HTMLElement) {
     // It is still where it was, until the next frame.
     show();
     if (frame) return;
-    last = win.performance.now();
+    const now = win.performance.now();
+    isAlone = now - last > 1000;
+    last = now;
     frame = win.requestAnimationFrame(step);
   });
+  // A page that was saved on the way brings the number of that moment.
+  rest();
   observer.observe(meter, { attributeFilter: ['value', 'min', 'max', 'low', 'high', 'optimum'] });
   observer.observe(root, { attributeFilter: ['data-scale', ...numberLooks] });
   // Out of view it is simply there.

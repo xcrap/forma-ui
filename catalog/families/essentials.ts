@@ -852,7 +852,7 @@ export const essentials = [
         html: 'data-detent',
         react: 'detent',
         detail:
-          'How far the long marks are apart. The needle rests on them while it is turned, and Page Up and Page Down go from one to the next. Without it you get round numbers.',
+          'How far the long marks are apart. The needle rests on them while it is turned, and Page Up and Page Down go from one to the next. Without it you get round numbers, counted from min where a mark for each step has no room.',
       },
       {
         html: 'data-tone',
@@ -965,7 +965,7 @@ export const essentials = [
         html: 'click',
         react: 'onClick',
         detail:
-          'Listen as with any button. There is one click, at the end of the hold. On touch it comes while the finger is still down, and a browser may refuse to open a window, a file dialog or its payment sheet then. Take a Button for those.',
+          'Listen as with any button. There is one click, at the end of the hold. Only a listener that catches clicks on their way down (capture) hears every press. On touch it comes while the finger is still down, and a browser may refuse to open a window, a file dialog or its payment sheet then. Take a Button for those.',
       },
       {
         html: 'Two presses',
@@ -1027,7 +1027,8 @@ export const essentials = [
       {
         html: 'aria-busy="true", aria-disabled="true"',
         react: 'loading',
-        detail: 'Show yourself that it is busy. In React this wins over the promise.',
+        detail:
+          'Show yourself that it is busy. In React this wins over the promise, and the tick then comes after a promise only.',
       },
       {
         html: 'data-done-tick',

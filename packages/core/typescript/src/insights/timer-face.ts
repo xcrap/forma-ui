@@ -3,9 +3,12 @@ import { mediaTime } from '../media-time.js';
 /** The last seconds get the whole ring once more. */
 export const LAST = 10;
 
-/** In seconds. A time can also be written as "10:00" or "1:30:00". */
+/** In seconds. A time can also be written as "10:00" or "1:30:00", and "-0:30" takes some away. */
 export const secondsOf = (text = '') =>
-  text.split(':').reduce((sum, part) => sum * 60 + (Number(part) || 0), 0);
+  text
+    .replace('-', '')
+    .split(':')
+    .reduce((sum, part) => sum * 60 + (Number(part) || 0), 0) * (/^\s*-/.test(text) ? -1 : 1);
 
 /** 60 lines from the rim inward, in a box of 100 by 100 with its middle at 0. How long is up to CSS. */
 export const timerMarks = Array.from({ length: 60 }, (_, i) => {
@@ -19,7 +22,7 @@ export const timerMarks = Array.from({ length: 60 }, (_, i) => {
 export const startsWithOne = (text: string) => /^1./.test(text);
 
 export interface TimerLook {
-  /** All of it, and what is left, in whole seconds. */
+  /** All of it, and what is left, in seconds. */
   total: number;
   left: number;
   isRunning: boolean;
@@ -29,7 +32,10 @@ export interface TimerLook {
 }
 
 /** What a timer shows at one moment. React asks for it as well, to write the first one. */
-export function timerFace({ total, left, isRunning, count, face, layout }: TimerLook) {
+export function timerFace({ isRunning, count, face, layout, ...look }: TimerLook) {
+  // An app that takes one time from another has parts of a second, or more than there is.
+  const total = Math.max(0, Math.round(look.total) || 0);
+  const left = Math.min(total, Math.max(0, Math.ceil(look.left) || 0));
   const isUp = count === 'up';
   const isInline = layout === 'inline';
   const isLast = !isUp && !isInline && isRunning && left > 0 && left <= LAST && total > LAST;

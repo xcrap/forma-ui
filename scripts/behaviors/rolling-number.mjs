@@ -145,9 +145,12 @@ const checks = {
       page,
       euro(1023.7, '€986.50') +
         '<data data-fui="rolling-number" value="0">Free</data>' +
-        '<time data-fui="rolling-number">9:59</time>',
+        '<time data-fui="rolling-number">9:59</time>' +
+        // Only a data element has a value, so this one keeps its text.
+        '<span data-fui="rolling-number" data-currency="EUR" value="5">€4.00</span>',
     );
-    await expect(page.locator('[data-fui]:not(html)')).toHaveText(['€1,023.70', 'Free', '9:59']);
+    const texts = ['€1,023.70', 'Free', '9:59', '€4.00'];
+    await expect(page.locator('[data-fui]:not(html)')).toHaveText(texts);
     await page.locator('time').evaluate((node) => (node.textContent = '10:00'));
     await atRest(page, expect);
     await expect(page.locator('time')).toHaveText('10:00');
@@ -173,6 +176,9 @@ const checks = {
     const time = '<time data-fui="rolling-number">9:59</time>';
     expect(await way(time, (node) => (node.textContent = '10:00'))).toBe(-1);
     expect(await way(time, (node) => (node.textContent = '9:12'))).toBe(1);
+    // The digits of other scripts count as well.
+    const own = '<time data-fui="rolling-number" data-locale="ar-EG">٩:٥٩</time>';
+    expect(await way(own, (node) => (node.textContent = '٩:١٢'))).toBe(1);
     const line = '<span data-fui="rolling-text">Draft</span>';
     expect(await way(line, (node) => (node.textContent = 'Live'))).toBe(-1);
   },
@@ -312,6 +318,95 @@ const checks = {
     await stopAt(page, 60);
     await expect(page.locator('#a [data-part="roll"]')).toHaveCount(0);
     await expect(page.locator('#a data')).toHaveText('€10.00');
+  },
+
+  'a value that came early, none at all, and words with a hyphen': async ({ page, expect }) => {
+    await plain(
+      page,
+      '<data data-fui="rolling-number" value="25">24</data>' +
+        '<data data-fui="rolling-number" value="0.93">93%</data>' +
+        '<data data-fui="rolling-number" data-currency="EUR" value="">–</data>' +
+        '<span data-fui="rolling-number" data-currency="EUR" value="5">€5.00</span>' +
+        `<data data-fui="rolling-number" data-locale="de" data-currency="USD" value="5"
+          data-format='{"currencyDisplay":"name"}'></data>`,
+    );
+    const numbers = page.locator('[data-fui]:not(html)');
+    const hyphen = '5,00 US-Dollar';
+    await expect(numbers).toHaveText(['25', '93%', '–', '€5.00', hyphen]);
+    await numbers.nth(0).evaluate((node) => (node.value = ''));
+    await numbers.nth(4).evaluate((node) => (node.value = -5));
+    await expect(numbers).toHaveText(['', '93%', '–', '€5.00', '\u2212' + hyphen]);
+  },
+
+  'the same text again, and a copy on the way': async ({ page, expect }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await plain(
+      page,
+      `<p>${euro(5, '€5.00', 'data-emphasis="whole"')}</p>` +
+        '<p><span data-fui="rolling-text">\n Two\n words </span></p>',
+    );
+    const number = page.locator('data');
+    await number.evaluate((node) => (node.value = 7));
+    await stopAt(page, 60);
+    // As a page does that writes its text more often than it changes.
+    await number.evaluate((node) => (node.textContent = '€7.00'));
+    await stopAt(page, 60);
+    await expect(number.locator('[data-part="roll"]')).toHaveCount(1);
+    await goOn(page);
+    await atRest(page, expect);
+    if (await page.evaluate(() => Boolean(CSS.highlights)))
+      await expect
+        .poll(() => page.evaluate(() => [...CSS.highlights.get('fui-quiet')].join('')))
+        .toBe('€.00');
+    await moved(page);
+    await page.locator('span').evaluate((node) => (node.textContent = 'Two words'));
+    await stopAt(page, 60);
+    expect((await moved(page)).moves).toEqual([]);
+    // Somebody copies a number on its way, and it is not without ink where it is pasted.
+    await number.evaluate((node) => (node.value = 9));
+    await stopAt(page, 60);
+    const ink = () => number.evaluate((node) => getComputedStyle(node).webkitTextFillColor);
+    expect(await ink()).toBe('rgba(0, 0, 0, 0)');
+    await number.evaluate((node) => node.dispatchEvent(new Event('copy', { bubbles: true })));
+    expect(await ink()).not.toBe('rgba(0, 0, 0, 0)');
+    await expect(number).toHaveText('€9.00');
+  },
+
+  'what is around it does not scroll, and a line that never rests stays small': async ({
+    page,
+    expect,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await plain(
+      page,
+      `<div style="overflow: auto; inline-size: max-content">${euro(5, '€5.00', 'data-size="lg"')}` +
+        '</div><span data-fui="rolling-text">Line 0</span>',
+    );
+    await page.locator('data').evaluate((node) => (node.value = 7));
+    await stopAt(page, 60);
+    expect(
+      await page
+        .locator('div')
+        .evaluate((node) => [
+          node.querySelectorAll('[data-part="roll"]').length,
+          node.scrollHeight - node.clientHeight,
+          node.scrollWidth - node.clientWidth,
+        ]),
+    ).toEqual([1, 0, 0]);
+    await goOn(page);
+    const most = await page.locator('span[data-fui]').evaluate(async (node) => {
+      let count = 0;
+      for (let at = 1; at < 30; at++) {
+        node.textContent = 'Line ' + at;
+        await new Promise((next) => setTimeout(next));
+        count = Math.max(count, node.querySelectorAll('[data-at]').length);
+        // Time goes by here, however busy the machine is.
+        for (const one of node.getAnimations({ subtree: true })) one.currentTime += 100;
+      }
+      return count;
+    });
+    expect(most).toBeLessThan(10);
+    await atRest(page, expect);
   },
 
   'the quiet part, and nothing left behind': async ({ page, expect }) => {

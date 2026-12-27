@@ -58,9 +58,16 @@ const LATEST = 112; // … but a long number does not trail behind.
 const ROOM = 90; // What is new comes when its neighbors have begun to make room.
 const FAINT = 0.3; // Where a digit fades in from, when nothing may move.
 
-const stages = new WeakMap<HTMLElement, Stage>();
+const stages = new Map<HTMLElement, Stage>();
 const waiting = new Map<HTMLElement, Job>();
 const digit = /\p{Nd}/u;
+
+/** What a digit is worth. Every script has its ten in a row. */
+function worth(text: string) {
+  let at = 0;
+  while (digit.test(String.fromCodePoint(text.codePointAt(0)! - at - 1))) at++;
+  return at % 10;
+}
 
 /**
  * The parts of a text by their place, counted from the decimal point, so 999.50 and 1,000.50 share all
@@ -93,9 +100,9 @@ export function partsOf(text: string, locale?: string, whole = false) {
 }
 
 /** The number in a text, to know if it grows. */
-function amountOf(parts: Part[]) {
+export function amountOf(parts: Part[]) {
   const all = (kind: string) =>
-    parts.map(({ key, text }) => (key[0] === kind ? text : '')).join('');
+    parts.map(({ key, text }) => (key[0] === kind ? worth(text) : '')).join('');
   return Number(all('i') + '.' + all('f')) * (parts.some(({ key }) => /^s[-−]/.test(key)) ? -1 : 1);
 }
 
@@ -104,6 +111,7 @@ function track(element: Element, frame: (value: number) => Keyframe, to = 0) {
   let from = to;
   let run: Animation | undefined;
   return {
+    run: () => run,
     end: () => to,
     now: (still = to) =>
       run ? to + (from - to) * (1 - (run.effect!.getComputedTiming().progress ?? 1)) : still,
@@ -128,6 +136,7 @@ function column(root: HTMLElement, { key, text }: Part, size: number, isNew: boo
   const faces: HTMLElement[] = [];
   element.dataset.at = key[0];
   const col = {
+    element,
     isLine,
     // A comma or a sign has nowhere to roll to, so it fades.
     rolls: isLine || digit.test(text),
@@ -137,6 +146,8 @@ function column(root: HTMLElement, { key, text }: Part, size: number, isNew: boo
     slide: track(element, (x) => ({ transform: `translateX(${x}px)` })),
     fade: track(element, (opacity) => ({ opacity }), isNew && !isLine ? 0 : 1),
     turns: track(reel, (at) => ({ transform: `translateY(${-at * step}px)` })),
+    /** What is still on its way, or waits for it. */
+    runs: () => [col.slide, col.fade, col.turns].flatMap((one) => one.run() ?? []),
     face: (at: number) => (faces[((at % 3) + 3) % 3] ??= add(reel)),
     put(at: number, next: string) {
       const { style, dataset } = col.face(at);
@@ -144,8 +155,10 @@ function column(root: HTMLElement, { key, text }: Part, size: number, isNew: boo
       dataset.text = col.text = next;
       if (at) element.dataset.rolls = '';
     },
-    place(x: number, width?: number) {
+    place(x: number, width?: number, middle?: number) {
       col.x = x;
+      // Letters of another font can push the whole line down, and a digit alone would not know.
+      if (middle && !isLine) reel.style.top = middle + 'px';
       element.style.left = x + 'px';
       // A little more, or a line that just fits would end in dots.
       if (width) element.style.width = width + 0.02 + 'px';
@@ -186,8 +199,9 @@ function look(element: HTMLElement, lane: HTMLElement, all: Part[]) {
   const scale = Math.abs(box.width - wide) < 1 ? 1 : box.width / wide;
   const left = box.left / scale + element.clientLeft;
   const parts = all.map((one, i) => {
-    const { left: x, width } = (lane.children[i] ?? lane).getBoundingClientRect();
-    return { ...one, x: x / scale - left, width: width / scale };
+    const { left: x, width, top, bottom } = (lane.children[i] ?? lane).getBoundingClientRect();
+    const middle = ((top + bottom) / 2 - box.top) / scale - element.clientTop;
+    return { ...one, x: x / scale - left, width: width / scale, middle };
   });
   // One that is too long can be drawn smaller than it says, and is then only replaced.
   const fits = parts.every(({ x, width }) => x > -1 && x + width < box.width / scale + 1);
@@ -221,22 +235,36 @@ function flush() {
     for (const [, lane] of lanes) lane.remove();
     return looks;
   });
-  jobs.forEach(([element, job], i) => move(element, job, before![i]!, after![i]!));
+  // Before anything is drawn, or each of them would ask for the styles of the whole page again.
+  const clocks = jobs.map(([element]) => clockOf(stages.get(element)!.root));
+  jobs.forEach(([element, job], i) => move(element, job, before![i]!, after![i]!, clocks[i]!));
 }
 
-function move(element: HTMLElement, job: Job, before: Look, after: Look) {
+/** The times and the curves of a stage. */
+function clockOf(root: HTMLElement) {
+  const style = root.ownerDocument.defaultView!.getComputedStyle(root);
+  const { transitionDuration } = style;
+  return {
+    time: (at: number) => timeOf(transitionDuration, at),
+    ease: curveOf(style, 'ease'),
+    settle: curveOf(style, 'ease-settle'),
+    size: parseFloat(style.fontSize),
+  };
+}
+
+function move(
+  element: HTMLElement,
+  job: Job,
+  before: Look,
+  after: Look,
+  { time, ease, settle, size }: ReturnType<typeof clockOf>,
+) {
   const stage = stages.get(element)!;
   const { root, columns } = stage;
   const { box, left, parts } = after;
   const win = element.ownerDocument.defaultView!;
-  const style = win.getComputedStyle(root);
-  const time = (at: number) => timeOf(style.transitionDuration, at);
-  const ease = curveOf(style, 'ease');
   const fade = { duration: time(1), easing: ease };
-  const pace = {
-    duration: time(0) && (job.time ?? time(0)),
-    easing: curveOf(style, 'ease-settle'),
-  };
+  const pace = { duration: time(0) && (job.time ?? time(0)), easing: settle };
   const isSeen = box.width && box.bottom > 0 && box.top < win.innerHeight;
   if (!isSeen || !before.fits || !after.fits || !(pace.duration || fade.duration))
     return rest(element);
@@ -244,12 +272,18 @@ function move(element: HTMLElement, job: Job, before: Look, after: Look) {
   const falls = amountOf(parts) < amountOf(before.parts);
   const way = (job.direction ? job.direction === 'down' : falls) ? -1 : 1;
   function make(one: Look['parts'][number], isNew = false) {
-    const col = column(root, one, parseFloat(style.fontSize), isNew);
-    col.place(one.x, one.width);
+    const col = column(root, one, size, isNew);
+    col.place(one.x, one.width, one.middle);
     columns.set(one.key, col);
     return col;
   }
   if (!columns.size) for (const one of before.parts) make(one);
+  // What has left by now goes, or a line that never comes to rest would grow without an end.
+  for (const [key, col] of columns) {
+    if (!col.leaves || col.runs().some(({ playState }) => playState !== 'finished')) continue;
+    col.element.remove();
+    columns.delete(key);
+  }
 
   /** How far each part that stays is from its new place. */
   const ways = new Map<string, number>();
@@ -304,7 +338,7 @@ function move(element: HTMLElement, job: Job, before: Look, after: Look) {
     const isNew = !known || col.leaves;
     const room = isNew && pace.duration ? ROOM : 0;
     col.slide.go(known ? col.x + col.slide.now() - one.x : along(parts, i), 0, pace);
-    col.place(one.x, one.width);
+    col.place(one.x, one.width, one.middle);
     col.leaves = false;
     const turned = turn(col, one.text, room, known || !col.isLine ? undefined : way - ahead);
     if (isNew && !col.isLine) col.fade.go(col.fade.now(), 1, fade, room);
@@ -312,12 +346,21 @@ function move(element: HTMLElement, job: Job, before: Look, after: Look) {
   });
 
   const run = (stage.run = {});
-  const all = root.getAnimations({ subtree: true }).map(({ finished }) => finished);
+  const all = [...columns.values()].flatMap((col) => col.runs().map(({ finished }) => finished));
   void Promise.allSettled(all).then(() => {
     // The next change can come in the moment this one ends.
     if (stage.run === run && !waiting.has(element)) rest(element);
   });
 }
+
+/** Puts back the stage when the page has only written the same text again, and taken it away. */
+export function keepRolling(element: HTMLElement) {
+  const root = stages.get(element)?.root;
+  if (root && root.parentNode !== element && !waiting.has(element)) element.append(root);
+}
+
+// A copy takes the styles along, and without its ink the text could not be seen where it is pasted.
+globalThis.document?.addEventListener('copy', () => [...stages.keys()].forEach(rest), true);
 
 export function roll(element: HTMLElement, text: string, options: RollOptions = {}) {
   const stop = () => rest(element);

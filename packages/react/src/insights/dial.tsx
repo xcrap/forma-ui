@@ -89,8 +89,11 @@ export function Dial({
   const generated = useId();
   const meter = (id ?? generated) + '-meter';
   const numbers = new Intl.NumberFormat(language, format);
-  const { text, marks, chars } = dialText(numbers, { value, min, max }, scale);
-  const share = max > min ? Math.max(0, Math.min((value - min) / (max - min), 1)) : 0;
+  // Like the browser: the level is that of a value in the range, and what is not a number is 0.
+  const inRange = (number: number) => Math.max(min, Math.min(number, max));
+  const amount = Number.isFinite(value) ? value : inRange(0);
+  const { text, marks, chars } = dialText(numbers, { value: amount, min, max }, scale);
+  const share = max > min ? (inRange(amount) - min) / (max - min) : 0;
   return (
     <div
       {...props}
@@ -100,7 +103,7 @@ export function Dial({
         scale: scale || undefined,
         sweep: sweep === 'three-quarters' ? undefined : sweep,
         face: face === 'ticks' ? undefined : face,
-        level: levelOf(value, low, high, optimum),
+        level: levelOf(inRange(amount), low, high, optimum),
         ...formatOptions(format),
         locale: language,
       })}
@@ -145,7 +148,7 @@ export function Dial({
         low={low === min ? undefined : low}
         high={high === max ? undefined : high}
         optimum={optimum === (min + max) / 2 ? undefined : optimum}
-        value={value}
+        value={amount}
         aria-valuetext={valueText ?? [text, unit].filter(Boolean).join(' ')}
         aria-describedby={help != null ? meter + '-help' : undefined}
       />

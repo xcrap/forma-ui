@@ -125,6 +125,11 @@ try {
   for (const [query, id, example] of [
     ['confirm delete', 'alert-dialog'],
     ['add a confirmation before deleting an article', 'alert-dialog'],
+    ['hold to delete', 'hold-button'],
+    ['countdown', 'timer'],
+    ['thermostat', 'knob'],
+    ['speedometer', 'dial'],
+    ['animated counter', 'rolling-number'],
     ['modal', 'dialog'],
     ['notification', 'toast'],
     ['searchable select', 'select', 'searchable-list'],

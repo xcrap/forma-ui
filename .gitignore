@@ -27,6 +27,7 @@ playwright-report/
 /packages/core/admin/file-picker.d.ts
 /packages/core/src/advanced-forms/day-text.d.ts
 /packages/core/src/advanced-forms/tag-list.d.ts
+/packages/core/src/insights/dial-text.d.ts
 /packages/core/src/insights/timer-face.d.ts
 /packages/core/src/hydrated.d.ts
 /packages/core/src/late.d.ts

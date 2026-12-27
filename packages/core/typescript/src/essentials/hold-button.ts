@@ -1,4 +1,4 @@
-import { asAsked, byKey } from '../by-key.js';
+import { asAsked, byHeldKey, byKey } from '../by-key.js';
 import { showHint } from '../copy.js';
 import { made } from '../enhance.js';
 import { curveOf, isStill, timeOf } from '../motion.js';
@@ -20,7 +20,7 @@ const TIME = 1000;
 const TAP = 250;
 /** Two presses closer to each other are a double click, and no answer. */
 const APART = 400;
-/** How long it waits for the second press of somebody without a hand on it, who may need more. */
+/** How long it waits for the second press of a key, or of somebody without a hand on it. */
 const PATIENT = 20_000;
 
 type State = 'ready' | 'holding' | 'again' | 'busy' | 'done';
@@ -90,6 +90,7 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
   const plate = button.querySelector(':scope > [data-part="plate"]')!;
   const life = new AbortController();
   const { signal } = life;
+  // Of an event its own time counts: a page that is busy hears two presses long after they were made.
   const now = () => performance.now();
   const is = (...states: State[]) => states.includes(button.dataset.state as State);
   const isOff = () => button.matches(':disabled') || button.ariaDisabled === 'true';
@@ -106,6 +107,7 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
   let sure = false;
   let passing = false;
   let stays = false;
+  let locks = false;
 
   /** How full it is, from 0 to 1. The styles do not know it inside a shadow root. */
   function level() {
@@ -138,23 +140,43 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
     button.toggleAttribute('data-went', went);
   }
   const follow = (key: boolean) => button.toggleAttribute('data-instant', (keyed = key));
-  const isSecond = () => is('again') && now() - asked > APART;
+  const isSecond = (at: number) => is('again') && at - asked > APART;
 
-  function press(key: boolean) {
+  function press(event: PointerEvent | KeyboardEvent, key: boolean) {
     if (isOff() || !is('ready', 'again')) return;
-    second = isSecond();
+    second = isSecond(event.timeStamp);
     sure = false;
-    began = now();
+    began = event.timeStamp;
     parts?.write();
     follow(key);
     show('holding');
     // Time goes by evenly. Where nothing may travel it comes in steps, and is not full before the end.
     const from = level();
     const time = (Number(button.dataset.duration) || TIME) * (1 - from);
-    go(from, 1, time, isStill(button) ? 'steps(4, jump-both)' : 'linear', act);
+    const due = now() + time;
+    const { clientX, clientY, pointerId, pointerType } = event as PointerEvent;
+    go(from, 1, time, isStill(button) ? 'steps(4, jump-both)' : 'linear', () => {
+      // Something can have come over the button, and a finger that rests hears nothing of it.
+      const scope = button.getRootNode() as Document | ShadowRoot;
+      const isCovered =
+        pointerType === 'touch' && !button.contains(scope.elementFromPoint(clientX, clientY));
+      // The page stood still, as behind an alert(), and nobody knows who has let go meanwhile.
+      if (isCovered || now() - due > TIME) letGo(true);
+      else act();
+    });
+    // Safari forgets what AbortSignal.any() returns, and Escape would stay with the button.
     held = new AbortController();
-    const options = { signal: AbortSignal.any([held.signal, signal]) };
+    const options = { signal: held.signal };
     win.addEventListener('blur', () => letGo(true), options);
+    button.ownerDocument.addEventListener('visibilitychange', () => letGo(true), options);
+    // On the window, because the page can move the button away from the pointer.
+    win.addEventListener(
+      'pointerup',
+      (up) => {
+        if (up.pointerId === pointerId) letGo(!up.composedPath().includes(button), up.timeStamp);
+      },
+      { ...options, capture: true },
+    );
     win.addEventListener(
       'keydown',
       (event) => {
@@ -167,18 +189,18 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
       { ...options, capture: true },
     );
   }
-  function letGo(gaveUp = false) {
+  function letGo(gaveUp = false, at = now()) {
     if (!is('holding') || sure) return;
-    ended = now();
+    ended = at;
     const wasPress = !gaveUp && ended - began < TAP;
     if (wasPress && second) return fillUp();
-    if (wasPress) ask(HINT);
+    if (wasPress) ask(keyed ? PATIENT : HINT, at);
     else show('ready');
     // A press on the way back goes on from where it is.
     glide(0, stand);
   }
-  function ask(patience: number) {
-    asked = now();
+  function ask(patience: number, at: number) {
+    asked = at;
     show('again');
     const words = lineOf(button, 'again').textContent!;
     say(button, words);
@@ -208,9 +230,13 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
       detail: keyed ? 0 : 1,
     });
     let went = false;
+    let failed = false;
+    const fail = () => (failed = true);
+    win.addEventListener('error', fail);
     passing = true;
-    asAsked(keyed, () => (went = button.dispatchEvent(click)));
+    asAsked(keyed, () => (went = button.dispatchEvent(click) && !failed));
     passing = false;
+    win.removeEventListener('error', fail);
     // React says a moment later that it is busy.
     await undefined;
     if (signal.aborted) return;
@@ -219,7 +245,8 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
     // A form without data-busy is on its way, and nobody knows yet whether it went well.
     const isSent = button.type === 'submit' && button.form;
     const ticks = (button.dataset.doneTick ?? 'false') !== 'false';
-    if (went && ticks && !isSent) finish(button, button.textContent, keyed);
+    // React knows of a promise that shows no ring, and gives the tick when that is over.
+    if (went && ticks && !isSent && !('waits' in click)) finish(button, button.textContent, keyed);
     if (button.dataset.tick !== 'on') rest();
   }
   /** The tick of a Button, with words beside it, so it stays as long as words do. */
@@ -229,13 +256,15 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
     follow(key);
     show('done');
     stand();
+    // The page may have done so itself, and then it stays.
+    locks = button.ariaDisabled !== 'true';
     button.ariaDisabled = 'true';
     stays = button.dataset.doneTick === 'stay';
     if (!stays) waiting = win.setTimeout(rest, HINT);
   }
   /** Ready for the next time. The level fades where it is, because running back is for letting go. */
   function rest() {
-    if (is('done')) button.ariaDisabled = null;
+    if (is('done') && locks) button.ariaDisabled = null;
     stays = false;
     show('ready', true);
     stand();
@@ -255,7 +284,7 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
   }
   /** The finger lifts from a page that may have changed, and would press what is under it by now. */
   function hushFinger(event: Event) {
-    if (event.cancelable && now() - began > TAP) event.preventDefault();
+    if (event.cancelable && event.timeStamp - began > TAP) event.preventDefault();
   }
 
   const observer = new MutationObserver(look);
@@ -273,25 +302,27 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
       button.toggleAttribute('data-touch', isTouch);
       // Not with the others, because the page can take the button away before the finger lifts.
       if (isTouch) button.addEventListener('touchend', hushFinger, { once: true, passive: false });
-      press(false);
+      press(event, false);
     },
     { signal },
   );
-  button.addEventListener(
-    'pointerup',
-    () => {
-      letGo();
-      ended = now();
-    },
-    { signal },
-  );
-  for (const type of ['pointerleave', 'pointercancel', 'blur'] as const)
+  button.addEventListener('pointerup', (event) => (ended = event.timeStamp), { signal });
+  for (const type of ['pointerleave', 'pointercancel'] as const)
     button.addEventListener(type, () => letGo(true), { signal });
-  button.addEventListener('blur', () => is('again') && show('ready'), { signal });
+  button.addEventListener(
+    'blur',
+    () => {
+      // Safari takes the focus away from a button that a mouse presses.
+      if (keyed) letGo(true);
+      if (is('again')) show('ready');
+    },
+    { signal },
+  );
   // A finger at rest is never quite at rest, and the page would begin to scroll.
   button.addEventListener(
     'touchmove',
-    (event) => is('holding') && now() - began > TAP && event.cancelable && event.preventDefault(),
+    (event) =>
+      is('holding') && event.timeStamp - began > TAP && event.cancelable && event.preventDefault(),
     { signal, passive: false },
   );
   // A long press asks for a menu.
@@ -304,8 +335,8 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
       (event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
-        if (type === 'keyup') letGo();
-        else if (!event.repeat) press(true);
+        if (type === 'keyup') letGo(false, event.timeStamp);
+        else if (!event.repeat) press(event, true);
       },
       { signal },
     );
@@ -316,11 +347,13 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
       event.preventDefault();
       event.stopImmediatePropagation();
       // The end of a press that was heard already, or a click without a hand or a key behind it.
-      if (now() - ended < APART || isOff() || !is('ready', 'again')) return;
+      if (event.timeStamp - ended < APART || isOff() || !is('ready', 'again')) return;
+      // Enter that stays down in a field of the form clicks again and again.
+      if (byHeldKey()) return;
       parts?.write();
       follow(byKey());
-      if (isSecond()) fillUp();
-      else ask(PATIENT);
+      if (isSecond(event.timeStamp)) fillUp();
+      else ask(PATIENT, event.timeStamp);
     },
     { signal, capture: true },
   );
@@ -336,7 +369,7 @@ export function enhanceHoldButton(button: HTMLButtonElement) {
     clearTimeout(waiting);
     clearTick(button);
     stand();
-    if (is('done')) button.ariaDisabled = null;
+    if (is('done') && locks) button.ariaDisabled = null;
     for (const name of ['state', 'went', 'instant', 'touch']) delete button.dataset[name];
     parts?.undo();
   };

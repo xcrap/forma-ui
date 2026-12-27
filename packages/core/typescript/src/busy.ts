@@ -58,7 +58,9 @@ export function enhanceBusy(root: HTMLFormElement | HTMLButtonElement) {
   const isForm = root.matches('form');
   const life = new AbortController();
   const { signal } = life;
-  const ticks = () => (root.dataset.doneTick ?? 'false') !== 'false';
+  // A form can say it for all of its buttons, or one of them for itself.
+  const ticks = (button: HTMLElement) =>
+    [root, button].some(({ dataset }) => (dataset.doneTick ?? 'false') !== 'false');
   let running: Run | undefined;
 
   function begin(button?: HTMLButtonElement): Run {
@@ -88,7 +90,7 @@ export function enhanceBusy(root: HTMLFormElement | HTMLButtonElement) {
     failuresOf(work).then((failures) => {
       const isMine = run === running;
       end(run);
-      if (isMine && !failures.length && run.button && ticks())
+      if (isMine && !failures.length && run.button && ticks(run.button))
         finish(run.button, run.words, atOnce);
       // Nobody else has heard of these.
       for (const reason of failures) reportError(reason);

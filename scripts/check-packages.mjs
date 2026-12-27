@@ -73,7 +73,7 @@ async function checkCore(files) {
   const js = size('.js');
   const types = size('.d.ts');
   console.log(`Packed core: ${js} bytes of JavaScript and ${types} of declarations`);
-  assert.ok(js < 1_260_000 && types < 32_000, 'Review the core package size');
+  assert.ok(js < 1_260_000 && types < 34_000, 'Review the core package size');
 }
 
 /** A page loads two files and what they share, and one more for each rare component on it. */
@@ -91,7 +91,7 @@ async function checkReady(page, requested) {
   assert.equal(uploads.length, 3, 'File upload, resumable transfers and sorting load separately');
   const upload = await bytes(uploads.map((file) => 'src/parts/' + file));
   console.log(`Standalone JavaScript: ${initial} bytes at first, ${upload} for uploads`);
-  assert.ok(initial < 240_000 && upload < 28_000, 'Review the browser payload');
+  assert.ok(initial < 242_000 && upload < 28_000, 'Review the browser payload');
   assert.deepEqual(
     loaded(),
     start.map((file) => '/ready/' + file),

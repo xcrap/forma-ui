@@ -9,7 +9,7 @@ import { runScene } from '../behavior-fixture.mjs';
 import { mount } from './react.mjs';
 import { plain } from './standards.mjs';
 
-const names = ['Rent', 'Food', 'Travel', 'Books'];
+const names = ['Rent', 'Food', 'Travel', 'Books', 'Gym', 'Phone', 'Water'];
 const chart = (values = [40, 30, 20, 10], look = '', rows = []) => `
   <figure data-fui="chart" data-variant="donut" data-focusable data-total-label="spent" ${look}>
     <figcaption>May</figcaption><div data-part="plot" aria-hidden="true"></div>
@@ -219,6 +219,92 @@ const checks = {
     expect(await runs(page)).toBe(before);
   },
 
+  'a part that closes keeps its stripes, and the others keep theirs': async ({ page, expect }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await plain(page, chart([10, 10, 10, 10, 20, 30, 10]));
+    await amounts(page, 10, 10, 10, 10, 0, 30, 10);
+    await stopAt(page, 30);
+    const own = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll('g[data-round="1"]'),
+        (group) =>
+          // The first one with the name is the one that the browser takes.
+          document.querySelector(group.querySelector('path').style.fill.match(/#[^"')]+/)[0])
+            .parentElement === group,
+      ),
+    );
+    expect(own).toEqual([true, true, true]);
+    await goOn(page);
+  },
+
+  'parts in another order are there at once': async ({ page, expect }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await plain(page, chart());
+    const before = await runs(page);
+    await page.evaluate(() => {
+      const body = document.querySelector('tbody');
+      body.prepend(...[...body.rows].slice(2));
+    });
+    await expect(page.locator('[data-part="legend"] > li').first()).toContainText('Travel');
+    const { parts } = await drawn(page);
+    [20, 10, 40, 30].forEach((goal, at) => near(expect, parts[at], goal, 3));
+    expect(await runs(page)).toBe(before);
+  },
+
+  'the row that is read stays the same one': async ({ page, expect }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await plain(page, chart());
+    const plot = page.locator('[data-part="plot"]');
+    const words = page.locator('[data-part="figure-label"]');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowLeft');
+    await expect(plot).toHaveAttribute('aria-valuetext', 'Travel, 20, 20%');
+    await amounts(page, 0, 30, 20, 10);
+    await expect(plot).toHaveAttribute('aria-valuetext', 'Travel, 20, 33%');
+    await expect(words).toHaveText('Travel');
+    await page.evaluate(() => {
+      const row = document.querySelector('tbody tr').cloneNode(true);
+      row.cells[0].textContent = 'Pets';
+      row.cells[1].textContent = '15';
+      document.querySelector('tbody').prepend(row);
+    });
+    await expect(plot).toHaveAttribute('aria-valuetext', 'Travel, 20, 27%');
+    await expect(words).toHaveText('Travel');
+  },
+
+  'a chart that was out of sight has the new amounts, and is read': async ({ page, expect }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const variant of ['donut', 'bar']) {
+      await plain(page, chart(undefined, `data-variant="${variant}"`));
+      const figure = page.locator('figure');
+      const plot = page.locator('[data-part="plot"]');
+      const mark = page.locator(`[data-mark="${variant === 'bar' ? 'bar' : 'part'}"]`).first();
+      await figure.evaluate((node, variant) => (node.dataset.variant = variant), variant);
+      await expect(mark).toBeAttached();
+      const seen = () => mark.evaluate((node) => node.getBBox().height);
+      const before = await seen();
+      const frame = () =>
+        page.evaluate(async () => {
+          for (let at = 0; at < 3; at++) await new Promise((next) => requestAnimationFrame(next));
+        });
+      await figure.evaluate((node) => (node.hidden = true));
+      await frame();
+      await amounts(page, 5, 40, 20, 10);
+      await frame();
+      await figure.evaluate((node) => (node.hidden = false));
+      await expect.poll(seen).toBeLessThan(before - 10);
+      await page.evaluate(() => {
+        window.said = [];
+        document.addEventListener('fui:point-change', ({ detail }) => window.said.push(detail));
+      });
+      const { x, y, width, height } = await plot.boundingBox();
+      await page.mouse.move(x + width - 3, y + height / 2);
+      await expect.poll(() => page.evaluate(() => window.said.length)).toBe(1);
+      await page.mouse.move(1, 1);
+    }
+  },
+
   'a key and less motion have it all there at once': async ({ page, expect }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await plain(page, chart());
@@ -229,6 +315,10 @@ const checks = {
     await page.keyboard.press('ArrowRight');
     await expect(middle).toHaveText('30Food');
     near(expect, (await drawn(page)).center, 55);
+    await expect(page.locator('[data-part="legend"] > li').first()).toHaveCSS(
+      'transition-property',
+      'none',
+    );
     await page.keyboard.press('Escape');
     await expect(middle).toHaveText('100spent');
     expect((await drawn(page)).long).toBeGreaterThan(99.9);
@@ -286,6 +376,19 @@ const checks = {
     expect(await page.evaluate(() => window.said)).toEqual([0, 2]);
     await page.mouse.move(1, 1);
     await expect.poll(() => page.evaluate(() => window.said)).toEqual([0, 2, -1]);
+    // A finger on a name takes the focus from the ring first, and then it clicks.
+    const touched = await page.evaluate(() => {
+      window.said = [];
+      const plot = document.querySelector('[data-part="plot"]');
+      const name = document.querySelectorAll('[data-part="legend"] > li')[2];
+      plot.focus();
+      name.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+      plot.blur();
+      name.click();
+      return window.said;
+    });
+    expect(touched.at(-1)).toBe(2);
+    expect(touched).not.toContain(-1);
   },
 
   'a thin ring, and one in ink': async ({ page, expect }) => {
@@ -313,6 +416,12 @@ const checks = {
     expect(ink.room, 'the line is inside the plot').toBeGreaterThanOrEqual(0);
     expect(ink.fills).toEqual([ink.text, ink.text, ink.text, 'rgb(1, 2, 3)']);
     expect(ink.key).toBe('none');
+    // The first color of the four is not that of the text.
+    const first = page.locator('tbody tr').first();
+    await first.evaluate((row) => (row.dataset.color = '1'));
+    await expect.poll(async () => (await look()).fills[0]).not.toBe(ink.text);
+    await first.evaluate((row) => delete row.dataset.color);
+    await expect.poll(async () => (await look()).fills[0]).toBe(ink.text);
     // The line goes around a row that the page marks.
     const mark = (on) =>
       page
@@ -356,14 +465,17 @@ const checks = {
     await atRest(page, expect);
     await figure.evaluate((node) => (node.dataset.variant = 'donut'));
     await expect(page.locator('[data-mark="part"]')).toHaveCount(4);
-    await amounts(page, 40, 30, 20, 10);
+    await amounts(page, 40, 0, 20, 10);
     await stopAt(page, 60);
+    await expect(page.locator('[data-mark="part"]')).toHaveCount(4);
     await figure.evaluate(async (node) => {
       window.kept = node;
       node.remove();
       await new Promise((next) => setTimeout(next, 100));
     });
     expect(await frames(page)).toBe(0);
+    const kept = () => window.kept.querySelectorAll('[data-mark="part"]').length;
+    expect(await page.evaluate(kept), 'it is where it was going').toBe(3);
     await atRest(page, expect);
   },
 };

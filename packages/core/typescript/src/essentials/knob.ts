@@ -1,4 +1,4 @@
-import { formScope, part, updateInput, writeInput } from '../advanced-forms/shared.js';
+import { emitChange, formScope, part, writeInput } from '../advanced-forms/shared.js';
 import { byKey } from '../by-key.js';
 import { made } from '../enhance.js';
 import type { Detail } from '../events.js';
@@ -30,6 +30,9 @@ interface Mark {
 const clamp = (value: number, least: number, most: number) =>
   Math.min(most, Math.max(least, value));
 const isWhole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
+/** A limit as the browser reads it: one that is no number counts as if it was not there. */
+const numberOf = (text: string, other: number) =>
+  text.trim() && Number.isFinite(Number(text)) ? Number(text) : other;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** The first of 1, 2, 5, 10, 20 … steps that is at least so large. */
@@ -40,7 +43,9 @@ function roundStep(step: number, least: number) {
 
 /** About how wide a text is, in the size of its font. */
 const widthOf = (text: string) =>
-  Array.from(text, (sign) => (/[\s.,:'’°]/.test(sign) ? 0.3 : 0.62)).reduce((a, b) => a + b, 0);
+  Array.from(text, (sign) =>
+    /[\s.,:'’°]/.test(sign) ? 0.3 : /[\u2e80-\uffff]/.test(sign) ? 1 : 0.62,
+  ).reduce((a, b) => a + b, 0);
 
 let count = 0;
 
@@ -99,10 +104,14 @@ export function enhanceKnob(root: HTMLElement) {
   const size = () => style.inlineSize + style.getPropertyValue('--fui-knob-sweep');
 
   function read() {
-    min = Number(input.min || 0);
-    max = Math.max(Number(input.max || 100), min + 1e-6);
-    step = Number(input.step) || 1;
-    const places = Math.max(...[input.step, input.min].map((at) => at.split('.')[1]?.length ?? 0));
+    min = numberOf(input.min, 0);
+    max = Math.max(numberOf(input.max, 100), min + 1e-6);
+    // Without steps of its own, it shows about a hundredth of the way.
+    step = input.step === 'any' ? 10 ** Math.floor(Math.log10((max - min) / 100)) : 0;
+    step ||= Math.max(0, numberOf(input.step, 1)) || 1;
+    const places = Math.max(
+      ...[String(step), input.min].map((at) => at.split('.')[1]?.length ?? 0),
+    );
     numbers = [0, places].map(
       (least) =>
         new Intl.NumberFormat(localeOf(root), {
@@ -154,7 +163,8 @@ export function enhanceKnob(root: HTMLElement) {
       // One for each step may stand a little closer.
       if (steps > fine && isWhole(steps) && step * pixels > 0.85 * least) fine = Math.round(steps);
       unit = detent / fine;
-      origin = isWhole(min / unit) ? 0 : min;
+      // Only where the value can stand on it, too.
+      if (!isWhole(min / unit)) origin = min;
     }
     const total = at(max);
     each = sweep / total;
@@ -253,7 +263,9 @@ export function enhanceKnob(root: HTMLElement) {
   }
 
   // ---- What it says.
-  const written = output?.textContent.trim();
+  const written = output?.textContent.trim() ?? '';
+  // A bare number is written here, in the language of the page.
+  const isOwn = /[^\p{Nd}\s.,'’+\-\u2212]/u.test(written);
   const start = input.value === input.defaultValue ? input.valueAsNumber : NaN;
   const quiet = output && quietParts(output, /^t/);
   const units = new MutationObserver(() => quiet?.(Boolean(root.dataset.unit)));
@@ -284,16 +296,16 @@ export function enhanceKnob(root: HTMLElement) {
     const detail: Format = { value, text: short, now, state, line: line?.dataset[state] };
     let text = say(detail);
     // The page may listen only later, and has written the first value itself until then.
-    const plain = [short, write(value, true)];
-    if (text === short && value === start && written && !plain.includes(written)) text = written;
-    const full = text === short ? plain[1]! : text;
+    if (text === short && value === start && isOwn && !root.dataset.unit) text = written;
+    const full = text === short ? write(value, true) : text;
     const words = fill(detail.line, { value: text, now: nowText }) ?? '';
 
     input.setAttribute('aria-valuetext', text);
     figure.textContent = nowText;
     note.textContent = nowText && word(root, 'nowLabel', { value: nowText })!;
     // Without it the ring is lit from its start, or from zero when that is somewhere on it.
-    const from = now ?? clamp(0, min, min < 0 && max > 0 ? 0 : min);
+    const zero = min < 0 && max > 0 ? 0 : min;
+    const from = now === undefined ? zero : clamp(now, min, max);
     for (const node of [hand, figure]) paint(node, '--_knob-now', at(from));
 
     measure(full);
@@ -415,8 +427,16 @@ export function enhanceKnob(root: HTMLElement) {
       if (!way) return;
       event.preventDefault();
       const from = (input.valueAsNumber - origin) / detent;
-      const next = way > 0 ? Math.floor(from + 1e-6) + 1 : Math.ceil(from - 1e-6) - 1;
-      updateInput(input, String(clamp(origin + next * detent, min, max)));
+      let next = way > 0 ? Math.floor(from + 1e-6) : Math.ceil(from - 1e-6);
+      let to: number;
+      const { value } = input;
+      // A long mark between two steps can lead back to the value it had, so take the one after it.
+      do {
+        next += way;
+        to = clamp(origin + next * detent, min, max);
+        writeInput(input, String(to));
+      } while (input.value === value && to > min && to < max);
+      if (input.value !== value) emitChange(input);
     },
     options,
   );

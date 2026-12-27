@@ -1,4 +1,5 @@
 import { inChromium } from '../engine.mjs';
+import { runScene } from '../behavior-fixture.mjs';
 import { openForm } from './details.mjs';
 import { silent } from './standards.mjs';
 
@@ -296,6 +297,91 @@ async function checkPlain(tools) {
   expect(await said(page)).toMatchObject({ number: '0 min' });
 }
 
+/** Scales that do not come out even, and limits that are no numbers. */
+async function checkScales(tools) {
+  const { page, expect, mode } = tools;
+  const scale = (html, jsx, text = '') =>
+    plain(
+      `${html.root ?? ''}><label for="k">Amount</label><output for="k">${text}</output>
+      <input id="k" type="range" ${html.input}>`,
+      `label="Amount" ${jsx}`,
+    );
+  const pages = async (input, key) => {
+    await page.evaluate(() => heard.splice(0));
+    const all = [];
+    for (let i = 0; i < 4; i++) {
+      await input.press(key);
+      all.push(await input.inputValue());
+    }
+    return [all.join(' '), await page.evaluate(() => heard.length)];
+  };
+  let { input } = await open(
+    tools,
+    scale(
+      { root: 'data-detent="2.5"', input: 'min="0" max="10" step="1" value="10"' },
+      'min={0} max={10} step={1} detent={2.5} defaultValue={10}',
+    ),
+  );
+  expect(await pages(input, 'PageDown'), 'never stuck between two steps').toEqual(['8 5 3 0', 8]);
+  ({ input } = await open(
+    tools,
+    scale(
+      { input: 'min="5" max="95" step="10" value="95"' },
+      'min={5} max={95} step={10} defaultValue={95}',
+    ),
+  ));
+  expect(await pages(input, 'PageDown')).toEqual(['85 75 65 55', 8]);
+  ({ input } = await open(
+    tools,
+    scale({ input: 'max="10" step="3" value="9"' }, 'max={10} step={3} defaultValue={9}'),
+  ));
+  expect(await pages(input, 'PageUp'), 'nothing to say at the end').toEqual(['9 9 9 9', 0]);
+  await open(
+    tools,
+    scale({ input: 'max="1" step="any" value="0.37"' }, 'max={1} step="any" defaultValue={0.37}'),
+  );
+  expect(await said(page)).toMatchObject({ number: '0.37', value: '0.37' });
+
+  // As in the browser, what is no number does not count. The page must not wait for ever.
+  if (mode === 'HTML') {
+    const { root } = await open(tools, scale({ input: 'value="40"' }));
+    for (const wrong of [{ min: 'x' }, { min: 0, max: 'NaN' }, { max: 100, step: '-1' }]) {
+      await page.evaluate((wrong) => Object.assign(input, wrong), wrong);
+      await expect(root.locator('output')).toHaveText('40');
+    }
+    expect(await page.evaluate(() => needle())).toBe(40);
+  }
+
+  // The number that the page has written is written again when its unit or its language changes.
+  const { root } = await open(tools, {
+    html: scale(
+      { root: 'data-unit="°C" data-now="5"', input: 'min="15" max="27" step="0.5" value="22"' },
+      '',
+      '22.0°C',
+    ).html,
+    jsx: `const [unit, setUnit] = useState('°C');
+        window.setUnit = setUnit;
+        return <form lang="de"><Forma.Knob label="Amount" min={15} max={27} step={0.5} defaultValue={22}
+          now={5} unit={unit} /></form>;`,
+  });
+  await expect
+    .poll(async () => (await said(page)).number)
+    .toBe(mode === 'HTML' ? '22.0°C' : '22,0°C');
+  await page.evaluate(
+    (mode) => (mode === 'React' ? setUnit('°F') : (root.dataset.unit = '°F')),
+    mode,
+  );
+  await expect
+    .poll(() => said(page))
+    .toMatchObject({ number: mode === 'HTML' ? '22.0°F' : '22,0°F', value: '22°F' });
+  const now = () =>
+    page.evaluate(() =>
+      getComputedStyle(root.querySelector('[data-part="hand"]')).getPropertyValue('--_knob-now'),
+    );
+  expect(Number(await now()), 'what lies before the ring is shown at its start').toBe(0);
+  await expect(root.locator('[data-part="now"]')).toHaveText('5°F');
+}
+
 /** The page sets the value, and the needle glides there. With less motion it is there at once. */
 async function checkPage(tools) {
   const { page, expect, mode } = tools;
@@ -351,6 +437,44 @@ async function checkPlace(tools) {
     ['label', '[data-part="line"]'].map((name) => root.querySelector(name).offsetWidth > 1),
   );
   expect(shown, 'so small, it has its name in place of the words').toEqual([true, false]);
+
+  // The ring to press is round, and a box that scrolls has nothing below it to scroll to.
+  await page.evaluate(() => (root.parentElement.style.cssText = 'overflow: auto; padding: 16px'));
+  expect(
+    await page.evaluate(() => {
+      const { clientHeight, scrollHeight, clientWidth, scrollWidth } = root.parentElement;
+      return [scrollHeight - clientHeight, scrollWidth - clientWidth];
+    }),
+  ).toEqual([0, 0]);
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  const pressed = () =>
+    page.evaluate(() => {
+      const { x, y, width } = root.querySelector('[data-part="ring"]').getBoundingClientRect();
+      const isRing = (dx, dy) =>
+        document.elementFromPoint(x + width / 2 + dx, y + width / 2 + dy)?.dataset.part === 'ring';
+      const [out, inside] = [width / 2 - 2, width / 2 - 47];
+      return [
+        isRing(-out, 0),
+        isRing(0, -out),
+        isRing(out, 0),
+        isRing(inside, 0),
+        isRing(0, -inside),
+      ];
+    });
+  await expect.poll(pressed, 'also with large text').toEqual([true, true, true, false, false]);
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+
+  // On a small phone it leaves a grid and a fieldset their edges.
+  const window = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.evaluate(() => (root.parentElement.style.cssText = 'display: grid; padding: 16px'));
+  await expect
+    .poll(() =>
+      page.evaluate(() => root.parentElement.scrollWidth - root.parentElement.clientWidth),
+    )
+    .toBe(0);
+  await page.setViewportSize(window);
+  await page.evaluate(() => (root.parentElement.style.cssText = ''));
 
   // One in a closed panel is drawn when that opens.
   await page.evaluate(() => {
@@ -431,6 +555,29 @@ async function checkTouch(tools) {
   }
 }
 
+/** The line of a server says the same as the script will. */
+async function checkServer({ page, expect }) {
+  await runScene(
+    page,
+    'React',
+    `import { renderToString } from 'react-dom/server.browser';
+     import { hydrateRoot } from 'react-dom/client';
+     import { Knob } from 'formafui/react';
+     const Scene = () => <Knob label="Goal" min={15} max={27} step={0.5} unit="°" now={20.5}
+       defaultValue={22} line={{ above: 'From {now} to {value}, and {value} it stays' }} />;
+     const host = document.createElement('div');
+     host.innerHTML = renderToString(<Scene />);
+     document.body.replaceChildren(host);
+     window.start = () => hydrateRoot(host, <Scene />);`,
+  );
+  const line = page.locator('[data-part="line"]');
+  const said = 'From 20.5° to 22°, and 22° it stays';
+  await expect(line).toHaveText(said);
+  await page.evaluate(() => void window.start());
+  await expect(page.locator('[data-fui="knob"] [data-part="needle"]')).toBeAttached();
+  await expect(line).toHaveText(said);
+}
+
 /** What it added is gone when it ends, and what was there is as before. */
 async function checkTidy(tools) {
   const { page, expect, origin } = tools;
@@ -456,12 +603,20 @@ async function checkTidy(tools) {
 export const fixture = ['knob'];
 export default {
   knob: async (tools) => {
-    for (const check of [checkHand, checkKeys, checkForm, checkPlain, checkPage, checkPlace])
+    for (const check of [
+      checkHand,
+      checkKeys,
+      checkForm,
+      checkPlain,
+      checkScales,
+      checkPage,
+      checkPlace,
+    ])
       await check(tools);
     if (tools.mode === 'HTML') {
       await checkSilent(tools);
       await checkTidy(tools);
-    }
+    } else await checkServer(tools);
     await checkTouch(tools);
   },
 };

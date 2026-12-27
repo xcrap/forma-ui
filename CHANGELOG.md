@@ -1,5 +1,38 @@
 # Forma UI changelog
 
+## Next
+
+### Look at these when you update
+
+1. A donut in a **Chart** has a fine line around it, about 5 px outside the ring. If something cuts it off, give the chart a little room, or set `--fui-chart-ring-line: transparent` to leave it out.
+2. When the pointer leaves a donut, `fui:point-change` and `onPointChange` say -1 a tenth of a second later than before, so the total does not flash on the way from the ring to a name.
+
+### New components
+
+1. **Knob** is a dial to turn, for a temperature, a volume or any amount that is worth its space. It can show how it is now beside what you want, with words of your own under the number. It is a native range, so forms, keys and screen readers work by themselves, and a page still scrolls when a finger starts in its middle.
+2. **Timer** counts down the time that is left, or up from the start, in a ring of ticks, dots or one line, or as small as the text around it. Buttons on the page start, pause and extend it without a script of yours, and it stays right after a sleep or in a hidden tab.
+3. **Dial** shows a value that keeps changing on a round gauge, such as a speed or the load of a server. Set the value of the native meter in it, and the needle and the number follow.
+4. **Rolling number** lets the digits of a value roll to the next one, up when it grows and down when it falls. It takes the language of the page, and stays one text to read, copy and find. With `data-fui="rolling-text"`, or `RollingText` in React, a short line such as a status or the label of a button rolls to its next text.
+5. **Hold button** asks to be held for what cannot be undone, such as deleting a workspace or paying an amount. Who cannot hold presses twice, and your page hears one ordinary click either way. Without JavaScript it acts at the first press, so let your server or an **Alert dialog** ask there.
+
+### New in components
+
+1. A donut in a **Chart** now moves. Its parts grow and shrink when the amounts change, a fine line runs to the part you point at, and the number in the middle rolls. What a key does is there at once.
+2. `data-thickness="thin"` makes a donut in a **Chart** a fine ring around a large number, and `data-ink` draws it in the color of the text. In React these are `thickness="thin"` and `ink`.
+3. The middle of a donut in a **Chart** also says the note of the row that is read, such as “Heating, Wed 20”.
+
+### Fixed in components
+
+1. A part of a donut in a **Chart** stays on show while you press its name. Before, the total could appear until you let go.
+2. A **Chart** that was out of sight, such as in a dialog that closed or behind another tab, reads its values again when it comes back, and shows the data that came in the meantime.
+3. When rows come, go or change places while a part of a donut in a **Chart** is read, that same row stays on show, and a screen reader hears it too. Before, it could be the one beside it.
+4. `data-done-tick` on a **Button** also works when `data-busy` is on its form.
+
+### Fixed in React
+
+1. A **Chart** writes its numbers in the language of `<Words>` on the server too, so they no longer change after the page has loaded. A `locale` that does not exist no longer breaks it.
+2. The ring of a **Meter** has the color of the browser's own meter when its value lies outside its range.
+
 ## 0.6.1 (2026-12-27)
 
 More than forty faults are gone, found in a search through every component. Most of them showed in Safari, with a key at the wrong moment, or while something was still moving.

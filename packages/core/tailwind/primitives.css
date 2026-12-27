@@ -3379,6 +3379,10 @@
   [data-fui='table'] td :is([data-fui='button'], [data-fui='badge']) {
     @apply whitespace-nowrap;
   }
+  [data-fui='table'] td [data-fui='hold-button'] {
+    /* Its words give way where they must, and a narrow cell would take all of their room. */
+    min-inline-size: max-content;
+  }
   /* Words that open something stand on the line of the row and begin where its other words do. */
   [data-fui='table'] td [data-fui='button'][data-appearance='frameless'] {
     margin-inline: calc(var(--fui-line-width) * -1);

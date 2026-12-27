@@ -116,34 +116,40 @@ export function enhanceTimer(root: HTMLElement) {
   /** How much later the ring sets off than the digits, where a wave has to arrive first. */
   let late: string | undefined;
 
-  function left() {
+  function left(now = Date.now()) {
     const { rest, since } = clock;
     // Somebody can set the clock of the system back.
-    return since ? Math.max(0, rest - Math.max(0, Date.now() - since)) : rest;
+    return since ? Math.max(0, rest - Math.max(0, now - since)) : rest;
   }
 
   const say = (words: string) => {
     if (root.closest('[aria-hidden="true"]')) return;
-    const name = root.getAttribute('aria-label') ?? find('label')?.textContent;
-    speak(root, [name, words].filter(Boolean).join(': '));
+    const ids = root.getAttribute('aria-labelledby')?.split(/\s+/) ?? [];
+    const named = ids.map((id) => doc.getElementById(id)?.textContent).join(' ');
+    const name = named || root.getAttribute('aria-label') || find('label')?.textContent;
+    speak(root, [name?.trim(), words].filter(Boolean).join(': '));
   };
 
   /** The page wrote "of 10:00", and by now it is 11:00. */
   function rename(before: string, now: string) {
     const note = find('note');
+    // 5:00 is also the end of 25:00.
+    const alone = (time: string) => new RegExp(`(?<![\\d:])${time}(?![\\d:])`);
     const texts = note && doc.createTreeWalker(note, NodeFilter.SHOW_TEXT);
     while (texts?.nextNode()) {
       const text = texts.currentNode as Text;
       // Unless the page has written it anew already, as React does.
-      if (!text.data.includes(now)) text.data = text.data.replace(before, now);
+      if (!alone(now).test(text.data)) text.data = text.data.replace(alone(before), now);
     }
   }
 
   function draw() {
     clearTimeout(timer);
     const wasRunning = clock.since > 0;
-    const rest = left();
-    if (!rest) clock.rest = clock.since = 0;
+    const now = Date.now();
+    const rest = left(now);
+    // It counts on from here, so a clock that is set back costs a second and not an hour.
+    if (wasRunning) [clock.rest, clock.since] = [rest, rest && now];
     const isRunning = clock.since > 0;
     const seconds = Math.ceil(rest / 1000);
     const total = Math.round(clock.total / 1000);
@@ -155,8 +161,11 @@ export function enhanceTimer(root: HTMLElement) {
     shown = { ...next, state, total };
     const isBack = before?.state === 'done' && state !== 'done';
 
-    // What was there from the start did not happen, and what a key does is there at once.
-    root.toggleAttribute('data-instant', !before || byKey());
+    // What was there from the start did not happen, what a key does is there at once, and out of
+    // sight nothing has to move.
+    const { top, bottom } = root.getBoundingClientRect();
+    const isSeen = bottom > 0 && top < doc.defaultView!.innerHeight;
+    root.toggleAttribute('data-instant', !before || byKey() || !isSeen);
     root.dataset.state = state;
     root.toggleAttribute('data-last', next.isLast);
     root.toggleAttribute('data-long', next.isLong);
@@ -193,6 +202,8 @@ export function enhanceTimer(root: HTMLElement) {
     // It can also have ended while it was out of the page.
     const isOver = state === 'done' && (before ? before.state !== state : wasRunning);
     if (!before && !isOver) return;
+    // A hold button has its words twice, and only the first ones tell the page.
+    if (root.closest('[data-fui="hold-button"] > [data-part="fill"]')) return;
     if (isNear && !wasNear) say(word(root, 'lastLabel', { count: seconds }));
     if (before?.state === state && before.total === total) return;
     const tell = (type: string, detail: object | null) =>
@@ -220,8 +231,8 @@ export function enhanceTimer(root: HTMLElement) {
     if (!Object.keys(now).some(isNew)) return;
     let rest = left();
     let run = clock.since > 0;
-    const total = secondsOf(now.duration ?? now.left) * 1000;
-    if (isNew('duration')) {
+    const total = Math.max(0, secondsOf(now.duration ?? now.left)) * 1000;
+    if (total !== clock.total) {
       // Another length changes what is left, and not what is over. So one that has ended goes on
       // with what is added.
       const more = total - clock.total;
@@ -236,8 +247,8 @@ export function enhanceTimer(root: HTMLElement) {
     }
     if (isNew('running')) {
       run = now.running !== undefined;
-      // One that has ended starts over, as a video does.
-      if (run && !clock.since) rest ||= total;
+      // One that has ended starts over, as a video does. But "0 left" is what the page wants.
+      if (run && !clock.since && !isNew('left')) rest ||= total;
     }
     set(rest, run);
   }
@@ -271,14 +282,19 @@ export function enhanceTimer(root: HTMLElement) {
     '--start': () => set(left() || clock.total, true),
     '--pause': () => set(left(), false),
     '--toggle': () => commands[clock.since ? '--pause' : '--start']!(''),
-    '--restart': () => set(clock.total, true),
+    '--restart'() {
+      // It starts, also when it runs already, and the page hears it.
+      if (clock.since) shown!.state = 'ready';
+      set(clock.total, true);
+    },
     '--reset'() {
       clock.begun = false;
       set(clock.total, false);
     },
     '--add'(value) {
       const more = secondsOf(value || '60');
-      root.dataset.duration = mediaTime(clock.total / 1000 + more);
+      // A second is left of the whole, because a timer without a length is never over.
+      root.dataset.duration = mediaTime(Math.max(1, clock.total / 1000 + more));
       follow();
     },
   };

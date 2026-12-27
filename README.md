@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/27e2da2e-6de9-4aba-8cd1-12575dd4d079
 
 **Early version.** While the number starts with 0, the HTML markup, `data-*` attributes, CSS variables and React APIs may still change. The [changelog](CHANGELOG.md) says what to do then.
 
-Forma UI provides **79 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **456 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
+Forma UI provides **82 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **472 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
 
 ## Use Forma in a project
 
@@ -338,7 +338,7 @@ Forma works with the Content-Security-Policy `default-src 'self'`, if your own s
 
 Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. A component that cannot start is reported as an error and stays plain HTML, and the others still mount. Bundled JavaScript projects can import `enhance` from `formafui` and `formafui/styles.css` from their application entry.
 
-The code of the calendar, date and time pickers, color picker, file upload, tags input, chart, heatmap, hold button, kanban, carousel, gallery, tree, rolling number and command palette comes with the first of them on a page. While the page loads, one in a closed dialog or a hidden part comes last, so the first picture does not wait for it. If your own script needs them, wait until everything has started. `whenReady(element)` waits for a part of the page, without what is still closed or hidden in it:
+The code of the calendar, date and time pickers, color picker, file upload, tags input, chart, heatmap, hold button, kanban, knob, dial, timer, carousel, gallery, tree, rolling number and command palette comes with the first of them on a page. While the page loads, one in a closed dialog or a hidden part comes last, so the first picture does not wait for it. If your own script needs them, wait until everything has started. `whenReady(element)` waits for a part of the page, without what is still closed or hidden in it:
 
 ```js
 import { enhance, whenReady } from '/forma/src/index.js';
@@ -433,19 +433,19 @@ A click outside a dialog closes it. Set `dismissible={false}` when a stray click
 
 The root entry exports all public components and types. These family entry points are also available.
 
-| React import                    | Examples                                                                |
-| ------------------------------- | ----------------------------------------------------------------------- |
-| `formafui/react/primitives`     | Button, CheckboxGroup, Input, Table                                     |
-| `formafui/react/interactions`   | Accordion, Dialog, Dropdown, Tabs, ToastRegion                          |
-| `formafui/react/essentials`     | Brand, HoldButton, Icon, Navbar, Pagination, RadioGroup, Slider, Toggle |
-| `formafui/react/advanced-forms` | Autocomplete, DatePicker, FileUpload, PhoneInput, Pillbox, SelectMenu   |
-| `formafui/react/rich`           | Carousel, Chart, CommandPalette, Editor, Gallery, Kanban                |
-| `formafui/react/workspace`      | Sidebar, Tree, Resizable, Stepper                                       |
-| `formafui/react/inputs`         | Segmented, NumberInput, PasswordInput, Rating, ButtonGroup              |
-| `formafui/react/insights`       | Stat, RollingNumber, RollingText, Meter, Heatmap, DescriptionList       |
-| `formafui/react/surfaces`       | AlertDialog, HoverCard, Banner, EmptyState, Compare, Kbd                |
-| `formafui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                        |
-| `formafui/react/admin`          | ActionBar, FilterBar, MoreFilters, FilePicker                           |
+| React import                    | Examples                                                                      |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| `formafui/react/primitives`     | Button, CheckboxGroup, Input, Table                                           |
+| `formafui/react/interactions`   | Accordion, Dialog, Dropdown, Tabs, ToastRegion                                |
+| `formafui/react/essentials`     | Brand, HoldButton, Icon, Knob, Navbar, Pagination, RadioGroup, Slider, Toggle |
+| `formafui/react/advanced-forms` | Autocomplete, DatePicker, FileUpload, PhoneInput, Pillbox, SelectMenu         |
+| `formafui/react/rich`           | Carousel, Chart, CommandPalette, Editor, Gallery, Kanban                      |
+| `formafui/react/workspace`      | Sidebar, Tree, Resizable, Stepper                                             |
+| `formafui/react/inputs`         | Segmented, NumberInput, PasswordInput, Rating, ButtonGroup                    |
+| `formafui/react/insights`       | Stat, RollingNumber, Meter, Dial, Timer, Heatmap, DescriptionList             |
+| `formafui/react/surfaces`       | AlertDialog, HoverCard, Banner, EmptyState, Compare, Kbd                      |
+| `formafui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                              |
+| `formafui/react/admin`          | ActionBar, FilterBar, MoreFilters, FilePicker                                 |
 
 ## Browsers and frameworks
 
@@ -466,14 +466,14 @@ Any other reset goes in a layer before Forma's, because CSS outside a layer over
 
 ## Catalog
 
-| Area         | Component families                                                                                                                                                                                                                                                                              |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Actions      | Action bar, Button, Button group, Command palette, Context menu, Dropdown, Hold button, Toggle                                                                                                                                                                                                  |
-| Feedback     | Alert dialog, Badge, Banner, Callout, Dialog, Empty state, Progress, Skeleton, Toast, Tooltip                                                                                                                                                                                                   |
-| Forms        | Autocomplete, Calendar, Checkbox, Color picker, Composer, Date picker, Datetime picker, Field, File upload, Input, Number input, OTP input, Password input, Phone input, Pillbox, Radio, Rating, Rich text editor, Segmented control, Select, Slider, Switch, Tags input, Textarea, Time picker |
-| Navigation   | Brand, Breadcrumbs, Carousel, Link, Navbar, Pagination, Sidebar, Stepper, Tabs                                                                                                                                                                                                                  |
-| Data display | Avatar, Chart, Description list, Flag, Gallery, Heatmap, Hover card, Icon, Image compare, Item, Kanban, Keyboard key, Meter, Profile, Rolling number, Stat, Table, Timeline, Tree                                                                                                               |
-| Layout       | Accordion, Card, Heading, Page header, Popover, Resizable, Separator, Text                                                                                                                                                                                                                      |
+| Area         | Component families                                                                                                                                                                                                                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Actions      | Action bar, Button, Button group, Command palette, Context menu, Dropdown, Hold button, Toggle                                                                                                                                                                                                        |
+| Feedback     | Alert dialog, Badge, Banner, Callout, Dialog, Empty state, Progress, Skeleton, Timer, Toast, Tooltip                                                                                                                                                                                                  |
+| Forms        | Autocomplete, Calendar, Checkbox, Color picker, Composer, Date picker, Datetime picker, Field, File upload, Input, Knob, Number input, OTP input, Password input, Phone input, Pillbox, Radio, Rating, Rich text editor, Segmented control, Select, Slider, Switch, Tags input, Textarea, Time picker |
+| Navigation   | Brand, Breadcrumbs, Carousel, Link, Navbar, Pagination, Sidebar, Stepper, Tabs                                                                                                                                                                                                                        |
+| Data display | Avatar, Chart, Description list, Dial, Flag, Gallery, Heatmap, Hover card, Icon, Image compare, Item, Kanban, Keyboard key, Meter, Profile, Rolling number, Stat, Table, Timeline, Tree                                                                                                               |
+| Layout       | Accordion, Card, Heading, Page header, Popover, Resizable, Separator, Text                                                                                                                                                                                                                            |
 
 **Stack and cluster** are two plain elements that keep the space between components, one under the other or side by side. The catalog explains them among its guides, and does not count them as components.
 

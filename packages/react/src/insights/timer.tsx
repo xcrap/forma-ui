@@ -96,9 +96,13 @@ export function Timer({
       if (isOver.current && !wasOver) onDone?.();
     },
   });
-  useImperativeHandle(ref, () => root.current!, [root, isInline]);
+  useImperativeHandle(ref, () => root.current!, [root]);
+  const asked = useRef(running);
   useLayoutEffect(() => {
-    if (running === undefined || running === runs.current) return;
+    // Effects can run again without a change. One that has ended would then start over.
+    const isRepeat = isOver.current && running === asked.current;
+    asked.current = running;
+    if (running === undefined || running === runs.current || isRepeat) return;
     runs.current = running;
     root.current!.toggleAttribute('data-running', running);
   }, [root, running, round]);
@@ -118,7 +122,8 @@ export function Timer({
   }));
   const whole = timerFace({ total: duration, left: duration, isRunning: false }).text;
   const words = note === undefined ? say('ofLabel', { time: whole }) : note;
-  const Tag = (isInline ? 'span' : 'div') as ElementType;
+  // The same element for good: in another one it would start over when `layout` changes.
+  const [Tag] = useState<ElementType>(isInline ? 'span' : 'div');
   return (
     <Tag
       role="timer"

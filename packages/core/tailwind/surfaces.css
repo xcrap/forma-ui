@@ -68,7 +68,10 @@
     line-height: var(--fui-leading-note);
   }
   @media (max-width: 30rem) {
-    [data-fui='alert-dialog'] > dialog > [data-part='footer'] > [data-fui='button'] {
+    [data-fui='alert-dialog']
+      > dialog
+      > [data-part='footer']
+      > :is([data-fui='button'], [data-fui='hold-button']) {
       flex: 1 1 8rem;
       /* Never narrower than its words: they stay in one line, or the buttons stand in two rows. */
       min-inline-size: fit-content;

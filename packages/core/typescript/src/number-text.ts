@@ -33,6 +33,6 @@ export function numbersOf(root: HTMLElement) {
   }
 }
 
-/** A number with the sign that stands as high as its digits. */
+/** A number with the sign that stands as high as its digits. The hyphen of a word stays. */
 export const textOf = (numbers: Intl.NumberFormat, value: number) =>
-  numbers.format(value).replace('-', '\u2212');
+  numbers.format(value).replace(/(\p{L}-\p{L})|-/u, (_, word?: string) => word ?? '\u2212');

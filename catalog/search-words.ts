@@ -54,8 +54,8 @@ export const searchWords: Partial<
   guides: 'docs documentation help manual',
   heading: 'title headline h1 typography',
   heatmap: 'activity contributions grid',
-  'hold-button':
-    'confirm danger delete destructive hold long press press and hold slide to confirm',
+  // Not "delete": who searches for that wants an Alert dialog first.
+  'hold-button': 'confirm danger destructive hold long press press and hold slide to confirm',
   'hover-card': 'preview popup',
   input: 'text box field textfield textbox',
   installation:

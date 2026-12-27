@@ -30,6 +30,7 @@ export type Row = {
   texts: string[];
   link?: HTMLElement | null;
   note?: string;
+  name?: string;
   place?: number;
   share?: string;
 };
@@ -460,7 +461,8 @@ export function enhanceChart(root: HTMLElement) {
     yield;
     const sizes = donut.measure();
     yield;
-    const held = drawing?.rows[drawing.active!]?.place;
+    const held = drawing?.rows[drawing.active!];
+    const kept = drawing?.rows[cursor!];
     const reading = drawing?.active !== undefined;
     readout.hidden = true;
     // The legend of another variant can have switched a column off.
@@ -470,14 +472,17 @@ export function enhanceChart(root: HTMLElement) {
     off.clear();
     keys = undefined;
     drawing = donut.draw(data, sizes);
+    /** Where a row stands now. One with another name is known by its place in the table. */
+    const find = (row?: Row) => {
+      const rows = (row && drawing?.rows) || [];
+      const at = rows.findIndex(({ name }) => name === row!.name);
+      return at < 0 ? rows.findIndex(({ place }) => place === row!.place) : at;
+    };
+    const at = find(kept);
+    if (at >= 0) cursor = at;
     drawFocus();
     // The part that is read stays the same one, unless the pointer rests on another now.
-    const next =
-      !drawing || !reading || leaving
-        ? -1
-        : pointer
-          ? nearest()
-          : drawing.rows.findIndex(({ place }) => place === held);
+    const next = !drawing || !reading || leaving ? -1 : pointer ? nearest() : find(held);
     if (next >= 0) return show(next);
     drawing?.say!(-1);
     if (reading) tellPoint(-1);
@@ -1439,7 +1444,8 @@ export function enhanceChart(root: HTMLElement) {
   });
   const resize = new win.ResizeObserver(() => {
     const { width, height } = plot.querySelector('svg')?.viewBox.baseVal ?? {};
-    if (plot.clientWidth !== width || plot.clientHeight !== height) render();
+    // One that was out of sight comes back with the size that it had, and has nothing to read.
+    if (!drawing || plot.clientWidth !== width || plot.clientHeight !== height) render();
   });
   resize.observe(plot);
   const letters = () =>
