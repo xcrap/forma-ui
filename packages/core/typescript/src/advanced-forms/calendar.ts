@@ -1,4 +1,5 @@
 import type { Listen } from '../events.js';
+import { byKey as isKeyed } from '../by-key.js';
 import { applyDirectionIcon } from '../direction-icon.js';
 import { focusedIn } from '../focus.js';
 import { localeOf } from '../locale.js';
@@ -25,6 +26,7 @@ import {
   unmarkEmpty,
   updateDate,
 } from './dates-shared.js';
+import { createMonthTrip } from './month-trip.js';
 import { focusLeft, formScope } from './shared.js';
 
 interface CalendarOptions {
@@ -369,7 +371,10 @@ export function bindCalendar(
       if (caption !== pane.title.textContent) pane.title.textContent = caption;
     });
   }
-  function draw() {
+  /** `way` is one month on or back, if somebody has pressed for it. */
+  function draw(way = 0) {
+    // The months that leave, to go out of sight as the next ones come.
+    const old = new Map(way ? panes.map(({ grid }) => [grid, Array.from(grid.children)]) : []);
     lastState = currentState();
     today = civilToday();
     notes = dayNotes(root);
@@ -408,16 +413,19 @@ export function bindCalendar(
     (title as HTMLButtonElement).disabled = monthOf(lowest()) === monthOf(highest());
     if (view.hasAttribute('data-jump')) drawJump();
     follow();
+    if (way && !view.hasAttribute('data-jump')) trip.go(old, way);
+    else trip.end();
   }
   /** Draw the month that `value` is in, unless one of the panes has it already. */
-  function move(value: string, focus?: boolean) {
+  function move(value: string, focus?: boolean, byPress?: boolean) {
     const before = first;
     cursor = clamp(value);
     const month = monthOf(cursor);
     // The second pane only counts where there is room for it.
     const shown = panes[1]?.box.offsetWidth ? 2 : 1;
     if (month < first || month > shift(first, shown - 1)) first = month;
-    draw();
+    const way = byPress ? [-1, 1].find((step) => shift(before, step) === first) : 0;
+    draw(way);
     if (focus) focusDay();
     if (first !== before) tellMonth();
   }
@@ -434,6 +442,7 @@ export function bindCalendar(
   }
 
   const scope = formScope(root, start, refresh, inputs);
+  const trip = createMonthTrip(view, scope.options.signal);
   const listen: Listen = (node, type, handler) =>
     node.addEventListener(type, handler as EventListener, scope.options);
   listen(root, 'change', (event) => {
@@ -524,7 +533,7 @@ export function bindCalendar(
       if (button.ariaDisabled === 'true') return;
       first = shift(first, Number(offset));
       cursor = clamp(iso(monthFrom(parseDay(cursor), Number(offset))));
-      draw();
+      draw(isKeyed() ? 0 : Number(offset));
       tellMonth();
     } else if (value) {
       if (locked()) return;
@@ -535,7 +544,8 @@ export function bindCalendar(
       picking = false;
       if (complete) earlier = undefined;
       else if (!blocked && before.every(Boolean)) earlier ??= before;
-      move(value, true);
+      // A panel that closes with this day has no need to go anywhere first.
+      move(value, true, !onPick && !isKeyed());
       if (!blocked) onPick?.({ event, value, complete });
     }
   });

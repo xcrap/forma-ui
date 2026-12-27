@@ -2,6 +2,7 @@ import { made } from '../enhance.js';
 import { fileSize } from '../file-size.js';
 import { localeOf } from '../locale.js';
 import { mediaTime } from '../media-time.js';
+import { closeUp } from '../rich/flip.js';
 import { videoStills } from './video-still.js';
 import { word } from '../words.js';
 import { emitChange, formScope, glyph } from './shared.js';
@@ -310,7 +311,7 @@ export function bindFiles(
     if (!button || input.matches(':disabled')) return;
     const index = Number(button.dataset.remove);
     say('');
-    assign(Array.from(input.files).filter((_, i) => i !== index));
+    closeUp(list, () => assign(Array.from(input.files).filter((_, i) => i !== index)), [zone]);
     const left = list.querySelectorAll<HTMLButtonElement>('[data-part="remove"]');
     (left[index] ?? left[index - 1] ?? input).focus();
   });

@@ -1,4 +1,5 @@
 import { updateInput } from '../advanced-forms/shared.js';
+import { travel } from '../hand-trip.js';
 
 /** Moves the divider with the native range input that covers both images. */
 export function enhanceCompare(root: HTMLElement) {
@@ -19,6 +20,11 @@ export function enhanceCompare(root: HTMLElement) {
   }
   const life = new AbortController();
   const options = { signal: life.signal };
+  travel(root, range, options, {
+    carrier: frame,
+    lag: '--_compare-lag',
+    room: () => (vertical() ? frame.clientHeight : frame.clientWidth),
+  });
   range.addEventListener('input', update, options);
   range.addEventListener('keydown', step, options);
   root.addEventListener('fui:refresh', update, options);

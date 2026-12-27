@@ -2,6 +2,7 @@
 import {
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentPropsWithRef,
@@ -20,10 +21,12 @@ export function ButtonRoot({
   loading,
   copy,
   copyFrom,
+  doneTick,
   onClick,
   ref,
   ...props
-}: ComponentPropsWithRef<'button'> & Pick<ButtonProps, 'loading' | 'copy' | 'copyFrom'>) {
+}: ComponentPropsWithRef<'button'> &
+  Pick<ButtonProps, 'loading' | 'copy' | 'copyFrom' | 'doneTick'>) {
   const root = useRef<HTMLButtonElement>(null);
   useImperativeHandle(ref, () => root.current!, []);
   // How many promises are on their way. A press can start two: that of the page, and a text to copy.
@@ -32,21 +35,35 @@ export function ButtonRoot({
   const copies = copy !== undefined || copyFrom !== undefined;
   // Ready before the press, because Safari only copies during one.
   useEffect(() => {
-    if (copies) loadCopying();
-  }, [copies]);
+    if (copies || doneTick) loadCopying();
+  }, [copies, doneTick]);
+  // What the button said and how it was pressed, once the work of that press went well.
+  const done = useRef<{ words: string | null; atOnce: boolean }>(undefined);
+  // Before the paint, or the words would be seen between the ring and the tick.
+  useLayoutEffect(() => {
+    const press = done.current;
+    if (busy || !press) return;
+    done.current = undefined;
+    copying?.showDone(root.current!, press.words, press.atOnce);
+  }, [busy]);
 
-  function wait(work: unknown) {
+  function wait(work: unknown, press?: typeof done.current) {
     if (typeof (work as Promise<unknown> | undefined)?.then !== 'function') return;
     setWaiting((count) => count + 1);
     // The promise that comes out of this fails as the first one does, so the page hears of it.
-    Promise.resolve(work).finally(() => setWaiting((count) => count - 1));
+    Promise.resolve(work)
+      .then(() => (done.current = press))
+      .finally(() => setWaiting((count) => count - 1));
   }
   function press(event: MouseEvent<HTMLButtonElement>) {
     // Not another `type`: the first press may still have to send the form, and the Enter key sends a
     // form with one field that has no button for it.
     if (busy) return event.preventDefault();
+    const words = root.current!.textContent;
+    // A key makes a click without a place.
+    const press = doneTick ? { words, atOnce: event.detail === 0 } : undefined;
     // What a handler returns is only known to the page.
-    wait(onClick?.(event) as unknown);
+    wait(onClick?.(event) as unknown, press);
     if (!copies || event.defaultPrevented) return;
     const text = typeof copy === 'function' ? copy() : copy;
     const write = ({ copyText }: typeof import('./copying.js')) =>

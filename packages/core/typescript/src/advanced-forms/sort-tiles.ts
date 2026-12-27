@@ -1,10 +1,11 @@
+import { byKey } from '../by-key.js';
 import type { Detail } from '../events.js';
 import type { Listen } from '../events.js';
 import { enhanceDropdown } from '../dropdown.js';
 import { made, share } from '../enhance.js';
 import { moveNode } from '../move.js';
 import { scrollStep } from '../rich/edge-scroll.js';
-import { placesOf, shiftOf, slide } from '../rich/flip.js';
+import { placesOf, rest, shiftOf, slide } from '../rich/flip.js';
 import { word } from '../words.js';
 import { partId } from './flyout.js';
 import { part } from './shared.js';
@@ -130,15 +131,19 @@ export function sortTiles(
   // A tile was in the air until just now.
   let landed = false;
 
+  /** How a tile goes to its place. What a key does is there at once. */
+  function timingOf(tile: HTMLElement) {
+    const style = win.getComputedStyle(tile);
+    return {
+      duration: byKey() ? 0 : parseFloat(style.transitionDuration) * 1000 || 0,
+      easing: style.getPropertyValue('--fui-ease-settle').trim() || 'ease-out',
+    };
+  }
   /** Put a tile in another place. What moves aside slides, and so does the tile if it is not held. */
   function put(tile: HTMLElement, index: number, held?: boolean) {
     const all = tiles();
     const others = all.filter((other) => other !== tile);
-    const style = win.getComputedStyle(tile);
-    const timing = {
-      duration: parseFloat(style.transitionDuration) * 1000 || 0,
-      easing: style.getPropertyValue('--fui-ease').trim() || 'ease-out',
-    };
+    const timing = timingOf(tile);
     // Only those between the two places move, and only what is seen has to slide.
     const from = all.indexOf(tile!);
     const between = others.slice(Math.min(from, index), Math.max(from, index));
@@ -180,7 +185,15 @@ export function sortTiles(
     const { left, top } = tile.getBoundingClientRect();
     press!.grip = { x: x - left, y: y - top };
     press!.home = tiles().indexOf(tile);
+    // One that is still on its way home is in the hand again from here, and stays under it. Another
+    // one that is just landing makes way for it.
+    rest(tile);
+    for (const other of tiles())
+      if (other !== tile)
+        for (const move of other.getAnimations())
+          if ((move as CSSTransition).transitionProperty === 'z-index') move.finish();
     tile.setAttribute('data-dragging', '');
+    follow();
     if (press!.id !== undefined) tile.setPointerCapture(press!.id);
     win.requestAnimationFrame(scroll);
   }
@@ -231,19 +244,16 @@ export function sortTiles(
     tile.style.translate = '';
     tile.removeAttribute('data-dragging');
     landed = true;
-    const rest = () => win.setTimeout(() => (landed = false));
-    if (stillDown) listen(doc, 'pointerup', rest, { capture: true, once: true });
-    else rest();
+    const forget = () => win.setTimeout(() => (landed = false));
+    if (stillDown) listen(doc, 'pointerup', forget, { capture: true, once: true });
+    else forget();
     const at = tiles().indexOf(tile);
     if (at < 0) return;
     if (at !== home && (cancelled || onSort(tile, false, home!) === false)) put(tile, home!);
+    // Escape has put it down already.
+    if (byKey()) for (const move of tile.getAnimations({ subtree: true })) move.finish();
     // React puts it in its new place after this.
-    queueMicrotask(() =>
-      slide([[tile, tile]], from, {
-        duration: parseFloat(win.getComputedStyle(tile).transitionDuration) * 1000 || 0,
-        easing: 'ease-out',
-      }),
-    );
+    queueMicrotask(() => slide([[tile, tile]], from, timingOf(tile)));
   }
   const listen: Listen = (node, type, handler, options) =>
     node.addEventListener(type, handler as EventListener, { signal, ...options });

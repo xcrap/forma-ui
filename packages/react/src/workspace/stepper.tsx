@@ -1,8 +1,15 @@
 'use client';
-import type { ComponentPropsWithRef, ElementType, ReactNode } from 'react';
+import {
+  useImperativeHandle,
+  type ComponentPropsWithRef,
+  type ElementType,
+  type ReactNode,
+} from 'react';
+import { stepperBehaviors } from 'formafui/behaviors';
 import { styleOptions } from '../essentials/options.js';
 import { join, type PartProps, type Parts } from '../parts.js';
 import type { ComponentSize, Tone } from '../primitives.js';
+import { useBehavior } from '../use-behavior.js';
 import { useWords } from '../words.js';
 
 export type StepState = 'complete' | 'current' | 'upcoming' | 'error';
@@ -66,14 +73,18 @@ export function Stepper({
   stateLabels,
   linkAs: Link = 'a',
   parts,
+  ref,
   ...props
 }: StepperProps) {
   const word = useWords('stepper');
+  const root = useBehavior<HTMLOListElement>(stepperBehaviors);
+  useImperativeHandle(ref, () => root.current!, [root]);
   const position = steps.findIndex((step) => step.value === current);
   return (
     <ol
       role="list"
       {...props}
+      ref={root}
       {...styleOptions({ orientation, size, tone })}
       data-fui="stepper"
       aria-label={label}

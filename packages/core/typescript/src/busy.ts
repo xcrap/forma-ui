@@ -1,8 +1,12 @@
+import { byKey } from './by-key.js';
 import type { Detail } from './events.js';
+import { clearTick, finish } from './tick.js';
 
 interface Run {
   button?: HTMLButtonElement;
   leaves?: boolean;
+  /** What the button said when it was pressed. */
+  words?: string | null;
 }
 
 /** A button says that it is working. It keeps its width, its name and the focus. */
@@ -43,7 +47,9 @@ const HERE = ['', '_self', '_parent', '_top'];
 /**
  * A form or a button with `data-busy="auto"` is busy by itself: from a real submit until the next
  * page is here, or until the promises are over that a listener of `fui:action` hands to
- * `detail.waitUntil()`. Until then nothing is sent a second time.
+ * `detail.waitUntil()`. Until then nothing is sent a second time. With `data-done-tick` the button
+ * shows a tick for a moment when all of them went well. The page has to ask for it, because a
+ * promise whose error it catches itself looks the same as one that went well.
  */
 export function enhanceBusy(root: HTMLFormElement | HTMLButtonElement) {
   const { ownerDocument: doc } = root;
@@ -52,16 +58,25 @@ export function enhanceBusy(root: HTMLFormElement | HTMLButtonElement) {
   const isForm = root.matches('form');
   const life = new AbortController();
   const { signal } = life;
+  const ticks = () => (root.dataset.doneTick ?? 'false') !== 'false';
   let running: Run | undefined;
 
   function begin(button?: HTMLButtonElement): Run {
-    running = { button };
-    if (button) showBusy(button, true);
+    running = { button, words: button?.textContent };
+    if (button) {
+      // Pressed again while the tick is there.
+      clearTick(button);
+      button.toggleAttribute('data-instant', byKey());
+      showBusy(button, true);
+    }
     return running;
   }
   function end(run = running) {
     if (!run || run !== running) return;
-    if (run.button) showBusy(run.button, false);
+    if (run.button) {
+      showBusy(run.button, false);
+      run.button.removeAttribute('data-instant');
+    }
     running = undefined;
   }
   /** Lets the page do it. Says whether it leaves the work to the browser. */
@@ -69,8 +84,12 @@ export function enhanceBusy(root: HTMLFormElement | HTMLButtonElement) {
     const work = askForWork(root, 'fui:action', { button });
     if (!work?.length) return Boolean(work);
     const run = begin(button);
+    const atOnce = byKey();
     failuresOf(work).then((failures) => {
+      const isMine = run === running;
       end(run);
+      if (isMine && !failures.length && run.button && ticks())
+        finish(run.button, run.words, atOnce);
       // Nobody else has heard of these.
       for (const reason of failures) reportError(reason);
     });
@@ -146,6 +165,7 @@ export function enhanceBusy(root: HTMLFormElement | HTMLButtonElement) {
   win.navigation?.addEventListener('navigateerror', () => running?.leaves && end(), { signal });
   return () => {
     life.abort();
+    if (running?.button) clearTick(running.button);
     end();
   };
 }

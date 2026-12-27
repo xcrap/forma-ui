@@ -94,7 +94,7 @@ export default {
       ['rich/kanban.js'],
       ['rich/card-drag.js'],
       ['rich/edge-scroll.js'],
-      ['rich/kanban.js', 'rich/flip.js'],
+      ['rich/kanban.js', 'rich/card-drag.js'],
     ])
       await without({ page, missing, body: board }, async ({ asked, comesBack }) => {
         expect(asked(), missing + ' was asked for').toBeGreaterThan(0);
@@ -111,7 +111,7 @@ export default {
   }),
   // A part of a component that has started without it.
   gallery: inBoth(async (page, expect) => {
-    for (const missing of [['advanced-forms/sort-tiles.js'], ['rich/flip.js']])
+    for (const missing of [['advanced-forms/sort-tiles.js'], ['rich/edge-scroll.js']])
       await without({ page, missing, body: pictures }, async ({ asked, comesBack }) => {
         expect(asked(), missing + ' was asked for').toBeGreaterThan(0);
         const menu = page.locator('[data-fui="gallery"] [data-part="move"]');

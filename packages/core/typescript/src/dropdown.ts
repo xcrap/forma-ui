@@ -1,7 +1,9 @@
+import { followInput } from './by-key.js';
 import type { OpenReason } from './events.js';
 import { composing } from './composing.js';
 import { focusInside } from './focus.js';
 import { checkRow, createMenuKeys, followPointer, pressLink } from './menu-keys.js';
+import { followNeighbors } from './menu-trip.js';
 import { followPlace, onSeen, placeBeside, seenIn, setOverlayOrigin } from './overlay-origin.js';
 import { createSubmenus, menuOf } from './submenu.js';
 import {
@@ -10,7 +12,6 @@ import {
   because,
   createFocusReturn,
   focusedIn,
-  followInput,
   followKeys,
   noteOutside,
   trackOpen,
@@ -288,6 +289,7 @@ export function enhanceDropdown(root: HTMLElement) {
 
   if (surface) {
     surface.toggleAttribute('data-placed', !anchored);
+    const passOn = followNeighbors(root, surface, sync, signal);
     surface.addEventListener(
       'beforetoggle',
       (event) => {
@@ -296,6 +298,7 @@ export function enhanceDropdown(root: HTMLElement) {
         surface.style.setProperty('--_dropdown-trigger', anchor().offsetHeight + 'px');
         // Before the first frame, but not before there is something to measure.
         if (measured && event.newState === 'open') win.requestAnimationFrame(measure);
+        passOn(event);
       },
       { signal },
     );

@@ -1,4 +1,6 @@
+import { followInput } from './by-key.js';
 import type { OpenReason } from './events.js';
+import { followHeight } from './dialog-height.js';
 import { share } from './enhance.js';
 import {
   answersEscape,
@@ -172,8 +174,25 @@ function enhanceDialog(dialog: HTMLDialogElement) {
     hide: () => dialog.close(answers.get(dialog)),
     signal,
   });
+  // The sheets and the full window have a height of their own.
+  const room = dialog.matches('[data-layout], [data-part]') ? undefined : followHeight(dialog);
+  let isOpen = false;
+  function follow() {
+    if (dialog.open === isOpen) return;
+    isOpen = dialog.open;
+    if (isOpen) room?.start();
+    else room?.end();
+  }
+  follow();
+  // What a key does is there at once. A browser without this event lets it play.
+  dialog.addEventListener(
+    'beforetoggle',
+    ({ target }) => target === dialog && followInput(dialog),
+    { signal },
+  );
   // Observed because older browsers have no event for an opening dialog.
   const observer = new win.MutationObserver(() => {
+    follow();
     if (dialog.open) focus.remember();
     else {
       refused = false;
@@ -229,6 +248,7 @@ function enhanceDialog(dialog: HTMLDialogElement) {
   followSubmit(dialog, signal, (value) => askToClose(dialog, 'close', value));
   return () => {
     observer.disconnect();
+    room?.end();
     life.abort();
     if (dialog.isConnected && dialog.open && !dialog.checkVisibility()) putAway(dialog);
     markCovered(doc);

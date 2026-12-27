@@ -1,3 +1,6 @@
+import { byKey, followInput } from './by-key.js';
+import { doneClosing, pressSection } from './closing.js';
+
 /**
  * The browser opens and closes the sections. This asks before a change with a cancelable
  * `fui:before-accordion-change` and reports it with `fui:accordion-change`. Both carry the `value` of
@@ -39,7 +42,9 @@ export function enhanceAccordion(root: HTMLElement) {
         other.open && !(next && group && other.getAttribute('name') === group);
       const open = items().filter((other) => (other === item ? next : stays(other)));
       if (!send('fui:before-accordion-change', item, next, open.map(valueOf), true))
-        event.preventDefault();
+        return event.preventDefault();
+      followInput(root);
+      if (!byKey()) pressSection(item);
     },
     { signal },
   );
@@ -48,6 +53,7 @@ export function enhanceAccordion(root: HTMLElement) {
     (event) => {
       const { target: item } = event as ToggleEvent & { target: HTMLDetailsElement };
       if (item.parentElement !== root || !item.matches('details')) return;
+      if (item.open) doneClosing(item);
       const open = items().filter((other) => other.open);
       send('fui:accordion-change', item, item.open, open.map(valueOf), false);
     },

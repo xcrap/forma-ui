@@ -244,9 +244,11 @@ export default {
     // What says that it is chosen is a tick, and not a color alone.
     const ticks = () =>
       group.evaluate((node) =>
-        [...node.querySelectorAll('dt')].map((name) => getComputedStyle(name, '::after').opacity),
+        [...node.querySelectorAll('dt')]
+          .map((name) => getComputedStyle(name, '::after').clipPath)
+          .map((shape, _, all) => shape !== all[0]),
       );
-    await expect.poll(ticks).toEqual(['0', '0', '1', '0']);
+    await expect.poll(ticks).toEqual([false, false, true, false]);
 
     const links = await variant(tools, 'links-to-the-lists');
     await stayOnPage(links);
@@ -259,6 +261,8 @@ export default {
     const missed = await links.evaluate((node) =>
       [...node.querySelectorAll('dl')].flatMap((stat) => {
         const link = stat.querySelector('a');
+        // What is above can still grow, and outside the window there is nothing to find.
+        stat.scrollIntoView({ block: 'center', behavior: 'instant' });
         const { x, y, right, bottom } = stat.getBoundingClientRect();
         return [
           [x + 12, y + 12],

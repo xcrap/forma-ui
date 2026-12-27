@@ -984,8 +984,8 @@ export const advancedForms = [
         detail: 'Removing a file updates the native FileList and dispatches a change event.',
       },
       words(
-        'data-remove-label / data-refused-label / data-too-big-label / data-too-many-label / data-failed-label / data-retry-label / data-answer-label / data-slow-label / data-to-start-label / data-earlier-label / data-later-label / data-to-end-label',
-        'The name of the remove button, the messages for files that are refused, too large or too many, the words of a failed upload, of a file that waits for the server and of one that takes long to prepare, and the rows of the menu that moves a file.',
+        'data-remove-label / data-refused-label / data-too-big-label / data-too-many-label / data-failed-label / data-retry-label / data-answer-label / data-slow-label / data-to-start-label / data-earlier-label / data-later-label / data-to-end-label / data-done-label',
+        'The name of the remove button, the messages for files that are refused, too large or too many, the words of a finished and of a failed upload, of a file that waits for the server and of one that takes long to prepare, and the rows of the menu that moves a file.',
       ),
     ],
   },

@@ -1,7 +1,7 @@
 import { Title } from '../intros';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Check, Copy, Link, Redo2, Undo2 } from 'lucide-react';
+import { Copy, Link, Redo2, Undo2 } from 'lucide-react';
 import {
   Button,
   Cluster,
@@ -24,7 +24,6 @@ import {
 import { screens, type ScreenId } from './ThemeScreens';
 import { redoTheme, sameTheme, setTheme, undoTheme, useThemeState, wearLook } from './theme-store';
 import { loadAllLooks, lookIds, useAllLooks } from './LookPicker';
-import { CopyStatus, useCopy } from './copying';
 import { ThemePanel } from './ThemePanel';
 import { ThemeOutput } from './ThemeOutput';
 import '../styles/theme-screens.css';
@@ -264,13 +263,6 @@ export function Themes() {
   const [ownMode, setMode] = useState<Mode>();
   const [comparing, setComparing] = useState(false);
   const [pointed, setPointed] = useState('');
-  const { copied, failed, copy } = useCopy();
-  const linkText = (
-    <>
-      {copied === 'link' ? <Check aria-hidden="true" /> : <Link aria-hidden="true" />}
-      {copied === 'link' ? 'Copied' : failed === 'link' ? 'Not copied' : 'Copy link'}
-    </>
-  );
   const stage = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const mode = ownMode ?? (dark ? 'dark' : 'light');
@@ -396,23 +388,18 @@ export function Themes() {
             variant="ghost"
             size="sm"
             data-look={defaultTheme.look}
-            onClick={() => copy(linkOf(theme), 'link')}
+            copy={() => linkOf(theme)}
           >
-            {linkText}
+            <Link aria-hidden="true" /> Copy link
           </Button>
           <Button
             size="sm"
             data-look={defaultTheme.look}
-            onClick={() => copy(themeCss(theme), 'css')}
+            copy={() => themeCss(theme)}
+            data-copy-failed-label="The browser did not allow copying. The CSS is at the end of this page."
           >
-            {copied === 'css' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            {copied === 'css' ? 'Copied' : failed === 'css' ? 'Not copied' : 'Copy CSS'}
+            <Copy aria-hidden="true" /> Copy CSS
           </Button>
-          <CopyStatus copied={copied} failed={failed}>
-            {failed === 'css'
-              ? 'The browser did not allow copying. The CSS is at the end of this page.'
-              : undefined}
-          </CopyStatus>
         </Cluster>
       </div>
       <div className="workshop" data-view={view === 'all' ? 'all' : 'one'}>
@@ -446,11 +433,7 @@ export function Themes() {
           <ThemePanel theme={theme} changed={changed} ready={ready} onPoint={setPointed} />
         )}
       </div>
-      <ThemeOutput
-        theme={theme}
-        linkText={linkText}
-        onCopyLink={() => copy(linkOf(theme), 'link')}
-      />
+      <ThemeOutput theme={theme} link={() => linkOf(theme)} />
     </article>
   );
 }

@@ -1,4 +1,8 @@
+import { isStill } from '../motion.js';
+
 interface SpringOptions<Key extends string> {
+  /** What moves, which knows whether it may. */
+  root: Element;
   shares?: Key[];
   draw: () => void;
   settle: () => void;
@@ -7,6 +11,8 @@ interface RunOptions<Key extends string> {
   from?: Partial<Record<Key, number>>;
   then?: () => void;
   pace?: number;
+  /** Arrive at once, as after a key. */
+  instant?: boolean;
 }
 
 /** Close enough to call it still, for a length in pixels and for a share of one. */
@@ -20,9 +26,8 @@ const tiny = { length: 0.3, share: 0.002 };
 export function springs<Key extends string>(
   win: Window & typeof globalThis,
   state: Record<Key, number>,
-  { shares = [], draw, settle }: SpringOptions<Key>,
+  { root, shares = [], draw, settle }: SpringOptions<Key>,
 ) {
-  const still = win.matchMedia('(prefers-reduced-motion: reduce)');
   const names = Object.keys(state) as Key[];
   const speed = Object.fromEntries(names.map((name) => [name, 0]));
   let goal: Partial<Record<Key, number>> | undefined;
@@ -75,7 +80,10 @@ export function springs<Key extends string>(
     /** Leave them where they are now. */
     stop,
     /** `from` is the speed of each, in units per second. `then` runs in place of `settle`. */
-    run(to: Partial<Record<Key, number>>, { from, then, pace = 16 }: RunOptions<Key> = {}) {
+    run(
+      to: Partial<Record<Key, number>>,
+      { from, then, pace = 16, instant }: RunOptions<Key> = {},
+    ) {
       // What was on its way keeps its speed, so a new goal bends the path and does not break it.
       const kept: Record<string, number> = goal ? { ...speed } : {};
       const before = goal;
@@ -84,7 +92,7 @@ export function springs<Key extends string>(
       goal = { ...before, ...to };
       rate = pace;
       done = then;
-      if (still.matches) {
+      if (instant || isStill(root)) {
         Object.assign(state, goal);
         return rest();
       }

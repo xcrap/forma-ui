@@ -226,7 +226,7 @@
     }
     /* Side by side, because Safari does not animate logical sides. */
     [data-fui='tabs'] > [role='tablist'][data-glide]::before {
-      transition: var(--fui-motion-duration) var(--fui-ease);
+      transition: var(--fui-duration-slow) var(--fui-ease-settle);
       transition-property: top, right, bottom, left;
     }
   }
@@ -408,6 +408,7 @@
   }
   :where([data-fui='accordion']) > details {
     --_panel-start: initial;
+    --_closing: initial;
     border-block-end: 1px solid var(--_line);
   }
   :where([data-fui='accordion']) > details:last-child {
@@ -426,20 +427,43 @@
       block-size: 0;
       opacity: 0;
       transition:
-        block-size var(--fui-motion-duration) var(--fui-ease),
-        opacity var(--fui-duration-fast) var(--fui-ease),
-        content-visibility var(--fui-motion-duration) allow-discrete;
+        block-size var(--_closing, var(--fui-duration-fast)) var(--fui-ease-settle),
+        opacity var(--fui-duration-exit) var(--fui-ease),
+        content-visibility var(--_closing, var(--fui-duration-fast)) allow-discrete;
     }
     :where([data-fui='accordion']) > details[open]::details-content {
       @apply block-auto;
       opacity: 1;
-      transition-duration: var(--fui-duration-slow);
+    }
+    /* Where one section makes room for another, both take the same time. So what is below them goes
+       straight to its place. */
+    :where([data-fui='accordion']) > details[open]::details-content {
+      transition-duration:
+        var(--fui-duration-slow), var(--fui-duration-fast), var(--fui-duration-slow);
+    }
+    /* Only as a variable, because a rule with :has() has to end in something that has a name. */
+    :where([data-fui='accordion']:has(> details[name][open])) > details[name] {
+      --_closing: var(--fui-duration-slow);
+    }
+    /* Safari would take the words away before their room has closed. */
+    details[data-closing]::details-content {
+      content-visibility: visible;
     }
   }
   /* Older engines animate only the opening content. */
   @supports not ((interpolate-size: allow-keywords) and selector(::details-content)) {
     :where([data-fui='accordion']) > details[open] > div {
-      animation: fui-panel-in var(--fui-motion-duration) var(--fui-ease);
+      animation: fui-panel-in var(--fui-duration-slow) var(--fui-ease-settle);
+    }
+  }
+  /* What a key opens and closes is there at once. */
+  [data-fui='accordion'][data-instant] > details {
+    &::details-content,
+    > summary::after {
+      transition: none;
+    }
+    > div {
+      animation: none;
     }
   }
   @keyframes fui-panel-in {
@@ -480,6 +504,10 @@
       overlay var(--fui-duration-fade),
       display var(--fui-duration-fade);
     @apply transition-discrete;
+    /* What leaves is out of the way before the next one opens. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition-duration: var(--fui-duration-exit);
+    }
     /* Only the fade is left, so nothing may change size while it runs. */
     @media (prefers-reduced-motion: reduce) {
       transform: none;
@@ -1038,6 +1066,24 @@
   }
 
   /*
+    A menu that is opened from its neighbor in a navbar takes the place of that one. The script
+    reads the time and the curve of the trip here. On its way the panel stands at a fixed place, so
+    the browser does not look for room in every frame.
+  */
+  [data-fui='navbar'] [data-fui='dropdown'] > [data-part='panel'][popover] {
+    animation: none var(--fui-duration-slow) var(--fui-ease-settle);
+    &[data-moving] {
+      position-area: none;
+      position-try-fallbacks: none;
+      margin: 0;
+      min-inline-size: 0;
+      min-block-size: 0;
+      @apply overflow-clip;
+      background: var(--_menu-bg);
+    }
+  }
+
+  /*
     One surface for a dialog in the middle, a sheet at an edge and a full window. A size sets private
     lengths, so a variable that the author sets on the dialog or around it always wins.
   */
@@ -1068,6 +1114,8 @@
       overlay var(--fui-duration-fade),
       display var(--fui-duration-fade);
     @apply transition-discrete;
+    /* Plays nothing. The script takes the time and the curve for another height from here. */
+    animation: none var(--fui-duration-settle) var(--fui-ease-settle);
   }
   :where([data-fui='dialog'][open]) {
     opacity: 1;
@@ -1075,6 +1123,22 @@
     transition-duration:
       var(--fui-duration-fade), var(--fui-motion-duration), var(--fui-duration-fade),
       var(--fui-duration-fade);
+  }
+  /*
+    It comes up from a little below and is still landing when the fade is over, so that it is seen to
+    arrive. It leaves the same way, but a shorter one and quicker.
+  */
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-fui='dialog']:not([data-layout], [data-part])[open]) {
+      transition-duration:
+        var(--fui-duration-fade), var(--fui-duration-settle), var(--fui-duration-fade),
+        var(--fui-duration-fade);
+      transition-timing-function: var(--fui-ease), var(--fui-ease-settle);
+    }
+    :where([data-fui='dialog']:not([data-layout], [data-part], [open])) {
+      transform: translateY(6px) scale(0.98);
+      transition-duration: var(--fui-duration-exit);
+    }
   }
   :where([data-fui='dialog'][data-size='sm']) {
     --_dialog-pad: var(--fui-dialog-padding, var(--fui-space-6));
@@ -1251,6 +1315,23 @@
       @apply bg-transparent;
     }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-fui='dialog']:not([data-layout], [data-part], [open]))::backdrop {
+      transition-duration: var(--fui-duration-exit);
+    }
+    @starting-style {
+      :where([data-fui='dialog']:not([data-layout], [data-part])[open]) {
+        transform: translateY(12px) scale(0.96);
+      }
+    }
+  }
+  /* What a key opens or closes is there, or gone, at once. */
+  [data-fui][data-fui='dialog'][data-instant][data-instant] {
+    &,
+    &::backdrop {
+      transition-property: none;
+    }
+  }
 
   /*
     The region is a manual popover once it holds a message, which lifts it above open dialogs.
@@ -1325,6 +1406,34 @@
     translate: 0 calc(var(--_edge) * 0.25rem);
     @apply pointer-events-none;
     transition-duration: var(--fui-duration-fade), var(--fui-duration-fast);
+    @media (prefers-reduced-motion: no-preference) {
+      transition-duration: var(--fui-duration-exit);
+    }
+  }
+  /* The same message once more: it stays, its words come back and its icon lands again. */
+  @starting-style {
+    [data-fui='toast'][data-again] {
+      opacity: 1;
+      @apply translate-none;
+      > :is([data-fui='icon'], [data-part='content']) {
+        opacity: 0.3;
+      }
+      > [data-fui='icon'] {
+        scale: 0.6;
+      }
+    }
+  }
+  [data-fui='toast'][data-again] > :is([data-fui='icon'], [data-part='content']) {
+    transition:
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      scale var(--fui-duration-settle) var(--fui-ease-spring);
+  }
+  /* What a key does is there at once. */
+  [data-fui='toast'][data-instant] {
+    &,
+    > * {
+      transition: none;
+    }
   }
   :where([data-fui='toast']) > :where([data-fui='icon']) {
     --fui-icon-size: 1rem;
@@ -1421,7 +1530,6 @@
     --_deep: 0;
     grid-area: 1 / 1;
     align-self: end;
-    max-block-size: var(--_front, none);
     @apply overflow-clip;
     translate: 0 calc(var(--_deep) * var(--_edge) * -0.5rem);
     scale: calc(1 - var(--_deep) * 0.05);
@@ -1444,12 +1552,14 @@
   :where([data-fui='toast-region'][data-stack][data-position^='top']:not([data-expanded]))
     > [data-fui='toast']:nth-child(2 of :not([data-state='closing'])) {
     --_deep: 1;
+    max-block-size: var(--_front, none);
   }
   :where([data-fui='toast-region'][data-stack]:not([data-expanded], [data-position^='top']))
     > [data-fui='toast']:nth-last-child(n + 3 of :not([data-state='closing'])),
   :where([data-fui='toast-region'][data-stack][data-position^='top']:not([data-expanded]))
     > [data-fui='toast']:nth-child(n + 3 of :not([data-state='closing'])) {
     --_deep: 2;
+    max-block-size: var(--_front, none);
   }
   :where([data-fui='toast-region'][data-stack]:not([data-expanded])) > [data-fui='toast'] > * {
     opacity: calc(1 - var(--_deep));

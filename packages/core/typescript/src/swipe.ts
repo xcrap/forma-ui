@@ -1,3 +1,4 @@
+import { isStill } from './motion.js';
 interface Side {
   vertical: boolean;
   sign: number;
@@ -32,8 +33,6 @@ const GIVE = 24;
 /** A flick this fast, in pixels per millisecond, is enough whatever the distance. */
 const FLICK = 0.4;
 
-const still = (win: Window) => win.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /** Whether an element between the finger and the surface moves by itself along this axis. */
 function claims(node: Element, vertical: boolean, toward: number) {
   if (node.matches('input[type="range"]')) return true;
@@ -62,7 +61,6 @@ export function enableSwipe(
   surface: HTMLElement,
   { signal, edge, dismiss, progress, stay }: SwipeOptions,
 ) {
-  const win = surface.ownerDocument.defaultView!;
   let drag: Drag | undefined;
 
   const write = (out: number) => {
@@ -174,7 +172,7 @@ export function enableSwipe(
     if (leaves) {
       const time = Math.round(Math.max(120, Math.min((size - out!) / Math.max(speed, 1.4), 260)));
       // The owner may need a moment to agree, so it waits under the finger's last place.
-      if (await dismiss(still(win) ? 0 : time, release)) return;
+      if (await dismiss(isStill(surface) ? 0 : time, release)) return;
     }
     release();
     stay?.();

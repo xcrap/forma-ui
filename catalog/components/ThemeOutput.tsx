@@ -1,5 +1,5 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
-import { Download } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { Download, Link } from 'lucide-react';
 import { Button, Input, Segmented } from 'formafui/react';
 import {
   defaultTheme,
@@ -42,13 +42,12 @@ const link = (href: string) => `  <link rel="stylesheet" href="${href}">`;
 /** The theme to take away: as a few lines on top of a look, or as a look with a name of its own. */
 export function ThemeOutput({
   theme,
-  linkText,
-  onCopyLink,
+  link: address,
 }: {
   theme: ThemeSettings;
   /** What its button says, which is the same as that of the one at the top. */
-  linkText: ReactNode;
-  onCopyLink: () => void;
+  /** The address of the page with this theme. */
+  link: () => string;
 }) {
   const id = useId();
   const [form, setForm] = useState<'css' | 'look'>('css');
@@ -134,8 +133,8 @@ export function ThemeOutput({
           </label>
         )}
         <div className="output-actions">
-          <Button variant="ghost" size="sm" onClick={onCopyLink}>
-            {linkText}
+          <Button variant="ghost" size="sm" copy={address}>
+            <Link aria-hidden="true" /> Copy link
           </Button>
           <Button
             variant="secondary"

@@ -1,3 +1,4 @@
+import { followInput } from '../by-key.js';
 import type { Listen } from '../events.js';
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
@@ -422,6 +423,8 @@ export function enhanceSelectMenu(root: HTMLElement) {
     const option = visible[index];
     if (!option || isOff(option)) return;
     if (several) {
+      // A tick that a key sets is there at once.
+      followInput(panel);
       // A finger has pointed at nothing before.
       move(index);
       option.selected = !option.selected;

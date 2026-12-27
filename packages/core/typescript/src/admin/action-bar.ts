@@ -1,3 +1,4 @@
+import { byKey } from '../by-key.js';
 import { made, whenReady } from '../enhance.js';
 import { addStop, KEY } from '../f6.js';
 import { isLate } from '../late.js';
@@ -72,7 +73,8 @@ export function enhanceActionBar(bar: HTMLElement) {
     const show = (shown: boolean) => {
       if (open !== shown) bar.toggleAttribute('data-open', (open = shown));
     };
-    const compare = () => {
+    const compare = (atOnce = byKey()) => {
+      bar.toggleAttribute('data-instant', atOnce);
       const now = changes.count();
       const count = Math.max(now.count, stated());
       const quiet = !count && now.isSent;
@@ -91,7 +93,7 @@ export function enhanceActionBar(bar: HTMLElement) {
       );
     };
     // A picker writes to its field after the event that caused it.
-    const soon = () => win.setTimeout(compare);
+    const soon = () => win.setTimeout(compare, 0, byKey());
     const said = ['fui:editor-change', 'fui:color-change', 'fui:file-remove', 'fui:sort'];
     for (const type of ['input', 'change', ...said] as const)
       form.addEventListener(type, soon, { signal });
@@ -166,7 +168,7 @@ export function enhanceActionBar(bar: HTMLElement) {
       },
       { signal },
     );
-    bar.addEventListener('fui:refresh', compare, { signal });
+    bar.addEventListener('fui:refresh', () => compare(), { signal });
     /*
       The components in the form write their first values while they start, and an editor starts
       late. So the form begins with what it holds when all of them have, or when someone first
@@ -201,7 +203,7 @@ export function enhanceActionBar(bar: HTMLElement) {
     );
     if (doc.readyState === 'complete') win.setTimeout(arrive);
     doc.addEventListener('visibilitychange', () => doc.hidden && changes.note(), { signal });
-    const stating = new win.MutationObserver(compare);
+    const stating = new win.MutationObserver(() => compare());
     stating.observe(bar, { attributeFilter: ['data-changed'] });
     signal.addEventListener('abort', () => stating.disconnect());
   }

@@ -1,3 +1,5 @@
+import { followNotice } from '../notice-room.js';
+
 const focusable =
   'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
 
@@ -29,13 +31,18 @@ export function enhanceBanner(root: HTMLElement) {
   }
   root.addEventListener('click', dismiss);
   // The owner can also hide it, a moment after the click.
-  const observer = new MutationObserver(handFocusOn);
+  const room = followNotice(root);
+  const observer = new MutationObserver(() => {
+    handFocusOn();
+    room.follow();
+  });
   observer.observe(root, { attributes: true, attributeFilter: ['hidden'] });
-  // From here on, a strip that returns slides in. One that loads with the page never does.
+  // From here on, a strip that returns fades in. One that loads with the page never does.
   root.dataset.ready = '';
   return () => {
     root.removeEventListener('click', dismiss);
     observer.disconnect();
+    room.stop();
     delete root.dataset.ready;
   };
 }

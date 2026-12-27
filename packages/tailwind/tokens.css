@@ -139,10 +139,13 @@
   --z-index-fui-toast: var(--fui-z-toast);
 
   --transition-duration-fui: var(--fui-motion-duration);
+  --transition-duration-fui-exit: var(--fui-duration-exit);
   --transition-duration-fui-fast: var(--fui-duration-fast);
   --transition-duration-fui-slow: var(--fui-duration-slow);
+  --transition-duration-fui-settle: var(--fui-duration-settle);
   --transition-duration-fui-fade: var(--fui-duration-fade);
   --ease-fui: var(--fui-ease);
+  --ease-fui-settle: var(--fui-ease-settle);
   --ease-fui-spring: var(--fui-ease-spring);
   --ease-fui-drawer: var(--fui-ease-drawer);
   --ease-fui-in-out: var(--fui-ease-in-out);

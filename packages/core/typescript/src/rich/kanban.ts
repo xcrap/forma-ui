@@ -1,4 +1,5 @@
 import { applyDirectionIcon } from '../direction-icon.js';
+import { curveOf } from '../motion.js';
 import { moveNode } from '../move.js';
 import { focusedIn } from '../focus.js';
 import { watchFade } from '../reveal.js';
@@ -34,7 +35,7 @@ export function enhanceKanban(root: HTMLElement) {
     const style = win.getComputedStyle(lanes()[0] ?? root);
     return {
       duration: parseFloat(style.transitionDuration) * 1000 || 0,
-      easing: style.getPropertyValue('--fui-ease').trim() || 'ease-out',
+      easing: curveOf(style, 'ease-settle'),
     };
   };
 

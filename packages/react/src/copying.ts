@@ -1,2 +1,2 @@
-// Loaded by a Button that copies, so that no other Button brings it along.
-export { copyText } from 'formafui/copy';
+// Loaded by a Button that copies or shows a tick, so that no other Button brings it along.
+export { copyText, showDone } from 'formafui/copy';

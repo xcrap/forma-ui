@@ -1,5 +1,54 @@
 # Forma UI changelog
 
+## Next
+
+### Look at these when you update
+
+1. A **Dialog** that somebody opens or closes with a key is there or gone at once, as menus already were. The same goes for the new motion below, the list of a **Pillbox**, a **Hover card** and the **Gallery viewer**. With a mouse or a finger it still moves.
+2. `--fui-ease-spring` now goes a little past its goal and comes back. Set it to `cubic-bezier(0.2, 0.9, 0.3, 1)` for the curve you had.
+3. The send button of a **Composer** is quiet while the field is empty. It takes its color with the first letter.
+4. When somebody chooses light or dark, `data-theme` on the page changes one frame later than before. Use `watchDark()` if your own code follows it.
+5. A **Table** is now `position: relative`. Check anything of your own that you place over one with `position: absolute`.
+6. Menus, lists, tooltips and messages now leave in 120 ms, faster than they come. If a timer in your own code waits for that, make it shorter.
+
+### New in components
+
+1. **Table** and **Item list** rows slide to their new places when a row opens, arrives or leaves.
+2. The menus of one **Navbar** share a panel that moves from one button to the next.
+3. The month of a **Calendar** or **Date picker** slides out as the next one slides in.
+4. The bars of a **Chart** grow or shrink to their new values.
+5. A **Dialog** changes its height in one movement when you show the next step in it.
+6. A message under a **Field** makes room for itself and gives the room back.
+7. In a **Tags input**, the other tags close the gap when one leaves.
+8. The line of a **Stepper** fills before the next step takes its mark, and a finished step draws its tick.
+9. Going from light to dark, the whole page fades as one picture. Another look changes all its colors in the same frame.
+10. A **Toast** that you update takes its new size in one movement. Its spinner keeps turning and ends as a tick.
+11. The thumb of a **Slider** glides to where you press, and is under your finger as soon as you drag.
+12. A picture that you move in a **Gallery** stays on top until it lands.
+13. A **Button** can show a tick when its work went well. Set `doneTick` in React, or `data-done-tick` beside `data-busy="auto"` in HTML, and let the promise fail when the work did.
+14. An **Accordion**, a **Tree**, a **Sidebar** and the options below a **Switch** open in one movement and close a little faster.
+15. When somebody dismisses a **Callout** or a **Banner**, the page closes over it in one movement.
+16. A finished upload in a **File upload** runs its bar to the end and draws a tick, and `data-done-label` changes the word for it. When a file is removed there or in a **File picker**, the others close the gap.
+17. The divider of **Compare** glides to where you press.
+18. The mark of **Tabs** and **Segmented control** settles at its new place, and the dot of a **Carousel** travels to the next one. The thumbnails scroll along.
+19. The ticks in a **Checkbox**, a **Select** with several choices and a **Color picker** are drawn from the short stroke to the long one, and the dot of a **Radio** lands.
+20. In a **Pillbox**, the other names close the gap when one leaves.
+21. A **Toast** that says the same again shows that it does. The rest of the pile closes the gap when one goes.
+22. A **Button** gives way in proportion to its size: a small one with an icon more, a wide one less.
+
+### Tailwind and the fui command
+
+1. New variables for motion: `--fui-ease-settle`, `--fui-duration-exit` and `--fui-duration-settle`. They follow `--fui-motion-duration`, like the others.
+2. The band of a **Skeleton** keeps its pace when you change `--fui-motion-duration`, and stops at `0s`.
+
+### Fixed in components
+
+1. With `--fui-motion-duration: 0s`, the **Gallery viewer**, a dragged **Carousel** and a swiped sheet or message now stop moving too.
+2. With reduced motion, the list of a **Select** no longer grows and a sheet stays in place when another opens over it.
+3. A **Toast** does not arrive a second time when a dialog opens.
+4. From one submenu to the next, the two lists no longer show through each other.
+5. The color of a **Meter** changes together with its length.
+
 ## 0.5.0 (2026-12-27)
 
 Popovers can keep keyboard focus inside, and tabs can wait to load a panel until its first visit. Segmented controls can clear the current choice, and pagination works without page URLs.

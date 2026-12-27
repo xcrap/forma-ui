@@ -220,6 +220,8 @@ export const english: WordList = {
     },
     uploadedLabel: '{name} is uploaded.',
     failedLabel: 'Not uploaded',
+    // The tick of a file that is there, for who cannot see it.
+    doneLabel: 'Uploaded',
     retryLabel: 'Retry',
     retryFileLabel: 'Retry {name}',
     // While the page changes a file before it goes, and when that fails.

@@ -1,3 +1,4 @@
+import { followInput } from './by-key.js';
 import { formScope } from './form-scope.js';
 import { onWrite } from './on-write.js';
 
@@ -10,8 +11,15 @@ export const settingsControl = ':scope > :is([type="checkbox"], [type="radio"])'
 export function enhanceSettings(row: HTMLElement) {
   const control = row.querySelector<HTMLInputElement>(settingsControl);
   if (!control) return () => {};
-  const say = (row: HTMLElement, { checked }: HTMLInputElement) =>
+  const say = (row: HTMLElement, { checked }: HTMLInputElement) => {
+    // Every change on the page comes by here, and only a new state is worth saying.
+    if (row.hasAttribute('data-options-off') !== checked) return;
+    followInput(row);
     row.toggleAttribute('data-options-off', !checked);
+    const options = row.nextElementSibling as HTMLElement | null;
+    // They still go with the form, but while they close nothing in them can be reached.
+    if (options?.dataset.part === 'options') options.inert = !checked;
+  };
   const show = () => say(row, control);
   const { options, dispose } = formScope(row, control, show);
   const root = row.getRootNode() as Document | ShadowRoot;
@@ -31,5 +39,8 @@ export function enhanceSettings(row: HTMLElement) {
     dispose();
     stop();
     row.removeAttribute('data-options-off');
+    row.removeAttribute('data-instant');
+    const options = row.nextElementSibling as HTMLElement | null;
+    if (options?.dataset.part === 'options') options.inert = false;
   };
 }

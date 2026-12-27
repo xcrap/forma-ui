@@ -15,6 +15,7 @@ import { styleOptions, takeLooks, type ControlLooks } from './essentials/options
 
 export { iconNames, type IconName } from './essentials/icon-names.js';
 export { Breadcrumbs } from './essentials/breadcrumbs.js';
+export { ItemList } from './essentials/item-list.js';
 export { Link, type LinkProps } from './essentials/link.js';
 export { Navbar, Pagination, RadioGroup, Slider, Toggle } from './essentials/controls.js';
 export type {
@@ -239,17 +240,6 @@ export function Item({
   `role="list"` is what the element is already. Safari takes that away from a list without bullets,
   so each of ours says it again.
 */
-
-/** Rows of one list, with a hairline between them. Put each `Item` in a `<li>`. */
-export function ItemList({
-  appearance,
-  ...props
-}: ComponentPropsWithRef<'ul'> & {
-  /** One frame around all rows. In a card the list needs none. */
-  appearance?: 'outline' | undefined;
-}) {
-  return <ul role="list" {...props} {...styleOptions({ appearance })} data-fui="item-list" />;
-}
 
 export type ProfileProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
   name: string;

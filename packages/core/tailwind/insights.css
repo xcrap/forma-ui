@@ -91,6 +91,10 @@
     --_out: var(--fui-space-3);
     --_tick: var(--fui-stat-selected-text, var(--fui-accent));
     @apply relative isolate;
+    /* What a key does is there at once. */
+    &:has(:focus-visible) {
+      --_choice-time: 0s;
+    }
     /* A container lies above the link in some browsers, and would take its clicks. */
     > [data-part='value'] {
       @apply pointer-events-none;
@@ -107,13 +111,10 @@
         margin-inline-start: auto;
         background: var(--_tick);
         mask: var(--fui-check-mask) center / contain no-repeat;
-        opacity: 0;
-        scale: 0.6;
+        clip-path: var(--_tick-off);
         /* It lies above the link, and would take its clicks. */
         @apply pointer-events-none;
-        transition:
-          opacity var(--fui-duration-fast) var(--fui-ease),
-          scale var(--fui-duration-fast) var(--fui-ease);
+        transition: clip-path var(--_choice-time, var(--fui-duration-exit)) var(--fui-ease);
       }
       &:has(> [data-part='icon']) {
         @apply items-center;
@@ -127,8 +128,8 @@
         background: var(--fui-surface);
       }
       &:has(> :is([aria-pressed='true'], [aria-current]:not([aria-current='false'])))::after {
-        opacity: 1;
-        scale: 1;
+        clip-path: var(--_tick-on);
+        transition: clip-path var(--_choice-time, var(--fui-duration-slow)) var(--fui-ease-settle);
       }
     }
   }
@@ -525,17 +526,23 @@
   [data-fui='meter'] > meter::-webkit-meter-optimum-value {
     border-radius: var(--_round);
     background: var(--_fill);
-    transition: inline-size var(--fui-motion-duration) var(--fui-ease);
+    transition:
+      inline-size var(--fui-motion-duration) var(--fui-ease),
+      background-color var(--fui-motion-duration) var(--fui-ease);
   }
   [data-fui='meter'] > meter::-webkit-meter-suboptimum-value {
     border-radius: var(--_round);
     background: var(--_warning, var(--fui-warning-solid));
-    transition: inline-size var(--fui-motion-duration) var(--fui-ease);
+    transition:
+      inline-size var(--fui-motion-duration) var(--fui-ease),
+      background-color var(--fui-motion-duration) var(--fui-ease);
   }
   [data-fui='meter'] > meter::-webkit-meter-even-less-good-value {
     border-radius: var(--_round);
     background: var(--_danger, var(--fui-danger-solid));
-    transition: inline-size var(--fui-motion-duration) var(--fui-ease);
+    transition:
+      inline-size var(--fui-motion-duration) var(--fui-ease),
+      background-color var(--fui-motion-duration) var(--fui-ease);
   }
   [data-fui='meter'] > meter::-moz-meter-bar {
     border-radius: var(--_round);

@@ -1,7 +1,10 @@
+import { followInput } from '../by-key.js';
 import { made } from '../enhance.js';
 import { focusedIn } from '../focus.js';
 import { localeOf } from '../locale.js';
+import { timeOf } from '../motion.js';
 import { word } from '../words.js';
+import { createChartTrip, type Box, type Marks } from './chart-trip.js';
 import { donutOf } from './donut.js';
 import { figuresOf } from './figures.js';
 
@@ -107,10 +110,22 @@ function tell(element: Mark<HTMLElement | SVGElement>, { slot, color, previous }
   if (color) element.style.setProperty('--_ink-of-series', color);
 }
 
-/** A bar from one value to another, rounded only at the end that carries the value. */
-function barPath({ at, width, from, to, radius, lying, back }: Bar) {
+/** Where a bar ends that carries a value. The smallest one is still a line. */
+function endOf({ from, to, back }: Bar) {
   const way = to === from ? back : Math.sign(to - from);
-  const end = from + way * Math.max(1, Math.abs(to - from));
+  return [way, from + way * Math.max(1, Math.abs(to - from))];
+}
+function boxOf(bar: Bar): Box {
+  const { at, width, from, lying } = bar;
+  const [, end] = endOf(bar);
+  const [near, far] = [Math.min(from, end), Math.max(from, end)];
+  return lying ? [near, at, far, at + width] : [at, near, at + width, far];
+}
+
+/** A bar from one value to another, rounded only at the end that carries the value. */
+function barPath(bar: Bar) {
+  const { at, width, from, radius, lying } = bar;
+  const [way, end] = endOf(bar);
   const round = Math.min(radius, width / 2, Math.abs(end - from));
   const shoulder = end - way * round;
   const spot = (across: number, along: number) =>
@@ -214,6 +229,7 @@ export function enhanceChart(root: HTMLElement) {
   if (!switched.has(root)) switched.set(root, new Set());
   const off = switched.get(root)!;
   let keys: string | undefined;
+  const trip = createChartTrip();
 
   function node<K extends keyof SVGElementTagNameMap>(
     name: K,
@@ -471,7 +487,10 @@ export function enhanceChart(root: HTMLElement) {
   /** Stops before each place where something is measured. */
   function* draw() {
     if (signal.aborted) return;
-    if (root.dataset.variant === 'donut') return yield* drawDonut();
+    if (root.dataset.variant === 'donut') {
+      trip.forget();
+      return yield* drawDonut();
+    }
     donut.leave();
     const { series: all, rows, targets } = read();
     const series = drawLegend(all);
@@ -498,6 +517,8 @@ export function enhanceChart(root: HTMLElement) {
     const ownWidth = length(style, '--_bar-width');
     const corner = length(style, '--_bar-radius');
     const ownRadius = style.getPropertyValue('--fui-chart-bar-radius');
+    const time = timeOf(style.transitionDuration);
+    const easing = style.transitionTimingFunction;
     yield;
     root.toggleAttribute('data-no-data', !rows.length);
     plot.toggleAttribute(
@@ -508,6 +529,7 @@ export function enhanceChart(root: HTMLElement) {
       readout.hidden = true;
       if (reading) tellPoint(-1);
       dropFocus();
+      trip.forget();
       return renderEmpty();
     }
 
@@ -790,6 +812,16 @@ export function enhanceChart(root: HTMLElement) {
     const marks: SVGElement[][] = rows.map((_, index) =>
       index % stride ? [] : [rowLabels[index]].filter(Boolean),
     );
+    // What goes to a new place with new numbers. Two rows can have one name, such as the M of
+    // Monday in two weeks, and a series that is alone is the same one whatever it is called.
+    const moving: Marks = new Map();
+    const seen = new Map<string, number>();
+    const rowNames = rows.map(({ label }) => {
+      seen.set(label, (seen.get(label) ?? 0) + 1);
+      return label + '\n' + seen.get(label);
+    });
+    const nameOfBar = (index: number, { label }: Series) =>
+      rowNames[index] + (series.length > 1 ? '\n' + label : '');
     const groups = series.map((one, place) => {
       const group = node('g', { 'data-index': one.index });
       tell(group, one);
@@ -849,18 +881,17 @@ export function enhanceChart(root: HTMLElement) {
               .slice(place + 1)
               .every(([base, next]) => !(value < 0 ? next < base : next > base));
           const way = Math.sign(along(to) - along(from)) || back;
-          const bar = node('path', {
-            d: barPath({
-              at: rtl && !lying ? width - start - barWidth : start,
-              width: barWidth,
-              from: from ? along(from) + way * gap : zero,
-              to: along(to),
-              radius: outer ? radius : 0,
-              lying,
-              back,
-            }),
-            'data-mark': 'bar',
-          });
+          const shape = {
+            at: rtl && !lying ? width - start - barWidth : start,
+            width: barWidth,
+            from: from ? along(from) + way * gap : zero,
+            to: along(to),
+            radius: outer ? radius : 0,
+            lying,
+            back,
+          };
+          const bar = node('path', { d: barPath(shape), 'data-mark': 'bar' });
+          moving.set(nameOfBar(index, one), { element: bar, box: boxOf(shape) });
           if (striped) bar.style.fill = `url(#${id})`;
           if (row.highlight) bar.setAttribute('data-highlight', '');
           group.append(bar);
@@ -898,9 +929,14 @@ export function enhanceChart(root: HTMLElement) {
       // Over the ends of a line the number stays within the plot.
       const side =
         lines && rows.length > 1 && (at === 0 ? 'start' : at === rows.length - 1 && 'end');
+      const x = lying ? end + (over === !rtl ? 6 : -6) : mirror(middle);
+      const y = lying ? middle + 4 : over ? end - (lines ? 10 : 6) : end + 14;
       label.setAttribute('text-anchor', lying ? (over ? 'start' : 'end') : side || 'middle');
-      label.setAttribute('x', lying ? end + (over === !rtl ? 6 : -6) : mirror(middle));
-      label.setAttribute('y', lying ? middle + 4 : over ? end - (lines ? 10 : 6) : end + 14);
+      label.setAttribute('x', x);
+      label.setAttribute('y', y);
+      // A number keeps its size, so its box is a point.
+      const name = (stacked ? rowNames[at] : nameOfBar(at, series[one])) + '\n#';
+      if (!lines) moving.set(name, { element: label, box: [x, y, x + 1, y + 1] });
       marks[at].push(label);
       svg.append(label);
     }
@@ -938,6 +974,8 @@ export function enhanceChart(root: HTMLElement) {
       const outline = label.cloneNode(true) as SVGTextElement;
       outline.setAttribute('data-crossed', '');
       svg.append(outline, label);
+      for (const [name, { element, box }] of moving)
+        if (element === label) moving.set(name + '#', { element: outline, box });
     }
 
     // Notes stand in a row over the plot, each on a thin line up from what it is about.
@@ -990,6 +1028,14 @@ export function enhanceChart(root: HTMLElement) {
       place: (index: number) =>
         lying ? center(index) : mirror(lines ? center(index) : barStart(index) + groupWidth / 2),
     };
+    if (lines) trip.forget();
+    else
+      trip.go(moving, {
+        kind: [width, height, lying, compact].join(),
+        said: JSON.stringify([rowNames, series, rows.map(({ values }) => values)]),
+        time,
+        easing,
+      });
     drawFocus();
     // The data can change under a pointer that rests on it, or while the keys read it.
     if (pointer) show(nearest());
@@ -1095,6 +1141,7 @@ export function enhanceChart(root: HTMLElement) {
     readout.replaceChildren(title, ...lines);
     // The card appears beside its first point, and from there it slides to the next.
     readout.toggleAttribute('data-moving', !readout.hidden);
+    followInput(plot);
     readout.hidden = false;
     const { offsetWidth, offsetHeight } = readout;
     // Bars that lie down grow the way people read, so the card stays on that side of them.
@@ -1128,6 +1175,7 @@ export function enhanceChart(root: HTMLElement) {
     if (!drawing || drawing.active === undefined) return;
     drawing.active = undefined;
     drawing.say?.(-1);
+    followInput(plot);
     readout.hidden = true;
     tellPoint(-1);
     drawing.svg.removeAttribute('data-active');

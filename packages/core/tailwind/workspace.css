@@ -1,3 +1,13 @@
+/*
+  How much of the check of a finished step is written, from 0 to 1. The number that was there has the
+  same box and must not be cut, so the shape itself has nothing to start from.
+*/
+@property --_drawn {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @layer fui.components {
   /*
     Sidebar: a shell with a side navigation and a content area. Icons keep their place when the
@@ -25,9 +35,13 @@
     --_words-ink: var(--fui-sidebar-text, var(--fui-muted));
     --_current: var(--fui-sidebar-current-bg, var(--fui-hover));
     --_current-ink: var(--fui-sidebar-current-text, var(--fui-text));
-    --_fold: var(--fui-duration-slow) var(--fui-ease-in-out);
+    /* The panel sets off with the press. Its words come when there is room for them, and land with it. */
+    --_fold: var(--fui-duration-slow) var(--fui-ease-settle);
     --_words: var(--fui-duration-fade) var(--fui-ease);
-    --_late: calc(var(--fui-motion-duration) * 0.6);
+    --_late: calc(var(--fui-motion-duration) * 0.4);
+    --_unfold: var(--fui-duration-slow) var(--fui-ease-settle);
+    --_foldup: var(--fui-duration-fast) var(--fui-ease-settle);
+    --_gone: max(var(--fui-duration-fast), var(--fui-duration-fade));
     container: fui-sidebar / inline-size;
     contain-intrinsic-inline-size: 48rem;
     @apply relative isolate flex;
@@ -354,6 +368,8 @@
           color: var(--fui-sidebar-text, var(--fui-text));
         }
         &:is(:hover, :focus-within) {
+          /* The count leaves as the button comes. Only a fold waits with its words. */
+          --_late: 0s;
           > [data-part='action'] {
             opacity: 1;
           }
@@ -383,13 +399,14 @@
         opacity: 0.8;
         @apply forced-color-adjust-none;
         forced-color-adjust: preserve-parent-color;
-        transition: rotate var(--fui-motion-duration) var(--fui-ease);
+        transition: rotate var(--_foldup);
       }
       > summary:dir(rtl)::after {
         rotate: 90deg;
       }
       &[open] > summary::after {
         rotate: 0deg;
+        transition: rotate var(--_unfold);
       }
       @supports (interpolate-size: allow-keywords) and selector(::details-content) {
         &::details-content {
@@ -399,14 +416,17 @@
           block-size: 0;
           opacity: 0;
           transition:
-            block-size var(--fui-motion-duration) var(--fui-ease),
-            opacity var(--fui-duration-fade) var(--fui-ease),
-            content-visibility max(var(--fui-motion-duration), var(--fui-duration-fade))
-              allow-discrete;
+            block-size var(--_foldup),
+            opacity var(--_words),
+            content-visibility var(--_gone) allow-discrete;
         }
         &[open]::details-content {
           @apply block-auto;
           opacity: 1;
+          transition:
+            block-size var(--_unfold),
+            opacity var(--_words),
+            content-visibility 0s;
         }
       }
     }
@@ -741,7 +761,12 @@
         > ul > li > details > summary::after {
           transition:
             opacity var(--_words) var(--_late),
-            rotate var(--fui-motion-duration) var(--fui-ease);
+            rotate var(--_foldup);
+        }
+        > ul > li > details[open] > summary::after {
+          transition:
+            opacity var(--_words) var(--_late),
+            rotate var(--_unfold);
         }
         /* What stands in on the rail: a line for a group's name and a dot for a badge. */
         & + [data-part='group']:has(> [data-part='group-label'])::before,
@@ -977,9 +1002,9 @@
       */
       [data-fui='sidebar'][data-slides] > [data-part='panel'] {
         transition:
-          transform var(--fui-duration-fast) var(--fui-ease),
+          transform var(--fui-motion-duration) var(--fui-ease-drawer),
           opacity var(--fui-duration-fade) var(--fui-ease),
-          visibility 0s max(var(--fui-duration-fast), var(--fui-duration-fade));
+          visibility 0s max(var(--fui-motion-duration), var(--fui-duration-fade));
       }
       [data-fui='sidebar'][data-scroll='page'] > [data-part='panel'] {
         @apply sticky inset-be-auto;
@@ -992,7 +1017,7 @@
         @apply visible transform-none;
         opacity: 1;
         transition:
-          transform var(--fui-duration-slow) var(--fui-ease),
+          transform var(--fui-duration-slow) var(--fui-ease-drawer),
           opacity var(--fui-duration-fade) var(--fui-ease);
       }
       /* The sheet slides. With less motion it stays in place and fades. */
@@ -1046,6 +1071,19 @@
     [data-fui='sidebar'][data-open]::after {
       opacity: 1;
       @apply pointer-events-auto;
+    }
+  }
+  /* What a key does is there at once, and so is what the page starts with. */
+  [data-fui='sidebar'][data-instant] {
+    --_fold: 0s;
+    --_unfold: 0s;
+    --_foldup: 0s;
+    --_words: 0s;
+    --_late: 0s;
+    --_gone: 0s;
+    &::after,
+    > [data-part='panel'] {
+      transition: none;
     }
   }
 
@@ -1203,6 +1241,27 @@
       @apply hidden;
     }
   }
+  /* The script marks the one branch that a pointer opens or closes, and those below stay as they are. */
+  @supports (interpolate-size: allow-keywords) {
+    [data-fui='tree'] li[data-glide] > ul {
+      @apply overflow-clip;
+      interpolate-size: allow-keywords;
+      transition:
+        block-size var(--fui-duration-slow) var(--fui-ease-settle),
+        opacity var(--fui-duration-fast) var(--fui-ease),
+        display var(--fui-duration-slow) allow-discrete;
+      @starting-style {
+        block-size: 0;
+        opacity: 0;
+      }
+    }
+    [data-fui='tree'] li[data-glide]:not([data-expanded]) > ul {
+      block-size: 0;
+      opacity: 0;
+      transition-duration:
+        var(--fui-duration-fast), var(--fui-duration-exit), var(--fui-duration-fast);
+    }
+  }
   [data-fui='tree'] [data-part='item'] {
     /*
       Very deep levels stop moving in, so their labels keep most of the row. The first ones always
@@ -1241,7 +1300,15 @@
     mask: var(--fui-chevron-mask) center / contain no-repeat;
     rotate: -90deg;
     @apply forced-color-adjust-none;
-    transition: rotate var(--fui-duration-fast) var(--fui-ease);
+  }
+  [data-fui='tree'] li[data-glide] > [data-part='item'] > [data-part='chevron']::before {
+    transition: rotate var(--fui-duration-fast) var(--fui-ease-settle);
+  }
+  [data-fui='tree']
+    li[data-glide][data-expanded]
+    > [data-part='item']
+    > [data-part='chevron']::before {
+    transition-duration: var(--fui-duration-slow);
   }
   [data-fui='tree'] [data-part='chevron']:dir(rtl)::before {
     rotate: 90deg;
@@ -1761,13 +1828,26 @@
     mask: var(--fui-check-mask) center / contain no-repeat;
     @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
+    /* Written from its short stroke to its long one. */
+    --_drawn: 1;
+    clip-path: polygon(
+      -50% 0,
+      calc(67% - 10% * var(--_drawn)) 0,
+      calc(205% * var(--_drawn) - 33%) 100%,
+      -50% 100%
+    );
+    transition: --_drawn var(--fui-duration-slow) var(--fui-ease-settle);
   }
   [data-fui='stepper'] > li[data-state='error'] [data-part='marker']::before {
     content: '!';
   }
-  /* The step on screen wears a halo, whatever its own state is. */
+  /*
+    The step on screen wears a halo, whatever its own state is. Its edge and its name are there at
+    once, and the halo waits until the line has nearly reached it.
+  */
   [data-fui='stepper'] [aria-current='step'] > [data-part='marker'] {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--_edge) 16%, transparent);
+    transition-delay: 0s, 0s, calc(var(--fui-duration-slow) / 2);
   }
   [data-fui='stepper'] [data-part='text'] {
     @apply grid;
@@ -1775,6 +1855,7 @@
   }
   [data-fui='stepper'] > li > :where(:not([data-part='content'])) [data-part='label'] {
     font-weight: var(--fui-weight-medium);
+    transition: color var(--fui-duration-fast) var(--fui-ease);
   }
   /* A word that is longer than its step ends in an ellipsis. It never breaks. */
   [data-fui='stepper'] > li > :where(:not([data-part='content'])) :is([data-part='label'], small) {
@@ -1821,7 +1902,7 @@
     clip-path: inset(50%);
     @apply whitespace-nowrap;
   }
-  /* The line to the next step fills in once this one is done. */
+  /* The line to the next step fills in once this one is done, and leaves faster than it came. */
   [data-fui='stepper'] > li:not(:last-child)::after {
     content: '';
     @apply absolute pointer-events-none;
@@ -1830,7 +1911,17 @@
     @apply block-px;
     background: linear-gradient(var(--_done) 0 0) 0 0 / 0 100% no-repeat
       var(--fui-stepper-line-bg, var(--fui-control-border));
-    transition: background-size var(--fui-motion-duration) var(--fui-ease);
+    transition: background-size var(--fui-duration-exit) var(--fui-ease);
+  }
+  /* A step that a key has asked for is there with the key. */
+  [data-fui='stepper'][data-instant] > li {
+    &::after,
+    [data-part='marker'],
+    [data-part='marker']::before,
+    [data-part='text'],
+    [data-part='label'] {
+      transition: none !important;
+    }
   }
   [data-fui='stepper'] > li:not(:last-child):dir(rtl)::after {
     background-position-x: 100%;
@@ -1841,6 +1932,7 @@
   [data-fui='stepper']:is(*, [data-orientation])
     > li[data-state='complete']:not(:last-child)::after {
     background-size: 100% 100%;
+    transition: background-size var(--fui-duration-slow) var(--fui-ease-settle);
   }
   /* Around the marker, clear of the line that starts beside it. */
   [data-fui='stepper'] [data-part='step']:is(a, button):focus-visible {
@@ -1991,12 +2083,15 @@
     [data-fui='stepper']:not([data-orientation='vertical']) [data-part='text'] {
       @apply absolute inline-px block-px overflow-hidden;
       clip-path: inset(50%);
+      opacity: 0.3;
     }
     [data-fui='stepper']:not([data-orientation='vertical']) [aria-current] > [data-part='text'] {
       inset-block-start: calc(var(--_marker) + var(--_gap));
       inset-inline: 0;
       @apply inline-auto block-auto;
       clip-path: none;
+      opacity: 1;
+      transition: opacity var(--fui-duration-fade) var(--fui-ease);
     }
     /*
       The words are centered under the marker. Near either end a long name moves inward instead, so

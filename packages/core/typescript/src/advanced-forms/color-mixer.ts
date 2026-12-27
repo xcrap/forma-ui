@@ -152,9 +152,11 @@ export function colorMixer(
     if (hue.disabled || event.button || !event.isPrimary) return;
     event.preventDefault();
     plane.setPointerCapture(event.pointerId);
+    plane.setAttribute('data-held', '');
     saturation.focus({ preventScroll: true });
     drag(event);
   });
+  plane.addEventListener('lostpointercapture', () => plane.removeAttribute('data-held'));
   plane.addEventListener('pointermove', (event) => {
     if (plane.hasPointerCapture(event.pointerId)) drag(event);
   });

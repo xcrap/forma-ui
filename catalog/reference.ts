@@ -49,6 +49,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'The button is busy by itself while the work runs, and a second press does nothing. In HTML the attribute goes on a form or a button. A form that is sent keeps its button busy until the next page is here, so leave it off a form that is answered with a download. A page that sends it itself hands its promise to event.detail.waitUntil(), or calls preventDefault() when there is nothing to wait for.',
     },
     {
+      react: 'doneTick',
+      html: 'data-done-tick, beside data-busy="auto"',
+      detail:
+        'Show a tick for a moment when the promise went well, and say so to a screen reader. A handler that catches an error itself has to throw it again, or its button says that it worked. No tick shows when the button has other words by then, is switched off, or was in a dialog that has closed.',
+    },
+    {
       react: 'loading',
       html: 'aria-busy="true", aria-disabled="true"',
       detail:

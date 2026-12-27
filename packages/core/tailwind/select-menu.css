@@ -111,13 +111,29 @@
   [data-fui='select-menu'] [data-part='option']:not([aria-disabled='true']):active {
     background: var(--fui-pressed);
   }
-  /* Every row of several has room for its tick, so a long name does not break when it gets one. */
-  [data-fui='select-menu']
-    [aria-multiselectable]
-    [data-part='option']:not([aria-selected='true'])::after {
-    content: '';
-    @apply flex-none;
-    inline-size: 1rem;
+  /*
+    Every row of several has room for its tick, so a long name does not break when it gets one. The
+    list stays open, so there the tick is written.
+  */
+  [data-fui='select-menu'] [aria-multiselectable] [data-part='option'] {
+    &::after {
+      content: '';
+      @apply flex-none ms-auto;
+      inline-size: 1rem;
+      block-size: 1rem;
+      background: var(--fui-accent);
+      mask: var(--fui-check-mask) center / 0.875rem no-repeat;
+      @apply forced-color-adjust-none;
+      clip-path: var(--_tick-off);
+      transition: clip-path var(--fui-duration-exit) var(--fui-ease);
+    }
+    &[aria-selected='true']::after {
+      clip-path: var(--_tick-on);
+      transition: clip-path var(--fui-duration-slow) var(--fui-ease-settle);
+    }
+  }
+  [data-fui='select-menu'] [data-part='picker'][data-instant] [data-part='option']::after {
+    transition: none;
   }
   /*
     A filter in a toolbar: the label is inside the button, before the value, and the button is as

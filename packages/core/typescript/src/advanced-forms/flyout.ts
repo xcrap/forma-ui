@@ -1,6 +1,8 @@
+import { followInput } from '../by-key.js';
+import { isStill } from '../motion.js';
 import type { FlyoutReason as Reason } from '../events.js';
 import { onSeen, placeBeside, seenIn, setOverlayOrigin } from '../overlay-origin.js';
-import { around, focusedIn, followInput } from '../overlay-state.js';
+import { around, focusedIn } from '../overlay-state.js';
 import { byFinger, closeOnEscape, focusLeft } from './shared.js';
 
 interface FlyoutOptions {
@@ -174,9 +176,7 @@ export function bindFlyout(
    */
   function reveal(part: HTMLElement, chosen: HTMLElement = part) {
     const margin = 8;
-    const still =
-      panel.hasAttribute('data-instant') ||
-      win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = panel.hasAttribute('data-instant') || isStill(panel);
     // A smooth scroll has not moved anything yet when the next box is measured.
     let moved = 0;
     for (const scroller of scrollers) {

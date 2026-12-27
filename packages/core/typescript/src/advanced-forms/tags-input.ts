@@ -1,4 +1,5 @@
 import type { Listen } from '../events.js';
+import { byKey } from '../by-key.js';
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
 import { focusedIn } from '../focus.js';
@@ -19,6 +20,7 @@ import { partId } from './flyout.js';
 import { byFinger, formScope, glyph, part, updateInput } from './shared.js';
 import { bindSuggestions, nameOf } from './suggestions.js';
 import { joinTags, separator, splitTags } from './tag-list.js';
+import { createTagTrip } from './tag-trip.js';
 
 /** What the field that people type in takes over from the one of the page. */
 const passedOn = [
@@ -102,6 +104,14 @@ export function enhanceTags(root: HTMLElement) {
   let suggestions: ReturnType<typeof bindSuggestions> | undefined;
   // Which neighbor gets the focus when the pill that has it goes.
   let backwards = false;
+  // Whether somebody changes the values by hand now. Tab leaves the field, and its word becomes a
+  // pill just after the key.
+  let byHand = false;
+  let tabbed = false;
+  // A word that is being typed goes along with the pills before it.
+  const trip = createTagTrip(() =>
+    (Array.from(box.children) as HTMLElement[]).filter((node) => node !== draft || draft.value),
+  );
   const named: HTMLElement[] = [];
 
   const has = (name: string) => root.hasAttribute('data-' + name);
@@ -206,14 +216,19 @@ export function enhanceTags(root: HTMLElement) {
     const held = pillsNow().findIndex((pill) => pill.contains(focusedIn(root)));
     const holding = pillsNow()[held];
     const wanted = new Set(values);
-    for (const [value, pill] of pills)
-      if (!wanted.has(value)) {
-        pill.remove();
-        pills.delete(value);
-      }
+    const going = [...pills].filter(([value]) => !wanted.has(value));
+    const follow = byHand && going.length && values.length ? trip.note() : trip.end;
+    for (const [value, pill] of going) {
+      pill.remove();
+      pills.delete(value);
+    }
+    const fresh: HTMLElement[] = [];
     values.forEach((value, index) => {
       let pill = pills.get(value);
-      if (!pill) pills.set(value, (pill = pillFor(value)));
+      if (!pill) {
+        pills.set(value, (pill = pillFor(value)));
+        fresh.push(pill);
+      }
       const [text, remove] = pill.children as HTMLCollectionOf<HTMLElement>;
       const name = names.get(value) ?? value;
       say(text, name);
@@ -222,6 +237,8 @@ export function enhanceTags(root: HTMLElement) {
       if (box.children[index] !== pill) box.insertBefore(pill, box.children[index] ?? null);
     });
     if (box.lastElementChild !== draft) box.append(draft);
+    if (going.length || fresh.length) follow();
+    if (byHand) trip.arrive(fresh);
     // The focus goes on to a neighbor, whoever has taken the pill away.
     if (!holding || holding.isConnected) return;
     const left = pillsNow();
@@ -331,8 +348,10 @@ export function enhanceTags(root: HTMLElement) {
     const detail = { value: next, added, removed };
     if (!send('before-tags-change', detail, true)) return false;
     asked = [];
+    byHand = !byKey() && !tabbed;
     updateInput(holder, joinTags(next));
     sync();
+    byHand = false;
     if (joinTags(values) !== joinTags(next)) {
       asked = added;
       askedOf = before;
@@ -603,8 +622,11 @@ export function enhanceTags(root: HTMLElement) {
   // field, as everywhere, and what was typed is a pill by then.
   listen(root, 'focusout', ({ relatedTarget: next }) => {
     if (root.contains(next as Node)) return;
+    const keyed = byKey();
     onceReleased(doc, () => {
+      tabbed = keyed;
       if (!signal.aborted && !root.contains(focusedIn(root))) commit();
+      tabbed = false;
     });
   });
   // A press on the button of the form, or a script, can come before that. The window hears of it

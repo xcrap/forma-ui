@@ -1,8 +1,17 @@
 <div data-fui="cluster">
-  <button type="button" data-fui="button" data-variant="secondary" data-busy="auto" id="save-draft">
+  <button
+    type="button"
+    data-fui="button"
+    data-variant="secondary"
+    data-busy="auto"
+    data-done-tick
+    id="save-draft"
+  >
     Save draft
   </button>
-  <button type="button" data-fui="button" data-busy="auto" id="publish-issue">Publish issue</button>
+  <button type="button" data-fui="button" data-busy="auto" data-done-tick id="publish-issue">
+    Publish issue
+  </button>
   <span data-fui="text" data-size="sm" data-tone="muted" role="status" id="issue-state">
     Not saved yet
   </span>
@@ -16,7 +25,7 @@
     await send();
     state.textContent = words;
   }
-  // Each button is busy until its promise is over.
+  // Each button is busy until its promise is over, and shows a tick when that went well.
   document
     .getElementById('save-draft')
     .addEventListener('fui:action', (event) => event.detail.waitUntil(finish('Draft saved')));

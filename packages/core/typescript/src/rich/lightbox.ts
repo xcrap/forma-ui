@@ -1,3 +1,5 @@
+import { byKey } from '../by-key.js';
+import { isStill } from '../motion.js';
 import { glyph } from '../advanced-forms/shared.js';
 import { followDialog } from '../dialog.js';
 import { made } from '../enhance.js';
@@ -17,6 +19,8 @@ export interface ShowOptions {
   reason?: OpenReason;
   instant?: boolean;
   speed?: number;
+  /** A key asked for it, maybe before this code had loaded. */
+  key?: boolean;
 }
 type Point = { x: number; y: number };
 type Middle = Point & { spread: number };
@@ -82,7 +86,6 @@ export function createLightbox(
   const win = doc.defaultView!;
   const life = new AbortController();
   const { signal } = life;
-  const motionless = win.matchMedia('(prefers-reduced-motion: reduce)');
   const say = (name: string, values?: Record<string, string | number>) =>
     root.dataset[name]
       ? fill(root.dataset[name], values)!
@@ -176,6 +179,7 @@ export function createLightbox(
     dialog.toggleAttribute('data-zoomed', zoomed());
   }
   const motion = springs<keyof typeof state>(win, state, {
+    root: dialog,
     shares: ['scale', 'cut', 'shade'],
     draw,
     settle,
@@ -446,13 +450,13 @@ export function createLightbox(
       link.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
   }
 
-  function open(at: number, { reason }: ShowOptions) {
+  function open(at: number, { reason, key }: ShowOptions) {
     if (!askOpen(dialog, true, reason)) return;
     dialog.returnValue = '';
     dialog.showModal();
-    begin(at);
+    begin(at, key ?? byKey());
   }
-  function begin(at: number) {
+  function begin(at: number, atOnce?: boolean) {
     index = at;
     leaving = false;
     Object.assign(state, still);
@@ -467,7 +471,7 @@ export function createLightbox(
     });
     dialog.setAttribute('data-shown', '');
     lift(here());
-    const start = !motionless.matches && aim();
+    const start = !atOnce && !isStill(dialog) && aim();
     if (start) Object.assign(state, start, { shade: 0 });
     draw();
     if (start) motion.run(still, { pace: 18 });
@@ -568,7 +572,8 @@ export function createLightbox(
     leaving = true;
     reveal();
     dialog.removeAttribute('data-shown');
-    if (motionless.matches) return dialog.close();
+    // What a key closes is gone with the key.
+    if (byKey() || isStill(dialog)) return dialog.close();
     // Without a thumbnail to go to, it sinks a little and is gone.
     const target: Point & { scale: number; cut?: number } = aim() ?? {
       x: state.x,
@@ -659,7 +664,7 @@ export function createLightbox(
     if (here().video || here().failed || leaving) return;
     const wanted = clamp(scale, 1, largest());
     const to = { ...still, scale: wanted, ...inside(around(point, wanted), wanted) };
-    if (!instant) return motion.run(to);
+    if (!instant && !byKey()) return motion.run(to);
     motion.stop();
     Object.assign(state, to);
     draw();
@@ -1015,7 +1020,7 @@ export function createLightbox(
     get isWhole() {
       return stage.isConnected;
     },
-    show(at: number, { reason, instant = true }: ShowOptions = {}) {
+    show(at: number, { reason, instant = true, key }: ShowOptions = {}) {
       const current = linksOf(root);
       if (dialog.open && !leaving) {
         // A page can reorder links and request an index before the observer runs.
@@ -1024,7 +1029,7 @@ export function createLightbox(
         go(links.indexOf(target), { instant });
       } else if (!dialog.open) {
         links = current;
-        open(at, { reason });
+        open(at, { reason, key });
       }
     },
     leave,

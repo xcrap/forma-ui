@@ -1,10 +1,9 @@
 import { highlight } from '../code-syntax';
 import { withStyles } from '../example-styles';
 import { attributeOwners } from '../documented-attributes';
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Copy } from 'lucide-react';
 import { Button } from 'formafui/react';
-import { CopyStatus, useCopy } from './copying';
 
 /** Every attribute that the reference documents. An example's own attributes are not among them. */
 const attributes = new Set(['data-fui', 'data-part', ...Object.keys(attributeOwners)]);
@@ -101,12 +100,11 @@ export const CodeBlock = memo(function CodeBlock({
   /** The source follows controls on the page, so it points out the lines that a choice wrote. */
   live?: boolean;
 }) {
-  const { copied, failed, copy } = useCopy();
+  const id = useId();
   const [expanded, setExpanded] = useState(false);
   const lines = source.trim().split('\n').length;
   const long = collapsible && lines > 24;
   const block = useRef<HTMLDivElement>(null);
-  const code = useRef<HTMLElement>(null);
   // Work out the marks before React writes the code, so it only replaces the lines once.
   const [shown, setShown] = useState({ source, label, written: [] as number[] });
   let { written } = shown;
@@ -120,11 +118,25 @@ export const CodeBlock = memo(function CodeBlock({
     [source, label, written],
   );
 
-  /** Where the browser refuses, the code is selected, so a key is enough. */
-  async function copySource() {
-    if (!(await copy(withStyles(source, styles))) && code.current)
-      window.getSelection()?.selectAllChildren(code.current);
-  }
+  // A marker runs over the lines that were taken.
+  useEffect(() => {
+    const node = block.current!;
+    const mark = (event: Event) => {
+      if (!(event as CustomEvent<{ copied: boolean }>).detail.copied) return;
+      node.removeAttribute('data-copied');
+      // So that it starts again for a second press.
+      node.getBoundingClientRect();
+      node.setAttribute('data-copied', '');
+    };
+    const unmark = ({ animationName }: AnimationEvent) =>
+      animationName === 'code-marked' && node.removeAttribute('data-copied');
+    node.addEventListener('fui:copy', mark);
+    node.addEventListener('animationend', unmark);
+    return () => {
+      node.removeEventListener('fui:copy', mark);
+      node.removeEventListener('animationend', unmark);
+    };
+  }, []);
   function toggle(byPointer: boolean) {
     const node = block.current!;
     const before = node.offsetHeight;
@@ -149,35 +161,14 @@ export const CodeBlock = memo(function CodeBlock({
     });
   }
   return (
-    <div
-      ref={block}
-      className="code-block"
-      data-collapsed={(long && !expanded) || undefined}
-      data-copied={!!copied || undefined}
-    >
+    <div ref={block} className="code-block" data-collapsed={(long && !expanded) || undefined}>
       <div className="code-header">
         <span>{label}</span>
-        <Button variant="ghost" size="sm" onClick={copySource}>
-          <span className="copy-icon" aria-hidden="true">
-            <Copy />
-            <svg viewBox="0 0 24 24" className="copy-check">
-              <path d="M4 12.5 9.5 18 20 6.5" pathLength={1} />
-            </svg>
-          </span>
-          <span>
-            {copied
-              ? 'Copied'
-              : failed
-                ? 'Selected for copying'
-                : styles
-                  ? 'Copy with styles'
-                  : 'Copy'}
-          </span>
+        <Button variant="ghost" size="sm" copy={() => withStyles(source, styles)} copyFrom={id}>
+          <Copy aria-hidden="true" />
+          {styles ? 'Copy with styles' : 'Copy'}
         </Button>
       </div>
-      <CopyStatus copied={copied} failed={failed}>
-        Selected for copying.
-      </CopyStatus>
       <pre
         className="code-source"
         onCopy={(event) => {
@@ -191,7 +182,7 @@ export const CodeBlock = memo(function CodeBlock({
           );
         }}
       >
-        <code ref={code} dangerouslySetInnerHTML={markup} />
+        <code id={id} dangerouslySetInnerHTML={markup} />
       </pre>
       {long && (
         <Button

@@ -1,3 +1,4 @@
+import { byKey, followInput } from '../by-key.js';
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
 import { focusedIn } from '../focus.js';
@@ -6,6 +7,7 @@ import { longList } from '../long-list.js';
 import { watchFade } from '../reveal.js';
 import { standFor } from '../validation.js';
 import { word } from '../words.js';
+import { createTagTrip } from './tag-trip.js';
 import { closeOnEscape, focusLeft, formScope, glyph } from './shared.js';
 
 export function enhancePillbox(root: HTMLElement) {
@@ -34,6 +36,7 @@ export function enhancePillbox(root: HTMLElement) {
   const limited = new Set<HTMLInputElement>();
   // What each pill says, to tell whether it can stay.
   const drawn = new WeakMap<Element, string>();
+  const trip = createTagTrip(() => Array.from(list.children) as HTMLElement[]);
   // A closed list cannot take focus, so problems with a choice show on the button that opens it.
   let stands: Array<() => void> = [];
   const release = () => stands.forEach((stop) => stop());
@@ -110,10 +113,14 @@ export function enhancePillbox(root: HTMLElement) {
       drawn.set(button, key);
       return button;
     });
-    for (const chip of Array.from(list.children)) if (!wanted.includes(chip)) chip.remove();
+    const gone = Array.from(list.children).filter((chip) => !wanted.includes(chip));
+    // Under the open list the pills cannot be seen, so there they only change.
+    const follow = gone.length && !byKey() && !details.open ? trip.note() : trip.end;
+    for (const chip of gone) chip.remove();
     wanted.forEach((chip, index) => {
       if (list.children[index] !== chip) list.insertBefore(chip, list.children[index] ?? null);
     });
+    if (gone.length) follow();
     if (isOff()) {
       details.open = false;
       summary.setAttribute('aria-disabled', 'true');
@@ -172,6 +179,8 @@ export function enhancePillbox(root: HTMLElement) {
   // The change of the attribute is heard before the next frame, the `toggle` event only after it.
   const { MutationObserver, ResizeObserver } = doc.defaultView!;
   const opened = new MutationObserver(() => {
+    // Before anything is measured, because that is when it would begin to move.
+    followInput(details);
     if (details.open) long.measure();
     settle();
   });

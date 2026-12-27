@@ -1,4 +1,6 @@
+import { byKey } from '../by-key.js';
 import { applyDirectionIcon } from '../direction-icon.js';
+import { isStill } from '../motion.js';
 import { retry } from '../retry.js';
 
 const loadDrag = /* @__PURE__ */ retry(() => import('./track-drag.js'));
@@ -96,7 +98,9 @@ export function enhanceCarousel(root: HTMLElement) {
     const row = button.parentElement!;
     const [box, frame] = [button.getBoundingClientRect(), row.getBoundingClientRect()];
     const by = Math.min(0, box.left - frame.left) + Math.max(0, box.right - frame.right);
-    if (by) row.scrollBy({ left: by });
+    // It goes along with the slide. The browser knows its own pace.
+    const still = byKey() || isStill(track);
+    if (by) row.scrollTo({ left: row.scrollLeft + by, behavior: still ? 'instant' : 'smooth' });
   }
   function go(wanted: number, instant?: boolean) {
     const index = Math.max(0, Math.min(wanted, lastStop()));
@@ -107,7 +111,7 @@ export function enhanceCarousel(root: HTMLElement) {
     // Not scrollBy(), which Safari counts from another place while the slides still move.
     track.scrollTo({
       left: track.scrollLeft + offset(target),
-      behavior: instant ? 'instant' : 'auto',
+      behavior: instant || isStill(track) ? 'instant' : 'auto',
     });
   }
   function settle() {
@@ -177,6 +181,7 @@ export function enhanceCarousel(root: HTMLElement) {
         control.hasAttribute('data-slide-to')
           ? Number(control.dataset.slideTo)
           : (pending ?? position()) + delta,
+        byKey(),
       );
     },
     { signal },
