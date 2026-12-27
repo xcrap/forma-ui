@@ -1,6 +1,8 @@
 # Forma UI changelog
 
-## Next
+## 0.4.0 (2026-12-27)
+
+Galleries and file uploads now handle photos and videos together, and sidebars can sit on either side. Fields use the new Air focus style, and `fui` builds smaller bundles and gives coding assistants offline access to the catalog.
 
 ### Look at these when you update
 
