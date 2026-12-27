@@ -1,6 +1,13 @@
-# Forma UI
+<p align="center">
+  <a href="https://xcrap.github.io/forma-ui/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="catalog/brand/sign-dark.svg">
+      <img src="catalog/brand/sign-light.svg" width="72" height="72" alt="Forma UI website">
+    </picture>
+  </a>
+</p>
 
-**[See the components, the guides and the showcase](https://xcrap.github.io/forma-ui/)**
+https://github.com/user-attachments/assets/27e2da2e-6de9-4aba-8cd1-12575dd4d079
 
 **Early version.** While the number starts with 0, the HTML markup, `data-*` attributes, CSS variables and React APIs may still change. The [changelog](CHANGELOG.md) says what to do then.
 
