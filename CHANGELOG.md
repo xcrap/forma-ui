@@ -1,6 +1,8 @@
 # Forma UI changelog
 
-## Next
+## 0.4.1 (2026-12-27)
+
+Large tables open faster, and selecting items in a tree or filtering autocomplete suggestions takes less time. The `fui` command uses less memory and finds components more reliably in React projects.
 
 ### Tailwind and the fui command
 
