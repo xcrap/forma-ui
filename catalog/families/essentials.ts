@@ -7,6 +7,7 @@ import {
   Heading1,
   Heading2,
   Hexagon,
+  Hourglass,
   Link2,
   ListOrdered,
   MessageSquareWarning,
@@ -872,6 +873,100 @@ export const essentials = [
         react: 'orientation, variant',
         detail:
           'Lay the events out horizontally, or choose activity to line up the digits in their times.',
+      },
+    ],
+  },
+  {
+    id: 'hold-button',
+    name: 'Hold button',
+    category: 'Actions',
+    icon: Hourglass,
+    description: 'Hold it to the end for what cannot be undone.',
+    api: [
+      {
+        html: 'click',
+        react: 'onClick',
+        detail:
+          'Listen as with any button. There is one click, at the end of the hold. On touch it comes while the finger is still down, and a browser may refuse to open a window, a file dialog or its payment sheet then. Take a Button for those.',
+      },
+      {
+        html: 'Two presses',
+        react: 'Two presses',
+        detail:
+          'Not everybody can hold. After a short press the button asks for a second one and waits for four seconds. Screen readers, voice control and switches press without holding. For them and for a keyboard it says so aloud and waits for twenty seconds.',
+      },
+      {
+        html: 'Without the script',
+        react: 'Before the script',
+        detail:
+          'It is a plain button then, and acts at the first press. Where that would be a loss, let your server ask again, or open an Alert dialog that is there without a script. Once enhance() runs, no press gets through before the button is ready.',
+      },
+      {
+        html: 'data-duration',
+        react: 'duration',
+        detail:
+          'How long to hold, in milliseconds. The default is 1000. With less motion the time stays, and the level comes in steps.',
+      },
+      {
+        html: 'data-appearance="solid"',
+        react: 'appearance="solid"',
+        detail:
+          'For the main action of a page. The default is soft, which says that the first press does nothing yet.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail:
+          'Use danger for what cannot be undone. Accent, info, success and warning are there too.',
+      },
+      {
+        html: 'data-size, data-full-width',
+        react: 'size, fullWidth',
+        detail: 'Choose sm, md (default) or lg, at the heights of a Button, or fill the width.',
+      },
+      {
+        html: 'data-shape="round"',
+        react: 'shape="round"',
+        detail: 'The icon stands in a ring that closes, and the words are below it.',
+      },
+      {
+        html: 'data-icon-only',
+        react: 'iconOnly',
+        detail:
+          'A small round one for a single icon. Give it an aria-label that says to hold, such as Hold to delete. A short press shows its words above it.',
+      },
+      {
+        html: '[data-fui="icon"]',
+        react: 'icon',
+        detail: 'Before the words, or in the ring.',
+      },
+      {
+        html: 'data-busy="auto", fui:action',
+        react: 'onClick, returning a promise',
+        detail:
+          'It is busy while the work runs, as a Button is. In HTML, hand the promise to event.detail.waitUntil(). For a form, put the attribute on the button or on the form.',
+      },
+      {
+        html: 'aria-busy="true", aria-disabled="true"',
+        react: 'loading',
+        detail: 'Show yourself that it is busy. In React this wins over the promise.',
+      },
+      {
+        html: 'data-done-tick',
+        react: 'doneTick',
+        detail:
+          'Fill up and show a tick when it went well: after the promise, or at once where there is none. After four seconds the button is ready again. With stay it keeps the tick until you take the value away. A form that goes to your server without data-busy shows none.',
+      },
+      {
+        html: 'disabled',
+        react: 'disabled',
+        detail: 'Nobody can press it. One that is held at that moment lets go.',
+      },
+      {
+        html: 'data-holding-label, data-again-label, data-done-label',
+        react: 'holdingLabel, againLabel, doneLabel',
+        detail:
+          'The words for the three moments: Keep holding, Press again and Done. The button is as wide as the longest, so nothing moves.',
       },
     ],
   },

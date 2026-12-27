@@ -195,6 +195,13 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['ArrowLeft ArrowRight', 'Go to the other column.'],
     ...figures,
   ],
+  'hold-button': [
+    [
+      'Enter Space',
+      'Hold the key as long as a pointer, and the button acts at the end. A short press asks for a second one.',
+    ],
+    ['Escape', 'Let go while a key or a pointer is down. Nothing happens.'],
+  ],
   toggle: [['Enter Space', 'Press or release it.']],
   tooltip: [
     ['Tab', 'Reaching the control shows the tip.'],

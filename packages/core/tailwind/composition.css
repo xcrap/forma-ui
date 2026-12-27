@@ -214,6 +214,7 @@
       [data-fui='select-menu'],
       [data-fui='input'],
       [data-fui='button'],
+      [data-fui='hold-button'],
       [data-fui='dropdown']
     )
   ) {

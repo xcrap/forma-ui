@@ -2,6 +2,15 @@
 @import '../src/essentials/assets/flags.css';
 
 /* How far the thumb still has to go to the place that was pressed. The script lets it run out. */
+/*
+  How far a hold button is held, from 0 to 1. The level and the ring read this one number, so letting
+  go turns both round where they are.
+*/
+@property --_level {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
 @property --_slider-lag {
   syntax: '<length>';
   inherits: true;
@@ -2860,6 +2869,500 @@
     }
     [data-fui='skeleton']:not([data-shape='text']) {
       border: 1px solid GrayText;
+    }
+  }
+}
+
+@layer fui.components {
+  /*
+    A hold button. It keeps its own size, so its edge does not slip away under a pointer. What is seen
+    gives way inside of it: the plate, the words, and the level over both with the same words again.
+    That it is soft at rest says that a first press does nothing yet.
+  */
+  [data-fui='hold-button'] {
+    --_fill: var(--fui-hold-button-fill, var(--fui-accent));
+    --_on: var(--fui-hold-button-fill-text, var(--fui-on-accent));
+    --_ink: var(--fui-hold-button-text, var(--fui-accent));
+    --_ground: var(--fui-hold-button-bg, color-mix(in srgb, var(--_ink) 6%, transparent));
+    --_rim: var(--fui-hold-button-border, color-mix(in srgb, var(--_ink) 12%, transparent));
+    --_face: var(--_ink);
+    --_lift: 0 0 transparent;
+    --_hover: color-mix(in srgb, var(--_ground), var(--_ink) 5%);
+    --_toward: var(--_on);
+    --_box: var(--fui-hold-button-height, var(--fui-control-md));
+    --_pad: var(--fui-hold-button-padding, var(--fui-space-3));
+    --_give: calc(1 - (1 - var(--fui-press-scale)) * 0.5);
+    --_move: scale var(--fui-duration-slow) var(--fui-ease-settle);
+    --_control-icon: 1rem;
+    @apply relative inline-grid max-inline-full align-middle font-fui;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--fui-hold-button-radius, var(--fui-radius));
+    background: none;
+    color: var(--_ink);
+    font-size: var(--fui-type-base);
+    font-weight: var(--fui-weight-medium);
+    line-height: max(1.25rem, 1.25em);
+    @apply text-center;
+    text-wrap: balance;
+    @apply cursor-pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-fui='hold-button']:where([data-tone]:not([data-tone='neutral'])) {
+    --_fill: var(--fui-hold-button-fill, var(--_tint-solid));
+    --_on: var(--fui-hold-button-fill-text, var(--_on-tint));
+    --_ink: var(--fui-hold-button-text, var(--_tint));
+  }
+  [data-fui='hold-button']:where([data-tone]:not([data-tone='neutral'], [data-tone='accent'])) {
+    --_toward: #000;
+  }
+  [data-fui='hold-button'][data-size='sm'] {
+    --_box: var(--fui-hold-button-height, var(--fui-control-sm));
+    --_pad: var(--fui-hold-button-padding, calc(var(--fui-space-1) * 2.5));
+    font-size: var(--fui-type-sm);
+    line-height: max(1.125rem, 1.25em);
+  }
+  [data-fui='hold-button'][data-size='lg'] {
+    --_box: var(--fui-hold-button-height, var(--fui-control-lg));
+    --_pad: var(--fui-hold-button-padding, var(--fui-space-4));
+    --_control-icon: 1.25rem;
+    font-size: var(--fui-type-md);
+    line-height: max(1.5rem, 1.25em);
+  }
+  [data-fui='hold-button'][data-full-width] {
+    @apply grid inline-full;
+  }
+  /*
+    For the main action of a page. A press takes the color away and the level brings it back, because
+    on a ground of the same color nobody would see how far it is. A ring has a place of its own.
+  */
+  [data-fui='hold-button'][data-appearance='solid']:is(
+      :not([data-state='holding']),
+      [data-shape='round'],
+      [data-icon-only]
+    ) {
+    --_ground: var(--_fill);
+    --_face: var(--_on);
+    --_hover: color-mix(in srgb, var(--_fill), var(--_toward) 14%);
+    &:not([data-shape='round'], [data-icon-only]) {
+      --_lift: var(--fui-shadow-control);
+      --_rim: var(--fui-hold-button-border, color-mix(in srgb, var(--_fill), var(--fui-rim) 14%));
+    }
+  }
+
+  [data-fui='hold-button'] > [data-part] {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+    transition: var(--_move);
+  }
+  [data-fui='hold-button'] > [data-part='plate'] {
+    @apply grid place-items-center;
+    border-radius: inherit;
+    background: var(--_ground);
+    box-shadow:
+      inset 0 0 0 var(--fui-line-width) var(--_rim),
+      var(--_lift);
+    color: var(--_face);
+    transition:
+      var(--_move),
+      background-color var(--fui-duration-fast) var(--fui-ease),
+      box-shadow var(--fui-duration-fast) var(--fui-ease);
+  }
+  [data-fui='hold-button'] [data-part='words'] {
+    grid-area: 1 / 1;
+    @apply grid place-content-center place-items-center;
+    min-block-size: max(1.5rem, var(--_box));
+    padding: var(--fui-space-1) var(--_pad);
+  }
+  [data-fui='hold-button'] > [data-part='words'] {
+    color: var(--_face);
+    transition:
+      var(--_move),
+      color var(--fui-duration-fast) var(--fui-ease);
+  }
+  [data-fui='hold-button'] > [data-part='fill'] {
+    @apply grid;
+    border-radius: inherit;
+    background: var(--_fill);
+    color: var(--_on);
+    clip-path: inset(0 calc(100% - 100% * var(--_level)) 0 0);
+    &:dir(rtl) {
+      clip-path: inset(0 0 0 calc(100% - 100% * var(--_level)));
+    }
+  }
+  [data-fui='hold-button'][data-state='holding'] {
+    --_move: scale var(--fui-duration-fast) var(--fui-ease);
+    > :is([data-part='plate'], [data-part='words'], [data-part='fill']) {
+      scale: var(--_give);
+    }
+  }
+  [data-fui='hold-button']:is([aria-busy='true'], [data-state='done']) {
+    --_level: 1;
+    @apply cursor-default;
+  }
+  [data-fui='hold-button'][data-state='done'] {
+    --_move: scale var(--fui-duration-settle) var(--fui-ease-spring);
+  }
+
+  /* All lines share one place, so the widest decides and nothing ever moves. */
+  [data-fui='hold-button'] [data-part='line'] {
+    grid-area: 1 / 1;
+    @apply inline-flex items-center justify-center invisible opacity-0;
+    gap: var(--fui-space-2);
+    translate: 0 0.5em;
+    transition:
+      opacity var(--fui-duration-exit) var(--fui-ease),
+      translate var(--fui-duration-exit) var(--fui-ease),
+      visibility var(--fui-duration-exit);
+  }
+  [data-fui='hold-button'] [data-when='ready'],
+  [data-fui='hold-button'][data-state='done'] [data-when='holding'] {
+    translate: 0 -0.5em;
+  }
+  [data-fui='hold-button']:not([data-state]:not([data-state='ready'])) [data-when='ready'],
+  [data-fui='hold-button'][data-state='holding'] [data-when='holding'],
+  [data-fui='hold-button'][data-state='again'] [data-when='again'],
+  [data-fui='hold-button'][data-state='done'] [data-when='done'] {
+    @apply visible opacity-100;
+    translate: none;
+    transition:
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      translate var(--fui-duration-slow) var(--fui-ease-settle);
+  }
+  [data-fui='hold-button'] [data-part='line'] > [data-fui='icon'] {
+    margin-inline: -0.125rem;
+  }
+  /* Held to the end, and the page has the word. The level goes where it is. */
+  [data-fui='hold-button'][data-went] > [data-part='fill'],
+  [data-fui='hold-button'][data-went] circle + circle {
+    animation: fui-went var(--fui-duration-slow) var(--fui-ease);
+  }
+  @keyframes fui-went {
+    from,
+    to {
+      clip-path: inset(-1rem);
+      stroke-dashoffset: 0;
+    }
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* The tick of the library, before the words that say what is done. It has air of its own. */
+  [data-fui='hold-button'] [data-when='done']::before,
+  [data-fui='hold-button'] > [data-part='fill']::before {
+    content: '';
+    @apply flex-none;
+    inline-size: var(--_tick, 1.125em);
+    block-size: var(--_tick, 1.125em);
+    background: currentColor;
+    mask: var(--fui-check-mask) center / contain no-repeat;
+    clip-path: var(--_tick-off);
+  }
+  [data-fui='hold-button'] [data-when='done']::before {
+    margin-inline: -0.2em -0.15em;
+  }
+  [data-fui='hold-button'][data-state='done'] [data-when='done']::before,
+  [data-fui='hold-button'][data-state='done'] > [data-part='fill']::before {
+    clip-path: var(--_tick-on);
+    transition: clip-path var(--fui-duration-slow) var(--fui-ease-settle) var(--fui-duration-exit);
+  }
+  /* As a Button does it: the name is still there, and only what is seen of it makes room. */
+  [data-fui='hold-button'][aria-busy='true'] {
+    @apply cursor-progress;
+    [data-part='line'] {
+      @apply opacity-0;
+      translate: none;
+      transition:
+        opacity 0s 100ms,
+        visibility 0s 100ms;
+    }
+    [data-when='ready'] {
+      @apply visible;
+    }
+  }
+
+  [data-fui='hold-button']:not([data-shape='round'], [data-icon-only]) {
+    > [data-part='ring'],
+    > [data-part='plate'] > *,
+    > [data-part='fill']::before {
+      @apply hidden;
+    }
+    &:is([aria-busy='true'], [data-state='done']) > [data-part='fill']::after {
+      content: '';
+      grid-area: 1 / 1;
+      @apply box-border place-self-center;
+      inline-size: var(--_control-icon);
+      block-size: var(--_control-icon);
+      border: 2px solid var(--_on);
+      @apply border-bs-transparent;
+      border-radius: 50%;
+      animation:
+        fui-spin 640ms linear infinite,
+        fui-ring var(--fui-duration-settle) var(--fui-ease-spring) 100ms backwards,
+        fui-wait 100ms;
+    }
+    &[data-state='done'] > [data-part='fill']::after {
+      opacity: 0;
+      scale: 0.6;
+      animation: fui-spin 640ms linear infinite paused;
+      transition:
+        opacity var(--fui-duration-exit) var(--fui-ease),
+        scale var(--fui-duration-exit) var(--fui-ease);
+    }
+  }
+
+  /* Round: an icon in a ring, and the words below. With an icon alone it is as high as a button. */
+  [data-fui='hold-button']:is([data-shape='round'], [data-icon-only]) {
+    --_size: var(--fui-hold-button-size, 6rem);
+    --_line: 3px;
+    --_gap: 5px;
+    --_tick: calc(var(--_size) * 0.42);
+    --_control-icon: calc(var(--_size) * 0.27);
+    --_give: calc(1 - (1 - var(--fui-press-scale)) * 2);
+    @apply justify-items-center gap-y-fui-3;
+    &[data-size='sm'] {
+      --_size: var(--fui-hold-button-size, 4.5rem);
+    }
+    &[data-size='lg'] {
+      --_size: var(--fui-hold-button-size, 7.5rem);
+    }
+    > :is([data-part='plate'], [data-part='ring'], [data-part='fill']) {
+      @apply place-self-center;
+      border-radius: 50%;
+    }
+    > [data-part='plate'] {
+      inline-size: calc(var(--_size) - (var(--_line) + var(--_gap)) * 2);
+      aspect-ratio: 1;
+      box-shadow: none;
+    }
+    > [data-part='ring'] {
+      @apply block overflow-visible;
+      inline-size: var(--_size);
+      block-size: var(--_size);
+      transform: rotate(-90deg);
+    }
+    > [data-part='words'] {
+      grid-area: 2 / 1;
+      min-block-size: 0;
+      padding: 0;
+      color: var(--_ink);
+      scale: none;
+    }
+    /* The whole disc. At the end it goes out to the ring and closes the gap. */
+    > [data-part='fill'] {
+      @apply place-items-center opacity-0;
+      inline-size: var(--_size);
+      block-size: var(--_size);
+      clip-path: none;
+      scale: 0.78;
+      transition: opacity var(--fui-duration-exit) var(--fui-ease);
+      animation: none;
+      > * {
+        @apply hidden;
+      }
+    }
+    &[data-state='done'] > [data-part='fill'] {
+      @apply opacity-100;
+      scale: 1;
+      transition:
+        opacity var(--fui-duration-exit) var(--fui-ease),
+        var(--_move);
+    }
+    [data-when='done']::before,
+    [data-part='line'] > :is([data-fui='icon'], svg) {
+      @apply hidden;
+    }
+    circle {
+      cx: 50%;
+      cy: 50%;
+      r: calc((var(--_size) - var(--_line)) / 2);
+      fill: none;
+      stroke: var(--_rim);
+      stroke-width: calc(var(--_line) / 2);
+      + circle {
+        stroke: var(--_fill);
+        stroke-width: var(--_line);
+        stroke-linecap: round;
+        stroke-dasharray: 100 200;
+        stroke-dashoffset: calc(100px - 100px * var(--_level));
+        /* A round cap is a dot, even on a line without a length. */
+        opacity: calc(var(--_level) * 60);
+      }
+    }
+    /* It waits for the second press. */
+    &[data-state='again'] circle {
+      stroke: var(--_fill);
+    }
+    /* A part of the ring turns, and grows to the whole again when the work is over. */
+    &:is([aria-busy='true'], [data-state='done']) circle + circle {
+      transition: stroke-dashoffset var(--fui-duration-slow) var(--fui-ease-settle);
+    }
+    &[aria-busy='true'] {
+      > [data-part='ring'] {
+        animation: fui-spin 900ms linear infinite;
+      }
+      circle + circle {
+        stroke-dashoffset: 70px;
+      }
+    }
+  }
+  [data-fui='hold-button'][data-icon-only] {
+    &:is(*, [data-size]) {
+      --_size: max(1.5rem, var(--_box));
+      --_control-icon: calc(var(--_size) * 0.44);
+    }
+    --_line: 2px;
+    --_gap: 2px;
+    border-radius: 50%;
+    @apply flex-none;
+    row-gap: 0;
+    > [data-part='words'] {
+      @apply absolute inline-px block-px overflow-hidden;
+      clip-path: inset(50%);
+    }
+    /* A finger covers all of it, so the ring comes out around the finger. */
+    &[data-touch][data-state='holding'] {
+      z-index: var(--fui-z-raised);
+      > [data-part='ring'] {
+        scale: 1.75;
+      }
+    }
+  }
+
+  /* Before the script, or without it: a button that acts at the first press, and looks the same. */
+  [data-fui='hold-button']:not(:has(> [data-part='words'])) {
+    @apply items-center justify-center;
+    &:not([data-shape='round'], [data-icon-only]) {
+      @apply inline-flex;
+      gap: var(--fui-space-2);
+      min-block-size: max(1.5rem, var(--_box));
+      padding: var(--fui-space-1) var(--_pad);
+      background: var(--_ground);
+      box-shadow:
+        inset 0 0 0 var(--fui-line-width) var(--_rim),
+        var(--_lift);
+      color: var(--_face);
+      > [data-fui='icon'] {
+        margin-inline: -0.125rem;
+      }
+    }
+    &:is([data-shape='round'], [data-icon-only]) {
+      &::before {
+        content: '';
+        grid-area: 1 / 1;
+        @apply box-border;
+        inline-size: var(--_size);
+        aspect-ratio: 1;
+        border: calc(var(--_line) / 2) solid var(--_rim);
+        border-radius: 50%;
+        padding: calc(var(--_line) / 2 + var(--_gap));
+        background: var(--_ground) content-box;
+      }
+      > [data-fui='icon'] {
+        grid-area: 1 / 1;
+        color: var(--_face);
+      }
+    }
+  }
+
+  @media (hover: hover) {
+    [data-fui='hold-button']:where([data-state='ready']):not(
+        :disabled,
+        [aria-disabled='true']
+      ):hover
+      > [data-part='plate'] {
+      background: var(--_hover);
+    }
+  }
+  [data-fui='hold-button']:is(:disabled, [aria-disabled='true']):not(
+      [aria-busy='true'],
+      [data-state='done']
+    ) {
+    @apply opacity-fui-disabled cursor-not-allowed;
+  }
+  /* The ring is around the disc, and the words below it are not a part of the button for the eye. */
+  [data-fui='hold-button'][data-shape='round']:not([data-icon-only]):has(
+      > [data-part='ring']
+    ):focus-visible {
+    @apply outline-none;
+    > [data-part='ring'] {
+      outline: var(--fui-ring-width) solid var(--fui-focus);
+      outline-offset: var(--fui-ring-offset);
+    }
+  }
+  /* What a key does is there at once. Only the time to hold stays what it is. */
+  [data-fui='hold-button'][data-instant] {
+    --fui-duration-exit: 0s;
+    --fui-duration-fast: 0s;
+    --fui-duration-slow: 0s;
+    --fui-duration-settle: 0s;
+    --fui-duration-fade: 0s;
+  }
+  /* A spinner reports that work is still running, so it slows down rather than freezing. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-fui='hold-button'][aria-busy='true']
+      > :is([data-part='fill']::after, [data-part='ring']) {
+      animation-duration: 1.8s, 0s, 100ms;
+    }
+  }
+  /* On touch it is as large as the Button beside it. */
+  @media (pointer: coarse) {
+    [data-fui='hold-button'] {
+      --_box: max(3rem, var(--fui-hold-button-height, var(--fui-control-md)));
+      font-size: 1rem;
+      line-height: max(1.5rem, 1.25em);
+      &:not([data-shape='round']) {
+        --_control-icon: 1.125rem;
+      }
+      &[data-size='lg'] {
+        --_box: max(3.25rem, var(--fui-hold-button-height, var(--fui-control-lg)));
+      }
+      &[data-size='sm'] {
+        --_box: max(2.25rem, var(--fui-hold-button-height, var(--fui-control-sm)));
+        font-size: 0.875rem;
+        line-height: max(1.25rem, 1.25em);
+        &::after {
+          content: '';
+          @apply absolute;
+          inset-block: min(0px, calc((100% - var(--fui-touch-target)) / 2));
+          inset-inline: 0;
+        }
+        &[data-icon-only]::after {
+          inset-inline: min(0px, calc((100% - min(var(--fui-touch-target), 13.75vw)) / 2));
+        }
+      }
+    }
+  }
+  @media (forced-colors: active) {
+    [data-fui='hold-button'] {
+      --_ink: ButtonText;
+      --_ground: ButtonFace;
+      --_rim: ButtonText;
+      --_face: ButtonText;
+      > [data-part='plate'] {
+        border: 1px solid ButtonText;
+      }
+      > [data-part='fill'],
+      circle {
+        @apply forced-color-adjust-none;
+        --_fill: Highlight;
+        --_on: HighlightText;
+      }
+      &:is(:disabled, [aria-disabled='true']):not([aria-busy='true'], [data-state='done']) {
+        --_ink: GrayText;
+        --_rim: GrayText;
+        --_face: GrayText;
+        @apply opacity-100;
+      }
     }
   }
 }

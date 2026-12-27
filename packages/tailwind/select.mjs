@@ -24,7 +24,7 @@ export const groups = {
   // The tick and its spoken words. A button also shows them after its work, with data-done-tick.
   // Both scanners request tooltip for copy buttons. Input groups also create copy feedback at
   // runtime, even without an explicit copy button.
-  $copy: ['button', 'tooltip', 'input-group'],
+  $copy: ['button', 'hold-button', 'tooltip', 'input-group'],
   $dates: ['date-picker', 'datetime-picker', 'calendar', 'time-picker'],
   $directions: ['calendar', 'carousel', 'kanban'],
   $floating: [
@@ -37,7 +37,7 @@ export const groups = {
     'tags-input',
     'time-picker',
   ],
-  $tips: ['tooltip', 'input-group', 'composer', 'segmented', 'editor', 'sidebar'],
+  $tips: ['tooltip', 'hold-button', 'input-group', 'composer', 'segmented', 'editor', 'sidebar'],
   $menus: ['dropdown', 'context'],
   $steps: ['table', 'resizable'],
   $uploads: ['composer', 'file-upload'],

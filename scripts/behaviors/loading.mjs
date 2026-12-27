@@ -116,6 +116,7 @@ const late = Object.fromEntries(
     'file-upload',
     'gallery',
     'heatmap',
+    'hold-button',
     'kanban',
     'time-picker',
     'tree',

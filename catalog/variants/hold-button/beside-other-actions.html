@@ -1,0 +1,46 @@
+<div data-fui="stack" style="inline-size: 18rem; max-inline-size: 100%">
+  <div role="toolbar" aria-label="Draft" data-tips data-fui="cluster" id="draft-tools">
+    <button
+      type="button"
+      data-fui="button"
+      data-variant="ghost"
+      data-icon-only
+      aria-label="Rename"
+      value="Give the draft another name."
+    >
+      <span data-fui="icon" data-icon="pencil" aria-hidden="true"></span>
+    </button>
+    <button
+      type="button"
+      data-fui="button"
+      data-variant="ghost"
+      data-icon-only
+      aria-label="Archive"
+      value="The draft is archived."
+    >
+      <span data-fui="icon" data-icon="archive" aria-hidden="true"></span>
+    </button>
+    <button
+      type="button"
+      data-fui="hold-button"
+      data-tone="danger"
+      data-icon-only
+      data-done-tick
+      data-done-label="Discarded"
+      aria-label="Hold to discard"
+      value="The draft is gone."
+    >
+      <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
+    </button>
+  </div>
+  <p data-fui="text" data-size="sm" data-tone="muted" id="draft-state">
+    Only the last one asks for more than a press.
+  </p>
+</div>
+<script type="module">
+  const state = document.getElementById('draft-state');
+  document.getElementById('draft-tools').addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button) state.textContent = button.value;
+  });
+</script>

@@ -15,8 +15,8 @@ const color = make('color');
 const shadow = make('shadow');
 const length = make('length', { min: 0 });
 
-/** What the button and the toggle have in common. */
-const control = (id: 'button' | 'toggle') => [
+/** What the button, the toggle and the hold button have in common. */
+const control = (id: 'button' | 'toggle' | 'hold-button') => [
   length(
     `--fui-${id}-radius`,
     'Radius',
@@ -243,6 +243,52 @@ export const actions = {
       max: 700,
       step: 50,
     },
+  ],
+  'hold-button': [
+    color(
+      '--fui-hold-button-bg',
+      'Ground',
+      'What the level comes in over. The solid one shows it while it is held.',
+      'color-mix(in srgb, var(--fui-accent) 6%, transparent)',
+      '#fde68a',
+    ),
+    color(
+      '--fui-hold-button-text',
+      'Text',
+      'The words and the icon before the level reaches them.',
+      'var(--fui-accent)',
+      '#b91c1c',
+    ),
+    color(
+      '--fui-hold-button-border',
+      'Border',
+      'The line around it, or the ring at rest.',
+      'color-mix(in srgb, var(--fui-accent) 12%, transparent)',
+      '#0f766e',
+    ),
+    color(
+      '--fui-hold-button-fill',
+      'Level',
+      'What comes in while it is held.',
+      'var(--fui-accent)',
+      '#0f766e',
+    ),
+    color(
+      '--fui-hold-button-fill-text',
+      'Text on the level',
+      'The words and the tick on it.',
+      'var(--fui-on-accent)',
+      '#fde68a',
+    ),
+    ...control('hold-button'),
+    length(
+      '--fui-hold-button-size',
+      'Ring',
+      'How large the round one is, with words below it.',
+      '6rem',
+      '144px',
+      { min: 48, max: 200 },
+    ),
   ],
   segmented: [
     color(

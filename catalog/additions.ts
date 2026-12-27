@@ -3,6 +3,7 @@ import type { EntryId } from './registry';
 /** The day on which a component came in, for all that were not in the first version. */
 export const added: Partial<Record<EntryId, `${number}-${number}-${number}`>> = {
   gallery: '2026-12-26',
+  'hold-button': '2026-12-27',
   link: '2026-12-26',
   'page-header': '2026-12-26',
   'tags-input': '2026-12-26',

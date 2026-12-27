@@ -1,5 +1,6 @@
 import * as common from './common.js';
 import { enhanceWith, onDemand, prepareWith } from './enhance.js';
+import { guardHold } from './essentials/hold-guard.js';
 import { commandOpenBehavior } from './rich/command-open.js';
 export { whenReady } from './enhance.js';
 export { contextOf } from './rich/overlays.js';
@@ -19,6 +20,8 @@ const behaviors = [
   onDemand('[data-fui="file-upload"]', () => import('./on-demand/file-upload.js')),
   onDemand('[data-fui="gallery"], [data-viewer]:not(a)', () => import('./on-demand/gallery.js')),
   onDemand('[data-fui="heatmap"]', () => import('./on-demand/heatmap.js')),
+  ['[data-fui="hold-button"]', guardHold] as const,
+  onDemand('[data-fui="hold-button"]', () => import('./on-demand/hold-button.js')),
   onDemand('[data-fui="kanban"]', () => import('./on-demand/kanban.js')),
   onDemand('[data-fui="tags-input"]', () => import('./on-demand/tags-input.js')),
   onDemand('[data-fui="tree"]', () => import('./on-demand/tree.js')),

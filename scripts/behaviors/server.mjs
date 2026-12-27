@@ -81,6 +81,7 @@ const components = {
   'file-upload': 'input',
   gallery: '[data-part="items"]',
   heatmap: 'table',
+  'hold-button': undefined,
   'otp-input': 'input',
   'password-input': 'input',
   pillbox: '[data-part="choices"]',

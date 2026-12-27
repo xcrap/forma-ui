@@ -2,9 +2,14 @@
   One list per component, so a bundler keeps only the behaviors an application imports.
   Each pair is a selector and the function that mounts it. Combine lists with enhanceWith().
 */
+import type { BehaviorList } from './enhance.js';
+import { holdButtonBehaviors as holdButton } from './on-demand/hold-button.js';
+
 export { enhanceWith } from './enhance.js';
 export * from './common.js';
 export * from './advanced-forms/index.js';
 export * from './rich/index.js';
 export * from './workspace/index.js';
 export * from './insights/index.js';
+// A constant of this file, for the reason that advanced-forms/index.ts gives.
+export const holdButtonBehaviors: BehaviorList = holdButton;

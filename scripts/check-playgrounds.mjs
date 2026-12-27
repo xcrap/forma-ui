@@ -48,6 +48,12 @@ async function compareMarkup(page, generated, expected, description) {
       function canonical(markup) {
         const template = document.createElement('template');
         template.innerHTML = markup;
+        // The source leaves out what the script writes, as catalog/playground/source.ts does.
+        for (const button of template.content.querySelectorAll('[data-fui="hold-button"]')) {
+          const ready = button.querySelector('[data-when="ready"]');
+          const icons = button.querySelectorAll('[data-part="plate"] > *');
+          if (ready) button.replaceChildren(...icons, ...ready.childNodes);
+        }
         function visit(node) {
           if (node.nodeType === Node.TEXT_NODE) return node.textContent.trim() || null;
           if (node.nodeType !== Node.ELEMENT_NODE || node.localName === 'script') return null;
@@ -264,6 +270,7 @@ const interactive = new Set([
   'editor',
   'toast',
   'hover-card',
+  'hold-button',
 ]);
 
 async function probe(root, live, family, group, value) {
@@ -288,6 +295,18 @@ async function probe(root, live, family, group, value) {
     await input.fill('low tide');
     await input.press('Enter');
     return await root.locator('[data-part="pill"]').allInnerTexts();
+  }
+  if (family === 'hold-button' && ['Time', 'At the end'].includes(group)) {
+    // Held to the end, without waiting for it.
+    return await root.locator('button').evaluate(async (button) => {
+      button.dispatchEvent(new PointerEvent('pointerdown', { isPrimary: true, bubbles: true }));
+      const [move] = button.getAnimations();
+      const over = new Promise((resolve) => move.addEventListener('finish', resolve));
+      move.finish();
+      await over;
+      await new Promise((resolve) => setTimeout(resolve));
+      return [move.effect.getTiming().duration, button.dataset.state];
+    });
   }
   if (family === 'otp-input' && group === 'Display') {
     await root.locator('input').fill('1234');

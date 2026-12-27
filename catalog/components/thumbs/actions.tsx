@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import {
   ActionBar,
   Button,
@@ -9,7 +9,7 @@ import {
   Toggle,
 } from 'formafui/react';
 
-/* Menus stand open, in the markup that the component writes. */
+/* Menus stand open and a button is half held, in the markup that the component writes. */
 export const actions = {
   button: (
     <Cluster>
@@ -24,6 +24,23 @@ export const actions = {
         <Icon name="chevron-down" />
       </Button>
     </ButtonGroup>
+  ),
+  'hold-button': (
+    <button type="button" data-fui="hold-button" data-tone="danger" data-state="holding">
+      <span data-part="plate" />
+      <span data-part="words">
+        <span data-part="line" data-when="holding">
+          Hold to delete
+        </span>
+      </span>
+      <span data-part="fill" style={{ '--_level': 0.62 } as CSSProperties}>
+        <span data-part="words">
+          <span data-part="line" data-when="holding">
+            Hold to delete
+          </span>
+        </span>
+      </span>
+    </button>
   ),
   toggle: (
     <Cluster>

@@ -1,0 +1,36 @@
+<fieldset data-fui="settings-group">
+  <legend>Workspace</legend>
+  <div data-fui="settings-row">
+    <span>
+      <strong>Export everything</strong>
+      <small>One file with all stories and photographs.</small>
+    </span>
+    <button type="button" data-fui="button" data-variant="secondary">Export</button>
+  </div>
+  <div data-fui="settings-row">
+    <span>
+      <strong>Delete this workspace</strong>
+      <small id="delete-hint">Its 48 stories go with it, and nobody can bring them back.</small>
+    </span>
+    <button
+      type="button"
+      data-fui="hold-button"
+      data-tone="danger"
+      data-busy="auto"
+      data-done-tick
+      data-done-label="Deleted"
+      aria-describedby="delete-hint"
+      id="delete-workspace"
+    >
+      Hold to delete
+    </button>
+  </div>
+</fieldset>
+<script type="module">
+  // Stands in for a request to your server.
+  const remove = () => new Promise((resolve) => setTimeout(resolve, 1200));
+
+  document
+    .getElementById('delete-workspace')
+    .addEventListener('fui:action', (event) => event.detail.waitUntil(remove()));
+</script>

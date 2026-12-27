@@ -481,6 +481,8 @@ async function checkLargeText(page, draw) {
     'variants/meter/thresholds',
     'variants/number-input/quantity-stepper',
     'variants/button/lined-up-with-the-edge',
+    'variants/hold-button/delete-a-workspace',
+    'variants/hold-button/round-with-words',
     'variants/filter-bar/over-a-list',
     'variants/datetime-picker/overnight-window',
     'variants/kanban/limits-and-actions',

@@ -9,6 +9,7 @@ import {
   Dropdown,
   Flag,
   Heading,
+  HoldButton,
   Icon,
   Item,
   Link,
@@ -181,6 +182,39 @@ export const essentialLabs = {
         )}
       </section>
     ),
+  ),
+  'hold-button': defineLab(
+    [
+      choice('Shape', ['Wide', 'Round', 'Icon only']),
+      choice('Tone', ['Neutral', 'Info', 'Success', 'Warning', 'Danger'], 'Danger'),
+      choice('Appearance', ['Soft', 'Solid']),
+      scale,
+      choice('Time', ['Short', 'Regular', 'Long'], 'Regular'),
+      choice('At the end', ['Tick', 'Ready again']),
+      choice('Width', ['Label', 'Full'], 'Label', ['Shape', 'Round', 'Icon only']),
+      choice('State', ['Ready', 'Loading', 'Disabled']),
+    ],
+    ([shape, tone, look, size, time, end, width, state]) => {
+      const isSmall = shape === 'Icon only';
+      return (
+        <HoldButton
+          shape={shape === 'Round' ? 'round' : undefined}
+          iconOnly={isSmall || undefined}
+          tone={unless<Tone>('Neutral', tone)}
+          appearance={look === 'Solid' ? 'solid' : undefined}
+          size={sizes(size)}
+          duration={time === 'Short' ? 600 : time === 'Long' ? 2000 : undefined}
+          doneTick={end === 'Tick' || undefined}
+          fullWidth={(shape === 'Wide' && width === 'Full') || undefined}
+          loading={state === 'Loading' || undefined}
+          disabled={state === 'Disabled'}
+          icon={shape === 'Round' ? <Icon name="trash-2" /> : undefined}
+          aria-label={isSmall ? 'Hold to delete' : undefined}
+        >
+          {isSmall ? <Icon name="trash-2" /> : 'Hold to delete'}
+        </HoldButton>
+      );
+    },
   ),
   icon: defineLab(
     [

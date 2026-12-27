@@ -34,7 +34,8 @@ async function write(win: Window & typeof globalThis, text: string | Promise<str
 }
 
 /** The same words for the eye, over the button until something else happens. */
-function showHint(button: HTMLElement, words: string, source?: HTMLElement | null) {
+/** @internal */
+export function showHint(button: HTMLElement, words: string, source?: HTMLElement | null) {
   const doc = button.ownerDocument;
   const life = new AbortController();
   const { signal } = life;

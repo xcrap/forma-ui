@@ -41,6 +41,7 @@ export const overviewNames: Record<string, string> = {
   dropdown: 'Navigation menu',
   flag: 'Edition locations',
   heading: 'Page heading',
+  'hold-button': 'Deleting something',
   icon: 'Interface icons',
   item: 'Linked item',
   link: 'By itself with an arrow',
@@ -86,6 +87,17 @@ export const notes: Record<string, string> = {
     'Each button is busy by itself while its request runs. It keeps its width and the focus.',
   'button/lined-up-with-the-edge':
     'What is seen of a quiet button lines up with the text around it. The button keeps its size.',
+  'hold-button/':
+    'Hold it to the end, or press it twice. Letting go before that does nothing at all.',
+  'hold-button/delete-a-workspace':
+    'It is as high as the button above it. The ring and the tick are those of a button too.',
+  'hold-button/pay-an-amount':
+    'Solid is for the main action of a page. The color goes away under the press and comes back as you hold.',
+  'hold-button/beside-other-actions':
+    'With an icon alone the ring closes around it. Under a finger it grows, so it can be seen.',
+  'hold-button/sign-out-everywhere':
+    'The tick stays, because there is nothing left to do here. The message says what comes next.',
+  'hold-button/round-with-words': 'For one large action by itself. This one takes a little longer.',
   'input/copy-a-key': 'The button copies the value, and selects it where copying is not allowed.',
   'tabs/': 'The default tabs share one track, so they sit comfortably inside a card.',
   'tabs/pill-tabs': 'Pills carry the accent tint and suit filters above a list.',

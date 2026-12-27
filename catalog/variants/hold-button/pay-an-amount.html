@@ -1,0 +1,40 @@
+<div data-fui="card" data-layout="panel">
+  <div data-part="header">
+    <h3 data-part="title">Your order</h3>
+  </div>
+  <div data-part="body">
+    <dl data-fui="description-list">
+      <div>
+        <dt>Caldera, signed print</dt>
+        <dd>€9.90</dd>
+      </div>
+      <div>
+        <dt>Postage</dt>
+        <dd>€2.50</dd>
+      </div>
+    </dl>
+  </div>
+  <div data-part="footer">
+    <button
+      type="button"
+      data-fui="hold-button"
+      data-appearance="solid"
+      data-size="lg"
+      data-full-width
+      data-busy="auto"
+      data-done-tick="stay"
+      data-done-label="Paid"
+      id="pay-order"
+    >
+      Hold to pay €12.40
+    </button>
+  </div>
+</div>
+<script type="module">
+  // Stands in for a request to your server.
+  const pay = () => new Promise((resolve) => setTimeout(resolve, 1200));
+
+  document
+    .getElementById('pay-order')
+    .addEventListener('fui:action', (event) => event.detail.waitUntil(pay()));
+</script>

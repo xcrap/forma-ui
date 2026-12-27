@@ -46,6 +46,7 @@ const registrations = new Map(
     '--_frame-transform': 'action-bar',
     '--_frame-time': 'action-bar',
     '--_none': 'gallery',
+    '--_level': 'hold-button',
   }),
 );
 

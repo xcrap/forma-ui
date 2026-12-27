@@ -26,6 +26,7 @@ const lines: Partial<Record<EntryId, string>> = {
   gallery: 'Show pictures and open them at full size.',
   heading: 'Give a section its title, at any size.',
   heatmap: 'Show a year of daily activity at a glance.',
+  'hold-button': 'Hold it for what cannot be undone.',
   icon: 'Use a named icon at any size.',
   item: 'Link to something, with a description.',
   kanban: 'Organize work by stage and move it on.',

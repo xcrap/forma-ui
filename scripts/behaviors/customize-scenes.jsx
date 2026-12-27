@@ -482,6 +482,19 @@ export const scenes = {
       </F.TimelineItem>
     </F.Timeline>
   ),
+  'hold-button': (own, parts) => (
+    <F.HoldButton
+      {...own}
+      parts={parts}
+      shape="round"
+      icon={icon}
+      holdingLabel="~Hold"
+      againLabel="~Again"
+      doneLabel="~Over"
+    >
+      ~Delete
+    </F.HoldButton>
+  ),
   toggle: (own) => (
     <F.Toggle {...own} count={3}>
       ~Like

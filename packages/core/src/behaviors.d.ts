@@ -25,5 +25,7 @@ export const filePickerBehaviors: BehaviorList;
 export const busyBehaviors: BehaviorList;
 /** A button with `data-copy` or `data-copy-from`. */
 export const copyBehaviors: BehaviorList;
+/** A button that has to be held, or pressed twice. */
+export const holdButtonBehaviors: BehaviorList;
 export const toastBehaviors: BehaviorList;
 export const dialogBehaviors: BehaviorList;

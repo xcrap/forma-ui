@@ -387,6 +387,13 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     made('move', 'The menu that a press on the grip opens'),
   ],
   'filter-bar': [{ name: 'surface', detail: 'The panel with more filters' }],
+  'hold-button': [
+    made('plate', 'The ground at rest, or the disc in the ring'),
+    made('ring', 'The ring of a round one'),
+    made('words', 'The place of the words'),
+    made('line', 'The words of one state'),
+    made('fill', 'What comes in while it is held, with the same words'),
+  ],
   heatmap: [
     native('title', 'The heading', 'figcaption'),
     { name: 'scroll', detail: 'The part that scrolls' },

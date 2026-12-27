@@ -30,6 +30,7 @@ export const dependencies = {
   'file-picker': ['icon'],
   'file-upload': ['dropdown', 'icon'],
   gallery: ['dialog', 'button', 'checkbox', 'dropdown', 'icon', 'skeleton', 'slider'],
+  'hold-button': ['icon'],
   input: ['input-group'],
   'input-group': ['icon'],
   'item-list': ['item'],

@@ -193,6 +193,12 @@ export function htmlCode(element: ReactElement, script?: string, spaced = false)
   if (spaced)
     for (const node of template.content.querySelectorAll('[style*="--fui-"]'))
       node.setAttribute('style', (node as HTMLElement).style.cssText.replace(/;$/, ''));
+  // In HTML the script writes the parts of this one, and nobody has to.
+  for (const button of template.content.querySelectorAll('[data-fui="hold-button"]'))
+    button.replaceChildren(
+      ...button.querySelectorAll('[data-part="plate"] > *'),
+      ...button.querySelector('[data-when="ready"]')!.childNodes,
+    );
   const markup = unplaced(
     Array.from(template.content.children, (el) => formatElement(el)).join('\n'),
   );

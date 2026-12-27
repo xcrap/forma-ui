@@ -15,6 +15,7 @@ import { styleOptions, takeLooks, type ControlLooks } from './essentials/options
 
 export { iconNames, type IconName } from './essentials/icon-names.js';
 export { Breadcrumbs } from './essentials/breadcrumbs.js';
+export { HoldButton, type HoldButtonProps } from './essentials/hold-button.js';
 export { ItemList } from './essentials/item-list.js';
 export { Link, type LinkProps } from './essentials/link.js';
 export { Navbar, Pagination, RadioGroup, Slider, Toggle } from './essentials/controls.js';

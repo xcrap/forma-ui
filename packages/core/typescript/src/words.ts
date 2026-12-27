@@ -309,6 +309,7 @@ export const english: WordList = {
     failedLabel: 'This picture could not be loaded.',
   },
   heatmap: { lessLabel: 'Less', moreLabel: 'More' },
+  'hold-button': { holdingLabel: 'Keep holding', againLabel: 'Press again' },
   'filter-bar': { moreLabel: 'More filters', applyLabel: 'Apply' },
   'input-group': { copyLabel: 'Copy {name}' },
   kanban: {

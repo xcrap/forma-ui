@@ -1,0 +1,37 @@
+<div data-fui="stack">
+  <div data-fui="settings-row">
+    <span>
+      <strong id="devices">Signed in on four devices</strong>
+      <small id="devices-hint">This laptop stays signed in.</small>
+    </span>
+    <button
+      type="button"
+      data-fui="hold-button"
+      data-busy="auto"
+      data-done-tick="stay"
+      data-done-label="Signed out"
+      aria-describedby="devices-hint"
+      id="sign-out"
+    >
+      Hold to sign out the others
+    </button>
+  </div>
+  <div id="devices-notice" data-fui="toast-region" role="status" aria-atomic="true"></div>
+</div>
+<script type="module">
+  // Use the address that your page loads Forma from.
+  import { notify } from '/forma/src/index.js';
+
+  // Stands in for a request to your server.
+  const send = () => new Promise((resolve) => setTimeout(resolve, 900));
+
+  async function signOut() {
+    await send();
+    document.getElementById('devices').textContent = 'Signed in on this laptop only';
+    const notice = document.getElementById('devices-notice');
+    notify(notice, 'You get an email with the three devices.');
+  }
+  document
+    .getElementById('sign-out')
+    .addEventListener('fui:action', (event) => event.detail.waitUntil(signOut()));
+</script>
