@@ -10,7 +10,10 @@ import {
   Description,
   Dropdown,
 } from 'formafui/react';
-import { CopyButton, KindBadge, Model, isVideo } from './ui';
+import { notify } from 'formafui/toast';
+import { CopyButton, KindBadge, Model, isVideo, message } from './ui';
+import { coverSources } from './samples';
+import { downloadCover } from './store';
 import type { Prompt } from './library';
 
 interface Props {
@@ -28,7 +31,8 @@ export function Card({ prompt: p, open, edit, favorite, trash, remove }: Props) 
   const duration = cover?.poster?.duration ?? (clip && clip.id === cover?.id ? clip.duration : 0);
   const [failed, setFailed] = useState('');
   const video = cover && isVideo(cover);
-  const note = !cover || failed === cover.id;
+  const note = !cover?.src || failed === cover.id;
+  const sources = cover && coverSources(cover.src);
 
   const more = (
     <Dropdown
@@ -82,12 +86,8 @@ export function Card({ prompt: p, open, edit, favorite, trash, remove }: Props) 
         if (v === 'restore' || v === 'trash') trash();
         if (v === 'remove') remove();
         if (v === 'star') favorite();
-        if (v === 'download' && cover) {
-          const download = document.createElement('a');
-          download.href = cover.src;
-          download.download = cover.name;
-          download.click();
-        }
+        if (v === 'download' && cover)
+          downloadCover(cover).catch((error) => notify(message(error)));
       }}
     />
   );
@@ -110,13 +110,15 @@ export function Card({ prompt: p, open, edit, favorite, trash, remove }: Props) 
         ) : (
           <img
             loading="lazy"
+            sizes={sources ? 'auto, (max-width: 500px) 100vw, 320px' : undefined}
+            srcSet={sources}
             src={cover.poster?.src ?? cover.src}
             alt=""
             onError={() => setFailed(cover.id)}
           />
         )}
         <KindBadge kind={p.kind} />
-        {video && failed !== cover.id && (
+        {video && !note && (
           <>
             <span className="play">
               <Play size={16} fill="currentColor" />

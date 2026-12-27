@@ -1150,7 +1150,12 @@ impl<'a> Report<'a> {
         }
         if !uses.is_empty() {
             let module = Module::read(file.to_owned(), text);
-            self.uses.push(Uses { module, uses });
+            uses.retain(|one| {
+                one.names == "data-icon" || module.may_import(&one.element, one.place)
+            });
+            if !uses.is_empty() {
+                self.uses.push(Uses { module, uses });
+            }
         }
         icons.sort_by_key(|(line, ..)| *line);
         self.validate_icons(file, text, icons);
@@ -1346,6 +1351,35 @@ mod tests {
         }
         let option = r#"<select data-fui="select"><option data-icon="trash">A</select>"#;
         assert_eq!(found("a.html", option).len(), 1);
+    }
+
+    #[test]
+    fn local_components_do_not_keep_a_parsed_file() {
+        let library = json!({"components": [], "knownParts": [], "scripts": {}, "icons": []});
+        let mut report = Report::new(&library, true);
+        let local = r#"
+            import { Icon } from 'formafui/react';
+            const Card = props => <div />;
+            function Local(Icon) {
+                return <><Icon name="trash" /><Card name="trash" /><Local options={[]} /></>;
+            }
+        "#;
+        report.inspect(Path::new("local.tsx"), local);
+        assert!(report.uses.is_empty());
+        let mixed = format!(
+            r#"{local}
+            const Glyph = Icon;
+            const UI = Object.freeze({{ Glyph }});
+            const typo = 'trash';
+            const page = <>
+              <Glyph name="trash" />
+              <UI.Glyph name="trash" />
+              <i data-fui="icon" data-icon={{typo}} />
+            </>;"#
+        );
+        report.inspect(Path::new("mixed.tsx"), &mixed);
+        assert_eq!(report.uses[0].uses.len(), 3);
+        assert_eq!(found("mixed.tsx", &mixed).len(), 3);
     }
 
     #[test]

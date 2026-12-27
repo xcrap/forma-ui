@@ -160,7 +160,12 @@ async function checkPlainPages(browser, origin) {
 
 /** The development server has the same pages, also after somebody has asked for one as text. */
 async function checkDevelopment() {
-  const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
+  // This check reads both responses from one server. Editing a file during the check
+  // must not restart it mid-request or leave a new listener after close().
+  const server = await createServer({
+    logLevel: 'error',
+    server: { host: '127.0.0.1', port: 0, watch: null },
+  });
   try {
     await server.listen();
     const origin = 'http://127.0.0.1:' + server.httpServer.address().port;

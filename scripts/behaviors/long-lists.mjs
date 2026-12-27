@@ -1,3 +1,4 @@
+import { openForm } from './details.mjs';
 import { checkWhole } from './finish.mjs';
 import { mount } from './pickers.mjs';
 
@@ -55,6 +56,61 @@ const countRows = (page) =>
     window.rowCounter.observe(document, { childList: true, subtree: true });
   }, rowsOf);
 const madeRows = (page) => page.evaluate(() => window.madeRows);
+
+/** A match in a name moves ahead of a match in a description, even with the same two options. */
+async function checkSuggestions(tools) {
+  const { page, mode, expect } = tools;
+  await openForm(tools, {
+    html: `<form><div data-fui="autocomplete" data-create><label for="island">Island</label>
+      <input data-fui="input" id="island" list="islands"><datalist id="islands">
+        <option value="P" label="Pico" data-group="Central" data-description="São Roque"></option>
+        <option value="S" label="São Miguel" data-group="East" data-flag="PT" disabled></option>
+      </datalist></div></form>`,
+    jsx: `const [value, setValue] = useState('');
+      const [other, change] = useState({ label: 'São Miguel', group: 'East', disabled: true });
+      window.change = change;
+      return <form><Forma.Autocomplete label="Island" value={value} onValueChange={setValue}
+        onCreate={() => {}} suggestions={[
+          { value: 'P', label: 'Pico', group: 'Central', description: 'São Roque' },
+          { value: 'S', flag: 'PT', ...other }
+        ]} /></form>;`,
+  });
+  const input = page.getByRole('combobox');
+  const rows = page.getByRole('option');
+  await input.click();
+  await expect(rows.first()).toContainText('Pico');
+  await input.fill('sa');
+  await expect(rows.first()).toHaveAttribute('aria-disabled', 'true');
+  await expect(rows.first().locator('mark')).toHaveText('Sã');
+  await input.press('ArrowDown');
+  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await countRows(page);
+  await input.press('o');
+  expect(await madeRows(page)).toBe(0);
+  await expect(input).not.toHaveAttribute('aria-activedescendant');
+  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'false');
+  await expect(rows.locator('mark')).toHaveText(['São']);
+  await expect(rows.nth(1).locator('small')).toHaveText('São Roque');
+  await expect(rows.last()).toHaveText('Add “sao”');
+  const next = { label: 'São Jorge', group: 'Central', disabled: false };
+  if (mode === 'React') await page.evaluate((next) => window.change(next), next);
+  else
+    await page.locator('option[value="S"]').evaluate((option, next) => {
+      option.label = next.label;
+      option.dataset.group = next.group;
+      option.disabled = next.disabled;
+    }, next);
+  await expect(page.getByRole('group', { name: 'Central' }).getByRole('option')).toHaveCount(2);
+  await expect(rows.first()).toContainText('São Jorge');
+  await expect(rows.first().locator('[data-fui="flag"]')).toHaveCount(1);
+  await input.press('ArrowDown');
+  await input.press('Enter');
+  await expect(input).toHaveValue('S');
+  await input.click();
+  await expect(page.locator('[role="option"][data-current]')).toContainText('São Jorge');
+  await expect(rows.locator('mark')).toHaveCount(0);
+  await expect(rows).toHaveCount(2);
+}
 
 /** Goes through the list in steps: the rows move by just as much, and the scroll bar stays. */
 async function checkScrolls({ page, expect }) {
@@ -165,13 +221,24 @@ export default {
     await checkScrolls(tools);
     await page.keyboard.press('ArrowUp');
     await checkActive(tools, COUNT);
+    await input.fill('e');
+    await expect(page.locator('[role="option"] mark')).toHaveCount(COUNT);
+    await input.fill('');
+    await expect(page.locator('[role="option"] mark')).toHaveCount(0);
+    expect(await madeRows(page), 'only the marks changed').toBe(COUNT);
+    await page.keyboard.press('ArrowUp');
+    await checkActive(tools, COUNT);
     // The list stands at its end, and another search starts at its first match.
     await page.keyboard.type('grove');
+    expect(await madeRows(page), 'the remaining letters keep the same matches').toBe(
+      COUNT + COUNT / 25,
+    );
     await expect(page.getByRole('option').first()).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('ArrowDown');
     await checkActive(tools, 1, COUNT / 25);
     await page.keyboard.press('Enter');
     await expect(input).toHaveValue('Grove 4');
+    await checkSuggestions(tools);
   },
   async pillbox(tools) {
     const { page, expect } = tools;

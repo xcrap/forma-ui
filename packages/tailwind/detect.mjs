@@ -269,6 +269,13 @@ function speller() {
 }
 
 const compared = new Set(['==', '!=', '<>']);
+// A comment or a type assertion can stand between a string and its operator.
+function following(text) {
+  return text.trimStart().replace(/^(?:(?:\/\*[^]*?\*\/|\/\/[^\n]*|as\s+const\b)\s*)+/, '');
+}
+function comparison(text) {
+  return compared.has(text.slice(0, 2)) || /^(?:in|instanceof)\b/.test(text);
+}
 /** The names that an expression spells out from here on, as 'card' or as :card in Ruby. */
 function spelled(code, from = 0) {
   const names = [];
@@ -278,10 +285,10 @@ function spelled(code, from = 0) {
     // Neither a lookup key nor an operand in a condition names the rendered
     // component. Counting one would also suppress the dynamic name warning.
     const before = code.slice(0, index).trimEnd();
-    const after = code.slice(index + text.length).trimStart();
+    const after = following(code.slice(index + text.length));
     const list = before.endsWith('[') && before.slice(0, -1).trimEnd().slice(-2);
     if (list && /[\p{L}\p{N}_)\]]$/u.test(list)) continue;
-    if (compared.has(before.slice(-2)) || compared.has(after.slice(0, 2))) continue;
+    if (compared.has(before.slice(-2)) || comparison(after)) continue;
     names.push(quoted ?? symbol);
   }
   return names;
@@ -367,7 +374,12 @@ function operand(text, start, joined = false) {
           // Without a semicolon the line ends it, unless the condition goes on.
           const next = past(code, at);
           const before = code.slice(0, at).trimEnd().slice(-1);
-          if (!/[=?:&|+]/.test(before) && !/[?:.&|+]/.test(code[next])) break scan;
+          if (
+            !/[=?:&|+]/.test(before) &&
+            !/[?:.&|+]/.test(code[next]) &&
+            !comparison(following(code.slice(next)))
+          )
+            break scan;
           at = next - 1;
         } else if (joined && /["'`]/.test(code[past(code, at + 1)])) break scan;
     }
@@ -495,12 +507,19 @@ function hashes(text) {
 /** The expression that a property gets here, or nothing when it is a comparison or a type. */
 function value(text, start) {
   const rest = text.slice(start, start + 200);
-  // A string with a name to fill in, or with something added to it.
-  const open = /^["'`][^"'`\n]*(?:[{$%]|["'`]\s*[.+])/;
   const other =
     /^(?:$|[=>]|(?:string|number|boolean|any|unknown|never|undefined|null|nil|None|str|true|false)\b)/;
-  if (/^["'`]/.test(rest) && !open.test(rest)) return rest.match(/^["'`][a-z][a-z0-9-]*["'`]/)?.[0];
-  return other.test(rest) ? undefined : operand(text, start);
+  if (other.test(rest)) return;
+  // In Pug and Slim a word can follow a complete string. An operator continues it.
+  const plain = rest.match(/^["'`][^"'`\n{$%]*["'`]/)?.[0];
+  if (plain) {
+    const next = following(text.slice(start + plain.length));
+    // The string belongs to the condition. Start at its operator so punctuation
+    // in the intervening comment cannot end the expression.
+    if (comparison(next)) return operand(text, text.length - next.length);
+    if (/^(?:$|[;,\]})]|\w|<\/script\b)/i.test(next)) return here(last, plain, 0)?.[0];
+  }
+  return operand(text, start);
 }
 
 /** Add the names in this markup, and return the places where one is only known at run time. */
@@ -538,7 +557,10 @@ function elements(text, names, file, hashed) {
 
   const property =
     /(?:\bdata-fui["'`]?\s*(?:(?:[:,]|=>)\s*)?|\bfui\s*:\s*)["'`]([a-z][a-z0-9-]*)["'`]/gi;
-  for (const [, name] of text.matchAll(property)) names.add(name);
+  for (const { index, 0: all, 1: name } of text.matchAll(property)) {
+    const next = past(text, index + all.length);
+    if (!comparison(following(text.slice(next)))) names.add(name);
+  }
   const assigned =
     /(?:\bdataset\s*(?:\??\.\s*fui|(?:\?\.\s*)?\[\s*['"`]fui['"`]\s*\])\s*(?:\|\||\?\?|&&)?=|attr(?:ibute)?(?:NS)?\s*(?:\?\.\s*)?\(\s*(?:null\s*,\s*)?(?:\{\s*)?['"`]data-fui['"`]\s*,|['"`]data-fui['"`](?:\s*(?::|=>)|\]:|\s*\]\s*(?:\|\||\?\?|&&)?=)|\bdata_fui\s*(?::|=>|=))\s*/gi;
   for (const { index, 0: head } of text.matchAll(assigned))
@@ -548,7 +570,7 @@ function elements(text, names, file, hashed) {
 }
 
 /** Scan text only. Templates are never evaluated and package imports are never followed. */
-export function scan(source, file = '') {
+export function scan(source, file = '', modules) {
   // Quotes can be written for another language: \" and \\\" in a string, \u0022 or &quot;.
   const text = active(source, file)
     .replace(/(?<!\\)\\+(["'])/g, '$1')
@@ -563,7 +585,8 @@ export function scan(source, file = '') {
     for (const kind of triggers(text, hashed))
       names.add(/copy|tips/.test(kind) ? 'tooltip' : kind === 'viewer' ? 'gallery' : kind);
   }
-  if (text.includes('formafui/react')) unknown = unknown.concat(imports(text, names));
+  const dynamic = [];
+  if (text.includes('formafui/react')) unknown = unknown.concat(imports(text, names, dynamic));
   // These scripts create their own markup, even when imported apart from a component.
   const toast = /[{,.]\s*(?:notify|toastBehaviors)\b/.test(text);
   const hints = /[{,.]\s*(?:copyText|copyBehaviors|tipsBehaviors)\b/.test(text);
@@ -576,11 +599,8 @@ export function scan(source, file = '') {
     if (toast) names.add('toast');
     if (hints) names.add('tooltip');
   }
-  if (
-    (names.has('cluster') && /\btips\b/.test(text)) ||
-    (names.has('button') && /\bcopy(?:From)?\s*=/.test(text))
-  )
-    names.add('tooltip');
+  if (/\b(?:copy(?:From)?|tips)\b/.test(text) || (modules && text.includes('export')))
+    reactProps(text, names, file, modules, dynamic);
   return { names, lines: linesAt(text, unknown) };
 }
 
@@ -618,7 +638,7 @@ const id = String.raw`[\w$\p{L}]+`;
 const list = String.raw`\{(?:/\*(?:[^*]|\*(?!/))*\*/|//[^\n]*\n|[^{}/]|/(?![/*]))*\}`;
 const react = `["'\x60]formafui/react(?:/[^"'\x60]*)?["'\x60]`;
 const importing = new RegExp(
-  String.raw`\b(?:import|export)(?:\s+${id}\s*,)?\s*(?:\{|\*(?:\s*as\s+(${id}))?(?=\s*from))`,
+  String.raw`\b(?:import|export)(?:\s+(${id})\s*,)?\s*(?:\{|\*(?:\s*as\s+(${id}))?(?=\s*from))`,
   'gu',
 );
 const origin = new RegExp(String.raw`\s*from\s*${react}`, 'y');
@@ -636,6 +656,113 @@ const then = new RegExp(
 const given = new RegExp(String.raw`\s*=\s*(${id})`, 'uy');
 const access = new RegExp(String.raw`\s*(?:\??\.\s*|(?:\?\.\s*)?\[\s*["'\x60])(${id})`, 'uy');
 
+// Keep only the named links between scanned files, never a template or a package to load.
+// A prop belongs to its opening tag. An unrelated component may also accept "copy".
+function reactProps(text, names, file, modules, dynamic) {
+  const locals = new Map();
+  const exports = new Map();
+  const stars = [];
+  const uses = [];
+  function bind(target, source, binding, member = '*') {
+    if (!binding.startsWith('{')) {
+      target.set(binding, [source, member]);
+      return;
+    }
+    const items = binding.slice(1, -1).replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, '');
+    for (const item of items.split(',')) {
+      const [original, alias = original] = item
+        .split('=', 1)[0]
+        .trim()
+        .split(/\s+as\s+|\s*:\s*/);
+      if (original && !/^type\s/.test(original)) target.set(alias, [source, original]);
+    }
+  }
+  for (const [binding, member] of dynamic) bind(locals, 'formafui/react', binding, member);
+  const endOf = lists(text);
+  const from = /\s*from\s*["'`]([^"'`\n]+)["'`]/y;
+  for (const [, local, source] of text.matchAll(
+    /\bimport\s+([\w$\p{L}]+)\s+from\s*["'`]([^"'`\n]+)["'`]/gu,
+  ))
+    locals.set(local, [source, 'default']);
+  for (const match of text.matchAll(importing)) {
+    const start = match.index + match[0].length;
+    const named = match[0].endsWith('{');
+    const end = named ? endOf(start) : start;
+    if (!end) continue;
+    const source = here(from, text, end)?.[1];
+    const target = match[0].startsWith('export') ? exports : locals;
+    if (match[1] && source && target === locals) locals.set(match[1], [source, 'default']);
+    const binding = named ? text.slice(start - 1, end) : match[2];
+    if (binding && (source || target === exports)) bind(target, source, binding);
+    if (!binding && target === exports && source?.startsWith('.')) stars.push(source);
+  }
+
+  // Follow simple aliases, destructuring and React.memo in declaration order.
+  const alias =
+    /(?:\b(?:const|let|var)\s+|,\s*)(\{[^{}]*\}|[\w$\p{L}]+)\s*(?::[^;=,\n]*)?=\s*(?:(?:React\.)?memo\s*\(\s*)?([\w$\p{L}]+)(?:\s*\??\.\s*([\w$\p{L}]+)|\s*\[\s*["'`]([\w$\p{L}]+)["'`]\s*\])?/gu;
+  for (const match of text.matchAll(alias)) {
+    const [, binding, parent, dot, key] = match;
+    const link = locals.get(parent);
+    if (
+      !link ||
+      !here(/[^\S\n]*(?:$|[;,\n})]|as\b|satisfies\b|\/[*/])/y, text, match.index + match[0].length)
+    )
+      continue;
+    const [source, original] = link;
+    if (original === '*' || (!dot && !key && !binding.startsWith('{')))
+      bind(locals, source, binding, dot ?? key ?? original);
+  }
+  for (const [alias, [source, original]] of exports) {
+    if (!source) {
+      if (locals.has(original)) exports.set(alias, locals.get(original));
+      else exports.delete(alias);
+    }
+  }
+  if (exports.size || stars.length) modules?.set(file, { exports, uses, stars });
+  if (!locals.size || !/\b(?:copy(?:From)?|tips)\b/.test(text)) return;
+  // A factory or spread can provide tips without a literal JSX attribute.
+  if (
+    names.has('cluster') &&
+    /\btips\s*:|[,{]\s*tips\s*[,}]/.test(text) &&
+    /\bcreateElement\s*\(|\{\s*\.\.\./.test(text)
+  )
+    names.add('tooltip');
+  const wrapped = new Set();
+  for (const [, name] of text.matchAll(
+    /\b(?:const|let|var)\s+([\w$]+)\s*=\s*(?:\{|(?:React\.)?(?:lazy|dynamic)\s*\()/g,
+  ))
+    wrapped.add(name);
+  const tags = [];
+  let tag;
+  const token = /"[^"\n]*"|\w'|'[^'\n]*'|<([\w$.\p{L}]+)|[{}<>]|\s(tips\b|copy(?:From)?\s*=)/gu;
+  for (const [part, opening, prop] of text.matchAll(token)) {
+    if (part === '{') {
+      tags.push(tag);
+      tag = undefined;
+    } else if (part === '}') tag = tags.pop();
+    else if (part === '>' || part.startsWith('<')) tag = opening;
+    else if (tag && prop) {
+      const [local, member] = tag.split('.');
+      const [source, original] = locals.get(local) ?? [];
+      const name = original === '*' ? member : original;
+      const owner = prop === 'tips' ? 'Cluster' : 'Button';
+      // Be conservative for same-file wrappers whose implementation is dynamic.
+      if (
+        !source &&
+        wrapped.has(local) &&
+        (!member || locals.get(member)?.[1] === owner) &&
+        names.has(owner.toLowerCase())
+      )
+        names.add('tooltip');
+      if (!name || !source) continue;
+      if (/^formafui\/react(?:\/|$)/.test(source)) {
+        if (owner === name) names.add('tooltip');
+      } else if (source.startsWith('.')) uses.push([source, name, owner]);
+    }
+  }
+  if (uses.length) modules?.set(file, { exports, uses, stars });
+}
+
 /** The end of a list of names that is open at a place in this text, or 0. */
 function lists(text) {
   const comment = finder(text, /\*\//);
@@ -652,7 +779,7 @@ function lists(text) {
 }
 
 /** Add what is imported from Forma, and return the places that do not say which components. */
-function imports(text, names) {
+function imports(text, names, dynamic) {
   /** Inspect the original export, never a local alias. With ...rest there can be others. */
   function bindings(items) {
     const plain = items.slice(1, -1).replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, '');
@@ -711,7 +838,7 @@ function imports(text, names) {
     const end = list ? endOf(start) : start;
     if (!end || !here(origin, text, end)) continue;
     importing.lastIndex = origin.lastIndex;
-    found.push([match.index, list ? text.slice(start - 1, end) : match[1]]);
+    found.push([match.index, list ? text.slice(start - 1, end) : match[2]]);
   }
 
   const comment = finder(text, /\*\//);
@@ -735,15 +862,15 @@ function imports(text, names) {
     const callback = rest.match(then);
     // (await import('formafui/react')).DatePicker
     const member = rest.match(/^[\s)]*(?:\??\.\s*|\[\s*["'`])([A-Z]\w*)/);
+    const variable = callback ? undefined : before.match(target);
+    const binding = callback?.[1] ?? variable?.[1] ?? variable?.[2];
+    if (binding) dynamic.push([binding, member?.[1]]);
     if (callback?.[1].startsWith('{')) found.push([index, callback[1]]);
     else if (callback) {
       const code = operand(text, start + callback[0].length);
       if (!members(new Set([callback[1]]), code)(callback[1])) unknown.push(index);
     } else if (member) include(names, member[1]);
-    else {
-      const variable = before.match(target);
-      found.push([index, variable?.[1] ?? variable?.[2]]);
-    }
+    else found.push([index, binding]);
   }
 
   const variables = found.map(([, name]) => name).filter((name) => name && !name.startsWith('{'));

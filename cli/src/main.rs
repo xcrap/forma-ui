@@ -429,6 +429,7 @@ fn compile(
         }
     }
     hints.apply(&mut behaviors, &explicit);
+    scan::react_styles(templates, &mut names);
     let names = styles::expand(library, names);
     // A React-only edit can change the CSS alone. An image in an avatar can
     // change just the script. Still publish both so a deleted file is restored.

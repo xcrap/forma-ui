@@ -86,7 +86,7 @@ export function enhanceGallery(root: HTMLElement) {
     say(word(root, values.length ? 'selectedLabel' : 'noneLabel', { count: values.length }));
   }
   function check(inputs: HTMLInputElement[], checked: boolean) {
-    for (const input of inputs) if (!input.disabled) input.checked = checked;
+    for (const input of inputs) if (!input.matches(':disabled')) input.checked = checked;
   }
   root.addEventListener(
     'click',
@@ -99,7 +99,7 @@ export function enhanceGallery(root: HTMLElement) {
       if (around && !all.includes(target as HTMLInputElement)) {
         event.preventDefault();
         all
-          .find((input) => around.contains(input))
+          .find((input) => around.contains(input) && !input.matches(':disabled'))
           ?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey }));
       } else if ((target as HTMLElement).closest<HTMLElement>('[data-select="none"]')) {
         check(all, false);

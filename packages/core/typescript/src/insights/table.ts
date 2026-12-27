@@ -20,6 +20,10 @@ interface Group {
 }
 
 const box = '[data-fui="checkbox"]';
+const frameSelector = '[data-fui="table-frame"]';
+const expandSelector = 'button[data-part="expand"]';
+const gripSelector = '[data-part="grip"]';
+const gripOf = (element: Element) => element.closest<Grip>(gripSelector);
 const textOf = (cell?: Element | null) => cell?.textContent.trim() ?? '';
 const least = 48;
 
@@ -32,7 +36,7 @@ export function enhanceTable(table: HTMLTableElement) {
   const win = doc.defaultView!;
   const life = new AbortController();
   const { signal } = life;
-  const around = table.closest('[data-fui="table-frame"]');
+  const around = table.closest(frameSelector);
   // The frame of a table in an opened row is that of the table around it.
   const isInner = around?.contains(table.parentElement!.closest('[data-fui="table"]'));
   const frame = isInner ? null : around;
@@ -72,6 +76,7 @@ export function enhanceTable(table: HTMLTableElement) {
   const boxIn = (row: Row) =>
     row.firstElementChild?.querySelector<HTMLInputElement>(':scope > ' + box);
   const rows = () => Array.from(table.tBodies).flatMap(rowsOf);
+  const selectAll = () => table.tHead?.querySelector<HTMLInputElement>(box);
   const boxes = () =>
     rows()
       .map(boxIn)
@@ -97,7 +102,7 @@ export function enhanceTable(table: HTMLTableElement) {
   function count(tell: boolean) {
     const inputs = join();
     const bar = Array.from(frame?.querySelectorAll('[data-part="selection"]') ?? []).find(
-      (part) => part.closest('[data-fui="table-frame"]') === frame,
+      (part) => part.closest(frameSelector) === frame,
     );
     if (!bar && !on('selectable')) return;
     const values = inputs.filter((input) => input.checked).map((input) => input.value);
@@ -105,8 +110,8 @@ export function enhanceTable(table: HTMLTableElement) {
     bar?.toggleAttribute('data-empty', !values.length);
     bar?.toggleAttribute('data-chosen', values.length > 0);
     if (!on('selectable')) return;
-    const all = table.tHead?.querySelector<HTMLInputElement>(box);
-    if (bar) standIn(bar, () => table.tHead?.querySelector<HTMLInputElement>(box));
+    const all = selectAll();
+    if (bar) standIn(bar, selectAll);
     // The buttons go with the bar, so the focus goes to the box that rules all rows.
     if (!values.length && bar?.contains(focusedIn(bar))) all?.focus({ preventScroll: true });
     // A row that is chosen for good counts as well.
@@ -232,11 +237,14 @@ export function enhanceTable(table: HTMLTableElement) {
 
   /* Widths. Until someone sets one, the browser finds them. */
   let tail: number;
-  function measure() {
-    if ('sized' in table.dataset) return;
-    const all = heads();
+  function fixWidths(all: Cell[]) {
     const widths = all.map((head) => head.getBoundingClientRect().width);
     all.forEach((head, index) => (head.style.inlineSize = widths[index] + 'px'));
+    return widths;
+  }
+  function measure() {
+    if ('sized' in table.dataset) return;
+    const widths = fixWidths(heads());
     tail = Math.min(widths.at(-1)!, least * 2);
     table.dataset.sized = '';
     fill();
@@ -260,13 +268,18 @@ export function enhanceTable(table: HTMLTableElement) {
     resized(grip);
   };
   /** A column has no upper limit, but without one the value would count as a part of 100. */
-  function tell(grip: Grip, width = Math.round(grip.parentElement.offsetWidth)) {
+  function tell(
+    grip: Grip,
+    width = grip.parentElement.offsetWidth,
+    room = table.parentElement?.clientWidth ?? 0,
+  ) {
     grip.setAttribute('aria-valuenow', String(width));
-    grip.setAttribute('aria-valuemax', String(Math.max(width, table.parentElement!.clientWidth)));
+    grip.setAttribute('aria-valuemax', String(Math.max(width, room)));
     grip.setAttribute('aria-valuetext', width + ' px');
   }
   /** As wide as the longest text in the column. */
   function fit(grip: Grip) {
+    measure();
     const head = grip.parentElement;
     const range = doc.createRange();
     const { paddingInlineStart, paddingInlineEnd } = win.getComputedStyle(head);
@@ -279,16 +292,32 @@ export function enhanceTable(table: HTMLTableElement) {
       return range.getBoundingClientRect().width;
     });
     resize(grip, Math.max(...widths) + room + 2);
+    resized(grip);
   }
   function resized(grip: Grip) {
     const head = grip.parentElement;
     const { cellIndex: column, dataset, offsetWidth: width } = head;
     send('fui:table-resize', { column, key: dataset.key, width });
   }
+  let previous: Cell[] = [];
   function addGrips() {
-    for (const head of heads().slice(0, -1)) {
-      if (head.querySelector(':scope > [data-part="grip"], :scope > ' + box) || isLate(head))
+    const all = heads();
+    let changed = all.length !== previous.length || all.some((head, i) => head !== previous[i]);
+    previous = all;
+    // A column can become the last when a neighbor moves or leaves.
+    all
+      .at(-1)
+      ?.querySelector(':scope > [data-made]' + gripSelector)
+      ?.remove();
+    const columns = all.slice(0, -1);
+    const grips: Grip[] = [];
+    for (const head of columns) {
+      const existing = head.querySelector<Grip>(':scope > ' + gripSelector);
+      if (existing) {
+        grips.push(existing);
         continue;
+      }
+      if (head.querySelector(':scope > ' + box) || isLate(head)) continue;
       const name = textOf(head);
       // The handle has the name of its column, which must not be read twice with every cell.
       if (name && !head.hasAttribute('aria-label')) head.setAttribute('aria-label', name);
@@ -297,14 +326,31 @@ export function enhanceTable(table: HTMLTableElement) {
         role: 'separator',
         tabindex: '0',
         'aria-orientation': 'vertical',
+        'aria-label': name,
+        'aria-valuemin': String(least),
       };
-      marks['aria-label'] = name;
-      marks['aria-valuemin'] = String(least);
       for (const [key, value] of Object.entries(marks)) grip.setAttribute(key, value);
       grip.dataset.part = 'grip';
       head.append(grip);
-      tell(grip as Grip);
+      grips.push(grip as Grip);
+      changed = true;
     }
+    if (!changed) return;
+    if ('sized' in table.dataset) {
+      if (!all.length) {
+        delete table.dataset.sized;
+        table.style.removeProperty('min-inline-size');
+        return;
+      }
+      // Keep the widths the reader set. Only the new last column takes the space left over.
+      fixWidths(columns.filter((head) => !head.style.inlineSize.endsWith('px')));
+      fill();
+    }
+    // A new column can change every width. Read them all before writing any.
+    if (!grips.length) return;
+    const room = table.parentElement?.clientWidth ?? 0;
+    const widths = grips.map((grip) => grip.parentElement.offsetWidth);
+    grips.forEach((grip, index) => tell(grip, widths[index], room));
   }
   listen('focusin', ({ target }) => {
     if (target.dataset.part === 'grip') tell(target as Grip);
@@ -312,7 +358,7 @@ export function enhanceTable(table: HTMLTableElement) {
   // Whether the last press on a grip went anywhere. The click that follows a drag is not one.
   let moved: boolean | undefined;
   listen('pointerdown', (event) => {
-    const grip = event.target.closest<Grip>('[data-part="grip"]');
+    const grip = gripOf(event.target);
     if (!grip || event.button) return;
     // Without this the drag selects the names of the columns.
     event.preventDefault();
@@ -350,21 +396,16 @@ export function enhanceTable(table: HTMLTableElement) {
     grip.addEventListener('pointercancel', done, options);
   });
   listen('dblclick', (event) => {
-    const grip = event.target.closest<Grip>('[data-part="grip"]');
-    if (!grip) return;
-    measure();
-    fit(grip);
-    resized(grip);
+    const grip = gripOf(event.target);
+    if (grip) fit(grip);
   });
   listen('keydown', (event) => {
-    const grip = event.target.closest<Grip>('[data-part="grip"]');
+    const grip = gripOf(event.target);
     if (!grip || !/^(Arrow(Left|Right)|Enter)$/.test(event.key)) return;
     event.preventDefault();
     const way = (event.key === 'ArrowRight') === rtl() ? -1 : 1;
     if (event.key !== 'Enter') return stepBy(grip, way * (event.shiftKey ? 64 : 16));
-    measure();
     fit(grip);
-    resized(grip);
   });
 
   // A press with Shift would select the text between the two rows.
@@ -374,11 +415,11 @@ export function enhanceTable(table: HTMLTableElement) {
   });
   listen('click', (event) => {
     const { target } = event;
-    const grip = target.closest<Grip>('[data-part="grip"]');
+    const grip = gripOf(target);
     if (grip && !moved)
       offerSteps(event, grip, { root: table, step: (way) => stepBy(grip, way * 16), signal });
     if (grip) return;
-    const expander = target.closest<HTMLButtonElement>('button[data-part="expand"]');
+    const expander = target.closest<HTMLButtonElement>(expandSelector);
     if (expander) return toggle(expander);
     if (on('selectable')) {
       if (target.matches(box)) return press(target as HTMLInputElement, event);
@@ -400,11 +441,11 @@ export function enhanceTable(table: HTMLTableElement) {
     'click',
     (event) => {
       const none = (event.target as Element).closest('[data-select="none"]');
-      if (none?.closest('[data-fui="table-frame"]') !== frame) return;
+      if (none?.closest(frameSelector) !== frame) return;
       check(boxes(), false);
       count(true);
       // The button goes with the bar, so the focus returns to the box that rules all rows.
-      table.tHead?.querySelector<HTMLInputElement>(box)?.focus({ preventScroll: true });
+      selectAll()?.focus({ preventScroll: true });
     },
     { signal },
   );
@@ -453,13 +494,13 @@ export function enhanceTable(table: HTMLTableElement) {
     if (on('resizable')) addGrips();
     for (const button of table.tHead?.querySelectorAll('th > button:not([data-fui])') ?? [])
       if (!isLate(button)) button.setAttribute('aria-description', word(table, 'sortLabel'));
-    for (const button of table.querySelectorAll<HTMLButtonElement>('button[data-part="expand"]')) {
+    for (const button of table.querySelectorAll<HTMLButtonElement>(expandSelector)) {
       if (!isMine({ target: button }) || isLate(button)) continue;
       const open = String(!detailOf(button)?.hidden);
       if (button.getAttribute('aria-expanded') !== open) button.setAttribute('aria-expanded', open);
     }
   }
-  const counted = box + ', button[data-part="expand"]';
+  const counted = box + ', ' + expandSelector;
   const holds = (node: Node) =>
     (node as Element).matches?.(counted) || (node as Element).querySelector?.(counted);
   /** New words in a cell are nothing to this script, and a live table has many. */
@@ -515,7 +556,7 @@ export function enhanceTable(table: HTMLTableElement) {
     life.abort();
     observer.disconnect();
     status?.remove();
-    for (const grip of table.tHead?.querySelectorAll('[data-part="grip"]') ?? []) grip.remove();
+    for (const grip of table.tHead?.querySelectorAll(gripSelector) ?? []) grip.remove();
   };
 }
 

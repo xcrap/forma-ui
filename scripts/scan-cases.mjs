@@ -73,6 +73,37 @@ export const cases = [
   ['find.js', `document.querySelector('[data-fui="' + name + '"]');`, [], []],
 
   // Properties, attributes and objects.
+  ...[
+    "'button' === mode",
+    "mode === 'button'",
+    "'button'\n  !== mode",
+    "'button' in flags",
+    "'button'\n in flags",
+    "'button'\n /* old */ === mode",
+    "'button' as const === mode",
+    "'button' /* old */ !== mode",
+    "'button' /* old, 'tag' */ === mode",
+  ].map((condition) => [
+    'comparison.js',
+    `node.dataset.fui = ${condition} ? 'dialog' : 'alert-dialog'`,
+    ['dialog', 'alert-dialog'],
+    [],
+  ]),
+  [
+    'trailing-comments.js',
+    `node.dataset.fui = 'dialog' // replaces 'tree'
+     node.dataset.fui = 'tabs' /* optional */;`,
+    ['dialog', 'tabs'],
+    [],
+  ],
+  [
+    'comparison-properties.js',
+    `node.setAttribute('data-fui', 'card' != mode ? 'tabs' : 'tree');
+     Object.assign(node.dataset, { fui: 'stack' === kind ? 'badge' : unknown });
+     const props = { 'data-fui': 'dialog' === kind ? a : b };`,
+    ['tabs', 'tree', 'badge'],
+    [2, 3],
+  ],
   [
     'create.js',
     `node.setAttribute('data-fui', open ? 'card' : 'table');\nnode.dataset.fui = wide ? 'tabs' : 'tree'\nnode.className = 'badge';\nh('p', { 'data-fui': wide ? 'stack' : 'cluster', title: 'editor' });`,
@@ -99,7 +130,113 @@ export const cases = [
     [],
   ],
 
+  ['script.html', '<script>node.dataset.fui="dialog"</script>', ['dialog'], []],
+
   // React components that load later, or pass through another file.
+  ...[
+    "import * as UI from 'formafui/react'; const Save = React.memo(UI.Button);",
+    "import { Button } from 'formafui/react'; const Save = Button /* alias */;",
+  ].map((text) => ['alias.jsx', text + ' <Save copy="text"/>', ['button', 'tooltip'], []]),
+  [
+    'direct.jsx',
+    `import { Button, Cluster } from 'formafui/react'; <Cluster tips><Button copy="This"/></Cluster>`,
+    ['button', 'cluster', 'tooltip'],
+    [],
+  ],
+  [
+    'renamed.jsx',
+    `import { Button as Save } from 'formafui/react/primitives'; <Save onClick={() => go()} copyFrom="name"/>`,
+    ['button', 'tooltip'],
+    [],
+  ],
+  [
+    'local-alias.jsx',
+    `import { Button, Cluster } from 'formafui/react';
+     const MyButton = Button; const MyCluster = Cluster;
+     <MyCluster tips><MyButton copy="This"/></MyCluster>`,
+    ['button', 'cluster', 'tooltip'],
+    [],
+  ],
+  [
+    'local-copy.jsx',
+    `import { Button as Action } from 'formafui/react';
+     const MyButton = Action, Save = MyButton;
+     <div>What's new?<Save copy='This'/></div>`,
+    ['button', 'tooltip'],
+    [],
+  ],
+  [
+    'local-unrelated.jsx',
+    `import {Button, Cluster} from 'formafui/react'; const MyButton = Other; const Choice = Button ? A : B;
+     <Cluster><MyButton copy="This"/><Choice copy="This"/><Button/></Cluster>`,
+    ['button', 'cluster'],
+    [],
+  ],
+  ...[
+    `import { Button } from 'formafui/react'; const Save = React.memo(Button);`,
+    `import * as UI from 'formafui/react'; const { Button: Save = Backup } = UI;`,
+    `import * as UI from 'formafui/react'; const { Button: Save } = UI;`,
+    `import * as UI from 'formafui/react'; const Save = UI.Button;`,
+    `const UI = await import('formafui/react'); const Save = UI['Button'];`,
+    `const Save = (await import('formafui/react')).Button;`,
+    `const Save = require('formafui/react').Button;`,
+  ].map((text) => ['alias.jsx', text + ' <Save copyFrom="name" />', ['button', 'tooltip'], []]),
+  [
+    'dynamic-namespace.jsx',
+    `const UI = (await import('formafui/react')); <UI.Cluster tips/>`,
+    ['cluster', 'tooltip'],
+    [],
+  ],
+  [
+    'callback.jsx',
+    `import('formafui/react').then(({ Button: Save }) => <Save copy="This" />)`,
+    ['button', 'tooltip'],
+    [],
+  ],
+  [
+    'lazy-copy.jsx',
+    `const Save = lazy(() => import('formafui/react').then(ui => ({default: ui.Button}))); <Save copy="This"/>`,
+    ['button', 'tooltip'],
+    [],
+  ],
+  [
+    'object-copy.jsx',
+    `import { Button } from 'formafui/react'; const UI = { Button }; <UI.Button copy="This"/>`,
+    ['button', 'tooltip'],
+    [],
+  ],
+  [
+    'spread-shorthand.jsx',
+    `import { Cluster } from 'formafui/react'; const tips = true; <Cluster {...{tips}} />`,
+    ['cluster', 'tooltip'],
+    [],
+  ],
+  [
+    'spread-tips.jsx',
+    `import { Cluster } from 'formafui/react'; const props = { tips: true }; <Cluster {...props} />`,
+    ['cluster', 'tooltip'],
+    [],
+  ],
+  [
+    'require.jsx',
+    `const { Button: Save } = require('formafui/react'); <Save copy="This"/>`,
+    ['button', 'tooltip'],
+    [],
+  ],
+  [
+    'namespace.jsx',
+    `import * as UI from 'formafui/react'; <UI.Cluster tips />`,
+    ['cluster', 'tooltip'],
+    [],
+  ],
+  [
+    'unrelated.jsx',
+    `import { Button as Save, Cluster } from 'formafui/react';
+     import { Button } from 'other';
+     <Cluster><Save label="copy = text"/><Button copy="This"/><Other tips/></Cluster>`,
+    ['button', 'cluster'],
+    [],
+  ],
   [
     'lazy.jsx',
     `const Day = lazy(() => import('formafui/react').then((m) => ({ default: m.DatePicker })));\nconst Map = lazy(() => import('./map').then((m) => ({ default: m.Chart })));`,
@@ -359,5 +496,70 @@ export const cases = [
     `import * as Peças from 'formafui/react';\nPeças.Card;\nPeça.Tabs;\nPeçasé.Tree;`,
     ['card'],
     [],
+  ],
+];
+
+// These are scanned together. A prop may be applied several files away from Forma.
+export const propCases = [
+  [
+    {
+      'ui.ts': `export { Button as default, Cluster } from 'formafui/react'`,
+      'App.tsx': `import Save, { Cluster } from './ui'; <Cluster><Save copy="text"/></Cluster>`,
+    },
+    true,
+  ],
+  [
+    {
+      'ui.ts': `export { Button as default } from 'formafui/react'`,
+      'App.tsx': `import Save from './ui'; <Save copy="text"/>`,
+    },
+    true,
+  ],
+  [
+    {
+      'ui.ts': `export { Button } from 'formafui/react'`,
+      'index.ts': `export * from './ui'; export * from './index'`,
+      'App.tsx': `import { Button as Save } from './index'; <Save copy="text"/>`,
+    },
+    true,
+  ],
+  [
+    {
+      'ui.ts': `export { Button as default } from 'formafui/react'`,
+      'index.ts': `export * from './ui'`,
+      'App.tsx': `import Save from './index'; <Save copy="text"/>`,
+    },
+    false,
+  ],
+  [
+    {
+      'ui.ts': `export { Button, Cluster } from 'formafui/react'`,
+      'App.tsx': `import { Button, Cluster } from './ui'; <Cluster tips><Button copy="This">Copy</Button></Cluster>`,
+    },
+    true,
+  ],
+  [
+    {
+      'ui.ts': `export { Button as Action } from 'formafui/react/primitives'`,
+      'App.tsx': `import { Action as Save } from './ui.js'; <Save copyFrom="name" />`,
+    },
+    true,
+  ],
+  [
+    {
+      'ui.ts': `import { Cluster as Group } from 'formafui/react'; export { Group }`,
+      'components/index.ts': `export { Group as Controls } from '../ui'`,
+      'App.tsx': `import * as UI from './components'; <UI.Controls tips />`,
+    },
+    true,
+  ],
+  [
+    {
+      'ui.ts': `export { Button, Cluster } from 'formafui/react'`,
+      'other.ts': `export { Button } from 'other'`,
+      'App.tsx': `import { Button } from './other'; import { Cluster, Button as Save } from './ui';
+        <Cluster><Save /><Button copy="text"/><Other tips /></Cluster>`,
+    },
+    false,
   ],
 ];

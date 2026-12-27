@@ -712,6 +712,103 @@ const checks = {
     },
   },
   table: {
+    'all column handles are in place before the first width is read': async ({
+      page,
+      expect,
+      assert,
+    }) => {
+      await plain(
+        page,
+        '<section data-fui="table-frame"><div data-fui="table-scroll"><table data-fui="table"><thead><tr>' +
+          '<th>Name</th><th>Words</th><th>Date</th><th>State</th></tr></thead></table></div></section>',
+      );
+      const table = page.getByRole('table');
+      const reads = await table.evaluate(async (table) => {
+        // A template can be enhanced before the page gives the table a parent.
+        const { enhance } = await import('/forma/src/index.js');
+        const detached = table.cloneNode(true);
+        detached.dataset.resizable = '';
+        const dispose = enhance(detached);
+        const count = detached.querySelectorAll('[data-part="grip"]').length;
+        dispose();
+        if (count !== 3) throw Error('Expected three handles before mounting the table');
+        const reads = [];
+        const { get } = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+        for (const head of table.tHead.rows[0].cells)
+          Object.defineProperty(head, 'offsetWidth', {
+            configurable: true,
+            get() {
+              const grips = [...table.querySelectorAll('[data-part="grip"]')];
+              reads.push([
+                grips.length,
+                grips.filter((g) => g.hasAttribute('aria-valuenow')).length,
+              ]);
+              return get.call(head);
+            },
+          });
+        table.dataset.resizable = '';
+        await Promise.resolve();
+        for (const head of table.tHead.rows[0].cells) delete head.offsetWidth;
+        return reads;
+      });
+      assert.deepEqual(reads, [
+        [3, 0],
+        [3, 0],
+        [3, 0],
+      ]);
+      const grips = table.getByRole('separator');
+      const widths = () =>
+        grips.evaluateAll((grips) =>
+          grips.every((grip) => {
+            const width = grip.parentElement.offsetWidth;
+            const room = grip.closest('table').parentElement.clientWidth;
+            return (
+              Number(grip.getAttribute('aria-valuenow')) === width &&
+              Number(grip.getAttribute('aria-valuemax')) === Math.max(width, room) &&
+              grip.getAttribute('aria-valuetext') === width + ' px'
+            );
+          }),
+        );
+      assert.ok(await widths());
+      await grips.first().press('ArrowRight');
+      await table
+        .locator('thead tr')
+        .evaluate((row) => row.insertAdjacentHTML('beforeend', '<th>Notes</th>'));
+      await expect(grips).toHaveCount(4);
+      assert.ok(await widths());
+      const state = table.getByRole('separator', { name: 'State' });
+      const before = Number(await state.getAttribute('aria-valuenow'));
+      await state.press('ArrowRight');
+      await expect(state).toHaveAttribute('aria-valuenow', String(before + 16));
+      const header = table.locator('thead tr');
+      await header.evaluate((row) => row.lastElementChild.remove());
+      await expect(grips).toHaveCount(3);
+      await expect(state).toHaveCount(0);
+      assert.ok(await widths());
+      await header.evaluate((row) => row.append(row.cells[1]));
+      await expect(grips).toHaveCount(3);
+      await expect(table.getByRole('separator', { name: 'Words' })).toHaveCount(0);
+      assert.ok(await widths());
+      await state.press('ArrowRight');
+      assert.ok(await widths());
+      // Removing a wide middle column leaves every other handle in place, but the table fits again.
+      const wide = await state.evaluate((grip) => {
+        const table = grip.closest('table');
+        for (let step = 0; step < 24; step++)
+          grip.dispatchEvent(
+            new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', shiftKey: true }),
+          );
+        const overflow = table.offsetWidth > table.parentElement.clientWidth;
+        grip.parentElement.remove();
+        return overflow;
+      });
+      assert.ok(wide);
+      await expect(grips).toHaveCount(2);
+      assert.ok(
+        await table.evaluate((table) => table.offsetWidth <= table.parentElement.clientWidth),
+      );
+      assert.ok(await widths());
+    },
     'all of a long table is chosen as fast in Safari': ({ page, assert }) =>
       inWebKit(page, async (page, origin) => {
         /** The middle of six presses on the box for all rows. The first ones warm up. */

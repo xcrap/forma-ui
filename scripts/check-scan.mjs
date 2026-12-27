@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rustEnv } from './cli-environment.mjs';
 import { parts, scan } from '../packages/tailwind/detect.mjs';
-import { cases } from './scan-cases.mjs';
+import { cases, propCases } from './scan-cases.mjs';
 import { shapes } from './scan-shapes.mjs';
 
 // Compare the native scanner to the Tailwind detector on the same live examples.
@@ -24,7 +24,7 @@ const files = [
 const directory = mkdtempSync(join(tmpdir(), 'fui-scan-'));
 try {
   const fixture = join(directory, 'cases.json');
-  writeFileSync(fixture, JSON.stringify({ aliases: parts, files }));
+  writeFileSync(fixture, JSON.stringify({ aliases: parts, files, propCases }));
   execFileSync(
     process.env.CARGO || 'cargo',
     [

@@ -2,55 +2,8 @@ import { useEffect, useRef, useState, type Ref } from 'react';
 import { Button, ButtonLink, FileUpload, GalleryViewer } from 'formafui/react';
 import { Download, Expand, Paperclip, Play } from 'lucide-react';
 import { maxUpload, mediaTypes, type Media } from './library';
-import { isVideo } from './ui';
-
-type Poster = { src: string; duration: number };
-
-// Forma generates posters for new files. Seek the stored clips one at a time
-// so reopening an editor doesn't need a full download or a second media store.
-function usePosters(media: Media[]) {
-  const [posters, setPosters] = useState<Record<string, Poster>>({});
-  useEffect(() => {
-    const queue = media.filter((file) => isVideo(file) && !file.poster);
-    if (!queue.length) return;
-    const video = document.createElement('video');
-    video.muted = true;
-    video.playsInline = true;
-    video.preload = 'metadata';
-    let timer: ReturnType<typeof setTimeout>;
-    function reset() {
-      clearTimeout(timer);
-      video.onerror = video.onloadedmetadata = video.onseeked = null;
-      video.removeAttribute('src');
-      video.load();
-    }
-    function next() {
-      reset();
-      const file = queue.shift();
-      if (!file) return;
-      timer = setTimeout(next, 8000);
-      video.onerror = next;
-      video.onloadedmetadata = () => {
-        video.currentTime = Math.min(0.1, video.duration / 2) || 0;
-      };
-      video.onseeked = () => {
-        const canvas = document.createElement('canvas');
-        if (!video.videoWidth || !video.videoHeight) return next();
-        const scale = Math.min(1, 360 / Math.max(video.videoWidth, video.videoHeight));
-        canvas.width = video.videoWidth * scale;
-        canvas.height = video.videoHeight * scale;
-        canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const poster = { src: canvas.toDataURL('image/jpeg', 0.8), duration: video.duration };
-        setPosters((prev) => ({ ...prev, [file.id]: poster }));
-        next();
-      };
-      video.src = file.src;
-    }
-    next();
-    return reset;
-  }, [media]);
-  return posters;
-}
+import { fullSize } from './store';
+import { isVideo, message } from './ui';
 
 export function Attachments({
   media,
@@ -61,8 +14,7 @@ export function Attachments({
   picker: Ref<HTMLInputElement>;
   changed: () => void;
 }) {
-  const [stored, setStored] = useState(media);
-  const posters = usePosters(media);
+  const [removed, setRemoved] = useState<string[]>([]);
   return (
     <FileUpload
       ref={picker}
@@ -92,14 +44,16 @@ export function Attachments({
         '.mov',
         '.webm',
       ].join(',')}
-      items={stored.map((file) => ({
-        value: file.id,
-        name: file.name,
-        kind: isVideo(file) ? 'video' : 'image',
-        ...(isVideo(file) ? (file.poster ?? posters[file.id]) : { src: file.src }),
-      }))}
+      items={media
+        .filter((file) => !removed.includes(file.id))
+        .map((file) => ({
+          value: file.id,
+          name: file.name,
+          kind: isVideo(file) ? 'video' : 'image',
+          ...(isVideo(file) ? file.poster : { src: file.src || undefined }),
+        }))}
       onItemRemove={(id) => {
-        setStored((files) => files.filter((file) => file.id !== id));
+        setRemoved((previous) => [...previous, id]);
         changed();
       }}
       onChange={changed}
@@ -148,6 +102,49 @@ function DownloadFile({ file }: { file: Media }) {
 }
 
 export function MediaViewer({ media }: { media: Media[] }) {
+  const [files, setFiles] = useState<Media[]>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const urls: string[] = [];
+    let closed = false;
+    async function open() {
+      const loaded: Media[] = [];
+      let problem = '';
+      for (const item of media) {
+        let file: Media;
+        try {
+          file = await fullSize(item);
+        } catch (e) {
+          if (closed) return;
+          problem = message(e);
+          continue;
+        }
+        if (file.src.startsWith('blob:')) {
+          if (closed) URL.revokeObjectURL(file.src);
+          else urls.push(file.src);
+        }
+        if (closed) return;
+        loaded.push(file);
+      }
+      setError(problem);
+      setFiles(loaded);
+    }
+    void open();
+    return () => {
+      closed = true;
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [media]);
+  if (!files) return <p role="status">Loading attachments…</p>;
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      {!!files.length && <Gallery media={files} />}
+    </>
+  );
+}
+
+function Gallery({ media }: { media: Media[] }) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState('');
   const stage = useRef<HTMLDivElement>(null);

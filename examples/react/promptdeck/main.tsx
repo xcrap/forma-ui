@@ -18,6 +18,7 @@ import { notify as toast } from 'formafui/toast';
 import {
   Button,
   ButtonGroup,
+  Callout,
   Input,
   InputGroup,
   InputAddon,
@@ -33,7 +34,7 @@ import {
 } from 'formafui/react';
 import { kinds, unique, type Kind, type Library, type Category, type Prompt } from './library';
 import { Modal, message } from './ui';
-import { load, save, type Modify } from './store';
+import { load, loadPreviews, save, type Modify } from './store';
 import { preference, remember } from './preferences';
 import { PromptDial } from './PromptDial';
 import { TypeIcon } from './TypeIcon';
@@ -46,7 +47,8 @@ type Dialog =
   | { type: 'picker' }
   | { type: 'view' | 'delete'; prompt: Prompt }
   | { type: 'category'; category?: Category }
-  | { type: 'settings' | 'reset' };
+  | { type: 'settings' }
+  | { type: 'reset'; revision?: string };
 
 const sorts = ['Last edited', 'Newest first', 'Oldest first', 'Title A to Z'] as const;
 const all: View = { section: 'All prompts' };
@@ -89,10 +91,10 @@ function App({ initial }: { initial: Library }) {
   useEffect(() => {
     if (dialog) dismiss.current?.();
   }, [dialog]);
-  const notify = (text: string, undo?: () => void) => {
-    dismiss.current = toast(text, {
+  const notify = (text: string, undo?: () => void, temporary = false) => {
+    dismiss.current = toast(temporary ? text + ' until you reload or close this page' : text, {
       id: 'library',
-      duration: undo ? 5200 : 2400,
+      duration: undo || temporary ? 5200 : 2400,
       action: undo ? { label: 'Undo', onClick: undo } : undefined,
     });
   };
@@ -130,6 +132,26 @@ function App({ initial }: { initial: Library }) {
   const title = current?.name || (view.label && '#' + view.label) || view.section;
   const scoped = !!(current || view.label || view.section !== 'All prompts');
   const trash = view.section === 'Trash';
+  // An editor can open directly or from a viewer that predates the previews.
+  // Keep the draft and revision frozen while its attachment names arrive.
+  const editing = dialog?.type === 'edit' ? dialog.prompt : undefined;
+  const editorPrompt = editing?.media.some((m) => !m.mime)
+    ? (prompts.find((p) => p.id === editing.id && p.revision === editing.revision) ?? editing)
+    : editing;
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    loadPreviews(library, trash, signal).then(
+      (next) => {
+        if (signal.aborted || next === library) return;
+        setLibrary((latest) => (latest === library ? next : latest));
+      },
+      (error) => {
+        if (!signal.aborted) notify(message(error));
+      },
+    );
+    return () => controller.abort();
+  }, [library, trash]);
   const term = query.trim().toLowerCase();
   const collection = (trash ? prompts.filter((p) => p.trashed) : active).filter((p) => {
     if (view.section === 'Favorites' && !p.favorite) return false;
@@ -175,10 +197,11 @@ function App({ initial }: { initial: Library }) {
     });
   async function toggleTrash(p: Prompt, move = !p.trashed) {
     try {
-      await modify({ type: 'trash', id: p.id, trash: move });
+      const next = await modify({ type: 'trash', id: p.id, revision: p.revision, trash: move });
+      const changed = next.prompts.find((item) => item.id === p.id);
       notify(
         move ? 'Moved to Trash' : 'Prompt restored',
-        move ? () => toggleTrash(p, false) : undefined,
+        move && changed ? () => toggleTrash(changed, false) : undefined,
       );
     } catch (e) {
       notify(message(e));
@@ -288,6 +311,11 @@ function App({ initial }: { initial: Library }) {
       >
         <main ref={workspace}>
           <section className="content" aria-label="Prompts">
+            {library.temporary && (
+              <Callout tone="warning" size="sm">
+                Browser storage is blocked. Changes will be lost when you reload or close this page.
+              </Callout>
+            )}
             <div className="toolbar">
               <Segmented
                 className="quick-types"
@@ -405,9 +433,12 @@ function App({ initial }: { initial: Library }) {
                     edit={() => show({ type: 'edit', prompt: p })}
                     remove={() => show({ type: 'delete', prompt: p })}
                     favorite={() =>
-                      modify({ type: 'favorite', id: p.id, favorite: !p.favorite }).catch((e) =>
-                        notify(message(e)),
-                      )
+                      modify({
+                        type: 'favorite',
+                        id: p.id,
+                        revision: p.revision,
+                        favorite: !p.favorite,
+                      }).catch((e) => notify(message(e)))
                     }
                     trash={() => toggleTrash(p)}
                   />
@@ -461,7 +492,7 @@ function App({ initial }: { initial: Library }) {
       )}
       {dialog?.type === 'edit' && (
         <Editor
-          prompt={dialog.prompt}
+          prompt={editorPrompt}
           categories={categories}
           labels={labels}
           models={models}
@@ -481,7 +512,7 @@ function App({ initial }: { initial: Library }) {
               setQuery('');
               clearFilters();
             }
-            notify('Prompt saved');
+            notify('Prompt saved', undefined, library.temporary);
           }}
         />
       )}
@@ -506,7 +537,11 @@ function App({ initial }: { initial: Library }) {
           action="Delete forever"
           close={close}
           confirm={async () => {
-            await modify({ type: 'delete', id: dialog.prompt.id });
+            await modify({
+              type: 'delete',
+              id: dialog.prompt.id,
+              revision: dialog.prompt.revision,
+            });
             close();
             notify('Prompt deleted');
           }}
@@ -520,12 +555,20 @@ function App({ initial }: { initial: Library }) {
           saved={(deleted) => {
             if (deleted && view.category === dialog.category?.id) go(all);
             close();
-            notify(deleted ? 'Category deleted' : 'Category saved');
+            notify(
+              deleted ? 'Category deleted' : 'Category saved',
+              undefined,
+              !deleted && library.temporary,
+            );
           }}
         />
       )}
       {dialog?.type === 'settings' && (
-        <Settings reset={() => show({ type: 'reset' })} close={close} />
+        <Settings
+          temporary={library.temporary}
+          reset={() => show({ type: 'reset', revision: library.revision })}
+          close={close}
+        />
       )}
       {dialog?.type === 'reset' && (
         <Confirm
@@ -535,7 +578,7 @@ function App({ initial }: { initial: Library }) {
           action="Reset demo"
           close={() => show({ type: 'settings' })}
           confirm={async () => {
-            await modify({ type: 'reset' });
+            await modify({ type: 'reset', revision: dialog.revision });
             go(all);
             setSort(sorts[0]);
             close();

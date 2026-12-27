@@ -164,10 +164,19 @@ export function enhanceSidebar(root: HTMLElement) {
   }
 
   function sync() {
+    // A changed breakpoint can turn a sheet into a desktop panel at the very same width.
+    const sheet = isSheet();
+    if (!sheet) {
+      if (isOpen()) {
+        root.removeAttribute('data-open');
+        emit('fui:sidebar-sheet', { open: false }, false);
+      }
+      root.removeAttribute('data-slides');
+    }
     // First, because the browser drops focus from what is hidden as soon as that changes.
     rescueFocus();
     const open = isOpen();
-    const expanded = isSheet() ? open : !isCollapsed();
+    const expanded = sheet ? open : !isCollapsed();
     for (const toggle of toggles()) {
       if (toggle.dataset.part === 'close' || isLate(toggle)) continue;
       toggle.setAttribute('aria-expanded', String(expanded));
@@ -273,12 +282,6 @@ export function enhanceSidebar(root: HTMLElement) {
 
   let shown = false;
   const resize = new win.ResizeObserver(() => {
-    if (isOpen() && !isSheet()) {
-      // A wide shell has no sheet, so there is nothing to refuse here.
-      emit('fui:sidebar-sheet', { open: false }, false);
-      root.removeAttribute('data-open');
-    }
-    if (!isSheet()) root.removeAttribute('data-slides');
     sync();
     if (!shown) showCurrent();
     shown = true;
@@ -325,7 +328,10 @@ export function enhanceSidebar(root: HTMLElement) {
   // the width here would lay it out twice.
   resize.observe(root);
   const stopFade = groups && watchFade(groups, 'Height');
-  attributes.observe(root, { attributes: true, attributeFilter: ['data-collapsed', 'data-open'] });
+  attributes.observe(root, {
+    attributes: true,
+    attributeFilter: ['data-collapsed', 'data-open', 'data-breakpoint'],
+  });
   root.addEventListener('fui:refresh', sync, { signal });
   panel.addEventListener(
     'toggle',

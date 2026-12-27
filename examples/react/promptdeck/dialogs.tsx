@@ -81,7 +81,13 @@ export function CategoryEditor({
     if (busy) return;
     setBusy(true);
     try {
-      await modify({ type: 'category', id: category?.id, name, color });
+      await modify({
+        type: 'category',
+        id: category?.id,
+        revision: category?.revision,
+        name,
+        color,
+      });
       saved();
     } catch (e) {
       setError(message(e));
@@ -155,7 +161,7 @@ export function CategoryEditor({
           description="Your prompts will stay in the library without this category."
           close={() => setDeleting(false)}
           confirm={async () => {
-            await modify({ type: 'deleteCategory', id: category.id });
+            await modify({ type: 'deleteCategory', id: category.id, revision: category.revision });
             saved(true);
           }}
         />
@@ -218,6 +224,7 @@ export function Editor({
       await modify({
         type: 'prompt',
         id: prompt?.id,
+        revision: prompt?.revision,
         draft: { ...draft, labels: unique(value ? [...draft.labels, value] : draft.labels) },
         media,
       });
@@ -480,14 +487,22 @@ export function Viewer({
   );
 }
 
-export function Settings({ close, reset }: Close & { reset: () => void }) {
+export function Settings({
+  close,
+  reset,
+  temporary,
+}: Close & { reset: () => void; temporary?: boolean }) {
   return (
     <Modal title="Settings" close={close} className="small">
       <div className="dialog-content settings">
         <section className="between">
           <div>
             <h2>Demo</h2>
-            <p>Sample data, kept in this browser.</p>
+            <p>
+              {temporary
+                ? 'Sample data, kept until you reload.'
+                : 'Sample data, kept in this browser.'}
+            </p>
           </div>
           <Button variant="secondary" size="sm" onClick={reset}>
             Reset demo

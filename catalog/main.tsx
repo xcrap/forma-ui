@@ -77,14 +77,33 @@ function App() {
     if (page) document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = page;
   }, [dark]);
   useEffect(() => {
-    // On the way to a link its page is fetched, so it opens with the click.
-    const ahead = ({ target }: Event) => {
+    // A pointer crossing the navigation can pass dozens of links on the way to one.
+    let timer: number | undefined;
+    const ahead = (event: Event) => {
+      const { target } = event;
       const link = target instanceof Element && target.closest<HTMLAnchorElement>('a[href^="/"]');
-      if (link && isPage(routeIn(link.pathname))) fetchPage(routeIn(link.pathname)).catch(() => {});
+      if (!link) return;
+      if (
+        event instanceof PointerEvent &&
+        event.relatedTarget instanceof Node &&
+        link.contains(event.relatedTarget)
+      )
+        return;
+      window.clearTimeout(timer);
+      if (event.type === 'pointerout') return;
+      const route = routeIn(link.pathname);
+      if (!isPage(route) || isHere(route)) return;
+      const load = () => fetchPage(route).catch(() => {});
+      if (event.type === 'pointerover') {
+        timer = window.setTimeout(() => {
+          if (link.isConnected) load();
+        }, 100);
+      } else load();
     };
-    const events = ['pointerover', 'focusin', 'touchstart'] as const;
+    const events = ['pointerover', 'pointerout', 'pointerdown', 'focusin'] as const;
     for (const event of events) document.addEventListener(event, ahead, { passive: true });
     return () => {
+      window.clearTimeout(timer);
       for (const event of events) document.removeEventListener(event, ahead);
     };
   }, []);

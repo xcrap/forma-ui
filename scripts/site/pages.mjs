@@ -540,7 +540,63 @@ async function checkCopying(open, origin, allowed) {
   await page.context().close();
 }
 
+/** Crossing the rail should not request each example along the way. */
+async function checkPrefetch(open) {
+  const page = await open('components/button/');
+  await expect(page.locator('[data-playground="button"]')).toBeVisible();
+  const fetched = new Set();
+  page.on('request', (request) => {
+    const name = new URL(request.url()).pathname.match(
+      /\/(badge|calendar|autocomplete)-facts-/,
+    )?.[1];
+    if (name) fetched.add(name);
+  });
+  const link = (name) => page.locator('.sidebar a[href="/components/' + name + '/"]').first();
+  // Deliver the entire sweep in one browser turn even on a busy machine.
+  await link('calendar').evaluate((node) => {
+    node.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    node.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
+  });
+  await link('badge').hover();
+  await expect.poll(() => fetched.has('badge')).toBe(true);
+  await link('autocomplete').focus();
+  await expect.poll(() => fetched.has('autocomplete')).toBe(true);
+  assert.ok(!fetched.has('calendar'), 'A passing pointer fetched Calendar');
+  await link('calendar').click();
+  await expect(page.locator('[data-playground="calendar"]')).toBeVisible();
+}
+
+/** Covers follow the display width. Opening the picture still shows the original file. */
+async function checkCovers(open) {
+  for (const [width, scale] of [
+    [1440, 1],
+    [390, 2],
+  ]) {
+    const page = await open('examples/react/promptdeck/', {
+      viewport: { width, height: 900 },
+      deviceScaleFactor: scale,
+    });
+    const cover = page.locator('.card .preview img').first();
+    await expect(cover).toBeVisible();
+    await cover.evaluate((image) => image.decode());
+    const { current, original, loaded } = await cover.evaluate((image) => ({
+      current: image.currentSrc,
+      original: image.src,
+      loaded: performance.getEntriesByName(image.src).length,
+    }));
+    assert.match(current, /alpine-(400|800)-.*\.webp$/);
+    assert.equal(loaded, 0, 'The grid loaded the original image');
+    await page.getByRole('button', { name: 'Alpine Dreamscape', exact: true }).click();
+    const photo = page.getByRole('dialog').locator('.expand:not([hidden]) img');
+    await expect(photo).toBeVisible();
+    assert.equal(await photo.evaluate((image) => image.src), original);
+    await photo.evaluate((image) => image.decode());
+  }
+}
+
 export const pages = {
+  prefetch: ({ open }) => checkPrefetch(open),
+  'showcase-covers': ({ open }) => checkCovers(open),
   'copying-allowed': ({ open, origin }) => checkCopying(open, origin, true),
   'copying-refused': ({ open, origin }) => checkCopying(open, origin, false),
   'guide-widths': async ({ open, origin }) =>

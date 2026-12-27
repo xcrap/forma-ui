@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { addressOf } from '../../catalog/addresses.ts';
 import { expect } from '../patience.mjs';
 import { keepCopies } from './files.mjs';
+import { storage } from './promptdeck-storage.mjs';
 
 const home = 'examples/react/promptdeck/';
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });
@@ -104,6 +105,11 @@ async function library({ open, origin }) {
   const preview = page.frameLocator('iframe[aria-label="Promptdeck"]').locator('.cards');
   await expect(preview).toContainText('Alpine Dreamscape');
   await expect(preview).not.toContainText(title);
+  await expect(
+    page
+      .frameLocator('iframe[aria-label="Promptdeck"]')
+      .getByText('Browser storage is blocked.', { exact: false }),
+  ).toHaveCount(0);
 
   await link.click();
   await expect(button(page, title)).toBeVisible();
@@ -186,6 +192,7 @@ async function checkColumns(page, count) {
 }
 
 export const promptdeck = {
+  ...storage,
   'showcase-promptdeck': library,
   'showcase-promptdeck-layouts': layouts,
 };

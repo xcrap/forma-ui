@@ -10,6 +10,23 @@ import product from './samples/product.jpg';
 import tide from './samples/tide.mp4';
 import tidePoster from './samples/tide.jpg';
 
+const previews = import.meta.glob<string>('./samples/covers/*.webp', {
+  eager: true,
+  import: 'default',
+});
+const covers = new Map(
+  Object.entries({ alpine, interior, lake, neon, portrait, product }).map(([name, src]) => [
+    src,
+    [400, 800]
+      .map(
+        (width) => previews['./samples/covers/' + name + '-' + width + '.webp'] + ' ' + width + 'w',
+      )
+      .join(', '),
+  ]),
+);
+
+export const coverSources = (src: string) => covers.get(src);
+
 const attachments = {
   'alpine.jpg': { src: alpine, size: 283_124 },
   'city.mp4': { src: city, size: 860_264, poster: { src: cityPoster, duration: 8 } },

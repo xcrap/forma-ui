@@ -69,6 +69,23 @@ async function checkSelection(tools) {
   await tools.page.keyboard.press('Space');
   await expect(bar).toBeVisible();
   await expect(count).toHaveText('1');
+  // The label's padding forwards Shift clicks. It must still respect a locked item.
+  const locked = boxes.nth(2);
+  await locked.evaluate((box) => (box.disabled = true));
+  const previous = await chosen();
+  const label = root.locator('[data-part="select"]').nth(2);
+  // Playwright's locator click waits for the disabled control to become enabled.
+  await label.hover({ position: { x: 3, y: 3 } });
+  await tools.page.keyboard.down('Shift');
+  await tools.page.mouse.down();
+  await tools.page.mouse.up();
+  await tools.page.keyboard.up('Shift');
+  await expect(locked).not.toBeChecked();
+  expect(await chosen()).toBe(previous);
+  await boxes.first().click({ modifiers: ['Shift'] });
+  await expect(locked).not.toBeChecked();
+  await expect(count).toHaveText('5');
+  await locked.evaluate((box) => (box.disabled = false));
 }
 
 /** A new order with the mouse, the keys and the menu. The form sends it, and a page can refuse it. */

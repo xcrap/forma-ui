@@ -124,31 +124,36 @@ fn prefix(path: &Path) -> (&Path, &Path) {
 
 const WILDCARD: [char; 4] = ['*', '?', '[', '{'];
 
+// Only an implicit Tailwind project scan applies .gitignore and skips build
+// directories. A named input is explicit even when it points at the same place.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Scope {
+    Project,
+    Explicit,
+    Excluded,
+}
+
 struct Source {
     base: PathBuf,
     pattern: Option<GlobMatcher>,
     explicit_type: bool,
     // A folder with all that is in it.
     whole: bool,
-    // The working directory itself, not a folder or pattern below it.
-    project: bool,
-    // From "@source not".
-    negative: bool,
+    scope: Scope,
     depth: usize,
 }
 
 impl Source {
-    fn new(path: &Path, negative: bool) -> Result<Self, String> {
+    fn new(path: &Path, scope: Scope) -> Result<Self, String> {
         // Keep the literal prefix out of the glob. This also handles projects
         // inside directories containing spaces or square brackets.
         if path.exists() {
             return Ok(Self {
-                project: canonical(path)? == canonical(Path::new("."))?,
                 base: path.to_owned(),
                 pattern: None,
                 explicit_type: false,
                 whole: true,
-                negative,
+                scope,
                 depth: usize::MAX,
             });
         }
@@ -179,8 +184,7 @@ impl Source {
             pattern: Some(glob.compile_matcher()),
             explicit_type: EXTENSION.is_match(&suffix),
             whole: suffix.ends_with("**/*") || suffix.ends_with("**"),
-            project: false,
-            negative,
+            scope,
             depth,
         })
     }
@@ -248,7 +252,7 @@ impl Walk<'_> {
         if real != *base {
             self.plan.links.push((real.clone(), base.clone()));
         }
-        if self.source.project {
+        if self.source.scope == Scope::Project {
             let inherited = self
                 .plan
                 .inherited
@@ -280,7 +284,7 @@ impl Walk<'_> {
             // Include empty directories too so the first new template is noticed.
             self.plan.roots.insert(real.clone());
         }
-        let outside = self.ignore.enter(path, self.source.project);
+        let outside = self.ignore.enter(path, self.source.scope == Scope::Project);
         self.within.push(real);
         for entry in entries {
             self.entry(&entry, path, depth + 1)?;
@@ -305,8 +309,10 @@ impl Walk<'_> {
             };
             (real, kind) = (target, meta.file_type());
         }
-        if ignored(&path, self.source.project && depth == 1 && kind.is_dir())
-            || self.exclude.cover(&path, kind.is_dir())
+        if ignored(
+            &path,
+            self.source.scope == Scope::Project && depth == 1 && kind.is_dir(),
+        ) || self.exclude.cover(&path, kind.is_dir())
             || self.ignore.covers(&path, kind.is_dir())
         {
             return Ok(());
@@ -365,7 +371,9 @@ impl Sheet {
             .sources
             .iter()
             .enumerate()
-            .filter(|(at, source)| source.negative && (*at > index || !source.covers(&own.base)))
+            .filter(|(at, source)| {
+                source.scope == Scope::Excluded && (*at > index || !source.covers(&own.base))
+            })
             .map(|(at, source)| {
                 let both = !own.whole && (source.pattern.is_some() || source.base.is_file());
                 (source, at < index && both)
@@ -377,7 +385,7 @@ impl Sheet {
         self.sources
             .iter()
             .enumerate()
-            .filter(|(_, source)| !source.negative)
+            .filter(|(_, source)| source.scope != Scope::Excluded)
     }
 }
 
@@ -433,7 +441,7 @@ impl WatchPlan {
                 for name in &names {
                     let path = base.join(&folder).join(name);
                     if path.exists() || name.contains(WILDCARD) || folder.contains(WILDCARD) {
-                        sources.push(self.single(&path)?);
+                        sources.push(self.single(&path, Scope::Explicit)?);
                     } else {
                         self.pending(&path)?;
                         self.absent.push(shown(&path)?);
@@ -442,11 +450,11 @@ impl WatchPlan {
             }
             return Ok(sources);
         }
-        Ok(vec![self.single(path)?])
+        Ok(vec![self.single(path, Scope::Explicit)?])
     }
 
-    fn single(&mut self, path: &Path) -> Result<Source, String> {
-        let source = match Source::new(path, false) {
+    fn single(&mut self, path: &Path, scope: Scope) -> Result<Source, String> {
+        let source = match Source::new(path, scope) {
             Ok(source) => source,
             Err(error) => {
                 if !path.exists() && !prefix(path).1.to_string_lossy().contains(WILDCARD) {
@@ -457,6 +465,11 @@ impl WatchPlan {
             }
         };
         let real = canonical(&source.base)?;
+        // A rename can replace a link without changing the old target. Register
+        // the name in its own directory as well as the resolved source below.
+        if real != source.base && source.base.is_symlink() {
+            self.pending(&source.base)?;
+        }
         if source.depth == 0 {
             self.pending(path)?;
             self.absent.push(shown(path)?);
@@ -535,10 +548,10 @@ impl WatchPlan {
                     .enumerate()
                     .any(|(up, part)| {
                         let folder = up > 0 || folder;
-                        ignored(part, source.project && up + 1 == depth && folder)
+                        ignored(part, source.scope == Scope::Project && up + 1 == depth && folder)
                             || exclude.cover(part, folder)
                             // The first edit might itself be a newly unignored file.
-                            || (source.project && self.ignore.covers(part, folder)
+                            || (source.scope == Scope::Project && self.ignore.covers(part, folder)
                                 && !self.inherited_changed())
                     })
                 {
@@ -552,10 +565,11 @@ impl WatchPlan {
     }
 }
 
+static RANGE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\{(-?\d+)\.\.(-?\d+)(?:\.\.-?(\d+))?\}").unwrap());
+
 /// {1..3} is short for {1,2,3}, and {01..10..3} for {01,04,07,10}.
 fn ranges(text: &str) -> String {
-    static RANGE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"\{(-?\d+)\.\.(-?\d+)(?:\.\.-?(\d+))?\}").unwrap());
     RANGE
         .replace_all(text, |found: &regex::Captures| {
             let number = |index: usize| {
@@ -572,30 +586,89 @@ fn ranges(text: &str) -> String {
             } else {
                 0
             };
-            let mut all = (from.min(to)..=from.max(to)).collect::<Vec<_>>();
-            if from > to {
-                all.reverse();
+            // Count only the requested steps, even across the full signed range.
+            let direction = if from > to { -1 } else { 1 };
+            let mut all = String::from("{");
+            for offset in (0..=from.abs_diff(to)).step_by(step) {
+                use std::fmt::Write;
+                let value = i64::from(from) + direction * i64::from(offset);
+                if offset > 0 {
+                    all.push(',');
+                }
+                write!(all, "{value:0width$}").unwrap();
             }
-            let all = all
-                .into_iter()
-                .step_by(step)
-                .map(|value| format!("{value:0width$}"));
-            format!("{{{}}}", all.collect::<Vec<_>>().join(","))
+            all.push('}');
+            all
         })
         .into_owned()
 }
 
-/// "fui-{dialog,toast}" is short for both, as in any @source inline().
-fn braces(text: &str) -> Vec<String> {
-    static CHOICES: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^(.*?)\{([^{}]*)\}(.*)$").unwrap());
-    match CHOICES.captures(&ranges(text)) {
-        Some(found) => found[2]
-            .split(',')
-            .flat_map(|choice| braces(&format!("{}{choice}{}", &found[1], &found[3])))
-            .collect(),
-        None => vec![text.to_owned()],
+/// Follow only alternatives that can start with the requested prefix. A utility
+/// like "{hover:,focus:,}bg-{red,blue}-{1..1000}" never needs its ranges expanded.
+fn expand_braces(text: &str, prefix: &str) -> Vec<String> {
+    let literal = || {
+        text.strip_prefix(prefix)
+            .map(str::to_owned)
+            .into_iter()
+            .collect()
+    };
+    let Some((before, rest)) = text.split_once('{') else {
+        return literal();
+    };
+    if !before.starts_with(prefix) && !prefix.starts_with(before) {
+        return Vec::new();
     }
+    // A numeric choice cannot supply a letter. A negative value can supply
+    // the last hyphen, so preserve diagnostics for names like fui{-3..-1}.
+    if let Some(range) = RANGE
+        .find(text)
+        .filter(|range| range.start() == before.len())
+    {
+        if let Some(needed) = prefix.strip_prefix(before)
+            && !needed.is_empty()
+            && !(needed == "-" && range.as_str().contains('-'))
+        {
+            return Vec::new();
+        }
+        let numbers = ranges(range.as_str());
+        let after = &text[range.end()..];
+        return numbers[1..numbers.len() - 1]
+            .split(',')
+            .flat_map(|value| expand_braces(&format!("{before}{value}{after}"), prefix))
+            .collect();
+    }
+    // Split the outermost choice first, keeping nested choices in their branch.
+    let (mut depth, mut start) = (0, 0);
+    let mut choices = Vec::new();
+    for (at, mark) in rest.match_indices(['{', ',', '}']) {
+        match mark {
+            "{" => depth += 1,
+            "}" if depth > 0 => depth -= 1,
+            _ if depth == 0 => {
+                choices.push(&rest[start..at]);
+                start = at + 1;
+                if mark == "}" {
+                    let after = &rest[start..];
+                    return choices
+                        .into_iter()
+                        .flat_map(|choice| {
+                            expand_braces(&format!("{before}{choice}{after}"), prefix)
+                        })
+                        .collect();
+                }
+            }
+            _ => {}
+        }
+    }
+    literal()
+}
+
+fn braces(text: &str) -> Vec<String> {
+    expand_braces(text, "")
+}
+
+fn inline_names(text: &str) -> Vec<String> {
+    expand_braces(text, "fui-")
 }
 
 /// The file that a package has for an import: "exports" first, where a sheet has the
@@ -739,10 +812,7 @@ impl Sheet {
                         line += css[offset..value.start()].matches('\n').count();
                         offset = value.start();
                         for (index, row) in value.as_str().lines().enumerate() {
-                            let names = row.split_whitespace().flat_map(braces);
-                            for name in names
-                                .filter_map(|name| name.strip_prefix("fui-").map(str::to_owned))
-                            {
+                            for name in row.split_whitespace().flat_map(inline_names) {
                                 if !name.is_empty() {
                                     self.include
                                         .entry(name)
@@ -756,7 +826,7 @@ impl Sheet {
                     if !negative {
                         self.sources.extend(plan.source(&path)?);
                     } else if path.exists() || value.as_str().contains(WILDCARD) {
-                        self.sources.push(Source::new(&path, true)?);
+                        self.sources.push(Source::new(&path, Scope::Excluded)?);
                     }
                 }
             } else if let Some(import) = token.name("import").or(token.name("import2")) {
@@ -806,7 +876,7 @@ pub fn discover(
             let automatic = match sheet.automatic.take() {
                 Some(Automatic::Path(path)) => plan.source(&path)?,
                 Some(Automatic::Project) if sheet.positive().next().is_none() => {
-                    plan.source(Path::new("."))?
+                    vec![plan.single(&canonical(Path::new("."))?, Scope::Project)?]
                 }
                 _ => Vec::new(),
             };
@@ -851,6 +921,28 @@ mod tests {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, text).unwrap();
         path
+    }
+
+    #[test]
+    fn inline_choices_keep_nested_prefixes_and_stepped_ranges() {
+        assert_eq!(
+            inline_names("{hover:,}f{oo,u{i,x}}-{toast,date-{picker,range}}"),
+            ["toast", "date-picker", "date-range"]
+        );
+        assert_eq!(inline_names("{bg-{1..100},fui-dialog}"), ["dialog"]);
+        assert!(inline_names("{hover:,focus:,}bg-{red,blue}-{1..1000}").is_empty());
+        assert!(inline_names("fui{1..1000}").is_empty());
+        assert_eq!(inline_names("fui{-3..-1}"), ["3", "2", "1"]);
+        assert_eq!(
+            inline_names("fui-card-{08..01..-3}"),
+            ["card-08", "card-05", "card-02"]
+        );
+        assert_eq!(
+            ranges("{-2147483648..2147483647..2147483647}"),
+            "{-2147483648,-1,2147483646}"
+        );
+        assert_eq!(ranges("{10..-4..3}"), "{10,7,4,1,-2}");
+        assert_eq!(braces("page{01..09..4}"), ["page01", "page05", "page09"]);
     }
 
     #[test]
@@ -1091,8 +1183,7 @@ mod tests {
         let page = write(&site, "legacy.html", "");
         let home = write(&site, "home.html", "");
         let scan = || {
-            let mut source = Source::new(&site, false).unwrap();
-            source.project = true;
+            let source = Source::new(&site, Scope::Project).unwrap();
             let mut plan = WatchPlan::default();
             let mut files = BTreeSet::new();
             Walk {
@@ -1140,8 +1231,7 @@ mod tests {
         }
         let wanted = ["a.php", "views/kept.old.php", "views/vendor/a.php"]
             .map(|name| write(&root, name, ""));
-        let mut source = Source::new(&root, false).unwrap();
-        source.project = true;
+        let source = Source::new(&root, Scope::Project).unwrap();
         let mut sheet = Sheet::default();
         sheet.sources.push(source);
         let mut plan = WatchPlan::default();
@@ -1173,6 +1263,13 @@ mod tests {
             ("_site/.gitignore", false),
         ] {
             assert_eq!(plan.relevant(&root.join(name)), relevant, "{name}");
+        }
+        // An explicitly named folder can overlap the implicit project. Even
+        // with cached ignore rules, new templates in both scopes must be seen.
+        let (named, _) = super::discover(std::slice::from_ref(&root), &mut plan).unwrap();
+        assert_eq!(named.len(), wanted.len() + 3);
+        for name in ["_site/new.php", "vendor/new.php", "views/new.old.php"] {
+            assert!(plan.relevant(&root.join(name)), "{name}");
         }
     }
 

@@ -508,19 +508,53 @@ export default {
       empty.focus();
       key(empty, 'ArrowRight');
       const stayed = tree.ownerDocument.activeElement === empty;
+      const observer = new MutationObserver(() => {});
+      observer.observe(tree, { attributes: true, subtree: true });
       nodes[5].querySelector('[data-part="item"]').click();
+      const writes = observer.takeRecords().length;
+      tree.dispatchEvent(new Event('fui:refresh'));
+      const refresh = observer.takeRecords().length;
+      observer.disconnect();
       const chosen = [...tree.querySelectorAll('[aria-selected="true"]')].map(
         (item) => item.textContent,
       );
       for (const node of nodes) node.remove();
-      return { time, typed, stayed, chosen };
+      return { time, typed, stayed, chosen, writes, refresh };
     });
     assert.ok(probe.time < 500, 'a long list takes ' + Math.round(probe.time) + ' ms');
     assert.ok(probe.typed, 'a field in a row keeps its keys');
     assert.ok(probe.stayed, 'an empty branch has nowhere to go');
     assert.deepEqual(probe.chosen, ['file-4'], 'one item is selected');
+    assert.ok(probe.writes <= 6, 'only selection and the tab stops change');
+    assert.equal(probe.refresh, 0, 'refresh leaves unchanged rows alone');
 
     if (mode === 'HTML') {
+      // Move the tab stop before either tree has focus, then move one with focus.
+      await root.evaluate((tree) => {
+        for (const name of ['AB', 'CD']) {
+          const list = document.createElement('ul');
+          list.dataset.fui = 'tree';
+          list.setAttribute('aria-label', name);
+          list.innerHTML = [...name]
+            .map((value) => `<li data-value="${value}"><div data-part="item">${value}</div></li>`)
+            .join('');
+          tree.after(list);
+        }
+      });
+      const ab = example().getByRole('tree', { name: 'AB', exact: true });
+      const cd = example().getByRole('tree', { name: 'CD', exact: true });
+      const stop = (tree) => tree.locator('[tabindex="0"]');
+      await expect(stop(ab)).toHaveText('A');
+      await expect(stop(cd)).toHaveText('C');
+      await ab.evaluate((tree) => tree.previousElementSibling.append(tree.firstElementChild));
+      await expect(stop(ab)).toHaveText('B');
+      await expect(stop(cd)).toHaveText('C');
+      await stop(cd).focus();
+      await cd.evaluate((tree) => tree.nextElementSibling.append(tree.firstElementChild));
+      await expect(stop(cd)).toHaveText('D');
+      await expect(stop(cd)).toBeFocused();
+      await expect(stop(ab)).toHaveText('B');
+
       // A tree that goes takes along what the script wrote on a row, and not what the page did.
       const left = await root.evaluate(async (tree) => {
         const row = tree.querySelector('[data-part="item"]');
@@ -540,6 +574,8 @@ export default {
       function App() {
         const [without, setWithout] = useState();
         const [open, setOpen] = useState(['Drafts', 'Photographs']);
+        const [multiple, setMultiple] = useState(false);
+        const [picked, setPicked] = useState('Drafts');
         const items = files.filter(({ value }) => value !== without);
         return (
           <>
@@ -547,6 +583,9 @@ export default {
             <button onClick={() => setWithout()}>Show all</button>
             <Tree label="Own state" items={items} defaultSelected="Photographs" />
             <Tree label="App state" items={items} expanded={open} onExpandedChange={setOpen} />
+            <button onClick={() => setMultiple(!multiple)}>Change selection mode</button>
+            <Tree label="Selection" items={files} selection={multiple ? 'multiple' : 'single'}
+              selected={multiple ? ['Contracts/1'] : picked} onSelectedChange={setPicked} />
           </>
         );
       }`,
@@ -576,6 +615,38 @@ export default {
     await expect
       .poll(() => states.evaluateAll((items) => items.map((item) => item.ariaExpanded)))
       .toEqual(['false', 'true', 'true']);
+
+    const selection = app.getByRole('tree', { name: 'Selection' });
+    const change = app.getByRole('button', { name: 'Change selection mode' });
+    await expect(selection.locator('[aria-selected="true"]')).toHaveText('Drafts');
+    await selection.evaluate((tree) => {
+      tree.writes = 0;
+      tree.observer = new MutationObserver((records) => (tree.writes += records.length));
+      tree.observer.observe(tree, { attributes: true, subtree: true });
+    });
+    await branch(selection, 'Photographs').focus();
+    await page.keyboard.press('Space');
+    await expect(selection.locator('[aria-selected="true"]')).toHaveText('Photographs');
+    assert.ok(
+      await selection.evaluate((tree) => {
+        tree.observer.disconnect();
+        return tree.writes <= 6;
+      }),
+      'controlled selection changes only selection and tab stops',
+    );
+    await change.click();
+    await expect(selection).toHaveAttribute('aria-multiselectable', 'true');
+    await expect(selection.locator('[aria-selected]')).toHaveCount(0);
+    await expect(selection.locator('[aria-checked="true"]')).toHaveText([
+      'Contracts',
+      'Contracts 1',
+    ]);
+    await expect(branch(selection, 'Photographs')).toHaveAttribute('aria-checked', 'false');
+    await change.click();
+    await expect(selection).not.toHaveAttribute('aria-multiselectable');
+    await expect(selection.locator('[aria-checked]')).toHaveCount(0);
+    await expect(selection.locator('[aria-selected="true"]')).toHaveText('Photographs');
+    await expect(branch(selection, 'Contracts')).toHaveAttribute('aria-selected', 'false');
   },
 
   resizable: async ({ page, mode, example, expect, assert }) => {

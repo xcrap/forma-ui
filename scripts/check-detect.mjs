@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { globSync, readFileSync } from 'node:fs';
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { buildStyles } from '../packages/tailwind/build.mjs';
 import { detect, expand, unnamedLines } from '../packages/tailwind/detect.mjs';
-import { cases } from './scan-cases.mjs';
+import { cases, propCases } from './scan-cases.mjs';
 import { growth, shapes } from './scan-shapes.mjs';
 
 const check = (text, names) => assert.deepEqual(detect(text), new Set(names), text);
@@ -101,6 +104,21 @@ check(`<button class="button"></button>`, []);
 for (const [file, text, names, lines] of cases) {
   assert.deepEqual(detect(text, file), new Set(names), file);
   assert.deepEqual(unnamedLines(text, file), lines, file);
+}
+for (const [templates, tips] of propCases) {
+  const root = mkdtempSync(join(tmpdir(), 'fui-props-'));
+  try {
+    for (const [file, text] of Object.entries(templates)) {
+      const path = join(root, file);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, text);
+    }
+    const { names, css } = buildStyles({ paths: [root], output: join(root, 'forma.css') });
+    assert.equal(names.has('tooltip'), tips, templates['App.tsx']);
+    assert.equal(css.includes("[data-fui='tooltip']"), tips, templates['App.tsx']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 }
 // An open comment marker in a string must not hide what follows it.
 for (const [file, open] of [

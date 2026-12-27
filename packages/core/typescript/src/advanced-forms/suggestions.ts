@@ -23,7 +23,11 @@ interface SuggestionOptions {
 
 /** Where a folded query stands in a text, whose accents take no room once it is folded. */
 function findIn(text: string, query: string, folded: string) {
-  if (!query || !folded.includes(query)) return;
+  if (!query) return;
+  const start = folded.indexOf(query);
+  if (start < 0) return;
+  // For plain ASCII, folding cannot change the position of a letter.
+  if (/^[\x00-\x7f]*$/.test(text)) return [start, start + query.length];
   const letters = Array.from(text, fold);
   const at = letters.join('').indexOf(query);
   if (at < 0) return;
@@ -84,6 +88,7 @@ export function bindSuggestions(
   input.setAttribute('aria-expanded', 'false');
   let active = -1;
   let matches: HTMLOptionElement[] = [];
+  let rendered: HTMLOptionElement[] | undefined;
   let rows: HTMLElement[] = [];
   const long = longList(list, '[role="option"]');
   const stopFade = watchFade(list, 'Height');
@@ -93,16 +98,11 @@ export function bindSuggestions(
   let shown = false;
   // The text that the last row offers to add, when the page takes new values.
   let created = '';
-  const flyout = bindFlyout(
-    root,
-    input,
-    panel,
-    () => {
-      active = -1;
-      input.removeAttribute('aria-activedescendant');
-    },
-    { reference, whole: reference !== input, shrinks: true },
-  );
+  const flyout = bindFlyout(root, input, panel, () => highlight(-1), {
+    reference,
+    whole: reference !== input,
+    shrinks: true,
+  });
 
   function highlight(index: number, reveal?: boolean) {
     if (index === active) return;
@@ -115,40 +115,70 @@ export function bindSuggestions(
       if (reveal) scrollToRow(list, row);
     } else input.removeAttribute('aria-activedescendant');
   }
-  /** `place` is where the letters that were typed stand in the label. */
-  function rowFor(index: number, label: string, place?: number[], details?: DOMStringMap) {
-    const row = rowOf(doc, list.id, index, false, details, label);
-    if (!place) (row.lastChild as Element).prepend(label);
-    else {
-      const [from, to] = place;
-      const found = doc.createElement('mark');
-      found.textContent = label.slice(from, to);
-      (row.lastChild as Element).prepend(label.slice(0, from), found, label.slice(to));
+  /** Keep the description after the name, even when only the description matches. */
+  function mark(text: Element, label: string, place?: number[]) {
+    const found = text.querySelector('mark');
+    if (!place) {
+      if (found) {
+        found.previousSibling!.nodeValue = label;
+        found.nextSibling!.remove();
+        found.remove();
+      }
+      return;
     }
-    return row;
+    const [from, to] = place;
+    if (found) {
+      found.previousSibling!.nodeValue = label.slice(0, from);
+      found.firstChild!.nodeValue = label.slice(from, to);
+      found.nextSibling!.nodeValue = label.slice(to);
+    } else {
+      const match = doc.createElement('mark');
+      match.append(label.slice(from, to));
+      text.firstChild!.replaceWith(label.slice(0, from), match, label.slice(to));
+    }
   }
   function render(query: string) {
-    rows = matches.map((option, index) => {
+    highlight(-1);
+    // An option can change in place, even in the same turn as the input event.
+    const previous = rendered;
+    const same =
+      !observer.takeRecords().length &&
+      previous?.length === matches.length &&
+      matches.every((option, index) => option === previous[index]);
+    rendered = matches;
+    const size = rows.length;
+    if (!same) rows = [];
+    for (const [index, option] of matches.entries()) {
       const label = nameOf(option);
-      const place = findIn(label, query, nameIn(option, label));
-      const row = rowFor(index, label, place, option.dataset);
-      if (!option.dataset.description && label !== option.value)
-        row.append(part(doc, 'small', 'hint', option.value));
-      if (isCurrent(option)) row.dataset.current = '';
-      if (option.disabled) row.setAttribute('aria-disabled', 'true');
-      return row;
-    });
-    fillList(list, rows, (index) => {
-      const { group } = matches[index].dataset;
-      return group && { key: group, name: group };
-    });
-    if (!created) return long.arrange();
-    const row = rowFor(rows.length, word(root, 'createLabel', { value: created }));
-    row.dataset.create = '';
-    row.prepend(glyph(doc, 'plus'));
-    rows.push(row);
-    list.append(row);
-    long.arrange();
+      if (!same) {
+        const row = rowOf(doc, list.id, index, false, option.dataset, label);
+        row.lastElementChild!.prepend(label);
+        if (!option.dataset.description && label !== option.value)
+          row.append(part(doc, 'small', 'hint', option.value));
+        if (option.disabled) row.setAttribute('aria-disabled', 'true');
+        rows.push(row);
+      }
+      const row = rows[index];
+      row.toggleAttribute('data-current', isCurrent(option));
+      const text = row.querySelector('[data-part="option-text"]')!;
+      mark(text, label, findIn(label, query, nameIn(option, label)));
+    }
+    if (!same)
+      fillList(list, rows, (index) => {
+        const { group } = matches[index].dataset;
+        return group && { key: group, name: group };
+      });
+    if (created) {
+      if (rows.length === matches.length) {
+        const row = rowOf(doc, list.id, rows.length, false);
+        row.dataset.create = '';
+        row.prepend(glyph(doc, 'plus'));
+        rows.push(row);
+        list.append(row);
+      }
+      rows.at(-1)!.lastElementChild!.textContent = word(root, 'createLabel', { value: created });
+    } else if (rows.length > matches.length) rows.pop()!.remove();
+    if (!same || rows.length !== size) long.arrange();
   }
   function show(event?: Event) {
     const again = event?.type === 'click' && shown && flyout.isOpen;
@@ -197,8 +227,6 @@ export function bindSuggestions(
       flyout.close();
       return;
     }
-    active = -1;
-    input.removeAttribute('aria-activedescendant');
     panel.style.setProperty('--_suggestion-width', reference.getBoundingClientRect().width + 'px');
     const wasOpen = flyout.isOpen;
     flyout.open();
@@ -237,10 +265,16 @@ export function bindSuggestions(
   );
   // Suggestions that arrive while the reader waits for them.
   const observer = new MutationObserver(() => {
+    rendered = undefined;
     if (input.matches(':focus') && (flyout.isOpen || !note.hidden)) show();
   });
   observer.observe(root, { attributeFilter: ['data-loading'] });
-  observer.observe(nativeList, { childList: true });
+  observer.observe(nativeList, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    characterData: true,
+  });
   followPointer(list, highlight, listen);
   // Enter should not pick a row that the pointer has already left.
   list.addEventListener('pointerleave', () => highlight(-1), listen);

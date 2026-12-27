@@ -2,9 +2,22 @@
 
 ## Next
 
+### Tailwind and the fui command
+
+1. `fui` and Tailwind now find both choices in expressions such as `node.dataset.fui = 'button' === mode ? 'dialog' : 'alert-dialog'`.
+2. Tooltip styles for Button and Cluster follow named React exports through local files included in the scan.
+3. `fui` scans the same files in an explicit input folder whether you start inside it or outside it. Watch mode now follows a file link when you point it at another file.
+4. `fui check` uses less memory on large React projects and resolves repeated imports faster. Large Tailwind inline ranges also take less memory to scan.
+
 ### Fixed in components
 
 1. **Pillbox** keeps focus on the option you reach with an arrow key, even if the list has just opened. Pressing Space selects that option.
+2. **Gallery** skips disabled items when you hold Shift to select a range, even if you click the edge of a checkbox.
+3. **Gallery** and **Gallery viewer** keep the picture, download and address together when links change or move, even for pictures loaded in advance.
+4. **Sidebar** releases the rest of the page when changing its breakpoint turns an open sheet into a desktop panel.
+5. **Tree** reports the right selection to screen readers when switching between single and multiple selection. Moving an item to another tree keeps both trees reachable with Tab.
+6. **Table** opens faster with many resizable columns. Moving or removing columns no longer leaves a resize handle on the last column.
+7. **Autocomplete** reuses matching options as you type, and selecting a row in a large **Tree** takes less work.
 
 ## 0.4.0 (2026-12-27)
 

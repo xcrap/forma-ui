@@ -23,6 +23,8 @@ type Middle = Point & { spread: number };
 type Box = { width: number; height: number; left: number; top: number };
 interface Slide {
   link: HTMLAnchorElement;
+  href: string;
+  value: string;
   box: HTMLElement;
   frame: HTMLElement;
   picture: HTMLImageElement;
@@ -137,7 +139,7 @@ export function createLightbox(
   let links: HTMLAnchorElement[] = [];
   let index = -1;
   let player: ReturnType<typeof playback> | undefined;
-  const times = new Map<HTMLAnchorElement, number>();
+  const times = new Map<HTMLAnchorElement, { href: string; time: number }>();
   let leaving = false;
   let slides = new Map<number, Slide>();
   let room = { width: 0, height: 0, left: 0, top: 0 };
@@ -235,7 +237,15 @@ export function createLightbox(
     picture.alt = small?.alt || captionOf(link) || valueOf(link, at);
     picture.draggable = false;
     const { width, height } = link.dataset;
-    const slide: Slide = { link, box, frame, picture, video: isVideo(link) };
+    const slide: Slide = {
+      link,
+      href: link.href,
+      value: valueOf(link, at),
+      box,
+      frame,
+      picture,
+      video: isVideo(link),
+    };
     slide.size =
       Number(width) && Number(height)
         ? { width: Number(width), height: Number(height), known: true }
@@ -270,12 +280,13 @@ export function createLightbox(
   async function load(slide: Slide, eager?: boolean) {
     if (slide.video) {
       if (!eager || player || slide.failed || !slide.link.isConnected) return;
+      const resume = times.get(slide.link);
       player = playback({
         dialog,
         frame: slide.frame,
         link: slide.link,
         name: slide.picture.alt,
-        time: times.get(slide.link) ?? 0,
+        time: resume?.href === slide.href ? resume.time : 0,
         say,
         control,
         measure(width, height) {
@@ -324,7 +335,7 @@ export function createLightbox(
   }
   function unload() {
     if (!player) return;
-    times.set(here().link, player.destroy());
+    times.set(here().link, { href: here().href, time: player.destroy() });
     player = undefined;
   }
   const problem = (slide: Slide) => say(slide.video ? 'videoFailedLabel' : 'failedLabel');
@@ -449,7 +460,11 @@ export function createLightbox(
     fillStage();
     dialog.focus({ preventScroll: true });
     tell();
-    changes.observe(root, { childList: true, subtree: true });
+    changes.observe(root, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['href', 'id', 'data-kind', 'data-value', 'data-download', 'data-viewer'],
+    });
     dialog.setAttribute('data-shown', '');
     lift(here());
     const start = !motionless.matches && aim();
@@ -476,34 +491,53 @@ export function createLightbox(
       links = links.toSpliced(index, 0, shown.link);
     }
     const before = slides;
-    slides = new Map<number, Slide>();
+    // A framework may reuse a link for different media. Keep the player and its
+    // cached image only while the link still points to the same file.
+    const stale = (slide: Slide, link: HTMLAnchorElement) =>
+      slide.href !== link.href || slide.video !== isVideo(link);
     const place = find(shown, index);
+    if (stale(shown, links[place])) {
+      unload();
+      if (!leaving) {
+        motion.stop();
+        Object.assign(state, still);
+      }
+    }
+    slides = new Map<number, Slide>();
     for (const [at, slide] of before) {
       const to = slide === shown ? place : find(slide, at);
-      if (to < 0 || (to === place && slide !== shown)) {
+      if (to < 0 || (to === place && slide !== shown) || stale(slide, links[to])) {
         slide.box.remove();
         continue;
       }
       slide.link = links[to];
+      slide.value = valueOf(slide.link, to);
       slides.set(to, slide);
     }
     index = place;
+    fillStage();
   }
-  const changes = new win.MutationObserver((all) => {
+  function refresh(all: MutationRecord[], target?: HTMLAnchorElement) {
     if (!here()) return;
     const isWhole = stage.isConnected;
     if (isWhole && all.every(({ target }) => dialog.contains(target))) return;
-    recount();
     // The page has replaced everything around it as well, and nobody can see it any more.
     if (!isWhole) {
       dialog.close();
       return end();
     }
-    fillStage();
+    const previousIndex = index;
+    const { href, value } = here();
+    recount();
+    // A synchronous set-view will announce its own destination.
+    if (target && target !== here().link) return;
     draw();
     lift(here());
     tell();
-  });
+    if (index !== previousIndex || href !== here().href || value !== here().value)
+      onChange(index, here().link);
+  }
+  const changes = new win.MutationObserver((all) => refresh(all));
 
   /** Another picture. It slides in when it is beside this one and somebody pushed it there. */
   function go(to: number, { instant = true, speed }: ShowOptions = {}) {
@@ -982,9 +1016,16 @@ export function createLightbox(
       return stage.isConnected;
     },
     show(at: number, { reason, instant = true }: ShowOptions = {}) {
-      links = linksOf(root);
-      if (dialog.open && !leaving) go(at, { instant });
-      else if (!dialog.open) open(at, { reason });
+      const current = linksOf(root);
+      if (dialog.open && !leaving) {
+        // A page can reorder links and request an index before the observer runs.
+        const target = current[at];
+        refresh(changes.takeRecords(), target);
+        go(links.indexOf(target), { instant });
+      } else if (!dialog.open) {
+        links = current;
+        open(at, { reason });
+      }
     },
     leave,
     destroy() {

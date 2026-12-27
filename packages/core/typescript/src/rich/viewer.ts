@@ -52,18 +52,22 @@ export function enhanceViewer(root: HTMLElement) {
   const named = 'address' in root.dataset;
   // The address before this one is the page without a picture.
   let pushed = false;
+  let currentHash: string | null | undefined;
   let restoration: ScrollRestoration;
   const indexNow = () =>
     linksOf(root).findIndex((link, index) => hashOf(link, index) === win.location.hash);
   function write(hash?: string | null) {
     const { history, location } = win;
+    // A rename or removal can leave the open picture's old address out of the list.
+    const ours = currentHash === location.hash || indexNow() >= 0;
+    currentHash = hash;
     if (!hash) {
-      if (indexNow() < 0) return;
+      if (!ours) return;
       if (pushed) return history.back();
       return history.replaceState(history.state, '', location.pathname + location.search);
     }
     if (location.hash === hash) return;
-    if (indexNow() >= 0) return history.replaceState(history.state, '', hash);
+    if (ours) return history.replaceState(history.state, '', hash);
     // Back leads to the picture that was seen last, and not to where the page stood before.
     restoration = history.scrollRestoration;
     history.scrollRestoration = 'manual';
@@ -75,6 +79,7 @@ export function enhanceViewer(root: HTMLElement) {
     if (index >= 0) return void show(index, { instant });
     if (pushed) win.history.scrollRestoration = restoration;
     pushed = false;
+    currentHash = undefined;
     leave();
   }
 

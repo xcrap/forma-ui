@@ -85,6 +85,25 @@ async function checkSteps({ page, example }) {
     'dawn',
     null,
   ]);
+
+  // Updating the existing link invalidates both a preloaded neighbor and the active image.
+  await links.first().click();
+  await expect(dialog.locator('[data-part="slide"][data-loaded]')).toHaveCount(2);
+  const change = (name) =>
+    links.nth(1).evaluate((link, next) => {
+      link.href = link.href.replace(/[^/]+$/, next);
+      link.querySelector('img').src = link.href;
+    }, name);
+  const image = pictureOf(dialog).locator('img:not([data-part="stand-in"])');
+  await change('night.webp');
+  await page.keyboard.press('ArrowRight');
+  await expect(image).toHaveAttribute('src', /night\.webp$/);
+  await expect(save).toHaveAttribute('href', /night\.webp$/);
+  await change('dawn.webp');
+  await expect(image).toHaveAttribute('src', /dawn\.webp$/);
+  await expect(save).toHaveAttribute('href', /dawn\.webp$/);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 }
 
 /** The row follows the pointer, and at its ends it gives way and comes back. */
@@ -396,6 +415,25 @@ async function checkAddress({ page }) {
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect.poll(hash).toBe('');
+  // The page can move the open link and set its new index in the same turn.
+  const restoration = () => page.evaluate(() => history.scrollRestoration);
+  const before = await restoration();
+  await page.locator('#dawn').click();
+  await expect.poll(hash).toBe('#photo=dawn');
+  await page.locator('[data-viewer]').evaluate((group) => {
+    group.prepend(group.querySelector('#dusk').parentElement);
+    group.dispatchEvent(new CustomEvent('fui:set-view', { detail: { index: 2 } }));
+  });
+  await expect(dialog.locator('[data-part="count"]')).toHaveText('3 of 3');
+  await expect(caption).toHaveText('Picture of dawn');
+  await page.locator('#dawn').evaluate((link) => (link.id = 'sunrise'));
+  await expect.poll(hash).toBe('#photo=sunrise');
+  await page.locator('#sunrise').evaluate((link) => (link.dataset.value = 'morning'));
+  await expect.poll(hash).toBe('#photo=morning');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect.poll(hash).toBe('');
+  await expect.poll(restoration).toBe(before);
   // Somebody has sent it.
   await page.goto(page.url() + '#photo=sunset');
   await page.reload();

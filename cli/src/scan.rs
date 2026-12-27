@@ -2,8 +2,8 @@
 use regex::{Match, Regex};
 use serde_json::Value;
 use std::borrow::Cow;
-use std::collections::{BTreeSet, HashMap, HashSet};
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
 // Compile once, even when a watch build scans thousands of small files.
@@ -216,6 +216,25 @@ fn ahead(text: &str, start: usize, length: usize) -> &str {
     &text[start..end]
 }
 
+const COMPARED: [&str; 3] = ["==", "!=", "<>"];
+
+// A comment or a type assertion can stand between a string and its operator.
+fn following(text: &str) -> &str {
+    let text = text.trim_start();
+    if !text.starts_with('/') && !text.starts_with("as") {
+        return text;
+    }
+    let end = pattern!(r"^(?:(?:/\*(?s:.*?)\*/|//[^\n]*|as\s+const\b)\s*)+")
+        .find(text)
+        .map_or(0, |item| item.end());
+    &text[end..]
+}
+
+fn comparison(text: &str) -> bool {
+    COMPARED.iter().any(|op| text.starts_with(op))
+        || pattern!(r"^(?:in|instanceof)\b").is_match(text)
+}
+
 /// The names that an expression spells out, as 'card' or as :card in Ruby.
 fn literals(value: &str) -> impl Iterator<Item = &str> {
     // Lookup keys and operands in a comparison do not become component names.
@@ -225,11 +244,10 @@ fn literals(value: &str) -> impl Iterator<Item = &str> {
             let name = found.get(1).or(found.get(2)).unwrap();
             let quoted = found.get(1).is_some();
             let prefix = value[..name.start() - 1].trim_end();
-            let suffix = value[name.end() + usize::from(quoted)..].trim_start();
+            let suffix = following(&value[name.end() + usize::from(quoted)..]);
             if quoted && value.as_bytes()[name.start() - 1] != value.as_bytes()[name.end()]
-                || ["==", "!=", "<>"]
-                    .iter()
-                    .any(|op| prefix.ends_with(op) || suffix.starts_with(op))
+                || COMPARED.iter().any(|op| prefix.ends_with(op))
+                || comparison(suffix)
             {
                 return None;
             }
@@ -317,6 +335,7 @@ pub fn expression(text: &str, start: usize, length: usize, joined: bool) -> &str
                     .trim_end()
                     .ends_with(['=', '?', ':', '&', '|', '+'])
                     && !rest.starts_with(['?', ':', '.', '&', '|', '+'])
+                    && !comparison(following(rest))
                 {
                     break;
                 }
@@ -512,16 +531,26 @@ fn hashes(text: &str) -> (Vec<(usize, usize)>, BTreeSet<&str>) {
 /// The expression that a property gets here, or nothing when it is a comparison or a type.
 fn value(text: &str, start: usize) -> Option<&str> {
     let rest = ahead(text, start, 200);
-    // A string with a name to fill in, or with something added to it.
-    let open = pattern!(r#"^["'`][^"'`\n]*(?:[{$%]|["'`]\s*[.+])"#);
     let other = pattern!(
         r"^(?:$|[=>]|(?:string|number|boolean|any|unknown|never|undefined|null|nil|None|str|true|false)\b)"
     );
-    if rest.starts_with(['"', '\'', '`']) && !open.is_match(rest) {
-        let plain = pattern!(r#"^["'`][a-z][a-z0-9-]*["'`]"#).find(rest);
-        return plain.map(|plain| plain.as_str());
+    if other.is_match(rest) {
+        return None;
     }
-    (!other.is_match(rest)).then(|| operand(text, start, false))
+    // In Pug and Slim a word can follow a complete string. An operator continues it.
+    if let Some(plain) = pattern!(r#"^["'`][^"'`\n{$%]*["'`]"#).find(rest) {
+        let next = following(&text[start + plain.end()..]);
+        // Begin at the operator, past any commas or quotes inside the comment.
+        if comparison(next) {
+            return Some(operand(text, text.len() - next.len(), false));
+        }
+        if pattern!(r"(?i)^(?:$|[;,\]})]|\w|</script\b)").is_match(next) {
+            return pattern!(r#"^["'`][a-z][a-z0-9-]*["'`]$"#)
+                .find(plain.as_str())
+                .map(|name| name.as_str());
+        }
+    }
+    Some(operand(text, start, false))
 }
 
 /// Add the names in this markup, and return the places where one is only known at runtime.
@@ -572,7 +601,10 @@ fn markup(text: &str, names: &mut BTreeSet<String>, file: &Path) -> Vec<usize> {
         r#"(?i)(?:\bdata-fui["'`]?\s*(?:[:,]|=>)?|\bfui\s*:)\s*["'`]([a-z][a-z0-9-]*)["'`]"#
     );
     for found in property.captures_iter(text) {
-        names.insert(found[1].to_owned());
+        let next = following(&text[found.get(0).unwrap().end()..]);
+        if !comparison(next) {
+            names.insert(found[1].to_owned());
+        }
     }
     let assigned = pattern!(
         r#"(?i)(?:\bdataset\s*(?:\??\.\s*fui|(?:\?\.\s*)?\[\s*['"`]fui['"`]\s*\])\s*(?:\|\||\?\?|&&)?=|attr(?:ibute)?(?:NS)?\s*(?:\?\.\s*)?\(\s*(?:null\s*,\s*)?\{?\s*['"`]data-fui['"`]\s*,|['"`]data-fui['"`](?:\s*(?::|=>)|\]:|\s*\]\s*(?:\|\||\?\?|&&)?=)|\bdata_fui\s*(?::|=>|=))\s*"#
@@ -761,18 +793,20 @@ pub struct Template {
     pub hints: Hints,
     /// The lines that need --include, because their names are only known at runtime.
     pub unnamed: Vec<usize>,
+    props: Option<Box<ReactProps>>,
 }
 
 impl Template {
     pub fn parse(text: &str, file: &Path, aliases: &Value) -> Self {
         let mut styles = BTreeSet::new();
-        let (behaviors, unnamed) = detect(text, file, &mut styles, aliases);
+        let (behaviors, unnamed, props) = detect(text, file, &mut styles, aliases);
         let hints = Hints::read(text, &behaviors);
         Self {
             styles,
             behaviors,
             hints,
             unnamed,
+            props,
         }
     }
 }
@@ -785,7 +819,7 @@ fn detect(
     file: &Path,
     names: &mut BTreeSet<String>,
     aliases: &Value,
-) -> (BTreeSet<String>, Vec<usize>) {
+) -> (BTreeSet<String>, Vec<usize>, Option<Box<ReactProps>>) {
     // Quotes can be written for another language: \" and \\\" in a string, \u0022 or &quot;.
     let text = pattern!(r#"\\+(["'])"#).replace_all(text, "$1");
     let text = pattern!(r"(?i)\\u002[27]|&(?:quot|apos|#0*3[49]|#x2[27]);").replace_all(&text, "'");
@@ -804,8 +838,9 @@ fn detect(
     if pattern!(r"(?i)<progress\b").is_match(&text) {
         behaviors.insert("progress".into());
     }
+    let mut dynamic = Vec::new();
     if text.contains("formafui/react") {
-        unknown.extend(imports(&text, names, aliases));
+        unknown.extend(imports(&text, names, aliases, &mut dynamic));
     }
     // These scripts create their own markup, even when imported apart from a component.
     let toast = pattern!(r"[{,.]\s*(?:notify|toastBehaviors)\b").is_match(&text);
@@ -820,12 +855,11 @@ fn detect(
             names.insert("tooltip".into());
         }
     }
-    if (names.contains("cluster") && pattern!(r"\btips\b").is_match(&text))
-        || (names.contains("button") && pattern!(r"\bcopy(?:From)?\s*=").is_match(&text))
-    {
-        names.insert("tooltip".into());
-    }
-    (behaviors, lines_at(&text, unknown))
+    (
+        behaviors,
+        lines_at(&text, unknown),
+        ReactProps::read(&text, names, dynamic),
+    )
 }
 
 /// { Button, Tabs as T }, with comments that can have brackets of their own.
@@ -970,6 +1004,278 @@ fn statements(text: &str) -> Vec<(usize, Option<&str>)> {
     result
 }
 
+// Keep just the named links between scanned files, never the source of a template.
+#[derive(Default)]
+struct ReactProps {
+    exports: Links,
+    stars: Vec<String>,
+    uses: HashSet<(String, String, &'static str)>,
+}
+
+type Links = HashMap<String, (String, String)>;
+
+fn bind(target: &mut Links, source: &str, binding: &str, member: &str) {
+    if !binding.starts_with('{') {
+        target.insert(binding.to_owned(), (source.to_owned(), member.to_owned()));
+        return;
+    }
+    let items = pattern!(r"(?s)/\*.*?\*/|//[^\n]*").replace_all(&binding[1..binding.len() - 1], "");
+    for item in items.split(',') {
+        let item = item.split_once('=').map_or(item, |(key, _)| key);
+        let mut words = item
+            .split(|c: char| c.is_whitespace() || c == ':')
+            .filter(|part| !part.is_empty() && *part != "as");
+        let Some(original) = words.next() else {
+            continue;
+        };
+        if original != "type" {
+            let alias = words.next().unwrap_or(original);
+            target.insert(alias.to_owned(), (source.to_owned(), original.to_owned()));
+        }
+    }
+}
+
+impl ReactProps {
+    fn read(
+        text: &str,
+        names: &mut BTreeSet<String>,
+        dynamic: Vec<(&str, &str)>,
+    ) -> Option<Box<Self>> {
+        let props = pattern!(r"\b(?:copy(?:From)?|tips)\b").is_match(text);
+        if !props && !text.contains("export") {
+            return None;
+        }
+        let mut result = Self::default();
+        let mut locals = Links::new();
+        for (binding, member) in dynamic {
+            bind(&mut locals, "formafui/react", binding, member);
+        }
+        for item in pattern!(r#"\bimport\s+([\w$\p{L}]+)\s+from\s*["'`]([^"'`\n]+)["'`]"#)
+            .captures_iter(text)
+        {
+            bind(&mut locals, &item[2], &item[1], "default");
+        }
+        for item in
+            pattern!(r#"\bexport\s*\*\s*from\s*["'`](\.[^"'`\n]*)["'`]"#).captures_iter(text)
+        {
+            result.stars.push(item[1].to_owned());
+        }
+        let head = pattern!(
+            r"\b(import|export)(?:\s+([\w$\p{L}]+)\s*,)?\s*(?:\{|\*\s*as\s+([\w$\p{L}]+))"
+        );
+        let from = pattern!(r#"^\s*from\s*["'`]([^"'`\n]+)["'`]"#);
+        let mut lists = Lists::new(text);
+        for found in head.captures_iter(text) {
+            let start = found.get(0).unwrap().end();
+            let (binding, end) = if let Some(alias) = found.get(3) {
+                (alias.as_str(), start)
+            } else if let Some(end) = lists.end(start) {
+                (&text[start - 1..end], end)
+            } else {
+                continue;
+            };
+            let source = from
+                .captures(&text[end..])
+                .and_then(|item| item.get(1))
+                .map_or("", |name| name.as_str());
+            if &found[1] == "export" {
+                bind(&mut result.exports, source, binding, "*");
+            } else if !source.is_empty() {
+                if let Some(default) = found.get(2) {
+                    bind(&mut locals, source, default.as_str(), "default");
+                }
+                bind(&mut locals, source, binding, "*");
+            }
+        }
+
+        // Follow simple aliases, destructuring and React.memo in declaration order.
+        let alias = pattern!(
+            r#"(?:\b(?:const|let|var)\s+|,\s*)(\{[^{}]*\}|[\w$\p{L}]+)\s*(?::[^;=,\n]*)?=\s*(?:(?:React\.)?memo\s*\(\s*)?([\w$\p{L}]+)(?:\s*\??\.\s*([\w$\p{L}]+)|\s*\[\s*["'`]([\w$\p{L}]+)["'`]\s*\])?"#
+        );
+        for item in alias.captures_iter(text) {
+            let Some((source, original)) = locals.get(&item[2]).cloned() else {
+                continue;
+            };
+            if !pattern!(r"^[^\S\n]*(?:$|[;,\n})]|as\b|satisfies\b|/[*/])")
+                .is_match(&text[item.get(0).unwrap().end()..])
+            {
+                continue;
+            }
+            let member = item.get(3).or(item.get(4));
+            if original == "*" || (member.is_none() && !item[1].starts_with('{')) {
+                bind(
+                    &mut locals,
+                    &source,
+                    &item[1],
+                    member.map_or(&original, |m| m.as_str()),
+                );
+            }
+        }
+        result.exports.retain(|_, link| {
+            if link.0.is_empty() {
+                let Some(import) = locals.get(&link.1) else {
+                    return false;
+                };
+                *link = import.clone();
+            }
+            true
+        });
+        // Only a prop on the imported opening tag counts, not a local component's "copy".
+        if props && !locals.is_empty() {
+            // A factory or spread can provide tips without a literal JSX attribute.
+            if names.contains("cluster")
+                && pattern!(r"\btips\s*:|[,{]\s*tips\s*[,}]").is_match(text)
+                && pattern!(r"\bcreateElement\s*\(|\{\s*\.\.\.").is_match(text)
+            {
+                names.insert("tooltip".into());
+            }
+            let wrapped: HashSet<_> = pattern!(
+                r"\b(?:const|let|var)\s+([\w$]+)\s*=\s*(?:\{|(?:React\.)?(?:lazy|dynamic)\s*\()"
+            )
+            .captures_iter(text)
+            .map(|item| item.get(1).unwrap().as_str())
+            .collect();
+            let token = pattern!(
+                r#""[^"\n]*"|\w'|'[^'\n]*'|<([\w$.\p{L}]+)|[{}<>]|\s(tips\b|copy(?:From)?\s*=)"#
+            );
+            let mut tags = Vec::new();
+            let mut tag = None;
+            for part in token.captures_iter(text) {
+                match &part[0] {
+                    "{" => tags.push(tag.take()),
+                    "}" => tag = tags.pop().flatten(),
+                    mark if mark.starts_with('<') || mark == ">" => tag = part.get(1),
+                    _ => {
+                        let (Some(tag), Some(prop)) = (tag, part.get(2)) else {
+                            continue;
+                        };
+                        let (owner, style) = if prop.as_str() == "tips" {
+                            ("Cluster", "cluster")
+                        } else {
+                            ("Button", "button")
+                        };
+                        let mut parts = tag.as_str().split('.');
+                        let local = parts.next().unwrap();
+                        let member = parts.next();
+                        let Some((source, original)) = locals.get(local) else {
+                            // Be conservative for same-file wrappers whose implementation is dynamic.
+                            if wrapped.contains(local)
+                                && member.is_none_or(|key| {
+                                    locals.get(key).is_some_and(|link| link.1 == owner)
+                                })
+                                && names.contains(style)
+                            {
+                                names.insert("tooltip".into());
+                            }
+                            continue;
+                        };
+                        let name = if original == "*" {
+                            let Some(member) = member else { continue };
+                            member
+                        } else {
+                            original
+                        };
+                        if source == "formafui/react" || source.starts_with("formafui/react/") {
+                            if name == owner {
+                                names.insert("tooltip".into());
+                            }
+                        } else if source.starts_with('.') {
+                            result.uses.insert((source.clone(), name.to_owned(), owner));
+                        }
+                    }
+                }
+            }
+        }
+        (!result.exports.is_empty() || !result.uses.is_empty() || !result.stars.is_empty())
+            .then(|| Box::new(result))
+    }
+}
+
+/// Match relative imports to this build's inputs only, including ./ui.js written for ./ui.ts.
+pub fn react_styles(templates: &BTreeMap<PathBuf, Template>, names: &mut BTreeSet<String>) {
+    if names.contains("tooltip") || !(names.contains("button") || names.contains("cluster")) {
+        return;
+    }
+    let base = |path: &Path| {
+        if path
+            .extension()
+            .and_then(|kind| kind.to_str())
+            .is_some_and(|kind| {
+                matches!(
+                    kind,
+                    "ts" | "tsx" | "js" | "jsx" | "mts" | "cts" | "mjs" | "cjs"
+                )
+            })
+        {
+            path.with_extension("")
+        } else {
+            path.to_owned()
+        }
+    };
+    let modules = templates
+        .iter()
+        .filter_map(|(path, template)| Some((path, template.props.as_ref()?)));
+    let mut files = HashMap::new();
+    for (path, _) in modules.clone() {
+        files
+            .entry(base(path))
+            .and_modify(|entry| *entry = None)
+            .or_insert(Some(path));
+    }
+    for (file, module) in modules {
+        for (source, name, owner) in &module.uses {
+            let mut pending = vec![(file, source, name)];
+            let mut seen = HashSet::new();
+            while let Some((path, source, name)) = pending.pop() {
+                if name == owner
+                    && (source == "formafui/react" || source.starts_with("formafui/react/"))
+                {
+                    names.insert("tooltip".into());
+                    return;
+                }
+                if !source.starts_with('.') {
+                    continue;
+                }
+                let mut target = path.parent().unwrap_or(Path::new("")).to_owned();
+                for part in Path::new(source).components() {
+                    match part {
+                        Component::CurDir => {}
+                        Component::ParentDir => {
+                            target.pop();
+                        }
+                        part => target.push(part),
+                    }
+                }
+                let base = base(&target);
+                let Some(next) = templates
+                    .get_key_value(&target)
+                    .map(|(path, _)| path)
+                    .or_else(|| {
+                        files
+                            .get(&base)
+                            .or_else(|| files.get(&base.join("index")))
+                            .copied()
+                            .flatten()
+                    })
+                else {
+                    continue;
+                };
+                if !seen.insert(next) {
+                    continue;
+                }
+                let Some(module) = templates[next].props.as_ref() else {
+                    continue;
+                };
+                if let Some((from, original)) = module.exports.get(name) {
+                    pending.push((next, from, original));
+                } else if name != "default" {
+                    pending.extend(module.stars.iter().map(|star| (next, star, name)));
+                }
+            }
+        }
+    }
+}
+
 /// The icons that a stylesheet draws itself, with a rule for [data-icon="rocket"].
 pub fn icons(css: &str) -> impl Iterator<Item = String> {
     pattern!(r#"\[\s*data-icon\s*=\s*["']?([\w-]+)["']?\s*\]"#)
@@ -979,7 +1285,12 @@ pub fn icons(css: &str) -> impl Iterator<Item = String> {
 
 /// Add what is imported from Forma, and return the places that do not say which
 /// components.
-fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> Vec<usize> {
+fn imports<'a>(
+    text: &'a str,
+    names: &mut BTreeSet<String>,
+    aliases: &Value,
+    dynamic: &mut Vec<(&'a str, &'a str)>,
+) -> Vec<usize> {
     // Each place, with the list of names or the variable that it gives.
     let mut places = statements(text);
     let mut unknown = Vec::new();
@@ -1029,9 +1340,16 @@ fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> Vec<usi
         {
             continue;
         }
+        let variable = || {
+            target
+                .captures(before)
+                .and_then(|all| all.get(1).or(all.get(2)))
+                .map(|given| given.as_str())
+        };
         if let Some(callback) = then.captures(rest) {
             // lazy(() => import('formafui/react').then((m) => ({ default: m.DatePicker })))
             let given = callback.get(1).unwrap().as_str();
+            dynamic.push((given, "*"));
             let known = if given.starts_with('{') {
                 bindings(names, aliases, given)
             } else {
@@ -1046,11 +1364,15 @@ fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> Vec<usi
         {
             // (await import('formafui/react')).DatePicker
             include(names, aliases, &member[1]);
+            if let Some(binding) = variable() {
+                dynamic.push((binding, member.get(1).unwrap().as_str()));
+            }
         } else {
-            let given = target
-                .captures(before)
-                .and_then(|all| all.get(1).or(all.get(2)));
-            places.push((place.start(), given.map(|given| given.as_str())));
+            let given = variable();
+            if let Some(binding) = given {
+                dynamic.push((binding, "*"));
+            }
+            places.push((place.start(), given));
         }
     }
 
@@ -1187,6 +1509,19 @@ mod tests {
             let found = Template::parse(&text, file, &cases["aliases"]);
             assert_eq!(json!(found.styles), case["names"], "{}", case["file"]);
             assert_eq!(json!(found.unnamed), case["lines"], "{}", case["file"]);
+        }
+        for case in cases["propCases"].as_array().unwrap() {
+            let mut templates = BTreeMap::new();
+            let mut names = BTreeSet::new();
+            for (file, text) in case[0].as_object().unwrap() {
+                let path = PathBuf::from(file);
+                let found = Template::parse(text.as_str().unwrap(), &path, &cases["aliases"]);
+                names.extend(found.styles.iter().cloned());
+                assert!(found.behaviors.is_empty());
+                templates.insert(path, found);
+            }
+            react_styles(&templates, &mut names);
+            assert_eq!(names.contains("tooltip"), case[1], "{case}");
         }
     }
 

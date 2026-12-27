@@ -524,9 +524,8 @@ impl Module {
             return Some(&What::Other);
         }
         let near = all.iter().filter(|one| one.from <= at && at <= one.to);
-        let near = near.collect::<Vec<_>>();
-        let from = near.iter().map(|one| one.from).max()?;
-        let mut near = near.into_iter().filter(|one| one.from == from);
+        let from = near.clone().map(|one| one.from).max()?;
+        let mut near = near.filter(|one| one.from == from);
         let first = near.next()?;
         Some(near.next().map_or(&first.what, |_| &What::Other))
     }
@@ -540,6 +539,30 @@ impl Module {
             || next.starts_with([';', ',', ')', ']', '}'])
             || ["as", "satisfies"].contains(&word(next, 0))
             || line && next.starts_with(|c: char| c.is_alphabetic() || "<@_$".contains(c))
+    }
+
+    /// Where the value starts and whether it is a complete reference.
+    fn expression(&self, at: usize) -> (usize, Option<&str>) {
+        let named = pattern!(r"^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*");
+        let at = match self.code[at..].strip_prefix("Object.freeze(") {
+            Some(rest) => skip(&self.code, self.code.len() - rest.len()),
+            None => at,
+        };
+        let name = named
+            .find(&self.code[at..])
+            .filter(|name| self.closed(at + name.end()));
+        (at, name.map(|name| name.as_str()))
+    }
+
+    /// A local function or parameter cannot be a library component. Keep aliases and
+    /// object members for the project pass, which can follow them through other files.
+    pub fn may_import(&self, name: &str, at: usize) -> bool {
+        let first = name.split('.').next().unwrap().trim_end_matches('?');
+        match self.binding(first, at) {
+            Some(What::Import(..)) => true,
+            Some(What::Value(place)) => name.contains('.') || self.expression(*place).1.is_some(),
+            _ => false,
+        }
     }
 
     /// The text in quotes that starts here.
@@ -606,6 +629,8 @@ pub struct Modules {
     objects: HashMap<(PathBuf, usize), Rc<Object>>,
     exported: HashMap<(PathBuf, String), Option<Meaning>>,
     configs: HashMap<PathBuf, Rc<Vec<Paths>>>,
+    // Resolution (including misses) is shared by importers in one directory for this check.
+    targets: HashMap<(PathBuf, String), Option<PathBuf>>,
     // What the question of now went through, so that a circle ends.
     seen: HashSet<(PathBuf, String)>,
     depth: usize,
@@ -663,14 +688,9 @@ impl Modules {
 
     /// The expression here, or what it names.
     pub fn follow(&mut self, module: &Module, at: usize) -> Option<Meaning> {
-        let named = pattern!(r"^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)*");
-        let at = match module.code[at..].strip_prefix("Object.freeze(") {
-            Some(rest) => skip(&module.code, module.code.len() - rest.len()),
-            None => at,
-        };
-        match named.find(&module.code[at..]) {
-            Some(name) if module.closed(at + name.end()) => self.find(module, name.as_str(), at),
-            _ => Some(Meaning::Value(module.path.clone(), at)),
+        match module.expression(at) {
+            (at, Some(name)) => self.find(module, name, at),
+            (at, None) => Some(Meaning::Value(module.path.clone(), at)),
         }
     }
 
@@ -743,8 +763,18 @@ impl Modules {
             return Some(Target::Library);
         }
         let folder = from.parent()?;
+        let key = (folder.to_owned(), source.to_owned());
+        if let Some(path) = self.targets.get(&key) {
+            return path.clone().map(Target::File);
+        }
+        let path = self.resolve(folder, source);
+        self.targets.insert(key, path.clone());
+        path.map(Target::File)
+    }
+
+    fn resolve(&mut self, folder: &Path, source: &str) -> Option<PathBuf> {
         if source.starts_with("./") || source.starts_with("../") || [".", ".."].contains(&source) {
-            return file(&folder.join(source)).map(Target::File);
+            return file(&folder.join(source));
         }
         let mut found = None;
         for config in self.config(folder).iter() {
@@ -755,7 +785,7 @@ impl Modules {
             }
             found = found.or(path);
         }
-        found.map(Target::File)
+        found
     }
 
     /// The nearest tsconfig.json, or the ones that it is divided into.
@@ -939,5 +969,47 @@ impl Paths {
             return places.find_map(|place| file(Path::new(&place)));
         }
         file(&self.base.as_ref()?.join(source))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn import_targets_are_shared_only_within_one_folder_and_check() {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path().canonicalize().unwrap();
+        let other = root.join("other");
+        fs::create_dir(&other).unwrap();
+        fs::write(
+            root.join("tsconfig.json"),
+            r#"{"compilerOptions":{"paths":{"@ui":["./ui"]}}}"#,
+        )
+        .unwrap();
+        let first = root.join("a.tsx");
+        let second = root.join("b.tsx");
+        let mut modules = Modules::default();
+        assert!(modules.target(&first, "./ui").is_none());
+        let ui = root.join("ui.ts");
+        fs::write(&ui, "export { Icon as Glyph } from 'formafui/react';").unwrap();
+        assert!(modules.target(&second, "./ui").is_none());
+        let page = Module::read(first, "import { Glyph as Mark } from '@ui';");
+        assert!(
+            matches!(modules.find(&page, "Mark", 0), Some(Meaning::Library(name)) if name == "Icon")
+        );
+
+        let mut next = Modules::default();
+        assert!(matches!(next.target(&second, "./ui"), Some(Target::File(path)) if path == ui));
+        assert!(next.target(&other.join("a.tsx"), "./ui").is_none());
+        fs::write(root.join("ui.js"), "").unwrap();
+        assert!(matches!(next.target(&page.path, "./ui"), Some(Target::File(path)) if path == ui));
+        let mut ambiguous = Modules::default();
+        assert!(ambiguous.target(&second, "./ui").is_none());
+        assert!(ambiguous.find(&page, "Mark", 0).is_none());
+        assert!(
+            matches!(ambiguous.target(&second, "./ui.ts"), Some(Target::File(path)) if path == ui)
+        );
     }
 }

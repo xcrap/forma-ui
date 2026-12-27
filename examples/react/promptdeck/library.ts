@@ -13,6 +13,7 @@ export const mediaTypes = [
   'video/quicktime',
 ];
 export interface Category {
+  revision?: string;
   id: string;
   name: string;
   color: string;
@@ -35,6 +36,7 @@ export interface Draft {
   labels: string[];
 }
 export interface Prompt extends Draft {
+  revision?: string;
   id: string;
   favorite: boolean;
   trashed: number | null;
@@ -43,6 +45,8 @@ export interface Prompt extends Draft {
   media: Media[];
 }
 export interface Library {
+  revision?: string;
+  temporary?: boolean;
   prompts: Prompt[];
   categories: Category[];
 }

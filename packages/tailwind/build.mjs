@@ -87,6 +87,7 @@ function template(path) {
 
 function scanSources({ paths, root, requested, onFile, onDirectory, excludeDirs }) {
   const seen = new Set();
+  const modules = new Map();
   const [unnamed, unreadable] = [[], []];
   let files = 0;
   // One private or damaged file or folder must not stop the build of all the others.
@@ -118,13 +119,49 @@ function scanSources({ paths, root, requested, onFile, onDirectory, excludeDirs 
     } else {
       onFile?.(path);
       files++;
-      const found = attempt(path, () => scanText(template(path), path));
+      const found = attempt(path, () => scanText(template(path), path, modules));
       for (const name of found?.names ?? []) requested.add(name);
       for (const line of found?.lines ?? []) unnamed.push({ path, line });
     }
   }
   for (const path of paths) scan(resolve(path), resolve(path) === root);
+  if (usesTooltip(modules)) requested.add('tooltip');
   return { unnamed, unreadable, files };
+}
+
+// Match local imports to this build's inputs only, including ./ui.js written for ./ui.ts.
+function usesTooltip(modules) {
+  const known = /\.[cm]?[jt]sx?$/;
+  const files = new Map();
+  for (const path of modules.keys()) {
+    const base = path.replace(known, '');
+    files.set(base, files.has(base) ? null : path);
+  }
+  for (const [file, { uses }] of modules) {
+    for (const [source, name, owner] of uses) {
+      const pending = [[file, source, name]];
+      const seen = new Set();
+      while (pending.length) {
+        const [from, source, name] = pending.pop();
+        if (name === owner && /^formafui\/react(?:\/|$)/.test(source)) return true;
+        if (!source.startsWith('.')) continue;
+        const target = resolve(dirname(from), source);
+        const base = target.replace(known, '');
+        const path = modules.has(target)
+          ? target
+          : files.has(base)
+            ? files.get(base)
+            : files.get(join(base, 'index'));
+        if (!path || seen.has(path)) continue;
+        seen.add(path);
+        const { exports, stars } = modules.get(path);
+        const link = exports.get(name);
+        if (link) pending.push([path, ...link]);
+        else if (name !== 'default') for (const star of stars) pending.push([path, star, name]);
+      }
+    }
+  }
+  return false;
 }
 
 /** Says where the name of a component cannot be read, because its styles would be missing. */

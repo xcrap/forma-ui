@@ -341,9 +341,24 @@ async function checkScans() {
     output: join(root, 'a.css'),
   });
   assert.equal(files, 3);
-  assert.match(run(command('scan/project', 'out')), /from 7 files/);
-  const own = spawnSync(bin, command('.', 'out'), { ...options, cwd: root });
-  assert.match(own.stdout, /from 2 files/);
+  // Naming the same folder from either side must include ignored and built templates.
+  write('scan/project/.gitignore', 'index.php\n');
+  write('scan/project/explicit.css', '@source "./";');
+  write('scan/project/import.css', '@import "tailwindcss" source("./");');
+  write('scan/project/automatic.css', '@import "tailwindcss";');
+  const check = (cwd, input) => {
+    const result = spawnSync(bin, ['check', '-i', input, '--json'], { ...options, cwd });
+    assert.ifError(result.error);
+    const { files, components } = JSON.parse(result.stdout);
+    return { files, components };
+  };
+  const named = check(project, 'scan/project');
+  assert.equal(named.files, 7);
+  for (const input of ['.', 'explicit.css', 'import.css']) {
+    assert.deepEqual(check(root, input), named);
+    assert.deepEqual(check(project, join('scan/project', input)), named);
+  }
+  assert.equal(check(root, 'automatic.css').files, 1);
 
   // Old pages in Latin-1 and binary files with the name of a template must not stop a build.
   mkdirSync(file('scan/bytes'));
@@ -518,6 +533,23 @@ async function watch(input, verify) {
 }
 
 async function watchSources() {
+  if (!windows) {
+    // Replace a named link atomically, leaving the old target on disk.
+    write('old/page.html', plain);
+    write('new/page.html', dialog);
+    mkdirSync(file('links'));
+    symlinkSync('../old/page.html', file('links/page.html'));
+    await watch('links/page.html', async (until) => {
+      assert.match(read('live/public/forma.min.js'), staticOnly);
+      symlinkSync('../new/page.html', file('links/next.html'));
+      renameSync(file('links/next.html'), file('links/page.html'));
+      await until(() => read('live/public/forma.min.js').includes('dialogBehaviors'));
+      write('new/page.html', tabs);
+      await until(() => read('live/public/forma.min.js').includes('tabsBehaviors'));
+      assert.doesNotMatch(read('live/public/forma.min.js'), /dialogBehaviors/);
+    });
+  }
+
   write('live/styles.css', '@source "./views/**/*.html";');
   await watch('live/styles.css', async (until, log) => {
     write('live/views/home.html', dialog);

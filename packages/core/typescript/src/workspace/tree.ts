@@ -6,6 +6,13 @@ const controls = 'a[href], button, input, select, textarea, label, dialog, [popo
 /** What the script says about a row. Its label and its description are the page's. */
 const states = 'level setsize posinset selected checked expanded busy disabled'.split(' ');
 
+/** A refresh can follow every React render, even when no rows changed. */
+function attribute(element: Element, name: string, value: string | null) {
+  if (element.getAttribute(name) === value) return;
+  if (value === null) element.removeAttribute(name);
+  else element.setAttribute(name, value);
+}
+
 /*
   Turn a nested list into a tree. The list items hold the state; ARIA mirrors it here.
 
@@ -74,9 +81,9 @@ export function enhanceTree(root: HTMLElement) {
   }
 
   function activate(item: HTMLElement) {
-    if (active) active.tabIndex = -1;
+    if (active && active !== item && root.contains(active)) active.tabIndex = -1;
     active = item;
-    active.tabIndex = 0;
+    attribute(item, 'tabindex', '0');
   }
 
   /** The rows below that can be chosen, or the row itself when nothing is below it. */
@@ -117,7 +124,7 @@ export function enhanceTree(root: HTMLElement) {
       if (branch && total && enabled) node.toggleAttribute('data-selected', full);
       const checked =
         enabled && total ? (full ? 'true' : picked ? 'mixed' : 'false') : String(isChosen(item));
-      if (item.getAttribute('aria-checked') !== checked) item.setAttribute('aria-checked', checked);
+      attribute(item, 'aria-checked', checked);
       if (enabled) {
         count += total;
         selected += picked;
@@ -126,29 +133,33 @@ export function enhanceTree(root: HTMLElement) {
     return { count, selected };
   }
 
-  function syncList(list: HTMLElement, level: number) {
+  function syncList(list: HTMLElement, level: number, multiple: boolean) {
     const nodes = list.querySelectorAll<HTMLLIElement>(':scope > li');
     nodes.forEach((node, index) => {
       const item = itemOf(node);
       const branch = node.querySelector<HTMLUListElement>(':scope > ul');
-      node.setAttribute('role', 'none');
-      branch?.setAttribute('role', 'group');
-      if (branch) syncList(branch, level + 1);
+      attribute(node, 'role', 'none');
+      if (branch) {
+        attribute(branch, 'role', 'group');
+        syncList(branch, level + 1, multiple);
+      }
       if (!item) return;
-      item.tabIndex = -1;
-      item.setAttribute('role', 'treeitem');
-      item.setAttribute('aria-level', String(level));
-      item.setAttribute('aria-setsize', String(nodes.length));
-      item.setAttribute('aria-posinset', String(index + 1));
-      if (!isMultiple())
-        item.setAttribute('aria-selected', String(node.hasAttribute('data-selected')));
-      if (canExpand(item)) item.setAttribute('aria-expanded', String(isExpanded(item)));
-      else item.removeAttribute('aria-expanded');
-      if (branch || !isExpanded(item)) node.removeAttribute('data-loading');
-      if (node.hasAttribute('data-loading')) item.setAttribute('aria-busy', 'true');
-      else item.removeAttribute('aria-busy');
-      if (isDisabled(item)) item.setAttribute('aria-disabled', 'true');
-      else item.removeAttribute('aria-disabled');
+      attribute(item, 'tabindex', item === active ? '0' : '-1');
+      attribute(item, 'role', 'treeitem');
+      attribute(item, 'aria-level', String(level));
+      attribute(item, 'aria-setsize', String(nodes.length));
+      attribute(item, 'aria-posinset', String(index + 1));
+      attribute(item, 'aria-selected', multiple ? null : String(node === chosen));
+      if (!multiple) item.removeAttribute('aria-checked');
+      const expanded = node.hasAttribute('data-expanded');
+      attribute(
+        item,
+        'aria-expanded',
+        branch || node.hasAttribute('data-lazy') ? String(expanded) : null,
+      );
+      if (branch || !expanded) node.removeAttribute('data-loading');
+      attribute(item, 'aria-busy', node.hasAttribute('data-loading') ? 'true' : null);
+      attribute(item, 'aria-disabled', node.hasAttribute('data-disabled') ? 'true' : null);
     });
   }
 
@@ -157,18 +168,20 @@ export function enhanceTree(root: HTMLElement) {
     const focused = focusedIn(root)?.closest<HTMLElement>(itemSelector);
     let lost = root.contains(focused!) && !isVisible(focused!);
     // An item that was away comes back with its old mark. The latest choice wins.
-    if (isMultiple()) {
-      root.setAttribute('aria-multiselectable', 'true');
+    const multiple = isMultiple();
+    attribute(root, 'aria-multiselectable', multiple ? 'true' : null);
+    if (multiple) {
+      chosen = undefined;
       syncChoice();
     } else {
       const marked = Array.from(root.querySelectorAll<HTMLLIElement>('li[data-selected]'));
-      const kept = marked.includes(chosen!) ? chosen : marked[0];
-      for (const node of marked) node.toggleAttribute('data-selected', node === kept);
+      if (!chosen || !marked.includes(chosen)) chosen = marked[0];
+      for (const node of marked) if (node !== chosen) node.removeAttribute('data-selected');
     }
-    root.setAttribute('role', 'tree');
-    syncList(root, 1);
+    attribute(root, 'role', 'tree');
+    syncList(root, 1, multiple);
     // One item answers Tab: the last one used or what it folded into, the selection, or the top.
-    let next = lost ? focused : active?.isConnected ? active : undefined;
+    let next = lost ? focused : active && root.contains(active) ? active : undefined;
     if (held && !root.contains(held.item)) {
       next = heir();
       const now = focusedIn(root);
@@ -177,12 +190,12 @@ export function enhanceTree(root: HTMLElement) {
     while (next && !isVisible(next)) next = parentOf(next);
     if (!next) {
       const shown = visible();
-      next = shown.find((item) => nodeOf(item).hasAttribute('data-selected')) ?? shown[0];
+      next = shown.find(isChosen) ?? shown[0];
     }
     if (next) {
       activate(next);
       if (lost) next.focus();
-    }
+    } else active = undefined;
     hold(rowOf(focusedIn(root)));
   }
 
@@ -209,7 +222,7 @@ export function enhanceTree(root: HTMLElement) {
     const node = nodeOf(item);
     if (node.hasAttribute('data-loading')) return;
     node.setAttribute('data-loading', '');
-    item.setAttribute('aria-busy', 'true');
+    attribute(item, 'aria-busy', 'true');
     root.dispatchEvent(
       new CustomEvent('fui:tree-load', {
         bubbles: true,
@@ -232,17 +245,23 @@ export function enhanceTree(root: HTMLElement) {
     const { value } = nodeOf(item).dataset;
     if (!emit('fui:tree-select', { value, selected, values })) return;
     for (const target of targets) nodeOf(target).toggleAttribute('data-selected', selected);
-    sync();
+    syncChoice();
   }
 
   function select(item: HTMLElement) {
     if (isMultiple()) return check(item);
     const node = nodeOf(item);
-    if (isDisabled(item) || node.hasAttribute('data-selected')) return;
+    if (isDisabled(item) || isChosen(item)) return;
     if (!emit('fui:tree-select', { value: node.dataset.value })) return;
+    // A single choice changes only these two rows, regardless of the size of the tree.
+    if (chosen && root.contains(chosen)) {
+      chosen.removeAttribute('data-selected');
+      const previous = itemOf(chosen);
+      if (previous) attribute(previous, 'aria-selected', 'false');
+    }
     chosen = node;
     node.setAttribute('data-selected', '');
-    sync();
+    attribute(item, 'aria-selected', 'true');
   }
 
   function click(event: MouseEvent) {
@@ -278,15 +297,13 @@ export function enhanceTree(root: HTMLElement) {
     // A button or a field inside a row keeps its own keys.
     if (!item.matches(itemSelector) || event.altKey || event.ctrlKey || event.metaKey) return;
     const rtl = win.getComputedStyle(root).direction === 'rtl';
-    const shown = visible();
-    const index = shown.indexOf(item);
     switch (event.key) {
       case 'ArrowDown':
-        shown[index + 1]?.focus();
+      case 'ArrowUp': {
+        const shown = visible();
+        shown[shown.indexOf(item) + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
         break;
-      case 'ArrowUp':
-        shown[index - 1]?.focus();
-        break;
+      }
       case rtl ? 'ArrowLeft' : 'ArrowRight':
         if (!canExpand(item)) break;
         if (isExpanded(item)) itemOf(branchOf(item)?.querySelector('li'))?.focus();
@@ -306,7 +323,7 @@ export function enhanceTree(root: HTMLElement) {
         break;
       case '*':
         expand(
-          shown.filter((other) => nodeOf(other).parentElement === nodeOf(item).parentElement),
+          visible().filter((other) => nodeOf(other).parentElement === nodeOf(item).parentElement),
           true,
         );
         break;

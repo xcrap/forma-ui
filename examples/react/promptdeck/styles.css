@@ -159,10 +159,13 @@ svg.lucide {
   gap: 8px;
   min-width: 0;
 }
+.content > [data-fui='callout'],
+.toolbar {
+  margin-bottom: 20px;
+}
 .toolbar {
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
 }
 .filters {
   display: grid;
@@ -655,10 +658,13 @@ dialog.viewer {
   }
 }
 @container (max-width:740px) {
+  .content > [data-fui='callout'],
+  .toolbar {
+    margin-bottom: 16px;
+  }
   .toolbar {
     flex-wrap: wrap;
     gap: 12px;
-    margin-bottom: 16px;
   }
   .quick-types {
     width: 100%;

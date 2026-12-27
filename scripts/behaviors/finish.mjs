@@ -483,7 +483,22 @@ export default {
     await page.keyboard.press('Escape');
     await expect(root).not.toHaveAttribute('data-open');
     await expect(opener).toBeFocused();
-    await root.evaluate((element) => element.style.removeProperty('inline-size'));
+    // At a fixed width a new breakpoint can move the shell out of sheet mode.
+    await root.evaluate((element) => {
+      element.style.inlineSize = '48rem';
+      element.dataset.breakpoint = 'lg';
+    });
+    await opener.click();
+    const panel = root.locator('[data-part="panel"]').first();
+    await expect(panel).toHaveAttribute('aria-modal', 'true');
+    await root.evaluate((element) => (element.dataset.breakpoint = 'sm'));
+    await expect(root).not.toHaveAttribute('data-open');
+    await expect(panel).not.toHaveAttribute('aria-modal');
+    await expect(root.locator('[data-part="content"]').first()).not.toHaveAttribute('inert');
+    await root.evaluate((element) => {
+      element.style.removeProperty('inline-size');
+      delete element.dataset.breakpoint;
+    });
 
     // The page scrolls under a resting pointer, and the words stay with the keyboard.
     await root.locator('[data-sidebar-toggle]').last().click();
