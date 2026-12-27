@@ -169,7 +169,7 @@ export async function checkLanding({ page }, tiles) {
   const list = tiles.first().locator('xpath=..');
   const slowly = (time) =>
     list.evaluate(({ style }, time) => {
-      for (const name of ['--fui-motion-duration', '--fui-duration-fast'])
+      for (const name of ['--fui-motion-duration', '--fui-duration-fast', '--fui-duration-slow'])
         style.setProperty(name, time);
     }, time);
   await slowly('60s');

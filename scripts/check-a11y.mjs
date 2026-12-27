@@ -76,9 +76,11 @@ function scan({ selector, runOnly, opened, axePath, checkLists, preview, section
         document.head.append(script);
       });
     }
-    // Action bars and newly mounted banners can fade in even with reduced motion.
+    // Action bars and newly mounted notices can fade in even with reduced motion.
     // Wait for their real colors before asking axe to measure the contrast.
-    const bars = document.querySelectorAll('[data-fui="action-bar"], [data-fui="banner"]');
+    const bars = document.querySelectorAll(
+      '[data-fui="action-bar"], [data-fui="banner"], [data-fui="callout"]',
+    );
     for (const bar of bars) {
       const fades = bar.getAnimations().filter((move) => move.transitionProperty === 'opacity');
       if (fades.length) await Promise.all(fades.map((move) => move.finished));

@@ -10,9 +10,14 @@ export function Night() {
   function turn(next: boolean) {
     const change = () => flushSync(() => setAppearance(next ? 'dark' : 'light'));
     const root = document.documentElement;
-    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches)
+    const node = knob.current!;
+    const duration = parseFloat(
+      getComputedStyle(node, '::before').transitionDuration.split(',')[0],
+    );
+    // At once after a key, with less motion and in a theme without any.
+    if (!document.startViewTransition || node.matches(':focus-visible') || !duration)
       return change();
-    const { x, y, width, height } = knob.current!.getBoundingClientRect();
+    const { x, y, width, height } = node.getBoundingClientRect();
     const [left, top] = [x + width / 2, y + height / 2];
     const reach = Math.hypot(Math.max(left, innerWidth - left), Math.max(top, innerHeight - top));
     root.dataset.turning = '';
@@ -27,7 +32,7 @@ export function Night() {
             ],
           },
           {
-            duration: 700,
+            duration: duration * 1400,
             easing: 'cubic-bezier(0.3, 0.7, 0.1, 1)',
             pseudoElement: '::view-transition-new(root)',
           },

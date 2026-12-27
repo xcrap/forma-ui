@@ -6,9 +6,11 @@ import type {
   NotifyHandle,
   NotifyPromiseOptions,
 } from '../../src/toast.js';
+import { byKey } from './by-key.js';
 import { made } from './enhance.js';
 import { addStop, KEY } from './f6.js';
 import { isLeaving } from './leave.js';
+import { curveOf, play, timeOf } from './motion.js';
 import { moveNode } from './move.js';
 import { around, createFocusReturn, focusedIn, openLayers } from './overlay-state.js';
 import { onSwipe } from './on-swipe.js';
@@ -30,6 +32,8 @@ interface Entry {
   onDismiss?: NotifyOptions['onDismiss'];
   meter?: HTMLProgressElement;
   glide?: Animation;
+  /** It is on its way to another height. */
+  growth?: Animation;
 }
 
 const LIMIT = 3;
@@ -105,8 +109,10 @@ function createStack(region: HTMLElement) {
       for (const { closing, onDismiss } of gone) if (!closing) onDismiss?.('program');
       return;
     }
-    // Messages do not go along with a sheet on its way out.
-    if (!host.isConnected || changes.some(({ type }) => type === 'attributes')) follow();
+    // Messages do not go along with a sheet on its way out. Rows and fields use the same mark.
+    const leaves = ({ type, target }: MutationRecord) =>
+      type === 'attributes' && target.nodeName === 'DIALOG';
+    if (!host.isConnected || changes.some(leaves)) follow();
     // The page can take a message out by itself, also the one that has the focus.
     const gone = entries.filter(({ element }) => !element.isConnected);
     const nowhere = !doc.activeElement || doc.activeElement === doc.body;
@@ -213,6 +219,9 @@ function createStack(region: HTMLElement) {
     } else host = region;
     watchRemoval();
     for (const { element } of entries) insert(element);
+    // They were here already, so they do not arrive a second time.
+    for (const { element, closing } of entries)
+      if (!closing) for (const arrival of element.getAnimations()) arrival.finish();
     if (previous !== region) previous.remove();
     // Without a message in it, it does not have to lie above anything.
     else if (region.matches(':popover-open')) region.hidePopover();
@@ -309,7 +318,7 @@ function createStack(region: HTMLElement) {
     focused = focus;
     // A pile opens while it is of interest.
     if (host.hasAttribute('data-expanded') !== (hovered || focused))
-      reflow(() => host.toggleAttribute('data-expanded', hovered || focused));
+      reflow(() => host.toggleAttribute('data-expanded', hovered || focused), neighborly());
     const next = hovered || focused || doc.hidden;
     if (next === paused) return;
     paused = next;
@@ -333,36 +342,83 @@ function createStack(region: HTMLElement) {
     entry.remaining = Math.max(1000, entry.remaining! - (win.performance.now() - entry.started!));
   }
 
-  /** Let the messages that stay glide to their new places. */
-  function reflow(change: () => void) {
+  /** They go to a place beside their own. What a key asks for is there at once. */
+  const neighborly = () => (byKey() ? undefined : 'ease-settle');
+
+  /** Let the messages that stay glide to their new places. Without a curve they are there. */
+  function reflow(change: () => void, curve?: 'ease' | 'ease-settle') {
     const topOf = ({ element }: Entry) => element.getBoundingClientRect().top;
     const before = new Map(entries.map((entry) => [entry, topOf(entry)]));
     // From where it is now, also when it was still on its way.
     for (const { glide } of entries) glide?.cancel();
     change();
-    if (!host.isConnected || !entries.length) return;
+    const stays = entries.find(({ closing }) => !closing);
+    if (!curve || !host.isConnected || !stays) return;
     // Follow the toast's own transition, which reduced motion sets to zero.
-    const style = win.getComputedStyle(entries[0].element);
-    const duration = parseFloat(style.transitionDuration.split(',').at(-1)!) * 1000;
+    const style = win.getComputedStyle(stays.element);
+    const duration = timeOf(style.transitionDuration, -1);
     if (!duration) return;
-    const easing = style.getPropertyValue('--fui-ease').trim() || 'ease-out';
+    const easing = curveOf(style, curve);
     // All of them are measured first, because each one that starts would have the page laid out again.
     const offsets = entries.map((entry) => before.get(entry)! - topOf(entry));
     for (const [index, entry] of entries.entries()) {
       const from = { transform: 'translateY(' + offsets[index] + 'px)' };
       if (offsets[index])
-        entry.glide = entry.element.animate([from, { transform: 'none' }], { duration, easing });
+        entry.glide = play(entry.element, [from, { transform: 'none' }], duration, easing);
     }
+  }
+
+  /**
+   * It says something else in place. It grows from the edge that it stands on and takes the others
+   * along, and an outcome lands where the spinner was. What a key asks for is there at once.
+   */
+  function renew(entry: Entry, change: () => void) {
+    const { element } = entry;
+    const style = win.getComputedStyle(element);
+    // Also half way.
+    const from = parseFloat(style.blockSize);
+    entry.growth?.cancel();
+    element.removeAttribute('data-again');
+    const [before] = element.children;
+    change();
+    const [first] = element.children;
+    const content = element.querySelector<HTMLElement>(':scope > [data-part="content"]')!;
+    const to = parseFloat(style.blockSize);
+    // The last transition of a toast has the time for a neighbor, which is two thirds of the one
+    // for making room.
+    const slow = timeOf(style.transitionDuration, -1);
+    if (byKey()) {
+      for (const move of first.getAnimations()) if ('transitionProperty' in move) move.finish();
+      return;
+    }
+    if (!slow || !element.isConnected) return;
+    if (Math.abs(to - from) > 0.5)
+      entry.growth = play(
+        element,
+        { blockSize: [from + 'px', to + 'px'], overflow: ['clip', 'clip'] },
+        from < to ? slow * 1.5 : slow,
+        curveOf(style, 'ease-settle'),
+      );
+    // A step on the way only says its number.
+    if (first === before) return;
+    const fade = [timeOf(style.transitionDuration), curveOf(style, 'ease')] as const;
+    for (const part of new Set([first, content])) play(part, { opacity: [0.3, 1] }, ...fade);
+    play(content, { translate: ['0 6px', '0 0'] }, ...fade);
+    if (first !== content && !element.hasAttribute('data-loading'))
+      play(first, { scale: [0.6, 1] }, slow * 1.5, curveOf(style, 'ease-spring'));
   }
 
   function remove(entry: Entry) {
     if (!entries.includes(entry)) return;
     win.clearTimeout(entry.timer);
     const hadFocus = entry.element.contains(focusedIn(entry.element));
-    reflow(() => {
+    const drop = () => {
       entries = entries.filter((other) => other !== entry);
       entry.element.remove();
-    });
+    };
+    // The others have set off already, and must not start again on their way.
+    if (entry.element.style.position) drop();
+    else reflow(drop, neighborly());
     if (hadFocus) {
       const next = entries.findLast(({ closing }) => !closing);
       const button = next?.element.querySelector<HTMLElement>(CONTROLS);
@@ -382,6 +438,8 @@ function createStack(region: HTMLElement) {
     } catch (problem) {
       reportError(problem);
     }
+    entry.element.toggleAttribute('data-instant', byKey());
+    if (!byKey() && entry.element.isConnected) makeWay(entry);
     entry.element.dataset.state = 'closing';
     measure();
     // Reading the animations applies the closing style; none means motion is off.
@@ -390,6 +448,25 @@ function createStack(region: HTMLElement) {
       : [];
     if (!exits.length) remove(entry);
     else Promise.allSettled(exits.map(({ finished }) => finished)).then(() => remove(entry));
+  }
+
+  /**
+   * It fades where it stands, and the others close up in the meantime. A pile that is not open does
+   * that by itself.
+   */
+  function makeWay({ element, growth }: Entry) {
+    if (host.hasAttribute('data-stack') && !host.hasAttribute('data-expanded')) return;
+    growth?.cancel();
+    const { offsetTop: top, offsetLeft, offsetHeight, style } = element;
+    const { inlineSize } = win.getComputedStyle(element);
+    const below = host.clientHeight - top - offsetHeight;
+    reflow(() => {
+      style.position = 'absolute';
+      style.left = offsetLeft + 'px';
+      style.inlineSize = inlineSize;
+      if (atTop(region)) style.top = top + 'px';
+      else style.bottom = below + 'px';
+    }, 'ease-settle');
   }
 
   function icon(name: string) {
@@ -423,7 +500,10 @@ function createStack(region: HTMLElement) {
     if (tone) element.dataset.tone = tone;
     else delete element.dataset.tone;
     const glyph = loading ? 'loader-circle' : toneIcons[tone!];
-    const parts = glyph ? [icon(glyph)] : [];
+    // The same icon stays, so a spinner goes on turning.
+    const shown = element.firstElementChild as HTMLElement | null;
+    const kept = glyph && shown?.dataset.icon === glyph ? shown : undefined;
+    const parts = glyph && !kept ? [icon(glyph)] : [];
     const content = doc.createElement('div');
     content.dataset.part = 'content';
     content.textContent = message;
@@ -464,7 +544,8 @@ function createStack(region: HTMLElement) {
       button.addEventListener('click', () => close(entry, 'close'));
       parts.push(button);
     }
-    element.replaceChildren(...parts);
+    while (element.lastChild && element.lastChild !== kept) element.lastChild.remove();
+    element.append(...parts);
     if (element.isConnected) fit(entry);
     giveBack(element, held);
   }
@@ -565,7 +646,12 @@ function createStack(region: HTMLElement) {
     if (repeated) {
       win.clearTimeout(repeated.timer);
       const held = heldPart(repeated.element);
-      repeated.element.replaceWith(entry.element);
+      // It says the same again in its place, so it does not arrive a second time.
+      element.dataset.again = '';
+      element.toggleAttribute('data-instant', byKey());
+      repeated.element.replaceWith(element);
+      element.getBoundingClientRect();
+      element.removeAttribute('data-instant');
       entries[entries.indexOf(repeated)] = entry;
       giveBack(entry.element, held);
     } else {
@@ -573,7 +659,7 @@ function createStack(region: HTMLElement) {
         entries.push(entry);
         insert(entry.element);
         fit(entry);
-      });
+      }, 'ease');
       const open = entries.filter(({ closing }) => !closing);
       const limit = Number(region.dataset.limit) || LIMIT;
       // The oldest go, but none that is to stay until someone has dismissed it.
@@ -673,7 +759,7 @@ function createStack(region: HTMLElement) {
       }
       win.clearTimeout(entry.timer);
       entry.timer = undefined;
-      reflow(() => fill(entry, next, changes));
+      renew(entry, () => fill(entry, next, changes));
       announce(entry, next, changes);
       start(entry);
     };

@@ -1,3 +1,4 @@
+import { followInput } from '../by-key.js';
 import type { OpenReason } from '../events.js';
 import { followSubmit, isOutside } from '../dialog.js';
 import { focusInside } from '../focus.js';
@@ -11,7 +12,6 @@ import {
   because,
   createFocusReturn,
   focusedIn,
-  followInput,
   noteOutside,
   trackOpen,
   wrapTab,

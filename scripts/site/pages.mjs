@@ -524,18 +524,22 @@ async function checkCopying(open, origin, allowed) {
     },
     toString: () => 'the menu of the playground',
   });
-  await says('button', page.locator('.doc-import').first());
+  // The others are Buttons too.
+  const own = 'The browser did not allow copying.';
+  await says('button', page.locator('.doc-import').first(), own, 'Copied');
   await says(
     'button',
     page.locator('.lab-code .code-header').getByRole('button').first(),
-    'Selected for copying.',
+    'Not copied. The text is selected.',
+    'Copied',
   );
   await says('tokens', page.locator('.token').first());
-  await says('themes', page.getByRole('button', { name: 'Copy link' }).first());
+  await says('themes', page.getByRole('button', { name: 'Copy link' }).first(), own, 'Copied');
   await says(
     'themes',
     page.getByRole('button', { name: 'Copy CSS' }).first(),
     'The browser did not allow copying. The CSS is at the end of this page.',
+    'Copied',
   );
   await page.context().close();
 }

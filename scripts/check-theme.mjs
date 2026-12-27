@@ -54,7 +54,7 @@ try {
   await expect(deskButton).toHaveCSS('border-radius', '12px');
   await expect(sample).toHaveCSS('--fui-space-unit', '0.375rem');
   await editor.getByRole('button', { name: 'Copy CSS' }).click();
-  await expect(editor.getByText('Copied', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').getByText('Copied', { exact: true })).toHaveCount(1);
   assert.match(
     await page.evaluate(() => navigator.clipboard.readText()),
     /--fui-control-height: 3rem;/,
@@ -672,6 +672,8 @@ async function checkAppearance(browser, url) {
       return [document.documentElement.dataset.theme, readAppearance(), isDark()].join(' ');
     });
   const save = (page, value) => page.evaluate((mode) => window.theme.saveAppearance(mode), value);
+  // A choice that somebody makes here fades in, and the page has it from the next frame on.
+  const turns = (page, value) => expect.poll(() => now(page)).toBe(value);
 
   // Nothing is saved: a page starts as it is written, and follows the device if that says so.
   const page = await open('data-theme="system"');
@@ -687,7 +689,7 @@ async function checkAppearance(browser, url) {
 
   // A choice shows here and in the other tab, and before the first paint of the next page.
   await save(page, 'dark');
-  assert.equal(await now(page), 'dark dark true');
+  await turns(page, 'dark dark true');
   await expect(plain.locator('html')).toHaveAttribute('data-theme', 'dark');
   assert.deepEqual(await plain.evaluate(() => window.heard), [true]);
   assert.deepEqual(await page.evaluate(() => window.heard), [false, true]);
@@ -700,7 +702,7 @@ async function checkAppearance(browser, url) {
     window.stop = window.theme.syncTheme();
   });
   await save(page, 'light');
-  assert.equal(await now(page), 'light light false');
+  await turns(page, 'light light false');
   // The Back button brings back a page that slept through the change.
   await page.evaluate(() => {
     localStorage.setItem('forma-theme', 'dark');
@@ -714,7 +716,7 @@ async function checkAppearance(browser, url) {
   const own = await open('data-theme="dark"', '');
   await start(own);
   await save(own, 'light');
-  assert.equal(await now(own), 'dark light true');
+  await turns(own, 'dark light true');
 
   // The choice holds for the open page when it cannot be saved.
   await context.addInitScript(() =>
@@ -728,6 +730,6 @@ async function checkAppearance(browser, url) {
   assert.equal(await painted(blocked), 'system system light dark');
   await start(blocked);
   await save(blocked, 'light');
-  assert.equal(await now(blocked), 'light light false');
+  await turns(blocked, 'light light false');
   await context.close();
 }

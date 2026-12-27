@@ -3,7 +3,8 @@ import { inWebKit, plain } from './standards.mjs';
 
 /*
   Safari takes a dialog or a popover away as it closes. A sheet is out of the window by then there,
-  whoever closes it. The motion lasts a minute where something has to happen on the way.
+  whoever closes it. Only a key has it gone at once, as everywhere. The motion lasts a minute where
+  something has to happen on the way.
 */
 const words = '<p>Everything that was sent this week.</p><p>And the week before.</p>';
 const close =
@@ -33,11 +34,13 @@ const follow = (page, selector = 'dialog, [popover]') =>
     document.addEventListener('fui:open-change', ({ detail }) => {
       if (!detail.open) seen.push('closed ' + detail.reason);
     });
-    surface.addEventListener('beforetoggle', ({ target, newState }) => {
+    // Heard before the library, which has it out of sight at once after a key.
+    const place = ({ target, newState }) => {
       if (target !== surface || newState !== 'closed') return;
       const { top } = surface.getBoundingClientRect();
       seen.push(top > innerHeight - 1 ? 'out' : 'in sight');
-    });
+    };
+    document.addEventListener('beforetoggle', place, true);
   }, selector);
 /** Everything since the last time, once it has all come. */
 async function saw(page, expect, list, message) {
@@ -45,16 +48,15 @@ async function saw(page, expect, list, message) {
   await forget(page);
 }
 const forget = (page) => page.evaluate(() => void (window.seen.length = 0));
-const pace = (page, time) =>
-  page.evaluate((time) => {
-    document.documentElement.style.setProperty('--fui-motion-duration', time);
-  }, time);
+/** Only the sheet itself, because buttons move under a press too. */
+const pace = (surface, time) =>
+  surface.evaluate(({ style }, time) => style.setProperty('--fui-motion-duration', time), time);
+/** What a key closes does not move. */
+const placeFor = (reason) => (reason === 'escape' ? 'in sight' : 'out');
 const arrived = (surface) =>
   surface.evaluate((element) =>
     Promise.all(element.getAnimations().map(({ finished }) => finished.catch(() => {}))),
   );
-const hurry = (surface) =>
-  surface.evaluate((element) => element.getAnimations().forEach((run) => run.finish()));
 const press = (page, name) => page.getByRole('button', { name, exact: true }).click();
 const outside = (page) => page.mouse.click(330, 300);
 const ways = {
@@ -73,7 +75,7 @@ async function leaves(page, expect, ways, unasked = []) {
     await act(page);
     await expect(surface, reason).toBeHidden();
     const asked = unasked.includes(reason) ? [] : ['asked ' + reason];
-    await saw(page, expect, [...asked, 'out', 'closed ' + reason]);
+    await saw(page, expect, [...asked, placeFor(reason), 'closed ' + reason]);
     await expect(surface).not.toHaveAttribute('data-leaving');
     await expect(opener, 'the focus after ' + reason).toBeFocused();
   }
@@ -82,10 +84,11 @@ async function leaves(page, expect, ways, unasked = []) {
 /** Somebody who asks twice cannot wait, and a page that opens it again gets it back. */
 async function changesItsMind(page, expect) {
   const surface = page.locator('#one');
-  await pace(page, '60s');
   const open = async () => {
+    await pace(surface, '');
     await press(page, 'Open one');
-    await hurry(surface);
+    await arrived(surface);
+    await pace(surface, '60s');
   };
   await open();
   await press(page, 'Close');
@@ -104,12 +107,17 @@ async function changesItsMind(page, expect) {
     ),
   );
   await expect(surface).not.toHaveAttribute('data-leaving');
-  await pace(page, '');
+  await pace(surface, '');
   await arrived(surface);
   await expect(surface).toBeInViewport({ ratio: 0.99 });
   await page.keyboard.press('Escape');
   await expect(surface).toBeHidden();
-  await saw(page, expect, ['asked close', 'asked escape', 'out', 'closed escape']);
+  await saw(page, expect, ['asked close', 'asked escape', 'in sight', 'closed escape']);
+  // So it is with a key on its own button.
+  await press(page, 'Open one');
+  await arrived(surface);
+  await surface.getByRole('button', { name: 'Close' }).press('Enter');
+  await saw(page, expect, ['asked close', 'in sight', 'closed close']);
 }
 
 const scene = `
@@ -125,14 +133,39 @@ const scene = `
     </Popover>
   </>;`;
 
+/** A page that decides by itself answers a task after the key, while that is still down. */
+async function answersLate(page, expect, name, selector) {
+  const surface = page.locator(selector);
+  const opener = page.getByRole('button', { name, exact: true, includeHidden: true });
+  for (const [act, isInstant] of [
+    [() => opener.press('Enter', { delay: 90 }), true],
+    [() => page.keyboard.press('Escape', { delay: 90 }), true],
+    [() => opener.click(), false],
+    [() => outside(page), false],
+  ]) {
+    const wasOpen = await surface.isVisible();
+    await act();
+    await expect(surface).toBeVisible({ visible: !wasOpen });
+    await expect(surface).toHaveJSProperty('dataset.instant', isInstant ? '' : undefined);
+    await arrived(surface);
+  }
+}
+
 export const fixture = true;
 export default {
-  dialog: ({ page, mode, expect }) =>
-    inWebKit(page, async (page, origin) => {
+  dialog: async ({ page, mode, expect }) => {
+    if (mode === 'React') {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await mount({ page }, scene);
+      await answersLate(page, expect, 'Open one', '#one');
+    }
+    await inWebKit(page, async (page, origin) => {
       await page.setViewportSize({ width: 390, height: 780 });
       if (mode === 'React') {
         await page.goto(origin + '/__fixture');
         await mount({ page }, scene);
+        await answersLate(page, expect, 'Open one', '#one');
+        await page.evaluate(() => (window.said.length = 0));
         await follow(page);
         await leaves(page, expect, { escape: ways.escape, outside });
         // The page closes it by itself, and nobody asks.
@@ -164,15 +197,16 @@ export default {
       await press(page, 'Open one');
       await press(page, 'Open two');
       await expect(one).toHaveAttribute('data-behind', 'sheet');
-      await pace(page, '60s');
       const two = page.locator('#two');
+      await arrived(two);
+      await pace(two, '60s');
       await two.getByRole('button', { name: 'Close' }).click();
       await expect(two).toHaveAttribute('data-leaving');
       await expect(one).not.toHaveAttribute('data-behind');
       await page.keyboard.press('Escape');
       await expect(two).toBeHidden();
-      await hurry(one);
       await expect(one).toBeInViewport({ ratio: 0.99 });
+      await pace(one, '60s');
       await one.getByRole('button', { name: 'Close' }).click();
       await page.evaluate(async () => {
         const { notify } = await import('/forma/src/index.js');
@@ -183,7 +217,7 @@ export default {
       await expect(page.locator('dialog [data-fui="toast"]')).toHaveCount(0);
       await expect(page.locator('body > [data-part="speaker"]')).toHaveText('Saved');
       await page.keyboard.press('Escape');
-      await pace(page, '');
+      await pace(one, '');
 
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expect(one).toBeHidden();
@@ -192,7 +226,8 @@ export default {
       await press(page, 'Open one');
       await press(page, 'Close');
       await saw(page, expect, ['asked close', 'in sight', 'closed close'], 'less motion');
-    }),
+    });
+  },
 
   popover: ({ page, mode, expect }) =>
     inWebKit(page, async (page, origin) => {
@@ -202,12 +237,15 @@ export default {
         const root = await mount({ page }, scene);
         const surface = root.locator('[popover]');
         await follow(page, '[popover]');
-        for (const act of [outside, ways.escape, () => press(page, 'Filters')]) {
+        const trigger = () => press(page, 'Filters');
+        for (const [reason, act] of Object.entries({ outside, escape: ways.escape, trigger })) {
           await press(page, 'Filters');
           await arrived(surface);
           await act(page);
           await expect(surface).toBeHidden();
-          await expect.poll(() => page.evaluate(() => window.seen), 'its motion').toContain('out');
+          await expect
+            .poll(() => page.evaluate(() => window.seen), 'its motion')
+            .toContain(placeFor(reason));
           await forget(page);
         }
         return expect

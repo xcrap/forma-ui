@@ -1,3 +1,10 @@
+/* How far the line still has to go to the place that was pressed. The script lets it run out. */
+@property --_compare-lag {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer fui.components {
   /*
     Alert dialog. The dialog itself, its backdrop and its motion come from [data-fui='dialog'].
@@ -171,23 +178,37 @@
     color: var(--fui-banner-text, var(--fui-text));
     font: var(--fui-type-base) / 1.25rem sans-serif;
     @apply font-fui;
-    transition:
-      grid-template-rows var(--fui-motion-duration) var(--fui-ease),
-      opacity var(--fui-duration-fade) var(--fui-ease),
-      display max(var(--fui-motion-duration), var(--fui-duration-fade));
-    @apply transition-discrete;
   }
   [data-fui='banner']:not([hidden]) {
     @apply grid;
-    grid-template-rows: 1fr;
   }
-  [data-fui='banner'][hidden] {
-    grid-template-rows: 0fr;
-    opacity: 0;
+  /*
+    A notice fades where it stands, and the page closes over it in the meantime. The script moves the
+    page and reads the two times here: the first one makes room, the second one gives it back.
+  */
+  :is([data-fui='banner'], [data-fui='callout']) {
+    animation: none;
+    animation-duration: var(--fui-duration-settle), var(--fui-duration-slow);
+    transition:
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      display var(--fui-duration-exit) allow-discrete;
+    &[hidden] {
+      opacity: 0;
+      @apply pointer-events-none;
+      transition-duration: var(--fui-duration-exit);
+    }
+    &[data-moving] {
+      @apply absolute box-border;
+      margin: 0;
+      inset: var(--_top) auto auto var(--_left);
+      inline-size: var(--_wide);
+    }
+    &[data-instant] {
+      transition: none;
+    }
   }
   @starting-style {
-    [data-fui='banner'][data-ready]:not([hidden]) {
-      grid-template-rows: 0fr;
+    :is([data-fui='banner'], [data-fui='callout'])[data-ready]:not([hidden]) {
       opacity: 0;
     }
   }
@@ -525,6 +546,9 @@
     @apply overflow-hidden isolate;
     aspect-ratio: var(--fui-compare-ratio, auto);
     border-radius: var(--fui-compare-radius, var(--fui-radius-lg));
+    --_at: calc(var(--fui-compare-position, 50%) + var(--_compare-lag, 0px));
+    /* Moves nothing. The script reads here how long the line takes to a place that was pressed. */
+    transition: none var(--fui-duration-slow) var(--fui-ease-settle);
   }
   /* A hairline keeps a pale sky from melting into the page. */
   [data-fui='compare'] > [data-part='frame']::after {
@@ -580,10 +604,10 @@
       @apply absolute;
       inset: 0;
       z-index: 1;
-      clip-path: inset(0 calc(100% - var(--fui-compare-position, 50%)) 0 0);
+      clip-path: inset(0 calc(100% - var(--_at)) 0 0);
     }
     [data-fui='compare'] [data-part='before']:dir(rtl) {
-      clip-path: inset(0 0 0 calc(100% - var(--fui-compare-position, 50%)));
+      clip-path: inset(0 0 0 calc(100% - var(--_at)));
     }
     [data-fui='compare'] [data-part='after'] > [data-part='label'] {
       inset-inline: auto var(--fui-space-3);
@@ -592,7 +616,7 @@
       @apply absolute;
       z-index: 2;
       inset-block: 0;
-      inset-inline-start: calc(var(--fui-compare-position, 50%) - var(--_thin) / 2);
+      inset-inline-start: calc(var(--_at) - var(--_thin) / 2);
       @apply flex items-center justify-center;
       gap: 0.25rem;
       inline-size: var(--_thin);
@@ -658,8 +682,9 @@
     [data-fui='compare'] input:is(:hover, :active) + [data-part='divider']::before {
       --_handle-shade: 48%;
     }
+    /* A little larger in the hand, and 1 where a theme or the system wants no motion. */
     [data-fui='compare'] input:active + [data-part='divider']::before {
-      scale: var(--fui-press-scale);
+      scale: calc(1 + 0.08 * min(1, tan(atan2(var(--fui-motion-duration), 1ms))));
     }
     [data-fui='compare'] input:focus-visible + [data-part='divider']::before {
       outline: var(--fui-ring-width) solid var(--_chrome);
@@ -669,14 +694,14 @@
 
     [data-fui='compare'][data-orientation='vertical'] [data-part='before'],
     [data-fui='compare'][data-orientation='vertical'] [data-part='before']:dir(rtl) {
-      clip-path: inset(0 0 calc(100% - var(--fui-compare-position, 50%)) 0);
+      clip-path: inset(0 0 calc(100% - var(--_at)) 0);
     }
     [data-fui='compare'][data-orientation='vertical'] [data-part='after'] > [data-part='label'] {
       inset-block: auto var(--fui-space-3);
       inset-inline: var(--fui-space-3) auto;
     }
     [data-fui='compare'][data-orientation='vertical'] [data-part='divider'] {
-      inset-block: calc(var(--fui-compare-position, 50%) - var(--_thin) / 2) auto;
+      inset-block: calc(var(--_at) - var(--_thin) / 2) auto;
       inset-inline: 0;
       @apply inline-auto;
       block-size: var(--_thin);
@@ -977,16 +1002,10 @@
     [data-fui='hover-card'] > [data-part='surface'] {
       @apply transform-none;
     }
-    [data-fui='banner'][hidden] {
-      grid-template-rows: 1fr;
-    }
     @starting-style {
       [data-fui='alert-dialog'] > dialog[open],
       [data-fui='hover-card'] > [data-part='surface']:popover-open {
         @apply transform-none;
-      }
-      [data-fui='banner'][data-ready]:not([hidden]) {
-        grid-template-rows: 1fr;
       }
     }
   }

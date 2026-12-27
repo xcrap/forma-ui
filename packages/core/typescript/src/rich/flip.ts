@@ -1,3 +1,6 @@
+import { byKey } from '../by-key.js';
+import { play, timeOf } from '../motion.js';
+
 type Entry = readonly [string | HTMLElement | undefined, HTMLElement, HTMLElement?];
 export type Places = Map<Entry[0], Pick<DOMRect, 'left' | 'top'>>;
 
@@ -78,4 +81,25 @@ export function slide(entries: Entry[], before: Places, timing: KeyframeAnimatio
     running.set(element, trip);
     trip.onfinish = () => running.get(element) === trip && running.delete(element);
   }
+}
+
+/**
+ * Something leaves a list: what is behind it closes up, and so does the page below. The list says in
+ * its styles how long that takes. `others` stand among its rows without being in it.
+ */
+export function closeUp(list: HTMLElement, leave: () => void, others: HTMLElement[] = []) {
+  const style = styleOf(list);
+  const duration = byKey() ? 0 : timeOf(style.transitionDuration);
+  const easing = style.transitionTimingFunction;
+  const all = () =>
+    [...(list.children as HTMLCollectionOf<HTMLElement>), ...others].map(
+      (part) => [part, part] as const,
+    );
+  const before = placesOf(all());
+  const height = list.offsetHeight;
+  leave();
+  slide(all(), before, { duration, easing, fill: 'backwards' });
+  const room = height - list.offsetHeight;
+  if (duration && room > 0 && list.children.length)
+    play(list, { marginBlockEnd: [room + 'px', '0px'] }, duration, easing, { composite: 'add' });
 }

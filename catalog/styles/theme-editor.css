@@ -347,15 +347,15 @@
 .theme-editor {
   opacity: 0;
   transition:
-    opacity 120ms linear,
-    transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
-    display 120ms allow-discrete,
-    overlay 120ms allow-discrete;
+    opacity var(--fui-duration-exit) var(--fui-ease),
+    transform var(--fui-duration-exit) var(--fui-ease),
+    display var(--fui-duration-exit) allow-discrete,
+    overlay var(--fui-duration-exit) allow-discrete;
 }
 .theme-editor:popover-open {
   opacity: 1;
   @apply transform-none;
-  transition-duration: 200ms;
+  transition-duration: var(--fui-motion-duration);
   @starting-style {
     opacity: 0;
   }
@@ -377,8 +377,8 @@
     transform: translateY(100%);
   }
   .theme-editor:popover-open {
-    transition-duration: 280ms;
-    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+    transition-duration: var(--fui-duration-slow);
+    transition-timing-function: var(--fui-ease-drawer);
     @starting-style {
       transform: translateY(100%);
     }

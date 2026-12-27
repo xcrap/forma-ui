@@ -463,11 +463,45 @@
     background: #000;
   }
 
-  /* In the hand. */
+  /*
+    In the hand a picture rises, and it comes down on its way home. The script reads the first
+    duration for everything that slides.
+  */
   [data-fui='gallery'][data-sortable] > [data-part='items'] > * {
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+    transition:
+      opacity var(--fui-duration-slow) var(--fui-ease),
+      box-shadow var(--fui-duration-fast) var(--fui-ease);
+    /* The shadow lies ready under the picture. Only its opacity moves, so nothing is painted. */
+    &::before {
+      content: '';
+      @apply pointer-events-none;
+      grid-area: 1 / 1;
+      border-radius: var(--_corner);
+      box-shadow: var(--fui-shadow), var(--fui-shadow-lg);
+      opacity: 0;
+    }
+    &::before,
+    > [data-part='picture'] {
+      transition:
+        opacity var(--fui-duration-slow) var(--fui-ease-settle),
+        scale var(--fui-duration-slow) var(--fui-ease-settle);
+    }
+  }
+  /* A record keeps its frame around the picture, so only its shadow comes. */
+  [data-fui='gallery'][data-sortable][data-appearance='framed'] > [data-part='items'] > * {
+    --_lift: 1;
+    &::before {
+      @apply absolute;
+      inset: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-fui='gallery'][data-sortable] > [data-part='items'] > * {
+      --_lift: 1;
+    }
   }
   /* On its way down it still passes over its neighbors, and over what lies on them. */
   [data-fui='gallery'] > [data-part='items'] > [data-settling] {
@@ -476,8 +510,12 @@
   [data-fui='gallery'] > [data-part='items'] > [data-dragging] {
     z-index: 4;
     cursor: grabbing;
+    &::before {
+      opacity: 1;
+      scale: var(--_lift, 1.05);
+    }
     > [data-part='picture'] {
-      box-shadow: var(--fui-shadow-lg);
+      scale: var(--_lift, 1.05);
     }
     > :is([data-part='body'], [data-part='over'], [data-part='select']) {
       opacity: 0.6;

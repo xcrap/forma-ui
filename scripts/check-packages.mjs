@@ -91,7 +91,7 @@ async function checkReady(page, requested) {
   assert.equal(uploads.length, 3, 'File upload, resumable transfers and sorting load separately');
   const upload = await bytes(uploads.map((file) => 'src/parts/' + file));
   console.log(`Standalone JavaScript: ${initial} bytes at first, ${upload} for uploads`);
-  assert.ok(initial < 220_000 && upload < 27_000, 'Review the browser payload');
+  assert.ok(initial < 238_000 && upload < 28_000, 'Review the browser payload');
   assert.deepEqual(
     loaded(),
     start.map((file) => '/ready/' + file),

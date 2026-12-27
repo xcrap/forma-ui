@@ -1,4 +1,5 @@
 import { isLeaving } from './leave.js';
+import { isStill } from './motion.js';
 
 interface Side {
   vertical: boolean;
@@ -37,8 +38,6 @@ export interface SwipeOptions {
 const GIVE = 24;
 /** A flick this fast, in pixels per millisecond, is enough whatever the distance. */
 const FLICK = 0.4;
-
-const still = (win: Window) => win.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Whether an element between the finger and the surface moves by itself along this axis. */
 function claims(node: Element, vertical: boolean, toward: number) {
@@ -189,7 +188,7 @@ export function enableSwipe(
       out! > 0 &&
       (speed > FLICK || (out! > size * 0.4 && speed > -0.1));
     if (leaves) {
-      const time = still(win)
+      const time = isStill(surface)
         ? 0
         : Math.round(Math.max(120, Math.min((size - out!) / Math.max(speed, 1.4), 260)));
       // The owner may need a moment to agree, so it waits under the finger's last place.

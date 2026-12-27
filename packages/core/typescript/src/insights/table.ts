@@ -1,7 +1,9 @@
+import { byKey } from '../by-key.js';
 import { made } from '../enhance.js';
 import type { Detail } from '../events.js';
 import { addStop } from '../f6.js';
 import { focusedIn } from '../focus.js';
+import { glideRows } from '../glide.js';
 import { isLate } from '../late.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
@@ -107,6 +109,7 @@ export function enhanceTable(table: HTMLTableElement) {
     if (!bar && !on('selectable')) return;
     const values = inputs.filter((input) => input.checked).map((input) => input.value);
     // Safari does not tell the bar when a row is checked, or the last one of them leaves the page.
+    bar?.toggleAttribute('data-instant', byKey());
     bar?.toggleAttribute('data-empty', !values.length);
     bar?.toggleAttribute('data-chosen', values.length > 0);
     if (!on('selectable')) return;
@@ -543,6 +546,15 @@ export function enhanceTable(table: HTMLTableElement) {
   });
   sync();
   count(false);
+  // A foot that sticks stays where it is.
+  const still = table.closest('[data-sticky="head"], [data-sticky="both"]');
+  glideRows(table, {
+    rowsOf: () =>
+      (still ? rows() : Array.from(table.rows)).filter((row) => row.parentElement !== table.tHead),
+    box: table.closest<HTMLElement>('[data-fui="table-scroll"]') ?? table,
+    ground: (row) => ({ element: row.firstElementChild!, pseudoElement: '::before' }),
+    signal,
+  });
   observer.observe(table, {
     childList: true,
     subtree: true,

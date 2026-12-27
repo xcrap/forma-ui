@@ -1,4 +1,5 @@
 import type { FlyoutReason as Reason, ContextAbout, Detail } from './events.js';
+import { asAsked, byKey, hearKeys } from './by-key.js';
 import { around } from './focus.js';
 import { composing } from './composing.js';
 
@@ -34,11 +35,18 @@ export function because(element: Element, open: boolean, reason?: Reason) {
   setTimeout(() => reasons.get(element) === kept && reasons.delete(element), 1000);
 }
 
+// A page that decides by itself, as with `open` in React, answers a task after the key that asked.
+const keyed = new WeakSet<Element>();
+
 /** `about` is what else the event says, such as the row that a menu is for. */
 export function askOpen(element: Element, open: boolean, reason?: Reason, about?: ContextAbout) {
   const detail = { open, reason, ...about };
   const allowed = element.dispatchEvent(stateEvent('fui:before-open-change', detail, true));
   if (allowed) because(element, open, reason);
+  else if (byKey()) {
+    keyed.add(element);
+    setTimeout(() => keyed.delete(element), 1000);
+  }
   return allowed;
 }
 
@@ -55,21 +63,6 @@ export function noteOutside(element: Element, { target: panel, newState }: Toggl
   if (newState !== 'closed' || !pressed.length || pressed.includes(panel!)) return;
   if (!reasons.has(element)) because(element, false, 'outside');
 }
-
-/*
-  A menu opened with a key is there at once: the next key is often already on its way. This holds
-  for the task of a key press, in which the browser also clicks, opens and closes.
-*/
-let keyed = false;
-let unkeying: number;
-function noteKey() {
-  keyed = true;
-  clearTimeout(unkeying);
-  unkeying = setTimeout(() => (keyed = false));
-}
-
-/** Skip the transition of a surface that is about to open or close, if a key asked for it. */
-export const followInput = (surface: Element) => surface.toggleAttribute('data-instant', keyed);
 
 // What is open now, in the order it opened.
 const layers = new Set<{ element: HTMLElement; isOpen: () => boolean }>();
@@ -135,10 +128,11 @@ export function trackOpen(
     'fui:set-open',
     (event) => {
       const { open, reason } = (event as CustomEvent<Change>).detail;
-      if (event.target !== element || open === isOpen()) return;
+      if (event.target !== element) return;
+      const wasKey = keyed.delete(element);
+      if (open === isOpen()) return;
       because(element, open, reason);
-      if (open) show();
-      else hide();
+      asAsked(wasKey, open ? show : hide);
     },
     { signal },
   );
@@ -243,7 +237,7 @@ function noteClick(event: Event) {
 function attend(doc: Document) {
   for (const type of ['pointerdown', 'pointercancel', 'click'] as const)
     doc.addEventListener(type, notePress, true);
-  for (const type of ['keydown', 'keyup'] as const) doc.addEventListener(type, noteKey, true);
+  hearKeys(doc);
   doc.addEventListener('click', noteClick, true);
 }
 // From the start, because the first overlay of a page may only be made by the click that opens it.

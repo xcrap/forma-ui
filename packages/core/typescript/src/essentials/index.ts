@@ -1,9 +1,11 @@
 import type { BehaviorList } from '../enhance.js';
+import { enhanceItemList } from './item-list.js';
 import { enhanceNavbar } from './navbar.js';
 import { enhancePagination } from './pagination.js';
 import { enhanceSlider } from './slider.js';
 import { enhanceToggle } from './toggle.js';
 
+export const itemListBehaviors: BehaviorList = [['[data-fui="item-list"]', enhanceItemList]];
 export const navbarBehaviors: BehaviorList = [
   ['[data-fui="navbar"]', enhanceNavbar, [':scope > [data-part="trigger"]']],
 ];

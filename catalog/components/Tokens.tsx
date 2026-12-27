@@ -35,6 +35,14 @@ type Values = Record<Side, Map<string, string>> & {
 };
 const token = (name: string) => 'var(--fui-' + name + ')';
 
+const durations = [
+  'duration-exit',
+  'duration-fast',
+  'motion-duration',
+  'duration-slow',
+  'duration-settle',
+];
+
 function readValues(): Values {
   const probe = document.createElement('div');
   probe.hidden = true;
@@ -75,7 +83,7 @@ function readValues(): Values {
     }),
   );
   const times = new Map(
-    ['duration-fast', 'motion-duration', 'duration-slow'].map((name) => {
+    durations.map((name) => {
       light.style.transitionDuration = token(name);
       return [name, parseFloat(getComputedStyle(light).transitionDuration) * 1000 || 0];
     }),
@@ -593,14 +601,14 @@ function Depth() {
         ))}
       </div>
       <div className="token-times">
-        {['duration-fast', 'motion-duration', 'duration-slow'].map((name) => (
+        {durations.map((name) => (
           <Token key={name} name={name} value={uses[name]}>
             <span>{Math.round(values.time(name))} ms</span>
           </Token>
         ))}
       </div>
       {!values.time('motion-duration') && (
-        <p className="token-still">Your system asks for less motion, so all three are 0.</p>
+        <p className="token-still">Your system asks for less motion, so all of them are 0.</p>
       )}
     </Section>
   );

@@ -31,6 +31,7 @@ export function DocBar({
   onLanguage?: (value: Language) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
+  const drawn = useRef(false);
   // The link of the section being read is always in view.
   useEffect(() => {
     const box = list.current;
@@ -38,8 +39,13 @@ export function DocBar({
     if (!box || !link) return;
     const from = link.offsetLeft - 48;
     const to = link.offsetLeft + link.offsetWidth + 48 - box.clientWidth;
-    if (box.scrollLeft > from) box.scrollTo({ left: from });
-    else if (box.scrollLeft < to) box.scrollTo({ left: to });
+    const still =
+      !drawn.current ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !parseFloat(getComputedStyle(box).getPropertyValue('--fui-motion-duration'));
+    drawn.current = true;
+    const left = box.scrollLeft > from ? from : box.scrollLeft < to ? to : undefined;
+    if (left !== undefined) box.scrollTo({ left, behavior: still ? 'instant' : 'smooth' });
   }, [active]);
   return (
     <div className="doc-bar">

@@ -1,3 +1,4 @@
+import { isStill } from '../motion.js';
 interface DragOptions {
   signal: AbortSignal;
   land: (from: number, velocity: number) => { distance: number };
@@ -33,7 +34,6 @@ export function enableTrackDrag(
 ) {
   const doc = track.ownerDocument;
   const win = doc.defaultView!;
-  const still = win.matchMedia('(prefers-reduced-motion: reduce)');
   let drag: Drag | undefined;
   let frame: number | undefined;
   let thrown = false;
@@ -99,7 +99,7 @@ export function enableTrackDrag(
     const span = last && last.time - first.time;
     const velocity = span! > 0 ? (first.x - last!.x) / span! : 0;
     const { distance } = land(from, event.type === 'pointerup' ? velocity * REACH : 0);
-    if (!still.matches) return glide(distance, velocity, shift);
+    if (!isStill(track)) return glide(distance, velocity, shift);
     track.scrollLeft += distance;
     pull(0);
     free(false);

@@ -143,8 +143,8 @@
     /* It glides for a pointer only. Arrow keys repeat, and a new layout is not a choice. */
     [data-fui='segmented'] > [data-part='track']:hover:not(:has(:focus-visible))::before {
       transition:
-        left var(--fui-motion-duration) var(--fui-ease),
-        right var(--fui-motion-duration) var(--fui-ease);
+        left var(--fui-duration-slow) var(--fui-ease-settle),
+        right var(--fui-duration-slow) var(--fui-ease-settle);
     }
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -162,6 +162,10 @@
     transition:
       color var(--fui-duration-fast) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
+  }
+  /* After a key the thumb is there at once, and so is the ink on it. */
+  [data-fui='segmented'] > [data-part='track']:has(:focus-visible) label {
+    transition-duration: 0s;
   }
   [data-fui='segmented']:is(
       [data-size='sm'],
@@ -592,16 +596,15 @@
     block-size: 0.375rem;
     border-radius: 50%;
     background: var(--fui-control-strong);
-    transition: scale var(--fui-motion-duration) var(--fui-ease);
+    transition: scale var(--fui-duration-fast) var(--fui-ease);
   }
-  /* The tick is drawn from its short stroke to its long one, as in a checkbox. */
   [data-fui='password-input'] > [data-part='requirements'] > li::after {
     inline-size: 1rem;
     block-size: 1rem;
     background: var(--fui-success);
     mask: var(--fui-check-mask) center / 0.875rem no-repeat;
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path var(--fui-motion-duration) var(--fui-ease);
+    clip-path: var(--_tick-off);
+    transition: clip-path var(--fui-duration-exit) var(--fui-ease);
   }
   [data-fui='password-input'] > [data-part='requirements'] > li[data-met] {
     @apply text-fui-text;
@@ -610,7 +613,8 @@
     scale: 0;
   }
   [data-fui='password-input'] > [data-part='requirements'] > li[data-met]::after {
-    clip-path: inset(0);
+    clip-path: var(--_tick-on);
+    transition: clip-path var(--fui-duration-slow) var(--fui-ease-settle);
   }
 
   /*
@@ -657,9 +661,25 @@
     background: var(--fui-control-strong);
     mask: var(--_empty) center / contain no-repeat;
     opacity: calc(1 - var(--_lit, 0));
+    /* After a press they come back one after the other, from the first to the fifth. */
     transition:
       opacity var(--fui-duration-fast) var(--fui-ease),
-      scale var(--fui-duration-fast) var(--fui-ease);
+      scale var(--fui-duration-slow) var(--fui-ease-settle)
+        calc(var(--fui-motion-duration) * 0.15 * var(--_nth, 4));
+  }
+  [data-fui='rating'] label {
+    &:nth-child(1 of :not([data-part])) {
+      --_nth: 0;
+    }
+    &:nth-child(2 of :not([data-part])) {
+      --_nth: 1;
+    }
+    &:nth-child(3 of :not([data-part])) {
+      --_nth: 2;
+    }
+    &:nth-child(4 of :not([data-part])) {
+      --_nth: 3;
+    }
   }
   [data-fui='rating'] label::after {
     background: var(--_ink);
@@ -728,8 +748,24 @@
       --_lit: 1;
     }
   }
-  [data-fui='rating']:enabled label:active::after {
-    scale: 0.9;
+  /* The stars up to the finger give a little, and light, which on touch is the only answer. */
+  [data-fui='rating']:enabled:active
+    > [data-part='stars']
+    > label:not([data-part]):is(:active, :has(~ label:not([data-part]):active)) {
+    --_lit: 1;
+    &::before,
+    &::after {
+      scale: calc(1 - (1 - var(--fui-press-scale)) * 5);
+      transition-duration: var(--fui-duration-fast), var(--fui-duration-exit);
+      transition-delay: 0s;
+    }
+  }
+  [data-fui='rating']:has(:focus-visible) label {
+    &::before,
+    &::after {
+      transition-duration: 0s;
+      transition-delay: 0s;
+    }
   }
   [data-fui='rating'] input {
     @apply appearance-none absolute;
@@ -1068,6 +1104,10 @@
     }
     &[aria-expanded='true'] > [data-icon='chevron-down'] {
       rotate: 180deg;
+    }
+    /* A key opens the menu at once. */
+    &:focus-visible > [data-icon='chevron-down'] {
+      transition: none;
     }
   }
   @supports (position-area: block-end span-inline-start) {

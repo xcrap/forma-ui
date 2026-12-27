@@ -1,18 +1,8 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState, type PointerEvent } from 'react';
-import {
-  Check,
-  Copy,
-  PanelLeft,
-  PanelRight,
-  RotateCcw,
-  SlidersHorizontal,
-  Undo2,
-  X,
-} from 'lucide-react';
+import { Copy, PanelLeft, PanelRight, RotateCcw, SlidersHorizontal, Undo2, X } from 'lucide-react';
 import { Button, Cluster, Textarea } from 'formafui/react';
 import { defaultTheme, themeCss } from 'formafui/theme';
 import { Boundary } from './Boundary';
-import { CopyStatus, useCopy } from './copying';
 import { isFactory, setTheme, undoTheme, useThemeState } from './theme-store';
 
 const load = () => import('./ThemeQuick');
@@ -35,7 +25,7 @@ export function ThemeEditor() {
   const [open, setOpen] = useState(false);
   const [used, setUsed] = useState(false);
   const [start, setStart] = useState(false);
-  const { copied, failed, copy } = useCopy();
+  const copyButton = useRef<HTMLButtonElement>(null);
   /** Where the browser refuses, the lines stand there to be copied by hand. */
   const [manual, setManual] = useState(false);
   const css = themeCss(theme);
@@ -46,6 +36,13 @@ export function ThemeEditor() {
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => setManual(false), [css]);
+  useEffect(() => {
+    const button = copyButton.current!;
+    const heard = (event: Event) =>
+      setManual(!(event as CustomEvent<{ copied: boolean }>).detail.copied);
+    button.addEventListener('fui:copy', heard);
+    return () => button.removeEventListener('fui:copy', heard);
+  }, []);
   useEffect(() => {
     if (!manual) return;
     manualCopy.current?.focus();
@@ -204,11 +201,9 @@ export function ThemeEditor() {
           >
             <RotateCcw aria-hidden="true" /> Reset defaults
           </Button>
-          <Button onClick={async () => setManual(!(await copy(css)))} size="sm">
-            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            <span>{copied ? 'Copied' : failed ? 'Not copied' : 'Copy CSS'}</span>
+          <Button ref={copyButton} copy={css} size="sm">
+            <Copy aria-hidden="true" /> Copy CSS
           </Button>
-          <CopyStatus copied={copied} failed={failed} />
         </div>
       </dialog>
     </>

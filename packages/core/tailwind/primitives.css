@@ -5,6 +5,15 @@
   initial-value: transparent;
 }
 /*
+  How far a row is from its place. As a value of our own it moves in step with the layout around it.
+  A translate would run beside the page, in Safari a frame ahead of the text and the footer.
+*/
+@property --_slide {
+  syntax: '<length>+ | none';
+  inherits: false;
+  initial-value: none;
+}
+/*
   What a table frame says when a row is chosen. Only the parts that ask for it hear it: handed down
   to everything, or said by a rule that goes on inside the frame, it would style every cell again.
 */
@@ -19,6 +28,15 @@
 @property --_frame-tools {
   syntax: '*';
   inherits: false;
+}
+/*
+  How much of a mark is there that takes the place of something else in the same box, from 0 to 1. The
+  number or the ring that was there must not be cut, so the shape itself has nothing to start from.
+*/
+@property --_drawn {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
 }
 
 @layer fui.components {
@@ -204,10 +222,18 @@
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    /* Down in a moment, and back up a little softer. What a key does is there at once. */
     transition:
-      background-color var(--fui-duration-fast) var(--fui-ease),
-      border-color var(--fui-duration-fast) var(--fui-ease),
-      transform var(--fui-duration-fast) var(--fui-ease);
+      background-color var(--_give-time, var(--fui-duration-fast)) var(--fui-ease),
+      border-color var(--_give-time, var(--fui-duration-fast)) var(--fui-ease),
+      box-shadow var(--_give-time, var(--fui-duration-fast)) var(--fui-ease),
+      transform var(--_give-time, var(--fui-duration-slow)) var(--fui-ease-settle);
+    &:active {
+      --_give-time: var(--fui-duration-exit);
+    }
+    &:focus-visible {
+      --_give-time: 0s;
+    }
   }
   /* A button that sends a toast keeps its own color: there the tone is the one of the message. */
   [data-fui='button']:is(
@@ -305,6 +331,7 @@
     @apply align-baseline;
   }
   [data-fui='button'][data-full-width] {
+    --_dip: 0.4;
     @apply flex inline-full;
   }
   @media (hover: hover) {
@@ -325,7 +352,11 @@
   }
   /* Pushed in, so the light on its top edge and the shadow under it go. */
   [data-fui='button']:is(:enabled, :any-link):not([aria-disabled='true']):active {
-    transform: translateY(var(--fui-press-shift)) scale(var(--fui-press-scale));
+    /*
+      All of them give by about the same depth: a small one by more of its size and a wide one by less.
+    */
+    transform: translateY(var(--fui-press-shift))
+      scale(max(0.9, calc(1 - (1 - var(--fui-press-scale)) * var(--_dip, 1))));
     border-color: var(--_button-edge-pressed);
     background-color: var(--_button-pressed);
     box-shadow: none;
@@ -374,6 +405,7 @@
 
   /* A square target for one icon. The accessible name comes from aria-label. */
   [data-fui='button'][data-icon-only] {
+    --_dip: 2.6;
     @apply flex-none;
     inline-size: max(1.5rem, var(--_button-box));
     padding: 0;
@@ -420,11 +452,13 @@
     /* What is over in a blink shows no spinner, so nothing flickers. */
     transition:
       color 0s 100ms,
-      background-color var(--fui-duration-fast) var(--fui-ease),
-      border-color var(--fui-duration-fast) var(--fui-ease),
-      transform var(--fui-duration-fast) var(--fui-ease);
+      background-color var(--_give-time, var(--fui-duration-fast)) var(--fui-ease),
+      border-color var(--_give-time, var(--fui-duration-fast)) var(--fui-ease),
+      box-shadow var(--_give-time, var(--fui-duration-fast)) var(--fui-ease),
+      transform var(--_give-time, var(--fui-duration-slow)) var(--fui-ease-settle);
   }
-  [data-fui='button'][aria-busy='true']::before {
+  /* The words are gone at once, and the ring lands in their place. */
+  [data-fui='button']:is([aria-busy='true'], [data-done])::before {
     content: '';
     @apply absolute;
     inset: 0;
@@ -437,11 +471,30 @@
     border-radius: 50%;
     animation:
       fui-spin 640ms linear infinite,
+      fui-ring var(--fui-duration-settle) var(--fui-ease-spring) 100ms backwards,
       fui-wait 100ms;
+  }
+  /* It went well: the ring stops where it is and draws in, and the tick is written there. */
+  [data-fui='button'][data-done]:not([aria-busy='true'])::before {
+    opacity: 0;
+    scale: 0.6;
+    animation: fui-spin 640ms linear infinite paused;
+    transition:
+      opacity var(--fui-duration-exit) var(--fui-ease),
+      scale var(--fui-duration-exit) var(--fui-ease);
+    @media (forced-colors: active) {
+      content: none;
+    }
   }
   @keyframes fui-spin {
     to {
       rotate: 1turn;
+    }
+  }
+  @keyframes fui-ring {
+    from {
+      opacity: 0.3;
+      scale: 0.6;
     }
   }
   @keyframes fui-wait {
@@ -453,13 +506,14 @@
   /* A spinner reports that work is still running, so it slows down rather than freezing. */
   @media (prefers-reduced-motion: reduce) {
     [data-fui='button'][aria-busy='true']::before {
-      animation-duration: 1.8s, 100ms;
+      animation-duration: 1.8s, 0s, 100ms;
     }
   }
 
   /*
     The tick after copying lies over the icon, or over the words where there is none, so nothing
-    moves. A script measures where the icon is.
+    moves. A script measures where the icon is. It is written like the one in a checkbox, and what it
+    takes the place of is gone at once.
   */
   :is([data-fui='button'], [data-fui='input-group'] > [data-part='copy'])[data-tick] {
     --_tick: var(--_tick-size, var(--_control-icon));
@@ -475,24 +529,53 @@
       mask: var(--fui-check-mask) center / contain no-repeat;
       @apply forced-color-adjust-none;
       forced-color-adjust: preserve-parent-color;
+      clip-path: var(--_tick-off);
+      @media (forced-colors: active) {
+        background: ButtonText;
+      }
     }
-    &::after,
-    > :is([data-fui='icon'], svg) {
+    &[data-tick='on']::after {
+      clip-path: var(--_tick-on);
+      transition: clip-path var(--fui-duration-slow) var(--fui-ease-settle);
+    }
+    &[data-tick='off'] > :is([data-fui='icon'], svg) {
       transition:
         opacity var(--fui-duration-fade) var(--fui-ease),
         scale var(--fui-motion-duration) var(--fui-ease);
     }
-    &[data-tick='on'] > :where([data-fui], svg):nth-child(1 of [data-fui='icon'], svg),
-    &:not([data-tick='on'])::after {
+    &[data-tick='on'] > :where([data-fui], svg):nth-child(1 of [data-fui='icon'], svg) {
       opacity: 0;
       scale: 0.6;
     }
-    &[data-tick='on']:not(:has(> :is([data-fui='icon'], svg))) {
+    &[data-tick='on']:is([data-done], :not(:has(> :is([data-fui='icon'], svg)))) {
       @apply text-transparent;
       @media (forced-colors: active) {
         color: ButtonFace;
       }
     }
+  }
+  /* The tick waits until the ring has begun to go. Then the words are back, and their icon too. */
+  [data-fui='button'][data-done][data-tick='on']::after {
+    transition-delay: calc(var(--fui-motion-duration) * 0.15);
+  }
+  [data-fui='button'][data-done][data-tick='off'] {
+    animation: fui-words var(--fui-duration-fade) var(--fui-ease);
+    > :is([data-fui='icon'], svg) {
+      transition: none;
+    }
+  }
+  @keyframes fui-words {
+    from {
+      color: color-mix(in srgb, var(--_button-fg) 30%, transparent);
+    }
+  }
+  /* What a key does is there at once. */
+  :is([data-fui='button'], [data-fui='input-group'] > [data-part='copy'])[data-instant] {
+    --fui-motion-duration: 0s;
+    --fui-duration-exit: 0s;
+    --fui-duration-slow: 0s;
+    --fui-duration-settle: 0s;
+    --fui-duration-fade: 0s;
   }
   [data-part='announcement'][data-for='copy'] {
     @apply absolute inline-px block-px overflow-hidden;
@@ -868,6 +951,10 @@
         --_line: var(--fui-control-edge);
         --_lift: none;
       }
+      /* Without a box there is nothing to lift. The line under the link says it. */
+      &[data-appearance='frameless']:hover {
+        --_lift: none;
+      }
     }
   }
   @media (hover: hover) {
@@ -1131,6 +1218,23 @@
     @starting-style {
       opacity: 0;
       transform: translateY(-0.1875rem);
+    }
+  }
+  /*
+    In a field the words fade in where they belong, a moment after their room begins to open, and go
+    before it closes. The last time is the one of that room: the script reads it here.
+  */
+  [data-fui='field'] > [data-part='error'][data-generated] {
+    transition:
+      opacity var(--fui-duration-fade) var(--fui-ease) calc(var(--fui-motion-duration) * 0.15),
+      block-size var(--fui-duration-settle) var(--fui-ease-settle);
+    @starting-style {
+      @apply transform-none;
+    }
+    &[data-leaving] {
+      opacity: 0;
+      transition-duration: var(--fui-duration-exit), var(--fui-duration-slow);
+      transition-delay: 0s;
     }
   }
   /* A box in a sentence: on the middle of the capitals, with a little more than a space after it. */
@@ -1796,6 +1900,30 @@
     mask-image: url('../styles/icons/alert.svg');
     @apply mask-contain;
   }
+  /*
+    After a wait the ring gives way to a tick that is written, or to an alert that lands. It has
+    something to start from only where the ring was, so nothing plays when the page loads.
+  */
+  [data-fui='input-group'][data-tone='success']:not(
+      [data-loading]:not([data-loading='false'])
+    )::after {
+    --_drawn: 1;
+    clip-path: polygon(
+      -50% 0,
+      calc(67% - 10% * var(--_drawn)) 0,
+      calc(205% * var(--_drawn) - 33%) 100%,
+      -50% 100%
+    );
+    transition: --_drawn var(--fui-duration-slow) var(--fui-ease-settle);
+  }
+  [data-fui='input-group']:is([data-tone='warning'], [data-tone='danger']):not(
+      [data-loading]:not([data-loading='false'])
+    )::after {
+    --_drawn: 1;
+    opacity: calc(0.3 + 0.7 * var(--_drawn));
+    scale: calc(0.6 + 0.4 * var(--_drawn));
+    transition: --_drawn var(--fui-duration-settle) var(--fui-ease-spring);
+  }
   [data-fui='input-group'][data-loading]:not([data-loading='false'])::after {
     inline-size: 0.875rem;
     block-size: 0.875rem;
@@ -2017,11 +2145,13 @@
         box-shadow: var(--fui-shadow);
         font: var(--fui-type-base) / 1.25rem sans-serif;
         @apply font-fui;
-        transition:
+        transition: var(
+          --_list-moves,
           opacity var(--fui-duration-fade) var(--fui-ease),
           scale var(--fui-motion-duration) var(--fui-ease),
           overlay var(--fui-duration-fade) allow-discrete,
-          display var(--fui-duration-fade) allow-discrete;
+          display var(--fui-duration-fade) allow-discrete
+        );
         @apply origin-top;
         @media (prefers-contrast: more) {
           border-color: var(--fui-control-border);
@@ -2032,11 +2162,24 @@
         opacity: 0;
         scale: 0.97;
         @apply pointer-events-none;
+        @media (prefers-reduced-motion: no-preference) {
+          transition-duration: var(--fui-duration-exit);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          scale: none;
+        }
+      }
+      /* A key opens and closes it at once. A rule with :has() has to end in something with a name. */
+      select[data-fui='select']:is(:focus-visible, :has(option:focus-visible)) {
+        --_list-moves: none;
       }
       @starting-style {
         select[data-fui='select']:open::picker(select) {
           opacity: 0;
           scale: 0.97;
+          @media (prefers-reduced-motion: reduce) {
+            scale: none;
+          }
         }
       }
       [data-fui='select']:not([multiple]):is(:not([size]), [size='1'], [size='0'], [size=''])
@@ -2148,9 +2291,13 @@
     color: var(--fui-checkbox-text, var(--_choice-mark, var(--fui-on-accent)));
     box-shadow: var(--fui-shadow-field);
     transition:
-      border-color var(--fui-duration-fast) var(--fui-ease),
-      background-color var(--fui-duration-fast) var(--fui-ease),
-      transform var(--fui-duration-fast) var(--fui-ease);
+      border-color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease),
+      background-color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease),
+      transform var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease);
+  }
+  /* What a key does is there at once. */
+  [data-fui='checkbox']:focus-visible {
+    --_choice-time: 0s;
   }
   [data-fui='checkbox']::before,
   [data-fui='checkbox']::after {
@@ -2160,20 +2307,23 @@
     background: currentColor;
     @apply pointer-events-none;
   }
-  /* The tick is drawn from its short stroke to its long one. */
   [data-fui='checkbox']::before {
     inline-size: var(--_mark);
     block-size: var(--_mark);
     mask: var(--fui-check-mask) center / contain no-repeat;
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path var(--fui-duration-fast) var(--fui-ease);
+    clip-path: var(--_tick-off);
+    transition: clip-path var(--_choice-time, var(--fui-duration-exit)) var(--fui-ease);
   }
+  /*
+    The dash is drawn from its start. It is hidden on the left of an empty box and on the right of a
+    ticked one, so it makes way for a tick to the right and comes back from there.
+  */
   [data-fui='checkbox']::after {
     inline-size: calc(var(--_size) - 0.625rem);
     block-size: 2px;
     border-radius: 1px;
-    transform: scaleX(0);
-    transition: transform var(--fui-duration-fast) var(--fui-ease);
+    clip-path: inset(0 calc(100% + 1px) 0 -1px);
+    transition: clip-path var(--_choice-time, var(--fui-duration-exit)) var(--fui-ease);
   }
   [data-fui='checkbox']:is(:checked, :indeterminate) {
     border-color: var(--_on);
@@ -2181,12 +2331,15 @@
     box-shadow: none;
   }
   [data-fui='checkbox']:checked:not(:indeterminate)::before {
-    clip-path: inset(0 0 0 0);
-    transition-duration: var(--fui-motion-duration);
+    clip-path: var(--_tick-on);
+    transition: clip-path var(--_choice-time, var(--fui-duration-slow)) var(--fui-ease-settle);
+  }
+  [data-fui='checkbox']:checked::after {
+    clip-path: inset(0 -1px 0 calc(100% + 1px));
   }
   [data-fui='checkbox']:indeterminate::after {
-    transform: scaleX(1);
-    transition-duration: var(--fui-motion-duration);
+    clip-path: inset(0 -1px);
+    transition: clip-path var(--_choice-time, var(--fui-duration-slow)) var(--fui-ease-settle);
   }
   [data-fui='checkbox']:enabled:active {
     transform: scale(calc(1 - (1 - var(--fui-press-scale)) * 2));
@@ -2259,7 +2412,10 @@
     }
   }
 
-  /* A borderless track and an inset thumb. The thumb stretches under the pointer. */
+  /*
+    A borderless track and an inset thumb, which gives way under the finger, slides with a little
+    weight and lands. Its place and its width are one transform, so nothing is laid out for it.
+  */
   [data-fui='switch'] {
     --_size: max(1rem, var(--fui-switch-height, var(--_switch-size, 1.25rem)));
     --_width: var(--fui-switch-width, calc(var(--_size) + var(--_switch-travel, 0.875rem)));
@@ -2272,6 +2428,12 @@
     --_round: var(--fui-switch-radius, var(--fui-radius-full));
     --_inner: max(0px, calc(var(--_round) - var(--_edge)));
     --_foot: calc(var(--_thumb) / 2);
+    --_way: 1;
+    --_at: 0px;
+    --_rest: 0px;
+    --_wide: 1;
+    /* The spring goes 7% past its goal. It gets no more of the way than half the gap can take. */
+    --_lean: min(var(--_travel), var(--_edge) * 7);
     @apply items-center;
     inline-size: var(--_width);
     block-size: var(--_size);
@@ -2279,7 +2441,23 @@
     border: 0;
     border-radius: var(--_round);
     background-color: var(--fui-switch-off-bg, var(--_off, var(--fui-control-off)));
-    transition: background-color var(--fui-motion-duration) var(--fui-ease);
+    transition: background-color var(--_choice-time, var(--fui-motion-duration)) var(--fui-ease);
+    &:dir(rtl) {
+      --_way: -1;
+    }
+    &:checked {
+      --_at: calc(var(--_travel) - var(--_thumb) * (var(--_wide) - 1));
+      --_rest: calc(var(--_travel) - var(--_lean));
+    }
+    /* What a key does is there at once, as in a group of radios. */
+    &:focus-visible {
+      --_choice-time: 0s;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      &:enabled:active {
+        --_wide: 1.2;
+      }
+    }
   }
   /* On whole pixels. A function that a browser does not know would take the whole sum with it. */
   @supports (width: round(1px, 1px)) {
@@ -2292,36 +2470,33 @@
     grid-area: 1 / 1;
     inline-size: var(--_thumb);
     block-size: var(--_thumb);
-    border-radius: var(--_inner);
+    /* Narrower corners in a wider thumb, so its ends stay round. */
+    border-radius: calc(var(--_inner) / var(--_wide)) / var(--_inner);
     background: var(--fui-switch-thumb-bg, #fff);
     box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+    transform: translateX(calc((var(--_at) - var(--_rest)) * var(--_way))) scaleX(var(--_wide));
+    transform-origin: calc(50% - 50% * var(--_way));
+    /* What is left of a long way, or beside a thin gap, lands without the spring. */
+    translate: calc(var(--_rest) * var(--_way));
+    /*
+      In the dark the thumb and the track swap light and dark. The thumb does it first, so the two
+      share a gray for one frame at most.
+    */
     transition:
-      transform var(--fui-motion-duration) var(--fui-ease-spring),
-      inline-size var(--fui-motion-duration) var(--fui-ease),
-      background-color var(--fui-motion-duration);
+      transform var(--_choice-time, var(--fui-duration-settle)) var(--fui-ease-spring),
+      border-radius var(--_choice-time, var(--fui-duration-settle)) var(--fui-ease-spring),
+      translate var(--_choice-time, var(--fui-duration-settle)) var(--fui-ease-settle),
+      background-color var(--_choice-time, var(--fui-duration-exit)) var(--fui-ease);
   }
   [data-fui='switch']:checked {
     background-color: var(--fui-switch-bg, var(--_choice-bg, var(--fui-accent)));
   }
   [data-fui='switch']:checked::before {
-    transform: translateX(var(--_travel));
     background: var(--fui-switch-thumb-bg, var(--_choice-mark, var(--fui-on-accent)));
-  }
-  [data-fui='switch']:dir(rtl):checked::before {
-    transform: translateX(calc(-1 * var(--_travel)));
-  }
-  [data-fui='switch']:enabled:active::before {
-    inline-size: calc(var(--_thumb) + var(--_stretch));
-  }
-  [data-fui='switch']:enabled:active:checked::before {
-    transform: translateX(calc(var(--_travel) - var(--_stretch)));
-  }
-  [data-fui='switch']:enabled:active:checked:dir(rtl)::before {
-    transform: translateX(calc(var(--_stretch) - var(--_travel)));
   }
   /*
     A tick or a cross on the thumb, for whoever cannot tell the two colors apart. It is cut from
-    the color of the track, and travels with the thumb.
+    the color of the track, and travels in the middle of the thumb without its stretch.
   */
   [data-fui='switch'][data-mark]:not([data-mark='false'], [data-on])::after {
     content: '';
@@ -2330,15 +2505,24 @@
     block-size: var(--_thumb);
     background: var(--fui-switch-off-bg, var(--fui-control-off));
     mask: url('../src/advanced-forms/icons/x.svg') center / 70% no-repeat;
-    transition: transform var(--fui-motion-duration) var(--fui-ease-spring);
+    transform: translateX(
+      calc((var(--_at) - var(--_rest) + var(--_thumb) * (var(--_wide) - 1) / 2) * var(--_way))
+    );
+    translate: calc(var(--_rest) * var(--_way));
+    transition:
+      transform var(--_choice-time, var(--fui-duration-settle)) var(--fui-ease-spring),
+      translate var(--_choice-time, var(--fui-duration-settle)) var(--fui-ease-settle),
+      background-color var(--_choice-time, var(--fui-duration-exit)) var(--fui-ease);
   }
   [data-fui='switch'][data-mark]:not([data-mark='false'], [data-on]):checked::after {
-    transform: translateX(var(--_travel));
     background: var(--fui-switch-bg, var(--_choice-bg, var(--fui-accent)));
     mask-image: var(--fui-check-mask);
   }
-  [data-fui='switch'][data-mark]:not([data-mark='false'], [data-on]):checked:dir(rtl)::after {
-    transform: translateX(calc(-1 * var(--_travel)));
+  /* A press answers without the spring. */
+  [data-fui='switch']:enabled:active::before,
+  [data-fui='switch'][data-mark]:enabled:active::after {
+    transition-duration: var(--_choice-time, var(--fui-duration-fast));
+    transition-timing-function: var(--fui-ease);
   }
   /*
     The two words lie one above the other in a line of no height, so the track is as wide as the
@@ -2365,8 +2549,10 @@
       @apply inline-auto block-auto rounded-none;
       box-shadow: none;
       @apply transform-none;
+      translate: none;
       clip-path: inset(0 var(--_shut) 0 0 round var(--_inner));
-      transition: clip-path var(--fui-motion-duration) var(--fui-ease);
+      /* A window cannot pass the edge, and gives way there instead. */
+      transition: clip-path var(--_choice-time, var(--fui-duration-settle)) var(--fui-ease-spring);
     }
     &::after {
       content: attr(data-on) '\a' attr(data-off);
@@ -2858,7 +3044,8 @@
     --_edge: var(--fui-table-edge, var(--_frame-edge, 0px));
     --_bleed: var(--_frame-bleed, var(--fui-space-3));
     --_corner: var(--_frame-corner, var(--fui-radius-sm));
-    @apply isolate inline-full border-separate;
+    /* What a row had opened is placed in it while the rows below close over it. */
+    @apply relative isolate inline-full border-separate;
     border-spacing: 0;
     background: var(--fui-table-bg, none);
     @apply text-fui-text;
@@ -3111,6 +3298,7 @@
         [aria-selected='true'],
         [data-selected],
         [data-part='detail'],
+        [data-context-open],
         :has(
           > [data-part='empty'],
           > [scope='rowgroup'],
@@ -3118,6 +3306,14 @@
         )
       ) {
       --_wash: color-mix(in srgb, var(--fui-text) 3%, transparent);
+    }
+  }
+  /* The row that an open menu is about stays lit, like a button that is held down. */
+  [data-fui='table'] tbody tr[data-context-open] {
+    --_wash: var(--fui-hover);
+    @media (forced-colors: active) {
+      outline: 1px solid Highlight;
+      outline-offset: -1px;
     }
   }
   [data-fui='table'] tr[data-muted] > * {
@@ -3311,7 +3507,12 @@
     background: currentColor;
     mask: var(--fui-chevron-mask) center / contain no-repeat;
     opacity: 0;
-    transition: opacity var(--fui-duration-fast) var(--fui-ease);
+    /* It points the way the first press sorts. A column that is no longer the one sorted by turns
+       back once its arrow has faded. */
+    rotate: 180deg;
+    transition:
+      opacity var(--fui-duration-fast) var(--fui-ease),
+      rotate 0s var(--fui-duration-fast);
     @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
@@ -3348,9 +3549,16 @@
     th:is([aria-sort='ascending'], [aria-sort='descending'])
     > button:not([data-fui])::after {
     opacity: 1;
+    transition:
+      opacity var(--fui-duration-fast) var(--fui-ease),
+      rotate var(--fui-motion-duration) var(--fui-ease);
   }
-  [data-fui='table'] th[aria-sort='ascending'] > button:not([data-fui])::after {
-    rotate: 180deg;
+  [data-fui='table'] th[aria-sort='descending'] > button:not([data-fui])::after {
+    rotate: 0deg;
+  }
+  /* After a key it has turned already. */
+  [data-fui='table'] > thead:has(button:focus-visible) th > button:not([data-fui])::after {
+    transition: none;
   }
   [data-fui='table'] td[data-part='empty'] {
     @apply py-fui-8 text-fui-muted text-center;
@@ -3395,6 +3603,10 @@
     @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
+  /* What a key opens is there at once, and so is its arrow. */
+  [data-fui='table'] button[data-part='expand']:focus-visible::before {
+    @apply transition-none;
+  }
   [data-fui='table'] button[data-part='expand']:dir(rtl)::before {
     rotate: 90deg;
   }
@@ -3438,9 +3650,32 @@
   [data-fui='table'] tr[data-part='detail'] > td {
     padding-block-start: 0;
     @apply text-fui-muted;
-    transition: opacity var(--fui-motion-duration) var(--fui-ease);
-    @starting-style {
-      opacity: 0;
+  }
+  /*
+    Rows slide when one opens, comes or goes. The script reads the times here: how fast a gap
+    closes in the table, how long a new row takes to make room, and a row that a person opens.
+  */
+  [data-fui='table'] {
+    transition: --_slide var(--fui-duration-slow) var(--fui-ease-settle);
+  }
+  [data-fui='table'] > :is(tbody, tfoot) > tr {
+    translate: var(--_slide, none);
+    transition: --_slide var(--fui-duration-settle) var(--fui-ease-settle);
+  }
+  [data-fui='table'] > tbody > tr[data-part='detail'] {
+    transition-duration: var(--fui-duration-slow);
+    &[hidden] {
+      transition-duration: var(--fui-duration-fast);
+    }
+  }
+  /* Out of the order of the rows it takes no room, and the ones that close up cover it. */
+  [data-fui='table'] > tbody > tr[data-leaving] {
+    @apply block absolute;
+    inset: 0 0 auto;
+    block-size: 0;
+    @apply contain-layout;
+    > td {
+      @apply block;
     }
   }
   @media (scripting: none) {
@@ -3457,15 +3692,17 @@
 
   /*
     Rows that are being fetched again stay where they are and step back, under a line that runs.
-    That way nothing jumps, and the old numbers do not pass for the new ones.
+    That way nothing jumps, and the old numbers do not pass for the new ones. Both wait 200 ms, so an
+    answer that comes at once does not make the table blink. That is a wait and not a movement, so it
+    also holds with less motion.
   */
   [data-fui='table'] > :is(tbody, tfoot) {
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
   [data-fui='table'][aria-busy='true'] {
-    @apply relative;
     > :is(tbody, tfoot) {
       opacity: 0.5;
+      transition-delay: 200ms;
     }
     /* A foot that sticks lies above the layer that keeps the pointer from the rows. */
     > tfoot {
@@ -3492,10 +3729,12 @@
     block-size: 2px;
     background: linear-gradient(90deg, transparent, var(--fui-accent), transparent) no-repeat 0 /
       40% 100%;
-    animation: fui-table-busy 1.2s linear infinite;
+    animation:
+      fui-table-busy 1.2s linear infinite,
+      fui-wait 200ms;
   }
   [data-fui='table'][aria-busy='true']:dir(rtl) > thead > tr:last-child::after {
-    animation-direction: reverse;
+    animation-direction: reverse, normal;
   }
   @keyframes fui-table-busy {
     from {
@@ -3508,7 +3747,9 @@
   @media (prefers-reduced-motion: reduce) {
     [data-fui='table'][aria-busy='true'] > thead > tr:last-child::after {
       background: var(--fui-accent);
-      animation: fui-progress-pulse 2.4s ease-in-out infinite;
+      animation:
+        fui-progress-pulse 2.4s ease-in-out infinite,
+        fui-wait 200ms;
     }
   }
 
@@ -3682,6 +3923,9 @@
     transition:
       opacity var(--fui-duration-fade) var(--fui-ease),
       visibility var(--fui-duration-fade);
+  }
+  [data-fui='table-frame'] > [data-part='selection'][data-instant]:not([data-fui]) {
+    transition: none;
   }
   /* Without a sheet it is as high as the tools, so a title above keeps its distance. */
   [data-fui='table-frame']:is([data-appearance='frameless'], [data-fui='card'] *)

@@ -9,6 +9,7 @@ import type {
   AccentPartners,
   LookInfo,
 } from '../../src/theme.js';
+import { recolor, turnPage } from './turn.js';
 
 interface Palette {
   light: AccentPartners;
@@ -551,6 +552,7 @@ function applyTheme(doc: Document, preferences: ThemeSettings) {
   const root = doc.documentElement;
   const state = stateOf(doc);
   const serialized = JSON.stringify(preferences);
+  const isNew = state.settings !== undefined;
   state.settings = serialized;
   const show = () => {
     // Another choice was made while the file was on its way.
@@ -563,10 +565,16 @@ function applyTheme(doc: Document, preferences: ThemeSettings) {
       if (value === undefined) delete root.dataset[key];
       else if (root.dataset[key] !== value) root.dataset[key] = value;
     };
-    set('look', look === 'graphite' && !page.look ? undefined : look);
-    set('density', density === 'default' && !page.density ? undefined : density);
-    setCss(doc, state, factory ? '' : themeCss(preferences));
-    doc.querySelector<HTMLElement>(earlyStyle)?.remove();
+    const next = look === 'graphite' && !page.look ? undefined : look;
+    const write = () => {
+      set('look', next);
+      set('density', density === 'default' && !page.density ? undefined : density);
+      setCss(doc, state, factory ? '' : themeCss(preferences));
+      doc.querySelector<HTMLElement>(earlyStyle)?.remove();
+    };
+    // Another look has all its colors in one frame. What a slider changes follows its hand.
+    if (isNew && root.dataset.look !== next) recolor(doc, write);
+    else write();
   };
   if (hasLook(preferences.look, doc)) show();
   else loadLook(preferences.look, doc).then(show);
@@ -648,9 +656,10 @@ export function saveAppearance(value: Appearance, source: Window = window) {
   source.dispatchEvent(new CustomEvent(appearanceEvent, { detail: appearance }));
 }
 
-export function watchAppearance(callback: (value: Appearance) => void, source: Window = window) {
+/** `here` tells a choice on this page from one in another tab, or while the page was asleep. */
+function followAppearance(callback: (value: Appearance, here?: boolean) => void, source: Window) {
   const changedHere = (event: Event) =>
-    callback(asAppearance((event as CustomEvent<unknown>).detail, source));
+    callback(asAppearance((event as CustomEvent<unknown>).detail, source), true);
   const changedElsewhere = (event: StorageEvent) => {
     if (event.key === appearanceKey || event.key === null)
       callback(asAppearance(event.newValue, source));
@@ -665,6 +674,10 @@ export function watchAppearance(callback: (value: Appearance) => void, source: W
     source.removeEventListener('storage', changedElsewhere);
     source.removeEventListener('pageshow', wokenUp);
   };
+}
+
+export function watchAppearance(callback: (value: Appearance) => void, source: Window = window) {
+  return followAppearance((value) => callback(value), source);
 }
 
 /** Whether the page is dark now. In the mode `system` that is up to the device. */
@@ -694,16 +707,19 @@ export function syncTheme(doc = document, source: Window = window, { appearance 
   applyTheme(doc, readTheme(source));
   const stopWatching = watchTheme((value) => applyTheme(doc, value), source);
   const { dataset } = doc.documentElement;
-  const apply = (value: Appearance) => {
+  const write = (value: Appearance) => {
     dataset.theme = value;
+  };
+  const apply = (value: Appearance, here?: boolean) => {
+    if (dataset.theme !== value) (here ? turnPage : recolor)(doc, () => write(value));
   };
   // A page that is written with a mode keeps it. `data-theme-start` says that the mode is the
   // visitor's choice, and what it was before there was one. A script in the head may set both.
   let stopAppearance: (() => void) | undefined;
   if (appearance && (!dataset.theme || dataset.themeStart)) {
     dataset.themeStart ??= asAppearance(undefined, source);
-    apply(readAppearance(source));
-    stopAppearance = watchAppearance(apply, source);
+    write(readAppearance(source));
+    stopAppearance = followAppearance(apply, source);
   }
   const targetWindow = doc.defaultView!;
   function dispose() {

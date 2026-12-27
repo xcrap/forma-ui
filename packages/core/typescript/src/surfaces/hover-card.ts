@@ -1,3 +1,4 @@
+import { byKey } from '../by-key.js';
 import type { OpenReason } from '../events.js';
 import { composing } from '../composing.js';
 import { followPlace, placeAround, placementOf } from '../overlay-origin.js';
@@ -53,16 +54,16 @@ export function enhanceHoverCard(root: HTMLElement) {
   function hide(atOnce?: boolean) {
     clearTimeout(timer);
     if (isOpen()) {
-      card.toggleAttribute('data-instant', atOnce === true);
+      card.toggleAttribute('data-instant', atOnce === true || byKey());
       card.hidePopover();
     }
     settle();
   }
-  function show() {
+  function show(atOnce?: boolean) {
     const link = findLink();
     if (isOpen() || !link || !root.isConnected) return;
     // The next card takes the place of the last one. Half of each could not be read.
-    card.toggleAttribute('data-instant', Boolean(closeCurrent));
+    card.toggleAttribute('data-instant', Boolean(closeCurrent || atOnce));
     closeCurrent?.(true);
     closeCurrent = hide;
     card.showPopover();
@@ -104,14 +105,14 @@ export function enhanceHoverCard(root: HTMLElement) {
     );
     report();
   }
-  function openSoon() {
+  function openSoon(atOnce?: boolean) {
     clearTimeout(timer);
     if (isOpen()) return;
     const warm = closeCurrent || performance.now() - closedAt < 300;
     timer = setTimeout(
       () => {
         because(root, true, 'hover');
-        show();
+        show(atOnce);
       },
       warm ? 60 : Number(root.dataset.openDelay ?? 400),
     );
@@ -157,7 +158,8 @@ export function enhanceHoverCard(root: HTMLElement) {
       if (restoring || !tree.activeElement?.matches(':focus-visible')) return;
       if (card.contains(tree.activeElement)) return clearTimeout(timer);
       line = 0;
-      openSoon();
+      // It came with a key.
+      openSoon(true);
     },
     { signal },
   );

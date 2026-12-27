@@ -277,7 +277,10 @@
         background: var(--fui-muted);
         mask: var(--fui-chevron-mask) center / contain no-repeat;
         @apply forced-color-adjust-none;
-        transition: rotate var(--fui-duration-fast) var(--fui-ease);
+        transition: rotate var(--fui-duration-fast) var(--fui-ease-settle);
+      }
+      &:focus-visible::after {
+        transition: none;
       }
       &[aria-expanded='true']::after {
         rotate: -180deg;
@@ -344,6 +347,23 @@
     /* Lets the range band paint under the round ends without falling behind the panel. */
     [data-part='days'] {
       @apply isolate;
+      /* The script reads here how long the months are on their way to the next one, and the fade. */
+      transition:
+        translate var(--fui-duration-slow) var(--fui-ease-settle),
+        opacity var(--fui-duration-fade) var(--fui-ease);
+    }
+    /* The months that leave lie over the new days without taking room, and nothing reaches them. */
+    [data-part='away'] {
+      @apply grid pointer-events-none;
+      grid-area: 3 / 2;
+      block-size: 0;
+      > * {
+        grid-area: 1 / 1;
+      }
+    }
+    /* The sheet is the window that the strip passes behind. */
+    [data-part='month'][data-traveling] {
+      @apply overflow-clip;
     }
     :is([data-part='weekdays'], [data-part='time-column'] > small) {
       @apply text-fui-muted text-fui-xs;
@@ -700,9 +720,12 @@
     outline: 2px solid var(--fui-control-edge);
     outline-offset: 2px;
   }
-  /* A tick in the chosen color, dark on a light one. The ring is left for the focus. */
+  /*
+    A tick in the chosen color, dark on a light one. The ring is left for the focus. It is written for
+    a press on a swatch, and is there at once when the color comes from a key or from the mixer.
+  */
   [data-fui='color-picker'] [data-part='swatches']:not([data-labels]) [data-color] {
-    &[aria-pressed='true']::before {
+    &::before {
       content: '';
       @apply absolute;
       inset: 0;
@@ -711,7 +734,23 @@
         background: oklch(from var(--swatch) clamp(0, (0.68 - l) * 1000, 1) 0 0);
       }
       mask: var(--fui-check-mask) center / 0.875rem no-repeat;
-      @apply forced-color-adjust-none;
+      clip-path: var(--_tick-off);
+      @apply pointer-events-none forced-color-adjust-none;
+      transition: clip-path 0s var(--fui-ease);
+    }
+    &[aria-pressed='true']::before {
+      clip-path: var(--_tick-on);
+      transition-timing-function: var(--fui-ease-settle);
+    }
+  }
+  [data-fui='color-picker']
+    [data-part='swatches']:not([data-labels]):hover:not(:has(:focus-visible))
+    [data-color] {
+    &::before {
+      transition-duration: var(--fui-duration-exit);
+    }
+    &[aria-pressed='true']::before {
+      transition-duration: var(--fui-duration-slow);
     }
   }
   :where([data-fui='color-picker']) [data-color]:disabled {
@@ -863,7 +902,10 @@
     font: var(--fui-weight-medium) var(--_field-note, var(--fui-type-sm)) / 1.125rem sans-serif;
     @apply font-fui;
     @apply text-start wrap-anywhere;
-    transition: background-color var(--fui-duration-fast) var(--fui-ease);
+    /* The script moves the others up in the first time. */
+    transition:
+      translate var(--fui-duration-slow) var(--fui-ease-settle),
+      background-color var(--fui-duration-fast) var(--fui-ease);
   }
   :where([data-fui='pillbox']) [data-part='pills'] button {
     --_ink: var(--fui-pillbox-pill-text, var(--_field-tone, var(--fui-accent)));
@@ -980,6 +1022,9 @@
             opacity var(--fui-duration-fade) var(--fui-ease),
             transform var(--fui-duration-fast) var(--fui-ease),
             content-visibility var(--fui-duration-fade) allow-discrete;
+          @media (prefers-reduced-motion: no-preference) {
+            transition-duration: var(--fui-duration-exit);
+          }
           @media (prefers-reduced-motion: reduce) {
             transform: none;
           }
@@ -1009,6 +1054,10 @@
               border-block-end-color: var(--fui-border);
             }
           }
+        }
+        /* What a key opens or closes is there, or gone, at once. */
+        &[data-instant]::details-content {
+          transition: none;
         }
       }
     }
@@ -1076,11 +1125,14 @@
     padding-block: calc((var(--_line) - 1.125rem) / 2 - var(--fui-line-width));
     /* The words start where the ones of a plain field do. */
     padding-inline: calc(var(--fui-space-2) - var(--fui-line-width)) var(--fui-space-1);
-    border-radius: var(
+    --_pill-corner: var(
       --fui-tags-input-pill-radius,
       max(var(--fui-radius-sm), calc(var(--_corner) - var(--_rim) - var(--fui-line-width)))
     );
+    border-radius: var(--_pill-corner);
     @apply cursor-default;
+    /* The script reads here how long the others take to close a gap. */
+    transition: translate var(--fui-duration-slow) var(--fui-ease-settle);
     /* The cross is a small target of its own: a press on the words must not lose the value. */
     > [data-part='remove'] {
       @apply relative grid place-items-center flex-none;
@@ -1134,6 +1186,45 @@
     @media (prefers-contrast: more), (forced-colors: active) {
       > [data-part='remove'] {
         opacity: 1;
+      }
+    }
+  }
+  /*
+    A new one: the word is there at once, where it was typed. Only the ground grows out from behind
+    it, so nothing cuts the cross or the ring. The script takes the mark away afterwards.
+  */
+  [data-fui='tags-input'] [data-part='pill'][data-new] {
+    @apply isolate;
+    background: none;
+    &::before {
+      content: '';
+      @apply absolute;
+      z-index: -1;
+      inset: calc(var(--fui-line-width) * -1);
+      border-radius: inherit;
+      background: var(--_fill);
+      --_word: inset(0 1.25rem 0 0 round var(--_pill-corner));
+      clip-path: inset(0 round var(--_pill-corner));
+      transition:
+        clip-path var(--fui-duration-slow) var(--fui-ease-settle),
+        opacity var(--fui-duration-fast) var(--fui-ease);
+    }
+    &:dir(rtl)::before {
+      --_word: inset(0 0 0 1.25rem round var(--_pill-corner));
+    }
+    > [data-part='remove'] {
+      transition:
+        scale var(--fui-duration-settle) var(--fui-ease-spring),
+        opacity var(--fui-duration-fast) var(--fui-ease);
+    }
+    @starting-style {
+      &::before {
+        clip-path: var(--_word);
+        opacity: 0;
+      }
+      > [data-part='remove'] {
+        scale: 0.6;
+        opacity: 0;
       }
     }
   }
@@ -1333,6 +1424,8 @@
     margin: 0;
     padding: 0;
     list-style: none;
+    /* Moves nothing. The script reads here how fast the others close up. */
+    transition: none var(--fui-duration-slow) var(--fui-ease-settle);
   }
   @media (hover: hover) {
     :where([data-fui='file-upload']) [data-part='dropzone']:not(:has(:disabled)):hover {
@@ -1382,6 +1475,40 @@
       :is([data-state='paused'], [data-paused]) > & {
         --_ink: CanvasText;
       }
+    }
+  }
+  /* The bar of a file that is there runs to its end before it goes. A tile has its picture for that. */
+  [data-fui='file-upload']:not([data-layout='grid'])
+    > [data-part='files']
+    > li[data-state='done']
+    > progress {
+    opacity: 0;
+    transition: opacity var(--fui-duration-exit) var(--fui-ease) var(--fui-duration-exit);
+    &::-webkit-progress-value {
+      transition: inline-size var(--fui-duration-exit) var(--fui-ease);
+    }
+  }
+  [data-fui='file-upload'] > [data-part='files'] > li[data-state='done'] > small::before {
+    content: '';
+    /* The word is for who cannot see the tick. */
+    content: '' / attr(data-word);
+    @apply inline-block;
+    vertical-align: -0.125rem;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    margin-inline-end: var(--fui-space-1);
+    background: var(--fui-success);
+    mask: var(--fui-check-mask) center / contain no-repeat;
+    clip-path: var(--_tick-on);
+    transition: clip-path var(--fui-duration-slow) var(--fui-ease-settle) var(--fui-duration-exit);
+    @media (forced-colors: active) {
+      background: CanvasText;
+      @apply forced-color-adjust-none;
+    }
+  }
+  @starting-style {
+    [data-fui='file-upload'] > [data-part='files'] > li[data-landed] > small::before {
+      clip-path: var(--_tick-off);
     }
   }
   /* One file: its frame, its picture or icon, what it is called and how far it is. */
@@ -1588,8 +1715,8 @@
         border-radius: var(--fui-file-upload-radius, var(--fui-radius));
         background: var(--fui-subtle);
         transition:
-          opacity var(--fui-motion-duration) var(--fui-ease),
-          box-shadow var(--fui-duration-fast) var(--fui-ease);
+          opacity var(--fui-duration-slow) var(--fui-ease),
+          box-shadow var(--fui-duration-slow) var(--fui-ease);
         user-select: none;
         -webkit-touch-callout: none;
         img {
@@ -1660,6 +1787,9 @@
             background: var(--fui-surface);
             box-shadow: var(--fui-shadow-sm);
           }
+        }
+        > img {
+          transition: opacity var(--fui-duration-fade) var(--fui-ease);
         }
         &[data-state]:not([data-state='done']) > img {
           opacity: 0.55;
@@ -1913,6 +2043,7 @@
         }
         &[data-dragging] {
           box-shadow: var(--fui-shadow);
+          transition-delay: 0s;
           > [data-part='handle'] {
             opacity: 1;
           }
@@ -2865,6 +2996,11 @@
         0 1px 4px rgb(0 0 0 / 28%),
         inset 0 0 0 1px var(--_rim, rgb(0 0 0 / 14%));
       @apply pointer-events-none;
+      transition: scale var(--fui-duration-settle) var(--fui-ease-spring);
+    }
+    /* In the hand it stands larger, so its color shows beside the finger. */
+    &[data-held]::after {
+      scale: var(--_held);
     }
     &:has(:focus-visible)::after {
       outline: var(--fui-ring-width) solid var(--fui-focus);
@@ -2928,6 +3064,10 @@
       --_rim: #000;
     }
   }
+  /* As much as the thumb of a slider, and nothing with less motion. */
+  [data-fui='color-picker'] {
+    --_held: calc(1 + 0.25 * min(1, tan(atan2(var(--fui-motion-duration), 1ms))));
+  }
   /* A white ring with a dark edge reads on any color under it, in either theme. */
   :where([data-fui='color-picker'])
     :is(input[data-channel], input[data-part='alpha'])::-webkit-slider-thumb {
@@ -2954,6 +3094,22 @@
       0 0 0 1px var(--_rim, rgb(0 0 0 / 16%)),
       0 1px 4px rgb(0 0 0 / 28%),
       inset 0 0 0 1px var(--_rim, rgb(0 0 0 / 14%));
+  }
+  :where([data-fui='color-picker'])
+    :is(input[data-channel], input[data-part='alpha'])::-webkit-slider-thumb {
+    transition: scale var(--fui-duration-settle) var(--fui-ease-spring);
+  }
+  :where([data-fui='color-picker'])
+    :is(input[data-channel], input[data-part='alpha'])::-moz-range-thumb {
+    transition: scale var(--fui-duration-settle) var(--fui-ease-spring);
+  }
+  :where([data-fui='color-picker'])
+    :is(input[data-channel], input[data-part='alpha']):enabled:active::-webkit-slider-thumb {
+    scale: var(--_held);
+  }
+  :where([data-fui='color-picker'])
+    :is(input[data-channel], input[data-part='alpha']):enabled:active::-moz-range-thumb {
+    scale: var(--_held);
   }
   :where([data-fui='color-picker'])
     :is(input[data-channel], input[data-part='alpha']):focus-visible {

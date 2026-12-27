@@ -24,6 +24,13 @@
     --fui-chevron-gap: 0.5em;
     --fui-chevron-mask: url('./icons/chevron.svg');
     --fui-check-mask: url('./icons/check.svg');
+    /*
+      Every tick is written as a pen would: its edge stands across the short stroke, turns at the
+      corner and follows the long one up. These two cut the mask, before and after. A tick is written
+      in --fui-duration-slow with --fui-ease-settle and gone in --fui-duration-exit.
+    */
+    --_tick-off: polygon(-50% 0, 58% 0, -42% 100%, -50% 100%);
+    --_tick-on: polygon(-50% 0, 57% 0, 172% 100%, -50% 100%);
     --fui-leading-none: 1;
     --fui-leading-tight: 1.25;
     /* Whole pixels on the step they are for, so what stands below starts on a pixel too:
@@ -62,6 +69,7 @@
     --fui-look-motion: initial;
     --fui-look-ease: initial;
     --fui-look-ease-spring: initial;
+    --fui-look-ease-settle: initial;
     --fui-look-press-scale: initial;
     --fui-look-press-shift: initial;
     --fui-look-ring-width: initial;
@@ -223,7 +231,10 @@
     --fui-motion-duration: var(--fui-look-motion, 200ms);
     /* Nine tenths of the way in a third of the time, so every answer feels immediate. */
     --fui-ease: var(--fui-look-ease, cubic-bezier(0.23, 1, 0.32, 1));
-    --fui-ease-spring: var(--fui-look-ease-spring, cubic-bezier(0.2, 0.9, 0.3, 1));
+    /* Fitted to two springs. What travels settles, and a small mark that lands goes a few percent
+       past its goal. Not linear(), which released versions of Safari run on the main thread. */
+    --fui-ease-settle: var(--fui-look-ease-settle, cubic-bezier(0.255, 0.268, 0.109, 1));
+    --fui-ease-spring: var(--fui-look-ease-spring, cubic-bezier(0.344, 0.527, 0.054, 1.283));
     /* How a pressed control gives way: smaller, or down. Reduced motion takes both away. */
     --fui-press-scale: var(--fui-look-press-scale, 0.97);
     --fui-press-shift: var(--fui-look-press-shift, 0px);
@@ -302,9 +313,19 @@
       calc(var(--fui-radius-sm) + var(--fui-space-1-5) + var(--fui-line-width)),
       calc(var(--fui-radius-sm) * 99)
     );
-    /* 160, 200 and 240 ms. All derive from the one public duration, so 0s still wins. */
+    /*
+      120, 160, 200, 240 and 360 ms. All derive from the one public duration, so 0s still wins.
+        something leaves ................ exit, with --fui-ease
+        something changes or answers .... fast or the duration itself, with --fui-ease
+        something goes to a neighbor .... slow, with --fui-ease-settle
+        the page makes room ............. settle, with --fui-ease-settle, and gives it back in slow
+        a small mark lands .............. settle, with --fui-ease-spring
+      New content in place of old starts at opacity 0.3, and what a key does is there at once.
+    */
+    --fui-duration-exit: calc(var(--fui-motion-duration) * 0.6);
     --fui-duration-fast: calc(var(--fui-motion-duration) * 0.8);
     --fui-duration-slow: calc(var(--fui-motion-duration) * 1.2);
+    --fui-duration-settle: calc(var(--fui-motion-duration) * 1.8);
     /* For opacity alone. Reduced motion shortens a fade where it removes movement. */
     --fui-duration-fade: var(--fui-duration-fast);
     /* Derived paint resolves here so an accent set on any subtree recolors it. */
@@ -537,6 +558,30 @@
   :where(:root[data-fui='page']),
   :host([data-fui='page']) {
     font-family: var(--fui-font, system-ui, sans-serif);
+  }
+  /*
+    While a page takes its new colors nothing runs through them on its own. What was already on its
+    way, such as the thumb of the switch that was pressed, goes on.
+  */
+  [data-recolor] :not([data-running]),
+  [data-recolor] :not([data-running])::before,
+  [data-recolor] :not([data-running])::after,
+  [data-recolor] ::file-selector-button {
+    transition: none !important;
+  }
+  /*
+    From light to dark only the picture of the old page fades, on top of the new page, which is live
+    from its first frame on. So a press goes through the picture to what lies under it.
+  */
+  [data-fading='away'] {
+    view-transition-name: none;
+  }
+  [data-fading]::view-transition {
+    pointer-events: none;
+  }
+  /* With less motion this is the short fade of the library. */
+  [data-fading]::view-transition-old(root) {
+    animation-duration: max(var(--fui-duration-fade), var(--fui-duration-fast));
   }
   :where([data-fui='theme']) {
     background-color: var(--fui-bg);

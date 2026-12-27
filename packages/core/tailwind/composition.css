@@ -306,6 +306,53 @@
       transform: translateY(-0.25rem);
     }
   }
+  /*
+    Under a pointer their room opens and closes with them. After a key, and when the page loads, they
+    are there. The clip lasts as long as the way, so it does not cut a focus ring or a menu later.
+  */
+  @supports (interpolate-size: allow-keywords) {
+    :where([data-fui='settings-group']) > [data-part='options'] {
+      interpolate-size: allow-keywords;
+      transition: none;
+    }
+    [data-fui='settings-row'][data-options-off] + [data-part='options'] {
+      @apply overflow-clip;
+      block-size: 0;
+      padding-block: 0;
+      opacity: 0;
+    }
+    [data-fui='settings-group']:hover
+      > [data-fui='settings-row'][data-mounted]:not([data-instant])
+      + [data-part='options'] {
+      animation: fui-options-clip var(--fui-duration-slow);
+      /* Safari does not animate the logical sides. */
+      transition:
+        block-size var(--fui-duration-slow) var(--fui-ease-settle),
+        padding-top var(--fui-duration-slow) var(--fui-ease-settle),
+        padding-bottom var(--fui-duration-slow) var(--fui-ease-settle),
+        opacity var(--fui-duration-fade) var(--fui-ease),
+        display var(--fui-duration-slow) allow-discrete;
+      @starting-style {
+        block-size: 0;
+        padding-block: 0;
+        opacity: 0;
+        transform: none;
+      }
+    }
+    [data-fui='settings-group']:hover
+      > [data-fui='settings-row'][data-mounted][data-options-off]:not([data-instant])
+      + [data-part='options'] {
+      transition-duration:
+        var(--fui-duration-fast), var(--fui-duration-fast), var(--fui-duration-fast),
+        var(--fui-duration-exit), var(--fui-duration-fast);
+    }
+  }
+  @keyframes fui-options-clip {
+    from,
+    to {
+      overflow: clip;
+    }
+  }
   @supports not (-webkit-nbsp-mode: space) {
     [data-fui='settings-row']:has(> :is([type='checkbox'], [type='radio']):not(:checked))
       + [data-part='options'] {

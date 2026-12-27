@@ -1,4 +1,4 @@
-import { followInput } from './overlay-state.js';
+import { followInput } from './by-key.js';
 
 /*
   Safari and Firefox take a surface away as it closes, whatever its styles say. There a sheet leaves
@@ -32,6 +32,7 @@ export function leaveFirst(surface: HTMLElement, close: () => void) {
   }
   if (!vanishes(surface)) return false;
   const { style, dataset } = surface;
+  // What a key closes is gone at once, so then nothing moves here.
   followInput(surface);
   // From where a finger let go of it the styles move it.
   const { translate } = style;

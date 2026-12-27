@@ -1,3 +1,4 @@
+import { timeOf } from './motion.js';
 import { reveal, unfade } from './reveal.js';
 
 const tabSelector = 'button[role="tab"]';
@@ -129,9 +130,14 @@ export function enhanceTabs(root: HTMLElement) {
     if (tab.getAttribute('aria-selected') === 'true') return;
     // Only a click sends the mark across. After a key, or when the tabs change size, it is there.
     const list = tab.closest<HTMLElement>('[role="tablist"]');
-    list?.toggleAttribute('data-glide', event.detail > 0);
-    // Safari glides only when it knew of the transition before the mark moves.
-    if (list) getComputedStyle(list, '::before').left;
+    if (list) {
+      list.toggleAttribute('data-glide', event.detail > 0);
+      const mark = getComputedStyle(list, '::before');
+      // Without a time nothing says that the mark has arrived.
+      if (!timeOf(mark.transitionDuration)) list.removeAttribute('data-glide');
+      // Safari glides only when it knew of the transition before the mark moves.
+      mark.left;
+    }
     select(tab, true);
   }
   function handleArrival({ target, pseudoElement }: TransitionEvent) {
@@ -181,6 +187,7 @@ export function enhanceTabs(root: HTMLElement) {
     }
     if (!target) return;
     event.preventDefault();
+    list?.removeAttribute('data-glide');
     target.focus();
     // Panels that take a while to load wait for Enter or Space, which the button turns into a click.
     if (root.dataset.activation !== 'manual') select(target, tab !== target);

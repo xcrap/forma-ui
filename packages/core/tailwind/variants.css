@@ -25,9 +25,14 @@
     > [data-part='option'] {
     border: var(--fui-line-width) solid var(--fui-control-border);
     transition:
-      border-color var(--fui-duration-fast) var(--fui-ease),
-      background-color var(--fui-duration-fast) var(--fui-ease),
-      color var(--fui-duration-fast) var(--fui-ease);
+      border-color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease),
+      background-color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease),
+      color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease),
+      transform var(--_choice-time, var(--_give-time, var(--fui-duration-slow)))
+        var(--fui-ease-settle);
+    &:has(:focus-visible) {
+      --_choice-time: 0s;
+    }
   }
   [data-fui='checkbox-group'][data-layout='cards'] > [data-part='option'] {
     flex: 1 1 9rem;
@@ -47,6 +52,11 @@
     padding-inline: calc(var(--fui-space-1) * 2.5) var(--fui-space-3);
     @apply rounded-fui-full;
   }
+  /* It answers a finger like a button. */
+  [data-fui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:enabled):active {
+    --_give-time: var(--fui-duration-exit);
+    transform: translateY(var(--fui-press-shift)) scale(var(--fui-press-scale));
+  }
   [data-fui='checkbox-group'][data-layout='pills'] > [data-part='option'] > [data-fui='checkbox'] {
     @apply absolute;
     inset: 0;
@@ -63,12 +73,28 @@
     @apply me-fui-1-5;
     border: 1px solid var(--fui-control-strong);
     border-radius: 50%;
+    transition: border-color var(--_choice-time, var(--fui-duration-exit)) var(--fui-ease);
   }
   [data-fui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:checked)::before {
     @apply border-transparent;
-    @apply rounded-none;
+  }
+  /* The tick is written over the ring while that goes. */
+  [data-fui='checkbox-group'][data-layout='pills'] > [data-part='option']::after {
+    content: '';
+    @apply absolute pointer-events-none;
+    inset-block: 0;
+    inset-inline-start: calc(var(--fui-space-1) * 2.5);
+    margin-block: auto;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
     background: currentColor;
-    mask: var(--fui-check-mask) center / 0.875rem no-repeat;
+    mask: var(--fui-check-mask) center / contain no-repeat;
+    clip-path: var(--_tick-off);
+    transition: clip-path var(--_choice-time, var(--fui-duration-exit)) var(--fui-ease);
+  }
+  [data-fui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:checked)::after {
+    clip-path: var(--_tick-on);
+    transition: clip-path var(--_choice-time, var(--fui-duration-slow)) var(--fui-ease-settle);
   }
   [data-fui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
     > [data-part='option']:has(:focus-visible) {
@@ -103,7 +129,7 @@
     }
   }
   @media (forced-colors: active) {
-    [data-fui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:checked)::before {
+    [data-fui='checkbox-group'][data-layout='pills'] > [data-part='option']::after {
       @apply forced-color-adjust-none;
       background: CanvasText;
     }
@@ -214,6 +240,9 @@
   /* Another sheet from the same side leaves the edge of this one in sight. */
   [data-fui='dialog'][data-layout='sheet'][data-behind='sheet'] {
     translate: calc(var(--_x) * -1.75rem) calc(var(--_y) * -0.75rem);
+    @media (prefers-reduced-motion: reduce) {
+      @apply translate-none;
+    }
   }
   /* Where the browser takes it away as it closes, it is out before that. */
   [data-fui='dialog'][data-layout='sheet'][data-leaving] {

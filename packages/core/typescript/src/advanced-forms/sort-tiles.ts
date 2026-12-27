@@ -1,3 +1,4 @@
+import { byKey } from '../by-key.js';
 import type { Detail } from '../events.js';
 import type { Listen } from '../events.js';
 import { enhanceDropdown } from '../dropdown.js';
@@ -130,16 +131,19 @@ export function sortTiles(
   // A tile was in the air until just now.
   let landed = false;
 
-  const timeOf = (style: CSSStyleDeclaration) => parseFloat(style.transitionDuration) * 1000 || 0;
+  /** How a tile goes to its place. What a key does is there at once. */
+  function timingOf(tile: HTMLElement) {
+    const style = win.getComputedStyle(tile);
+    return {
+      duration: byKey() ? 0 : parseFloat(style.transitionDuration) * 1000 || 0,
+      easing: style.getPropertyValue('--fui-ease-settle').trim() || 'ease-out',
+    };
+  }
   /** Put a tile in another place. What moves aside slides, and so does the tile if it is not held. */
   function put(tile: HTMLElement, index: number, held?: boolean) {
     const all = tiles();
     const others = all.filter((other) => other !== tile);
-    const style = win.getComputedStyle(tile);
-    const timing = {
-      duration: timeOf(style),
-      easing: style.getPropertyValue('--fui-ease').trim() || 'ease-out',
-    };
+    const timing = timingOf(tile);
     // Only those between the two places move, and only what is seen has to slide.
     const from = all.indexOf(tile!);
     const between = others.slice(Math.min(from, index), Math.max(from, index));
@@ -241,12 +245,11 @@ export function sortTiles(
     const at = tiles().indexOf(tile);
     if (at < 0) return;
     if (at !== home && (cancelled || onSort(tile, false, home!) === false)) put(tile, home!);
+    // Escape has put it down already.
+    if (byKey()) for (const move of tile.getAnimations({ subtree: true })) move.finish();
     // React puts it in its new place after this.
     queueMicrotask(() => {
-      slide([[tile, tile]], from, {
-        duration: timeOf(win.getComputedStyle(tile)),
-        easing: 'ease-out',
-      });
+      slide([[tile, tile]], from, timingOf(tile));
       land(tile);
     });
   }

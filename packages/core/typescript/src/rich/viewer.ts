@@ -1,3 +1,4 @@
+import { byKey } from '../by-key.js';
 import type { ShowOptions } from './lightbox.js';
 import { starting } from '../enhance.js';
 import { isLate } from '../late.js';
@@ -94,6 +95,7 @@ export function enhanceViewer(root: HTMLElement) {
   let asked = 0;
   async function show(index: number, options?: ShowOptions) {
     const turn = ++asked;
+    const key = byKey();
     const link = linksOf(root)[index];
     if (!link) return;
     try {
@@ -106,7 +108,7 @@ export function enhanceViewer(root: HTMLElement) {
         if (turn !== asked || signal.aborted) return;
         viewer = createLightbox(root, { onChange, linksOf, valueOf, isVideo });
       }
-      viewer.show(index, options);
+      viewer.show(index, { ...options, key });
     } catch (error) {
       reportError(error);
       // The picture is a page of its own as well.

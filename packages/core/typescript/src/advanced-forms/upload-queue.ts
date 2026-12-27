@@ -1,3 +1,4 @@
+import type { land } from './landed.js';
 import { made } from '../enhance.js';
 import { fileSize } from '../file-size.js';
 import { localeOf } from '../locale.js';
@@ -34,6 +35,8 @@ interface QueueOptions {
   isNew(file: File): boolean | undefined;
   finished(file: File, row: HTMLLIElement, value: string): void;
   changed(): void;
+  /** Handed over, because a file that two parts import would become a request of its own. */
+  land: typeof land;
 }
 
 const displayed: Partial<Record<State, string>> = {
@@ -52,7 +55,7 @@ const AT_ONCE = 3;
  */
 export function uploadQueue(
   root: HTMLElement,
-  { list, settings, isNew, finished, changed }: QueueOptions,
+  { list, settings, isNew, finished, changed, land }: QueueOptions,
 ) {
   const doc = root.ownerDocument;
   const win = doc.defaultView!;
@@ -103,7 +106,8 @@ export function uploadQueue(
     }[state!]();
     if (meta.textContent !== text) meta.textContent = text;
     if (state === 'error' || state === 'done') {
-      job.bar?.remove();
+      if (state === 'done' && job.bar) land(root, row, meta, job.bar);
+      else job.bar?.remove();
       job.bar = undefined;
     } else {
       if (!job.bar) {

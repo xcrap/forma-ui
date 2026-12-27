@@ -786,6 +786,7 @@ export default {
   async command(tools) {
     const { page, example, expect, assert } = tools;
     const root = example().locator('[data-fui="command"]');
+    const dialog = root.locator('dialog');
     await root.locator('[data-command-open]').click();
     const field = root.getByRole('combobox');
     const matches = () =>
@@ -807,10 +808,14 @@ export default {
     assert.equal(await active.evaluate((row) => getComputedStyle(row).transitionDuration), '0s');
     await field.fill('zzzz');
     await expect(root.locator('[data-part="empty"]')).toBeVisible();
-    // Escape closes it, as the button beside the field says, also with text in the field. It keeps
-    // its size until it has faded.
+    // Escape closes it at once, as the button beside the field says, also with text in the field.
     await field.fill('ed');
-    const dialog = root.locator('dialog');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(dialog).toHaveAttribute('data-instant', '');
+    // After a press on that button it keeps its size until it has faded.
+    await root.locator('[data-command-open]').click();
+    await field.fill('ed');
     await dialog.evaluate((element) => {
       element.style.transitionDuration = '400ms';
       const size = () => [element.offsetWidth, element.offsetHeight].join(' x ');
@@ -822,7 +827,7 @@ export default {
         requestAnimationFrame(look);
       });
     });
-    await page.keyboard.press('Escape');
+    await root.locator('[data-command-close]').click();
     await expect(dialog).toBeHidden();
     const sizes = await dialog.evaluate((element) => element.sizes);
     // The others close it at once: they do not fade what is on its way to `display: none`.

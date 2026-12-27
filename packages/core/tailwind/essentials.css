@@ -1,6 +1,13 @@
 @import '../src/essentials/assets/icons.css';
 @import '../src/essentials/assets/flags.css';
 
+/* How far the thumb still has to go to the place that was pressed. The script lets it run out. */
+@property --_slider-lag {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 @layer fui.components {
   [data-fui='brand'] {
     @apply inline-flex items-center;
@@ -984,6 +991,14 @@
     @apply rounded-none;
     outline-offset: calc(var(--fui-ring-width) * -1);
   }
+  /* The script reads here how fast a gap closes, and how long a new row takes to make room. */
+  [data-fui='item-list'] {
+    transition: --_slide var(--fui-duration-slow) var(--fui-ease-settle);
+    > li {
+      translate: var(--_slide, none);
+      transition: --_slide var(--fui-duration-settle) var(--fui-ease-settle);
+    }
+  }
   :is([data-fui='item-list'] > li):is(* + li) {
     border-block-start: 1px solid var(--fui-item-border, var(--fui-border));
   }
@@ -1259,6 +1274,30 @@
       }
       [data-fui='navbar'] > [data-part='trigger'][aria-expanded='false'] ~ [data-part='links'] {
         @apply hidden;
+      }
+      /* On the way back they fade behind the edge that closes over them. */
+      [data-fui='navbar'][data-moving]
+        > [data-part='trigger'][aria-expanded='false']
+        ~ [data-part='links'] {
+        @apply flex;
+        opacity: 0;
+      }
+    }
+  }
+  /* Moves nothing by itself. The script reads how long the bar takes to open, and to close. */
+  [data-fui='navbar'] {
+    transition: none var(--fui-duration-slow);
+    &:has(> [data-part='trigger'][aria-expanded='false']) {
+      transition-duration: var(--fui-duration-fast);
+    }
+    &[data-moving] {
+      @apply overflow-clip;
+      overflow-clip-margin: calc(var(--fui-ring-width) + var(--fui-ring-offset));
+      > [data-part='links'] {
+        transition: opacity var(--fui-duration-fade) var(--fui-ease);
+        @starting-style {
+          opacity: 0;
+        }
       }
     }
   }
@@ -1636,7 +1675,7 @@
     padding: var(--fui-space-3) min(var(--fui-space-4), 5vw);
     border: var(--fui-line-width) solid var(--fui-control-border);
     @apply rounded-fui;
-    transition: border-color var(--fui-duration-fast) var(--fui-ease);
+    transition: border-color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease);
   }
   /* The one line in full ink is the one that is chosen. */
   [data-fui='radio-group'][data-variant='cards'] > label:has(:checked) {
@@ -1660,7 +1699,8 @@
   [data-fui='radio'] {
     --_size: var(--fui-radio-height, var(--_choice-size, 1.125rem));
     --_dot: calc(var(--_size) - 0.625rem);
-    --_foot: calc(var(--_dot) / 2);
+    /* What is inside fills the ring, so its foot is the foot of the ring. */
+    --_foot: calc(var(--_size) / 2 - var(--fui-line-width));
     --_on: var(--fui-radio-bg, var(--_choice-bg, var(--fui-accent)));
     @apply inline-grid place-items-center flex-none appearance-none cursor-pointer;
     inline-size: var(--_size);
@@ -1677,14 +1717,18 @@
       background-color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease),
       transform var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease);
   }
+  /*
+    The dot is what is left of the empty field: the color closes in from the ring, and the dot lands.
+    On the way back the dot opens to the field again.
+  */
   [data-fui='radio']::before {
     content: '';
-    inline-size: var(--_dot);
-    block-size: var(--_dot);
-    border-radius: 50%;
-    background-color: var(--fui-radio-text, var(--_choice-mark, var(--fui-on-accent)));
-    transform: scale(0);
-    transition: transform var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease);
+    @apply inline-full block-full;
+    background-color: var(--fui-field);
+    clip-path: circle(50%);
+    transition:
+      clip-path var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease),
+      background-color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease);
   }
   [data-fui='radio']:checked {
     background: var(--_on);
@@ -1692,16 +1736,27 @@
     box-shadow: none;
   }
   [data-fui='radio']:checked::before {
-    transform: scale(1);
-    transition: transform var(--_choice-time, var(--fui-motion-duration)) var(--fui-ease-spring);
+    background-color: var(--fui-radio-text, var(--_choice-mark, var(--fui-on-accent)));
+    clip-path: circle(calc(var(--_dot) / 2));
+    transition:
+      clip-path var(--_choice-time, var(--fui-duration-settle)) var(--fui-ease-spring),
+      background-color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease);
   }
   /*
     Arrow keys repeat, so the dot is there at once. Told to the group and not to "every radio in a
     group with the focus": a tile can hold a whole page, which the browser would go through again
     for each change in it.
   */
-  [data-fui='radio-group']:has(:focus-visible) {
+  [data-fui='radio-group']:has(:focus-visible),
+  [data-fui='radio']:focus-visible {
     --_choice-time: 0s;
+  }
+  /* Safari does not call a radio that an arrow key reaches focus-visible. There the pointer tells. */
+  @supports (-webkit-nbsp-mode: space) {
+    [data-fui='radio-group']:not(:hover) > label > [data-fui='radio'],
+    [data-fui='radio-group'][data-variant='cards']:not(:hover) > label {
+      --_choice-time: 0s;
+    }
   }
   [data-fui='radio']:enabled:active {
     transform: scale(calc(1 - (1 - var(--fui-press-scale)) * 2));
@@ -1818,7 +1873,11 @@
       color-mix(in srgb, var(--fui-text) 7%, transparent),
       transparent 75%
     );
-    animation: fui-skeleton-shimmer calc(var(--fui-motion-duration) * 9) linear infinite;
+    /* Beside the box while it does not move, so no bright band stands in it. */
+    transform: translateX(-100%);
+    /* The same pace in every theme, and none where motion is switched off. */
+    animation: fui-skeleton-shimmer calc(1.8s * min(1, tan(atan2(var(--fui-motion-duration), 1ms))))
+      linear infinite;
   }
   [data-fui='skeleton'][data-animation='pulse'] {
     animation: fui-progress-pulse 2s ease-in-out infinite;
@@ -1895,12 +1954,17 @@
     --_slider-grip: var(--fui-slider-thumb-bg, var(--_slider-ink));
     --_slider-air: calc(var(--_slider-bar) / 2 + var(--fui-slider-gap, 0.25rem));
     --_slider-at: calc(
-      var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--_slider-fill, -1)
+      var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--_slider-fill, -1) +
+        var(--_slider-lag, 0px)
     );
     /* At the very start nothing is filled, not even the end of the line behind the bar. */
-    --_slider-filled: calc(
-      (var(--_slider-at) - var(--_slider-air)) * clamp(0, var(--_slider-fill, -1) * 1000, 1)
+    --_slider-filled: min(
+      var(--_slider-at) - var(--_slider-air),
+      max(0px, (var(--_slider-at) - var(--_slider-thumb) / 2) * 1000)
     );
+    --_slider-trip: var(--_slider-lag, 0px);
+    /* A quarter taller in the hand, and 1 where a theme or the system wants no motion. */
+    --_slider-held: calc(1 + 0.25 * min(1, tan(atan2(var(--fui-motion-duration), 1ms))));
     --_slider-paint: linear-gradient(
       var(--_slider-dir),
       var(--_slider-ink) var(--_slider-filled),
@@ -1931,9 +1995,15 @@
     background: transparent;
     border: 0;
     @apply appearance-none cursor-pointer;
+    /* Only the time and the curve, for the script to read. Nothing here moves by itself. */
+    transition: none var(--fui-duration-slow) var(--fui-ease-settle);
   }
   [data-fui='slider'] input:dir(rtl) {
     --_slider-dir: to left;
+    --_slider-trip: calc(-1 * var(--_slider-lag, 0px));
+  }
+  [data-fui='slider'][data-orientation='vertical'] input {
+    --_slider-trip: 0px calc(-1 * var(--_slider-lag, 0px));
   }
   [data-fui='slider'] input::-webkit-slider-runnable-track {
     block-size: var(--_slider-track);
@@ -1953,6 +2023,8 @@
     border: 0;
     @apply rounded-fui-xs;
     background: var(--_slider-shape);
+    translate: var(--_slider-trip);
+    transition: scale var(--fui-duration-settle) var(--fui-ease-spring);
   }
   [data-fui='slider'] input::-moz-range-thumb {
     @apply box-border;
@@ -1961,6 +2033,15 @@
     border: 0;
     @apply rounded-fui-xs;
     background: var(--_slider-shape);
+    translate: var(--_slider-trip);
+    transition: scale var(--fui-duration-settle) var(--fui-ease-spring);
+  }
+  /* In the hand the bar stands a little taller, and it settles back when it is let go. */
+  [data-fui='slider'] input:enabled:active::-webkit-slider-thumb {
+    scale: var(--_slider-held);
+  }
+  [data-fui='slider'] input:enabled:active::-moz-range-thumb {
+    scale: var(--_slider-held);
   }
   /* The rest of the line shows a little more while the slider is in use. */
   [data-fui='slider'] input:enabled:active {
@@ -2305,10 +2386,18 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     transition:
-      background-color var(--fui-duration-fast) var(--fui-ease),
-      color var(--fui-duration-fast) var(--fui-ease),
-      border-color var(--fui-duration-fast) var(--fui-ease),
-      transform var(--fui-duration-fast) var(--fui-ease);
+      background-color var(--_give-time, var(--fui-duration-fast)) var(--fui-ease),
+      color var(--_give-time, var(--fui-duration-fast)) var(--fui-ease),
+      border-color var(--_give-time, var(--fui-duration-fast)) var(--fui-ease),
+      box-shadow var(--_give-time, var(--fui-duration-fast)) var(--fui-ease),
+      transform var(--_give-time, var(--fui-duration-slow)) var(--fui-ease-settle);
+    /* The same press as that of a button. */
+    &:active {
+      --_give-time: var(--fui-duration-exit);
+    }
+    &:focus-visible {
+      --_give-time: 0s;
+    }
   }
   [data-fui='toggle'][data-tone]:where(:not([data-tone='neutral'])) {
     --_toggle-ink: var(--_tint);
@@ -2371,6 +2460,7 @@
   }
   /* One icon and nothing else makes a square, at any size. */
   [data-fui='toggle'][aria-label]:has(> [data-fui='icon']:only-child) {
+    --_dip: 2.6;
     padding-inline: 0;
   }
   [data-fui='toggle']:not([aria-label]) > [data-fui='icon'] {
@@ -2400,7 +2490,8 @@
     }
   }
   [data-fui='toggle']:enabled:active {
-    transform: translateY(var(--fui-press-shift)) scale(var(--fui-press-scale));
+    transform: translateY(var(--fui-press-shift))
+      scale(max(0.9, calc(1 - (1 - var(--fui-press-scale)) * var(--_dip, 1))));
     background: color-mix(in srgb, var(--_toggle-bg), var(--fui-text) 10%);
     box-shadow: none;
   }

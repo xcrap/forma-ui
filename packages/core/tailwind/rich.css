@@ -151,7 +151,11 @@
     justify-self: start;
     @apply inline-fui-control-md min-block-fui-control-md mx-fui-3 rounded-fui-full;
     box-shadow: var(--fui-shadow);
-    transition: opacity var(--fui-duration-fade) var(--fui-ease);
+    transition:
+      background-color var(--fui-duration-fast) var(--fui-ease),
+      border-color var(--fui-duration-fast) var(--fui-ease),
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      transform var(--fui-duration-slow) var(--fui-ease-settle);
   }
   [data-fui='carousel'][data-controls='over'] > [data-part='controls'] > button[data-step='next'] {
     justify-self: end;
@@ -221,14 +225,21 @@
   [data-fui='carousel'] [data-kind='dots'] > [data-slide-to]::before {
     content: '';
     @apply absolute;
-    inset: calc(50% - 0.1875rem);
-    @apply rounded-fui-full;
+    inset: calc(50% - 0.1875rem) calc(50% - 0.5rem);
     background: var(--fui-control-strong);
-    transition: background-color var(--fui-duration-fast) var(--fui-ease);
+    /* Every dot is the dash with its ends cut off, so one draws in while the next draws out. */
+    clip-path: inset(0 0.3125rem round 99px);
+    transition:
+      clip-path var(--_dot-time, var(--fui-duration-slow)) var(--fui-ease-settle),
+      background-color var(--_dot-time, var(--fui-duration-fast)) var(--fui-ease);
   }
   [data-fui='carousel'] [data-kind='dots'] > [data-slide-to][aria-current='true']::before {
-    inset-inline: calc(50% - 0.5rem);
+    clip-path: inset(0 round 99px);
     background: var(--fui-text);
+  }
+  [data-fui='carousel']:has(:is([data-step], [data-slide-to], [data-part='track']):focus-visible)
+    [data-kind='dots'] {
+    --_dot-time: 0s;
   }
   :where([data-fui='carousel']) [data-part='markers'][data-kind='thumbnails'] {
     @apply gap-fui-2 justify-center-safe overflow-x-auto scrollbar-none;
@@ -393,6 +404,8 @@
     @apply relative;
     /* A finger that moves sideways reads the values. Up and down it scrolls the page. */
     touch-action: pan-y;
+    /* The script reads here how the bars go to new numbers. */
+    transition: none var(--fui-duration-settle) var(--fui-ease-settle);
   }
   /* The drawing is replaced when the data changes. Safari would lose a pointer that rests on it. */
   :where([data-fui='chart']) [data-part='plot'] > * {
@@ -707,6 +720,10 @@
   }
   :where([data-fui='chart']) [data-part='readout'][data-moving] {
     transition: translate var(--fui-duration-fast) var(--fui-ease);
+  }
+  /* Arrow keys and focus have it at the next point at once. */
+  :where([data-fui='chart']) [data-instant] > [data-part='readout'] {
+    @apply transition-none;
   }
   :where([data-fui='chart']) [data-part='readout'][hidden] {
     @apply hidden;
@@ -1500,9 +1517,9 @@
       opacity: 1;
       @apply transform-none;
       transition:
-        translate calc(var(--fui-motion-duration) * 1.2) var(--fui-ease-drawer),
-        overlay calc(var(--fui-motion-duration) * 1.2),
-        display calc(var(--fui-motion-duration) * 1.2);
+        translate var(--fui-motion-duration) var(--fui-ease-drawer),
+        overlay var(--fui-motion-duration),
+        display var(--fui-motion-duration);
       @apply transition-discrete;
     }
     [data-fui='popover'][data-narrow='sheet']
@@ -1513,7 +1530,12 @@
       > [data-part='surface']:is(:popover-open, dialog[open]) {
       transition-duration: var(--fui-duration-slow);
     }
-    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface'][data-dragging] {
+    [data-fui='popover'][data-narrow='sheet']
+      > [data-part='surface']:is([data-dragging], [data-instant]) {
+      transition: none;
+    }
+    [data-fui='popover'][data-narrow='sheet']
+      > [data-part='surface'][data-instant][data-instant]::backdrop {
       transition: none;
     }
     [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']::before {
@@ -1599,6 +1621,24 @@
     mask: var(--fui-check-mask) center / 0.875rem no-repeat;
     @apply forced-color-adjust-none;
   }
+  /* In a menu that stays open the tick is written. */
+  :where(:is([data-fui='dropdown'], [data-fui='context']) [role='menu'])
+    [role='menuitemcheckbox'][data-keep-open] {
+    &::before {
+      background: var(--fui-accent);
+      mask: var(--fui-check-mask) center / 0.875rem no-repeat;
+      @apply forced-color-adjust-none;
+      clip-path: var(--_tick-off);
+      transition: clip-path var(--fui-duration-exit) var(--fui-ease);
+    }
+    &[aria-checked='true']::before {
+      clip-path: var(--_tick-on);
+      transition: clip-path var(--fui-duration-slow) var(--fui-ease-settle);
+    }
+    &:focus-visible::before {
+      transition: none;
+    }
+  }
 
   :where([data-fui='composer']) {
     --_bg: var(--fui-composer-bg, var(--fui-field));
@@ -1614,6 +1654,7 @@
     background: var(--_bg);
     box-shadow: var(--fui-shadow-field);
     transition:
+      background-color var(--fui-duration-fast) var(--fui-ease),
       border-color var(--fui-duration-fast) var(--fui-ease),
       box-shadow var(--fui-duration-fast) var(--fui-ease);
   }
@@ -1784,9 +1825,13 @@
     padding: 0;
     @apply rounded-fui cursor-pointer;
   }
-  /* A square means stop, as on every player. */
+  /*
+    A square means stop, as on every player. The wider target of a small button on touch screens uses
+    the same ::before, so it has to stay in its place.
+  */
   [data-fui='composer'] [data-part='stop']:not(:has(*))::before {
     content: '';
+    @apply static;
     inline-size: 0.625rem;
     block-size: 0.625rem;
     border-radius: 2px;
@@ -1797,6 +1842,71 @@
   }
   [data-fui='composer'] [data-part='stop'] {
     font-size: 0;
+  }
+  /*
+    The square lands where the plane was, and the plane where the square was. After a key they change
+    places at once. Before the first message the form has no aria-busy, so nothing plays when the
+    page opens. The form says it in variables: a rule that goes from `[aria-busy]` to a part would
+    make Chrome style everything again in all that is busy, such as a long table.
+  */
+  [data-fui='composer'][aria-busy='true']:not(
+      :has([data-part='message']:focus-visible, button:focus-visible)
+    ),
+  [data-fui='composer'][aria-busy='false']:not(:has(button:focus-visible)) {
+    --_shown: 0.3;
+    --_landing: 0.6;
+  }
+  [data-fui='composer'][aria-busy='false'] {
+    --_rests: fui-composer-rest;
+  }
+  [data-fui='composer'] [data-part='stop']::before,
+  [data-fui='composer'] [data-part='icon-send'] > [data-fui='icon'] {
+    transition:
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      scale var(--fui-duration-settle) var(--fui-ease-spring);
+  }
+  @starting-style {
+    [data-fui='composer'] [data-part='stop']::before,
+    [data-fui='composer'] [data-part='icon-send'] > [data-fui='icon'] {
+      opacity: var(--_shown, 1);
+      scale: var(--_landing, 1);
+    }
+  }
+  /*
+    With nothing to send the button rests. It keeps its place and can still be pressed, which says
+    what is missing. A field without a placeholder cannot tell, so its button is always lit.
+  */
+  [data-fui='composer']:has([data-part='message']:placeholder-shown) [data-part='icon-send'] {
+    --_button-bg: var(--fui-button-bg, color-mix(in srgb, var(--fui-text) 7%, var(--_bg)));
+    --_button-fg: var(--fui-button-text, var(--fui-muted));
+    --_button-edge: var(--fui-button-border, var(--_button-bg));
+    --_button-shadow: none;
+    @media (prefers-contrast: more) {
+      --_button-fg: var(--fui-button-text, var(--fui-text));
+      --_button-edge: var(--fui-button-border, var(--fui-control-border));
+    }
+  }
+  /* The first letter wakes it at once, and so does the last one that goes. */
+  [data-fui='composer']:has([data-part='message']:focus) [data-part='icon-send']:not(:hover) {
+    transition-property: transform;
+  }
+  /*
+    When the answer is there, its ground goes from the look of the stop button to rest. This plays
+    when the button comes back. The focus changes its first color and never its name, or it would
+    play again.
+  */
+  [data-fui='composer'] [data-part='icon-send'] {
+    --_button-from: var(--_button-solid);
+    animation: var(--_rests, none) var(--fui-duration-fast) var(--fui-ease);
+  }
+  [data-fui='composer']:has(button:focus-visible) [data-part='icon-send'] {
+    --_button-from: var(--_button-bg);
+  }
+  @keyframes fui-composer-rest {
+    from {
+      border-color: var(--_button-from);
+      background-color: var(--_button-from);
+    }
   }
   @media (pointer: coarse) {
     [data-fui='composer']
@@ -2592,7 +2702,9 @@
     border-radius: calc(var(--_corner) + var(--_room));
     background: var(--fui-kanban-lane-bg, transparent);
     /* The script reads the first duration for everything that slides on the board. */
-    transition: background-color var(--fui-motion-duration) var(--fui-ease);
+    transition:
+      translate var(--fui-duration-slow) var(--fui-ease-settle),
+      background-color var(--fui-motion-duration) var(--fui-ease);
   }
   :where([data-fui='kanban']) [data-lane][data-drop-target] {
     background: var(--fui-hover);

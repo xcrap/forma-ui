@@ -1,0 +1,226 @@
+import { byKey } from './by-key.js';
+import { play, timeOf } from './motion.js';
+
+/*
+  Rows slide from where they were seen to where they belong. A table or a list remembers the places
+  of its rows from the last time the page was laid out, so it does not matter who opens, hides, adds
+  or removes one: its own script, the page, or React.
+*/
+type Row = HTMLElement;
+interface Place {
+  top: number;
+  height: number;
+}
+/** `off` is how far a row is from its place, `from` and `to` how much of it is in sight. */
+interface Way extends Place {
+  off: number;
+  from: number;
+  to: number;
+}
+interface Run {
+  all: Animation[];
+  rows: Map<Row, Way>;
+  leaving: Row[];
+  room: number;
+}
+interface Options {
+  rowsOf: () => Row[];
+  /** What scrolls around the rows, or the list itself. */
+  box: HTMLElement;
+  /** The part of a row that carries its color. */
+  ground: (row: Row) => { element: Element; pseudoElement?: string };
+  signal: AbortSignal;
+}
+
+/** A longer list just changes. */
+const LONGEST = 200;
+/** More rows than this are another content, and not a row that came or went. */
+const MOST = 3;
+/** For how long a row belongs to the click before it, and for how long it shows that it is new. */
+const ASKED = 1000;
+const SHOWN = 1200;
+
+let asked = -Infinity;
+const heard = new WeakSet<Document>();
+function hearClicks(doc: Document) {
+  if (heard.has(doc)) return;
+  heard.add(doc);
+  doc.addEventListener('click', () => (asked = performance.now()), true);
+}
+const isDetail = (row: Row) => row.dataset.part === 'detail';
+
+export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Options) {
+  const win = root.ownerDocument.defaultView!;
+  hearClicks(root.ownerDocument);
+  // Without registered properties the length would jump half way.
+  const canGlide = 'CSSPropertyRule' in win;
+  // Only a root that is positioned is what its rows measure from.
+  const topOf = (row: Row) => row.offsetTop - (row.offsetParent === root ? 0 : root.offsetTop);
+  const marks = new WeakMap<Row, Animation>();
+  let places = new Map<Row, Place>();
+  // Of the last row.
+  let end = 0;
+  let isLong = false;
+  // Before that nothing was seen, so nothing can come from anywhere.
+  let isSeen = false;
+  let run: Run | undefined;
+
+  function note() {
+    const rows = rowsOf();
+    places = new Map();
+    end = 0;
+    isLong = rows.length > LONGEST;
+    if (isLong) return;
+    for (const row of rows) {
+      const height = row.hidden ? 0 : row.offsetHeight;
+      if (!height) continue;
+      const top = topOf(row);
+      places.set(row, { top, height });
+      end = top + height;
+    }
+  }
+  function stop({ all, leaving }: Run) {
+    run = undefined;
+    for (const animation of all) animation.cancel();
+    for (const row of leaving) {
+      row.removeAttribute('data-leaving');
+      row.inert = false;
+    }
+  }
+
+  function follow() {
+    if (!isSeen) return;
+    // All of it moves with one progress, so it can turn back from wherever it is seen right now.
+    const last = run;
+    const rest = last ? 1 - (last.all[0].effect?.getComputedTiming().progress ?? 1) : 0;
+    const before = places;
+    const wasLong = isLong;
+    const bottom = end + (last?.room ?? 0) * rest;
+    const now = (row: Row) => {
+      const { off = 0, from = 1, to = 1, height } = last?.rows.get(row) ?? ({} as Partial<Way>);
+      return { off: off * rest, share: to + (from - to) * rest, height };
+    };
+    // One that opens again has to be back in its place before anything is measured.
+    if (last) stop(last);
+    note();
+    if (isLong || wasLong) return;
+    const kept = [...places.keys()].filter((row) => before.has(row));
+    const came = [...places.keys()].filter((row) => !before.has(row));
+    const news = came.filter((row) => !isDetail(row));
+    const gone = [...before.keys()].filter((row) => !places.has(row) && !isDetail(row));
+    // What a row had opened stays in sight until the rows below have closed over it.
+    const leaving = [...new Set([...before.keys(), ...(last?.leaving ?? [])])].filter(
+      (row) =>
+        row.hidden &&
+        isDetail(row) &&
+        row.isConnected &&
+        places.has(row.previousElementSibling as Row) &&
+        now(row).share > 0.01,
+    );
+    // What comes or goes says how long that takes, and the list itself how fast a gap closes.
+    const style = win.getComputedStyle(came[0] ?? leaving[0] ?? root);
+    const time = timeOf(style.transitionDuration);
+    const easing = style.transitionTimingFunction;
+    const mixed = kept.some(
+      (row, at) => at > 0 && before.get(row)!.top < before.get(kept[at - 1])!.top,
+    );
+    // Another page and another filter are there at once, as is another order.
+    const isNew =
+      news.length > MOST ||
+      gone.length > MOST ||
+      (!kept.length && before.size + places.size !== 1 && !leaving.length);
+    if (canGlide && time > 0 && !byKey() && !mixed && !isNew) {
+      const start = root.getBoundingClientRect().top;
+      const inSight = (top: number, height: number) =>
+        start + top + height > 0 && start + top < win.innerHeight;
+      // What follows the rows comes along, unless they scroll in a box of their own. This is
+      // layout, but only of what stands around them.
+      let room = bottom - end;
+      const isStill = box.scrollHeight > box.clientHeight;
+      if (isStill || !inSight(Math.min(bottom, end), Math.abs(room))) room = 0;
+
+      const rows = new Map<Row, Way>();
+      // A new row hangs on the edge of the one above it.
+      let above: Way | undefined;
+      for (const [row, { top, height }] of places) {
+        const { off, share } = now(row);
+        const was = before.get(row);
+        const from = was || last?.leaving.includes(row) ? share : 0;
+        const under = above ? above.off - above.height * (1 - above.from) : 0;
+        above = { top, height, off: was ? was.top + off - top : under, from, to: 1 };
+        rows.set(row, above);
+      }
+      for (const row of leaving) {
+        const { share, height = before.get(row)!.height } = now(row);
+        const own = rows.get(row.previousElementSibling as Row)!;
+        rows.set(row, { top: own.top + own.height, height, off: own.off, from: share, to: 0 });
+      }
+
+      const all: Animation[] = [];
+      const move = (
+        element: Element,
+        frames: PropertyIndexedKeyframes,
+        composite?: CompositeOperation,
+      ) => all.push(play(element, frames, time, easing, { fill: 'both', composite }));
+      const slide = (row: Row, from: number, to = 0) =>
+        move(row, { '--_slide': [`0px ${from}px`, `0px ${to}px`] });
+      for (const [row, { top, height, off, from, to }] of rows) {
+        if (!inSight(top, height) && !inSight(top + off, height)) continue;
+        if (!to) {
+          row.setAttribute('data-leaving', '');
+          row.inert = true;
+          slide(row, top + off, top);
+        } else if (Math.abs(off) >= 0.5) slide(row, off);
+        if (from === to) continue;
+        // The edge of the row below uncovers it. Its sides may reach out. One that leaves has no
+        // height of its own any more, so that nothing scrolls because of it.
+        const cut = (share: number) => `inset(0 -2rem ${height * (to - share)}px)`;
+        // Added to nothing, because Chrome draws it apart otherwise and finds no button in it.
+        move(row, { clipPath: [cut(from), cut(to)] }, 'add');
+        move(row, { opacity: [String(from), String(to)] });
+      }
+      if (room) {
+        const side = room > 0 ? 'paddingBlockEnd' : 'marginBlockEnd';
+        // Half a pixel too much, and the scrollbar of a table would blink.
+        const quiet = box === root ? {} : { overflowY: ['hidden', 'hidden'] };
+        move(box, { [side]: [room + 'px', '0px'], ...quiet }, 'add');
+      }
+      if (all.length) {
+        const mine: Run = (run = { all, rows, leaving, room });
+        void Promise.allSettled(all.map(({ finished }) => finished)).then(
+          () => run === mine && stop(mine),
+        );
+      }
+    }
+
+    // Says where a row has landed that somebody asked for, also when nothing slides.
+    if (gone.length || news.length > MOST || performance.now() - asked > ASKED) return;
+    for (const row of news) {
+      if (!row.firstElementChild || row.querySelector('[data-part="empty"]')) continue;
+      marks.get(row)?.cancel();
+      const { element, pseudoElement } = ground(row);
+      const soft = { backgroundColor: 'var(--fui-accent-soft)' };
+      marks.set(row, play(element, [soft, soft, {}], SHOWN, 'ease-in-out', { pseudoElement }));
+    }
+  }
+
+  // New words in a cell are nothing to this, and neither is a table in a row that opened.
+  const holds = (node: Node | null) =>
+    node === root || (node?.parentElement === root && (node as Element).localName === 'tbody');
+  const changes = new win.MutationObserver((all) => {
+    if (all.some(({ type, target }) => holds(type === 'childList' ? target : target.parentElement)))
+      follow();
+  });
+  changes.observe(root, { childList: true, subtree: true, attributeFilter: ['hidden'] });
+  // A width that changes on the way has places of its own.
+  const sizes = new win.ResizeObserver(() => {
+    isSeen = true;
+    if (!run) note();
+  });
+  sizes.observe(root);
+  signal.addEventListener('abort', () => {
+    changes.disconnect();
+    sizes.disconnect();
+    if (run) stop(run);
+  });
+}

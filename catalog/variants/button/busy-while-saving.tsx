@@ -10,13 +10,15 @@ export default function Example() {
     await send();
     setState(words);
   }
-  // Each button is busy until the promise of its handler is over.
+  // Each button is busy until the promise of its handler is over, and shows a tick when it went well.
   return (
     <Cluster>
-      <Button variant="secondary" onClick={() => finish('Draft saved')}>
+      <Button variant="secondary" doneTick onClick={() => finish('Draft saved')}>
         Save draft
       </Button>
-      <Button onClick={() => finish('Issue published')}>Publish issue</Button>
+      <Button doneTick onClick={() => finish('Issue published')}>
+        Publish issue
+      </Button>
       <Text as="span" size="sm" tone="muted" role="status">
         {state}
       </Text>

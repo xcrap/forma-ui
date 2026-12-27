@@ -60,6 +60,11 @@ export type ButtonProps = ComponentPropsWithRef<'button'> & {
    * prop it does so by itself while a promise runs that `onClick` returns.
    */
   loading?: boolean | undefined;
+  /**
+   * Show a tick for a moment when the promise of `onClick` went well. A handler that catches an
+   * error itself has to throw it again, or its button says that it worked.
+   */
+  doneTick?: boolean | undefined;
   /** A square button for one icon. Give it an `aria-label`. */
   iconOnly?: boolean | undefined;
   /**
@@ -124,7 +129,7 @@ export function Button(all: ButtonProps) {
   const content = withCount(children, count);
   // Only a button that a script answers needs one. Any other stays plain, also from a server. One
   // that is still undefined counts, or the button would lose the focus when it comes.
-  if (['onClick', 'loading', 'copy', 'copyFrom'].some((name) => name in all))
+  if (['onClick', 'loading', 'copy', 'copyFrom', 'doneTick'].some((name) => name in all))
     return (
       <ButtonRoot {...props} {...looks} type={type}>
         {content}

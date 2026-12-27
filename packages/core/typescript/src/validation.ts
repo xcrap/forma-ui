@@ -5,9 +5,11 @@
   A form with a field in it gets `novalidate` from this script, so without it the browser reports
   the same problems its own way.
 */
+import { byKey } from './by-key.js';
 import type { Submission } from './events.js';
 import { around, focusedIn } from './focus.js';
 import { isDrawn, isLate } from './late.js';
+import { closeRoomOf, makeRoomFor, sayFor } from './message-room.js';
 import { speak } from './voice.js';
 import { word } from './words.js';
 
@@ -197,6 +199,7 @@ function noteFor(control: ValidatedControl, within?: Element): Note {
   const text = theirs?.hidden && !spent.has(theirs) ? theirs.textContent : '';
   const note = { host, element, users: new Set<ValidatedControl>(), text };
   notes.set(host, note);
+  makeRoomFor(element);
   return note;
 }
 
@@ -321,7 +324,7 @@ export function clearProblem(control: ValidatedControl): void {
   if (note.users.size) write(note);
   else {
     notes.delete(note.host);
-    note.element.remove();
+    closeRoomOf(note.element);
   }
   if (!control.isConnected) sweep(note.host, problem.invalid);
 }
@@ -790,7 +793,8 @@ export function enhanceField(root: Element) {
         if (!owns(target)) return;
         const controls = readers.get(target) ?? [target];
         // They share one message, and so does the voice that reads it.
-        const run = () => judge(controls.find(isWrong) ?? controls[0]);
+        const keyed = byKey();
+        const run = () => sayFor(keyed, () => judge(controls.find(isWrong) ?? controls[0]));
         if (state.holding) state.waiting.add(run);
         // The browser updates its own state after the event.
         else setTimeout(run);

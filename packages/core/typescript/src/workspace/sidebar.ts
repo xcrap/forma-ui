@@ -1,3 +1,5 @@
+import { byKey, followInput } from '../by-key.js';
+import { doneClosing, pressSection } from '../closing.js';
 import { composing } from '../composing.js';
 import { focusedIn } from '../focus.js';
 import { isLate } from '../late.js';
@@ -124,13 +126,14 @@ export function enhanceSidebar(root: HTMLElement) {
   }
 
   // What an app that keeps the state itself was asked for. It follows with its next render.
-  let asked: { collapsed: boolean; then: () => void } | undefined;
+  let asked: { collapsed: boolean; still: boolean } | undefined;
 
   /** It was like this before the page changed, so nothing moves. */
-  function settle() {
+  function still(change: () => void) {
+    root.setAttribute('data-instant', '');
+    change();
     panel.getBoundingClientRect();
-    for (const move of root.getAnimations({ subtree: true }))
-      if ('transitionProperty' in move) move.finish();
+    root.removeAttribute('data-instant');
   }
 
   function recall() {
@@ -142,25 +145,21 @@ export function enhanceSidebar(root: HTMLElement) {
       return;
     }
     if (!known) return;
-    let changed = false;
-    for (const section of sections('')) {
+    const { collapsed } = known;
+    const closes = root.hasAttribute('data-collapsed') !== collapsed;
+    const allowed = closes && emit('fui:sidebar-change', { collapsed });
+    if (closes && !allowed) asked = { collapsed, still: true };
+    const changed = Array.from(sections('')).filter((section) => {
       const open = known.open?.[nameOf(section)!] ?? section.open;
       // The section with the page on screen stays open, whatever it was before.
-      if (
-        open === section.open ||
-        (section.open && section.querySelector<HTMLElement>('[aria-current="page"]'))
-      )
-        continue;
-      section.open = open;
-      changed = true;
-    }
-    const { collapsed } = known;
-    if (root.hasAttribute('data-collapsed') !== collapsed)
-      if (emit('fui:sidebar-change', { collapsed })) {
-        root.toggleAttribute('data-collapsed', collapsed);
-        changed = true;
-      } else asked = { collapsed, then: settle };
-    if (changed) settle();
+      const stays = section.open && section.querySelector<HTMLElement>('[aria-current="page"]');
+      return open !== section.open && !stays;
+    });
+    if (!allowed && !changed.length) return;
+    still(() => {
+      for (const section of changed) section.open = !section.open;
+      if (allowed) root.toggleAttribute('data-collapsed', collapsed);
+    });
   }
 
   function sync() {
@@ -201,9 +200,11 @@ export function enhanceSidebar(root: HTMLElement) {
 
   function collapse(collapsed: boolean) {
     if (!emit('fui:sidebar-change', { collapsed })) {
-      asked = { collapsed, then: remember };
+      asked = { collapsed, still: false };
       return;
     }
+    // Before anything changes, because reading the styles starts the movement.
+    followInput(root);
     root.toggleAttribute('data-collapsed', collapsed);
     sync();
     remember();
@@ -212,6 +213,7 @@ export function enhanceSidebar(root: HTMLElement) {
   function openSheet(trigger?: HTMLElement) {
     if (!emit('fui:sidebar-sheet', { open: true })) return;
     returnFocus = trigger;
+    followInput(root);
     root.setAttribute('data-open', '');
     sync();
     const all = stops();
@@ -222,6 +224,7 @@ export function enhanceSidebar(root: HTMLElement) {
 
   function closeSheet() {
     if (!isOpen() || !emit('fui:sidebar-sheet', { open: false })) return;
+    followInput(root);
     root.removeAttribute('data-open');
     sync();
     returnFocus?.focus({ preventScroll: true });
@@ -238,11 +241,17 @@ export function enhanceSidebar(root: HTMLElement) {
     }
     if (!panel.contains(event.target as Node)) return;
     const summary = (event.target as HTMLElement).closest('summary');
-    if (summary && owns(summary) && isRail()) {
-      // A section has nowhere to unfold on the rail, so the panel makes room for it.
-      event.preventDefault();
-      summary.parentElement!.setAttribute('data-folded', '');
-      collapse(false);
+    if (summary && owns(summary)) {
+      const section = summary.parentElement as HTMLDetailsElement;
+      if (isRail()) {
+        // A section has nowhere to unfold on the rail, so the panel makes room for it.
+        event.preventDefault();
+        section.setAttribute('data-folded', '');
+        collapse(false);
+      } else if (!event.defaultPrevented) {
+        followInput(root);
+        if (!byKey()) pressSection(section);
+      }
     }
     const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
     const newTab = event.metaKey || event.ctrlKey || event.shiftKey;
@@ -287,10 +296,13 @@ export function enhanceSidebar(root: HTMLElement) {
     shown = true;
   });
   const attributes = new win.MutationObserver(() => {
+    const answer = asked?.collapsed === root.hasAttribute('data-collapsed') ? asked : undefined;
+    if (answer) asked = undefined;
+    if (answer?.still) return still(sync);
+    // An app changes the attributes by itself, often after its own key.
+    followInput(root);
     sync();
-    if (asked?.collapsed !== root.hasAttribute('data-collapsed')) return;
-    asked.then();
-    asked = undefined;
+    if (answer) remember();
   });
   // The words the rail hides, or the name of a button without any, unless the page shows that one
   // itself. A link keeps its full name, so they only serve the eye.
@@ -335,10 +347,12 @@ export function enhanceSidebar(root: HTMLElement) {
   root.addEventListener('fui:refresh', sync, { signal });
   panel.addEventListener(
     'toggle',
-    ({ target }) =>
-      (target as HTMLElement).matches('details') &&
-      owns(target as Element) &&
-      (isRail() || remember()),
+    ({ target }) => {
+      const section = target as HTMLDetailsElement;
+      if (!section.matches('details') || !owns(section)) return;
+      if (section.open) doneClosing(section);
+      if (!isRail()) remember();
+    },
     { signal, capture: true },
   );
   root.addEventListener('click', click, { signal });

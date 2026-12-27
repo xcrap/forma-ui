@@ -1,3 +1,5 @@
+import { closeUp } from '../rich/flip.js';
+import { land } from './landed.js';
 import { showBusy } from '../busy.js';
 import { made, starting, startWith } from '../enhance.js';
 import type { Detail, Submission, Submitter } from '../events.js';
@@ -259,6 +261,7 @@ function mount(
             keep(file, row, value);
           },
           changed: goOn,
+          land,
         });
         signal.addEventListener('abort', own.dispose);
         return own;
@@ -314,9 +317,10 @@ function mount(
     }
     function finish(state: 'done' | 'error', text: string) {
       running.delete(file);
-      bar.remove();
       row.dataset.state = state;
       meta.textContent = text;
+      if (state === 'done') land(root, row, meta, bar);
+      else bar.remove();
     }
     function done(value?: string | void) {
       if (own.signal.aborted) return;
@@ -661,8 +665,7 @@ function mount(
     const next = tile.nextElementSibling ?? tile.previousElementSibling;
     files.clearPreview(tile);
     sent.delete(tile);
-    tile.remove();
-    settle();
+    closeUp(list, () => (tile.remove(), settle()), [zone]);
     (next?.querySelector<HTMLButtonElement>('[data-part="remove"]') ?? input).focus();
   });
   return () => {

@@ -1,13 +1,12 @@
+import { byKey } from './by-key.js';
 import { part } from './part.js';
 import { made } from './enhance.js';
+import { clearTick, finish, HINT, say, showTick } from './tick.js';
 import { hideOnEscape } from './tip-clock.js';
 import { hostFor } from './tips.js';
 import { placeHint } from './tooltip.js';
 import { word } from './words.js';
 
-/** How long the answer stays, in milliseconds. Words to read stay longer than a tick. */
-const SHOWN = 2000;
-const HINT = 4000;
 const FADE = 300;
 
 const textOf = (element: HTMLElement) =>
@@ -32,64 +31,6 @@ async function write(win: Window & typeof globalThis, text: string | Promise<str
   if (!clipboard.write || !win.ClipboardItem) return clipboard.writeText(await text);
   const late = Promise.resolve(text).then((words) => new Blob([words], { type: 'text/plain' }));
   return clipboard.write([new win.ClipboardItem({ 'text/plain': late })]);
-}
-
-const ticks = new WeakMap<HTMLElement, number>();
-
-function clearTick(button: HTMLElement) {
-  clearTimeout(ticks.get(button));
-  ticks.delete(button);
-  button.removeAttribute('data-tick');
-  for (const side of ['left', 'top', 'size']) button.style.removeProperty('--_tick-' + side);
-}
-
-/** A tick in the place of the icon, or of the words where there is none. Nothing changes its size. */
-function showTick(button: HTMLElement) {
-  clearTimeout(ticks.get(button));
-  const frame = button.getBoundingClientRect();
-  const icon = button.querySelector(':scope > :is([data-fui="icon"], svg)');
-  if (icon) {
-    const box = icon.getBoundingClientRect();
-    // The button can still be on its way back from the press, a little smaller than it is.
-    const scale = frame.width / button.offsetWidth;
-    const place = {
-      left: (box.left - frame.left) / scale - button.clientLeft,
-      top: (box.top - frame.top) / scale - button.clientTop,
-      size: box.width / scale,
-    };
-    for (const [side, value] of Object.entries(place))
-      button.style.setProperty('--_tick-' + side, value + 'px');
-  }
-  // Drawn once without the tick, so there is something to fade from.
-  button.dataset.tick ??= 'off';
-  void button.offsetWidth;
-  button.dataset.tick = 'on';
-  const leave = () => {
-    button.dataset.tick = 'off';
-    ticks.set(button, setTimeout(clearTick, FADE, button));
-  };
-  ticks.set(button, setTimeout(leave, SHOWN));
-}
-
-let last: string | undefined;
-/** Says it to who listens. What changes inside of a button is not always read out. */
-function say(button: HTMLElement, words: string) {
-  const host = hostFor(button);
-  let voice = host.querySelector<HTMLElement>(
-    ':scope > [data-part="announcement"][data-for="copy"]',
-  );
-  if (!voice) {
-    voice = made(part(button.ownerDocument, 'div', 'announcement'));
-    voice.dataset.for = 'copy';
-    voice.setAttribute('role', 'status');
-    host.append(voice);
-  }
-  // The same words a second time are only read out when something about them is new.
-  last = words === last ? words + '\u00a0' : words;
-  const said = last;
-  voice.textContent = '';
-  setTimeout(() => (voice.textContent = said), 50);
-  setTimeout(() => voice.textContent === said && (voice.textContent = ''), HINT);
 }
 
 /** The same words for the eye, over the button until something else happens. */
@@ -160,6 +101,7 @@ export async function copyText(
       : (from as HTMLElement | null | undefined);
   text ||= (source && textOf(source))!;
   if (!text) return false;
+  const atOnce = byKey();
   let copied = true;
   try {
     await write(button.ownerDocument.defaultView!, text);
@@ -173,7 +115,7 @@ export async function copyText(
   // A part of a component has its words from the whole.
   const owner = button.closest<HTMLElement>('[data-fui]') ?? button;
   if (copied) {
-    showTick(button);
+    showTick(button, { atOnce });
     say(button, word(owner, 'copiedLabel'));
   } else {
     if (source) select(source);
@@ -183,6 +125,15 @@ export async function copyText(
   }
   button.dispatchEvent(new CustomEvent('fui:copy', { bubbles: true, detail: { text, copied } }));
   return copied;
+}
+
+/**
+ * Shows the tick of a button after its work went well, and says so. `words` is what the button said
+ * when it was pressed. It shows none when the button says something else by now, is switched off or
+ * was in a dialog that has closed. `atOnce` is for a key: then nothing moves.
+ */
+export function showDone(button: HTMLElement, words: string | null, atOnce = false) {
+  finish(button, words, atOnce);
 }
 
 /**

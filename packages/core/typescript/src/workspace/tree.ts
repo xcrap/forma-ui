@@ -1,3 +1,4 @@
+import { byKey } from '../by-key.js';
 import { createMenuKeys } from '../menu-keys.js';
 import { focusedIn } from '../focus.js';
 
@@ -157,7 +158,10 @@ export function enhanceTree(root: HTMLElement) {
         'aria-expanded',
         branch || node.hasAttribute('data-lazy') ? String(expanded) : null,
       );
-      if (branch || !expanded) node.removeAttribute('data-loading');
+      if (branch || !expanded) {
+        if (node.hasAttribute('data-loading')) rest(node);
+        node.removeAttribute('data-loading');
+      }
       attribute(item, 'aria-busy', node.hasAttribute('data-loading') ? 'true' : null);
       attribute(item, 'aria-disabled', node.hasAttribute('data-disabled') ? 'true' : null);
     });
@@ -203,6 +207,28 @@ export function enhanceTree(root: HTMLElement) {
     return root.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable: true, detail }));
   }
 
+  /** Whether a branch grows and shrinks. A long one would have to draw too much on the way. */
+  function glides(item: HTMLElement) {
+    if (byKey()) return false;
+    const rows = branchOf(item)?.querySelectorAll<HTMLElement>(itemSelector) ?? [];
+    let shown = 0;
+    for (const row of rows) {
+      let parent = parentOf(row);
+      while (parent && parent !== item && isExpanded(parent)) parent = parentOf(parent);
+      if (parent === item && ++shown > 40) return false;
+    }
+    return true;
+  }
+  /** The mark goes when the branch has come to rest. While its rows load it stays, for them. */
+  function rest(node: HTMLLIElement) {
+    win.requestAnimationFrame(() => {
+      if (node.hasAttribute('data-loading')) return;
+      const moves = node.querySelector(':scope > ul')?.getAnimations?.() ?? [];
+      if (!moves.length) return node.removeAttribute('data-glide');
+      Promise.allSettled(moves.map(({ finished }) => finished)).then(() => rest(node));
+    });
+  }
+
   function expand(targets: HTMLElement[], expanded: boolean) {
     const changing = targets.filter((item) => canExpand(item) && isExpanded(item) !== expanded);
     if (!changing.length) return;
@@ -210,7 +236,12 @@ export function enhanceTree(root: HTMLElement) {
     const values = all()
       .filter((item) => (updated.has(item) ? expanded : isExpanded(item)))
       .map((item) => nodeOf(item).dataset.value);
-    const value = nodeOf(changing[0]).dataset.value;
+    const first = nodeOf(changing[0]);
+    const { value } = first.dataset;
+    // Before it is announced, because an app that keeps the state changes it by itself.
+    const moves = changing.length === 1 && glides(changing[0]);
+    for (const item of changing) nodeOf(item).toggleAttribute('data-glide', moves);
+    if (moves) rest(first);
     if (!emit('fui:tree-expand', { value, expanded, values })) return;
     for (const item of changing) nodeOf(item).toggleAttribute('data-expanded', expanded);
     sync();

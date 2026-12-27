@@ -110,8 +110,12 @@ export function createSubmenus(panel: HTMLElement, signal: AbortSignal) {
     clearTimeout(timer);
     const entry = chain[levelOf(menu)];
     if (entry?.row === row && entry.menu === childOf(row)) return closeIn(entry.menu);
-    if (entry && row) closeIn(menu);
-    if (childOf(row)) timer = setTimeout(open, entry ? 0 : DELAY, row);
+    // Straight on to the next one: neither fades, or half of each could not be read.
+    if (entry && row) {
+      entry.menu.toggleAttribute('data-instant', Boolean(childOf(row)));
+      closeIn(menu);
+    }
+    if (childOf(row)) timer = setTimeout(open, entry ? 0 : DELAY, row, { instant: Boolean(entry) });
   }
 
   /** Called for every move over a menu, with the menu under the pointer. */

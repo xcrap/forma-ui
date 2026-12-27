@@ -119,6 +119,10 @@
     transition-duration:
       var(--fui-duration-fade), var(--fui-duration-fast), var(--fui-duration-fade);
   }
+  /* What a key chooses or changes brings it, or takes it away, at once. */
+  [data-fui='action-bar'][data-instant] {
+    transition-property: none;
+  }
   /*
     The frame says that a row is checked, and only the bar hears it. In a rule that goes on from
     :has() to the bar, Chrome would style every cell of the table again for each row.

@@ -1,6 +1,7 @@
 import { formScope, updateInput } from '../advanced-forms/shared.js';
 import { made } from '../enhance.js';
 import { focusedIn } from '../focus.js';
+import { travel } from '../hand-trip.js';
 
 /** One native range, or two that share a track and never pass each other. */
 export function enhanceSlider(root: HTMLElement) {
@@ -119,6 +120,15 @@ export function enhanceSlider(root: HTMLElement) {
     );
   drawMarks();
   update();
+  // Two values on one line would need a second lag. They stay as they are.
+  if (!high) {
+    const style = getComputedStyle(low);
+    travel(root, low, scope.options, {
+      carrier: low,
+      lag: '--_slider-lag',
+      room: () => parseFloat(style.inlineSize) - parseFloat(style.textIndent),
+    });
+  }
 
   root.addEventListener(
     'click',
