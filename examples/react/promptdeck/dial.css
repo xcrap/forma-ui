@@ -1,0 +1,392 @@
+.composer {
+  width: min(100%, clamp(510px, 42vw, 674px));
+  margin-inline: auto;
+  container-type: inline-size;
+}
+.mechanism {
+  width: 100%;
+  position: relative;
+  /* An instrument is not mirrored. The lines lead to the same targets in every language. */
+  direction: ltr;
+  --angle: var(--position);
+}
+.mechanism::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(closest-side at 38% 52%, #b8a9df0e, transparent);
+  pointer-events: none;
+}
+.rim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.connection {
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  stroke: #c5b8d9;
+  stroke-linecap: round;
+  stroke-width: 1.3;
+}
+.connection.compact {
+  display: none;
+}
+.connection path {
+  stroke-dasharray: 1;
+  animation: trace 0.18s 0.09s cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+}
+.dial {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #131316 0 42%, #1c1c20 51%, transparent 64%);
+}
+/* The dial is dark in both themes, so its focus rings are light in both. */
+[data-theme='light'] .dial {
+  --accent: #ddcdf8;
+  --fui-focus: #ddcdf8;
+}
+.rim {
+  filter: drop-shadow(0 1px 1px #0005) drop-shadow(0 8px 10px #0004);
+}
+.turn {
+  transform-origin: center;
+  transform: rotate(var(--angle));
+  transition: transform 0.26s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.selector {
+  filter: drop-shadow(0 1px 2px #0f0f1240) drop-shadow(1px 3px 6px #0f0f1250);
+}
+.cap,
+.index-mark,
+.face {
+  position: absolute;
+  border-radius: 50%;
+}
+.cap {
+  inset: 0;
+  margin: auto;
+  width: 50%;
+  width: round(nearest, 50%, 2px);
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background:
+    url('./grain.svg'),
+    conic-gradient(
+      from 24deg,
+      #faf0e9,
+      #dedbdb 7%,
+      #bebec4 17%,
+      #a8a7ae 26%,
+      #dddde0 36%,
+      #c7c7cb 43%,
+      #97979e 55%,
+      #c3c4c9 66%,
+      #e0dfe2 77%,
+      #c7c7cd 87%,
+      #faf0e9
+    );
+  box-shadow:
+    inset 0 1px 1px #fff,
+    inset 0 -1px 1px #fff9,
+    0 0 0 1px #101012,
+    0 -2px 14px #ffe2cc13,
+    4px -6px 12px -4px #ffae7730,
+    0 5px 9px #0b0b10aa,
+    0 12px 18px #0005;
+}
+.cap::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  box-shadow:
+    0 1px 2px #0008,
+    -1px 4px 7px #0005;
+}
+.face {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: filter 0.15s;
+}
+.index-mark {
+  inset: 0;
+}
+.index-mark::after {
+  content: '';
+  position: absolute;
+  width: 5.5%;
+  height: 1.5%;
+  right: 2%;
+  top: 49.25%;
+  background: #4a4557;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 1px 1px #0f0b1855,
+    0 1px 0 #fffd;
+}
+.cap:focus-visible {
+  outline-offset: 2px;
+}
+.plus-mark {
+  position: relative;
+  width: 13%;
+  width: round(nearest, 13%, 2px);
+  aspect-ratio: 1;
+  color: #303139;
+}
+.plus-mark::before,
+.plus-mark::after {
+  content: '';
+  position: absolute;
+  margin: auto;
+  inset: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.plus-mark::after {
+  height: 100%;
+  width: 2px;
+}
+.cap:hover .face {
+  filter: brightness(1.035);
+}
+.mechanism button.cap:active {
+  transform: scale(0.984);
+}
+.cap:active .face {
+  filter: brightness(0.965);
+}
+.dial-type {
+  position: absolute;
+  translate: -50% -50%;
+  left: var(--x);
+  top: var(--y);
+  width: 22.5%;
+  height: 32%;
+  --direction: var(--bearing);
+  rotate: var(--direction);
+  clip-path: polygon(0 23%, 100% 0, 100% 100%, 0 77%);
+  color: #b7b7c1;
+}
+.dial-type[data-active='true'] {
+  color: #fff;
+  --ink: #e4d7ff;
+}
+.dial-type svg {
+  rotate: calc(-1 * var(--direction));
+  width: 36%;
+  height: auto;
+}
+.dial-type:focus-visible svg {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.target {
+  position: absolute;
+  translate: 0 -50%;
+  left: var(--x);
+  top: var(--y);
+  isolation: isolate;
+  height: 19.5%;
+  width: 33.67%;
+  gap: 2.25cqw;
+  padding-inline: 3.2cqw 2.75cqw;
+  border-radius: 2.1cqw;
+  color: #bcbbc5;
+  font-size: clamp(13px, 2.7cqw, 18px);
+  font-weight: 480;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  background: linear-gradient(115deg, #2c2c31, #242427);
+  box-shadow:
+    inset 0 1px 0 #ffffff0b,
+    inset 0 0 0 1px #ffffff06,
+    0 1px 2px #09090c30,
+    0 6px 12px #09090c20;
+}
+.target::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  border-radius: inherit;
+  z-index: -1;
+  background:
+    linear-gradient(115deg, #3e3d45, #303036 85%) padding-box,
+    linear-gradient(100deg, #cfc0e699, #ffffff15 73%, #ffffff0a) border-box;
+  border: 1px solid transparent;
+  transition: opacity 0.18s;
+}
+.target .type-glyph {
+  width: 4cqw;
+  height: 4cqw;
+  opacity: 0.8;
+}
+.target .lucide {
+  margin-left: auto;
+  width: 2.6cqw;
+  opacity: 0;
+  color: #decff5;
+  transition: opacity 0.15s;
+}
+.target[data-active='true'] {
+  color: #fff;
+  --ink: #ddc6ff;
+  box-shadow:
+    0 2px 4px #0b0b0d45,
+    0 13px 22px #09090c36;
+}
+.target[data-active='true'] :is(.type-glyph, .lucide),
+.target[data-active='true']::before {
+  opacity: 1;
+}
+.mechanism button.target:active {
+  transform: none;
+  filter: brightness(0.92);
+}
+.dial-keys {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6cqw;
+  color: #a4a3ab;
+  font-size: 12px;
+}
+.dial-keys kbd {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 21px;
+  padding: 0;
+}
+.dial-keys kbd:last-child {
+  margin-inline-start: 18px;
+}
+.dial-keys kbd:not(:first-child) {
+  margin-inline-end: 4px;
+}
+dialog.dial-picker {
+  width: min(750px, calc(100% - 24px));
+}
+.dial-picker .composer {
+  width: min(618px, calc(100% - var(--pad) * 2));
+  margin-block: 28px 42px;
+}
+@container (max-width:470px) {
+  .mechanism {
+    --angle: calc(90deg - var(--position));
+    width: min(100%, 356px);
+    margin-inline: auto;
+  }
+  .connection,
+  .dial-keys {
+    display: none;
+  }
+  .connection.compact {
+    display: block;
+  }
+  .dial {
+    width: calc(320 / 438 * 100%);
+    height: auto;
+    left: 50%;
+    translate: -50% 0;
+  }
+  /* Split the scale into two mirror images above the three controls. */
+  .ticks path:nth-child(-n + 20) {
+    transform-origin: center;
+    transform: rotate(-116deg);
+  }
+  .ticks path:nth-child(21) {
+    display: none;
+  }
+  .dial-type {
+    left: var(--y);
+    top: var(--x);
+    --direction: calc(90deg - var(--bearing));
+  }
+  .dial-type svg {
+    width: 41%;
+  }
+  .targets {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    justify-items: center;
+  }
+  .target {
+    position: relative;
+    inset: auto;
+    translate: none;
+    width: calc(100% - 8px);
+    height: 52px;
+    gap: 7px;
+    font-size: 13px;
+    padding: 0;
+    border-radius: 12px;
+  }
+  .target::before {
+    background:
+      linear-gradient(160deg, #3e3d45, #303036 85%) padding-box,
+      linear-gradient(175deg, #cfc0e699, #ffffff15 73%, #ffffff0a) border-box;
+  }
+  .target .type-glyph {
+    width: 19px;
+    height: 19px;
+  }
+  .target .lucide,
+  .target .suffix {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .dial-keys {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn,
+  .face,
+  .target::before,
+  .target .lucide {
+    transition: none;
+  }
+  .connection path {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  /* The drawing keeps its paint, so the icons on it keep theirs. The targets take the system's. */
+  .dial {
+    forced-color-adjust: none;
+  }
+  .connection {
+    stroke: CanvasText;
+  }
+  .composer .target {
+    border: 1px solid ButtonBorder;
+  }
+  .composer .target[data-active='true'],
+  .target::before {
+    border-color: Highlight;
+  }
+}

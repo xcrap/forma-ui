@@ -375,7 +375,7 @@ async function checkExamples(browser, origin, size) {
  */
 async function checkShowcase(browser, origin, size) {
   const files = await Array.fromAsync(
-    glob('examples/html/{admin,cms,norte,saldo,turno}/**/index.html'),
+    glob('examples/{html/{admin,cms,norte,saldo,turno},react/promptdeck}/**/index.html'),
   );
   assert.ok(files.length > 20, files.length + ' pages were found');
   const left = files.map((file) => '/' + file.replace('index.html', '')).sort();

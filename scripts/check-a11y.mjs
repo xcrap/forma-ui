@@ -295,7 +295,9 @@ async function checkPages(browser, origin) {
   }
   await page.evaluate(() => localStorage.removeItem('forma-theme'));
   // The showcase pages set their own colors, so every one of them, at any depth, is read in both themes.
-  const pages = globSync('examples/html/**/index.html', { cwd: new URL('../', import.meta.url) })
+  const pages = globSync('examples/{html,react}/**/index.html', {
+    cwd: new URL('../', import.meta.url),
+  })
     .map((file) => '/' + file.replaceAll('\\', '/').replace(/index\.html$/, ''))
     .sort();
   assert.ok(pages.length > 0, 'There are showcase pages to scan');

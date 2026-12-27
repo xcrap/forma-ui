@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-fui="page" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#111113" />
+    <meta
+      name="description"
+      content="Explore Promptdeck, a personal library for text, image and video prompts built with Forma UI for React."
+    />
+    <title>Promptdeck</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="expect" href="#main" blocking="render" />
+    <script>
+      // Use the visitor's preference before drawing the first frame.
+      try {
+        const own = window.self === window.top && localStorage.getItem('fui-promptdeck-theme');
+        const saved = own || localStorage.getItem('forma-theme');
+        if (
+          saved === 'light' ||
+          (saved === 'system' && matchMedia('(prefers-color-scheme: light)').matches)
+        ) {
+          document.documentElement.dataset.theme = 'light';
+          document.querySelector('[name=color-scheme]').content = 'light';
+          document.querySelector('[name=theme-color]').content = '#fff';
+        }
+      } catch {
+        // With storage blocked, keep the default theme.
+      }
+    </script>
+    <link
+      rel="preload"
+      href="../../../packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../packages/core/styles/fonts/dm-sans-figures.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="../../../catalog/styles/forma.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="main">
+      <noscript>
+        <main class="blank-library">
+          <img width="40" height="40" src="./mark.svg" alt="" />
+          <h1>Promptdeck needs JavaScript</h1>
+          <p>Enable JavaScript to browse, edit and save sample prompts in this browser.</p>
+          <a data-fui="button" data-variant="secondary" href="../../../showcase/"
+            >Back to the showcase</a
+          >
+        </main>
+      </noscript>
+    </div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

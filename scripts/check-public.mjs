@@ -26,6 +26,8 @@ const types = {
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.mp4': 'video/mp4',
   '.ico': 'image/x-icon',
 };
 
@@ -101,7 +103,9 @@ try {
     return new URL(address).pathname;
   });
   assert.ok(paths.length > 80, paths.length + ' pages were found');
-  const finished = await Array.fromAsync(glob('examples/html/**/index.html', { cwd: site }));
+  const finished = await Array.fromAsync(
+    glob('examples/{html,react}/**/index.html', { cwd: site }),
+  );
   assert.ok(finished.length > 20, finished.length + ' pages of the showcase were found');
   paths.push(...finished.sort().map((file) => top + file.replace('index.html', '')));
   const start = await readFile(join(site, 'index.html'), 'utf8');

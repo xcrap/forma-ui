@@ -56,7 +56,7 @@ Then write native HTML and say what it is with `data-fui`:
 
 For a smaller download without a build step, open [Installation](https://xcrap.github.io/forma-ui/guides/installation/#html) and choose **Choose components**. Select the components on your page and download the ZIP. Keep `forma-assets` beside `forma.min.css`. The archive includes `forma.min.js` only when your selection needs it.
 
-For a complete example, try [Folio](https://xcrap.github.io/forma-ui/examples/html/cms/). Its [five HTML templates](examples/html/cms/) cover articles, media, team permissions, analytics and settings. Edits stay in your browser. The demo uses sample traffic and local permissions. Connect your own backend for storage and access control.
+For a complete example, try [Promptdeck](https://xcrap.github.io/forma-ui/examples/react/promptdeck/). This [React showcase](examples/react/promptdeck/) starts with sample prompts, photos and videos. Organize prompts with the sidebar, reorder attachments and choose a cover. Edits stay in your browser. Choose **Reset demo** in Settings to restore the samples.
 
 ## The fui command
 

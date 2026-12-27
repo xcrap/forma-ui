@@ -15,9 +15,9 @@ import { alias } from './scripts/guide-pages.mjs';
 
 const local = (path) => fileURLToPath(new URL(path, import.meta.url));
 
-// Every index.html under examples/html is a showcase page of its own, at any depth.
+// Each example has its own entry so that the HTML sites never have to load React.
 const showcase = Object.fromEntries(
-  globSync('examples/html/**/index.html', { cwd: local('./') }).map((page) => [
+  globSync('examples/{html,react}/**/index.html', { cwd: local('./') }).map((page) => [
     page.split(/[\\/]/).slice(1, -1).join('-'),
     local('./' + page),
   ]),
