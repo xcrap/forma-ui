@@ -633,6 +633,9 @@ export const scenes = {
   meter: (own) => (
     <F.Meter {...own} label="~Space" value={40} max={100} valueText="~40 GB" help="~Of 100" />
   ),
+  timer: (own, parts) => (
+    <F.Timer {...own} parts={parts} label="~Focus" duration={600} note="~Ten minutes" />
+  ),
   heatmap: (own, parts) => (
     <F.Heatmap
       {...own}

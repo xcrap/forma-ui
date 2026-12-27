@@ -164,6 +164,56 @@ export default {
     await expect(ferry.locator('time')).toHaveAttribute('datetime', '17:45');
   },
 
+  timer: async ({ page, example, expect }) => {
+    const press = (root, name) => root.getByRole('button', { name, exact: true }).click();
+    const time = (root) => root.getByRole('timer').locator('time');
+    const focus = example();
+    await press(focus, '+1 min');
+    await expect(time(focus)).toHaveText('7:40');
+    await expect(focus.getByRole('timer', { name: 'Focus' })).toContainText('of 11:00');
+    await press(focus, 'Start');
+    await expect(time(focus)).toHaveText('7:38');
+    await press(focus, 'Pause');
+    await expect(focus.getByText('Paused')).toBeVisible();
+    await expect(focus.getByRole('button', { name: 'Start' })).toBeVisible();
+
+    const rest = await reach(page, example, 'rest-between-sets');
+    await press(rest, '+15 sec');
+    await expect(time(rest)).toHaveText('0:45');
+    await rest.getByRole('radio', { name: 'Time rested' }).click();
+    await expect(time(rest)).toHaveText('0:15');
+    await press(rest, 'Start');
+    await expect(time(rest)).toHaveText('0:16');
+
+    const message = await reach(page, example, 'message-with-undo');
+    await press(message, 'Send');
+    await expect(time(message)).toHaveText('0:08');
+    await press(message, 'Undo');
+    await expect(time(message)).toHaveText('0:10');
+    await press(message, 'Send');
+    await expect(message.getByText('Sent. The first replies come here.')).toBeVisible();
+    await press(message, 'New');
+    await expect(message.getByText('Leaves in')).toBeVisible();
+
+    const recipe = await reach(page, example, 'steps-of-a-recipe');
+    await press(recipe, 'Start');
+    await expect(time(recipe)).toHaveText(['0:38', '1:15', '0:50']);
+    // The first step ends as if its time were over.
+    const steps = recipe.locator('[data-fui="timer"]');
+    await steps.first().evaluate((step) => (step.dataset.left = '1'));
+    await expect(steps.first()).toHaveAttribute('data-state', 'done');
+    await expect(steps.nth(1)).toHaveAttribute('data-state', 'running');
+    await press(recipe, 'Pause');
+    await expect(steps.nth(1)).toHaveAttribute('data-state', /ready|paused/);
+    await press(recipe, 'Start');
+    for (const place of [1, 2]) {
+      await steps.nth(place).evaluate((step) => (step.dataset.left = '1'));
+      await expect(steps.nth(place)).toHaveAttribute('data-state', 'done');
+    }
+    await press(recipe, 'Again');
+    await expect(time(recipe)).toHaveText(['0:40', '1:15', '0:50']);
+  },
+
   heatmap: async ({ page, example, expect, assert }) => {
     const root = example();
     // Asked for its name each time, the Firefox of Playwright crashes further down.

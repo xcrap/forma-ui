@@ -1103,9 +1103,11 @@ async function openAll(section) {
   const nameOf = (trigger) => (trigger.getAttribute('aria-label') ?? trigger.textContent).trim();
   const faults = [];
   let count = 0;
+  // A command with two dashes is one of our own, and opens nothing.
+  const commands = '[commandfor]:not([command^="--"])';
   const triggers = [
     ...root.querySelectorAll(
-      ':is([popovertarget], [commandfor], [data-dialog-open], [aria-haspopup], [aria-expanded]):not(:disabled)',
+      `:is([popovertarget], ${commands}, [data-dialog-open], [aria-haspopup], [aria-expanded]):not(:disabled)`,
     ),
   ].filter(
     (trigger) =>
@@ -1125,7 +1127,7 @@ async function openAll(section) {
     else await wait(60);
     // Only a button that shows or hides something in the page itself opens nothing.
     const opens = trigger.matches(
-      '[popovertarget], [commandfor], [data-dialog-open], [aria-haspopup]',
+      `[popovertarget], ${commands}, [data-dialog-open], [aria-haspopup]`,
     );
     for (let turn = 0; opens && !another() && turn < 100; turn++) await wait(50);
     const surface = another();

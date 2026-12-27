@@ -1,3 +1,18 @@
+/*
+  A timer turns on two numbers, so its marks and its hand never part: how many of the 60 marks are
+  left, and how far the ring has closed at the end.
+*/
+@property --_timer-edge {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --_timer-close {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 @layer fui.components {
   :where(
     [data-fui='stat'],
@@ -607,6 +622,363 @@
   }
   :is([data-fui='rolling-number'], [data-fui='rolling-text'])[data-motion='fade'] {
     --_roll: 0s;
+  }
+
+  /*
+    Timer. The words and the time are the page's own. The ring lies behind them: the marks that are
+    gone, over them the ones that are left, cut off where the hand stands, and the hand itself.
+  */
+  :where([data-fui='timer']) {
+    @apply box-border relative inline-grid;
+    margin: 0;
+    @apply text-fui-text;
+    font: var(--fui-type-base) / 1.25rem sans-serif;
+    @apply font-fui;
+  }
+  [data-fui='timer'] {
+    --_wide: 16.5rem;
+    /* Text that somebody made larger still fits on a phone. */
+    --_size: min(var(--fui-timer-size, var(--_wide)), 80 * var(--_vw, 1vw));
+    --_ink: var(--fui-timer-mark-color, var(--fui-text));
+    --_hand: var(--fui-timer-color, var(--fui-accent));
+    --_mark: var(--fui-timer-mark-width, 1.5px);
+    --_long: calc(var(--_size) * 0.05);
+    /* Where a mark begins, seen from the rim. */
+    --_in: 0px;
+    grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / minmax(0, 1fr);
+    justify-items: center;
+    inline-size: var(--_size);
+    block-size: var(--_size);
+  }
+  [data-fui='timer'][data-size='sm'] {
+    --_wide: 10rem;
+  }
+  [data-fui='timer'][data-size='lg'] {
+    --_wide: 22rem;
+  }
+  /* The rows above and below are equally high, so the time stands in the very middle. */
+  [data-fui='timer'] > :is([data-part='label'], [data-part='note'], [data-part='status']) {
+    max-inline-size: 60%;
+    @apply overflow-hidden whitespace-nowrap;
+    text-overflow: ellipsis;
+    transition:
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      visibility var(--fui-duration-fade);
+  }
+  [data-fui='timer'] > [data-part='label'] {
+    grid-area: 1 / 1;
+    align-self: end;
+    margin-block-end: calc(var(--_size) * 0.035);
+    font-weight: var(--fui-weight-medium);
+  }
+  [data-fui='timer'] > :is([data-part='note'], [data-part='status']) {
+    grid-area: 3 / 1;
+    align-self: start;
+    margin-block-start: calc(var(--_size) * 0.035);
+    @apply text-fui-muted;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-fui='timer'][data-size='sm']
+    > :is([data-part='label'], [data-part='note'], [data-part='status']) {
+    @apply text-fui-sm;
+  }
+  [data-fui='timer'] > [data-part='time'] {
+    --_roll: var(--fui-duration-settle);
+    grid-area: 2 / 1;
+    @apply inline-block font-fui-numeric whitespace-nowrap;
+    /* A clock reads the same way in every language. */
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-size: calc(var(--_size) * 0.285);
+    font-weight: var(--fui-timer-weight, 300);
+    font-variant-numeric: tabular-nums;
+    font-kerning: none;
+    line-height: 1.16;
+    transition:
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      visibility var(--fui-duration-fade),
+      scale var(--fui-duration-settle) var(--fui-ease-settle),
+      translate var(--fui-duration-settle) var(--fui-ease-settle);
+    /* All digits are equally wide, so a 1 in front leaves more room before it than the eye expects. */
+    &[data-one] {
+      translate: -0.05em;
+    }
+  }
+  [data-fui='timer'][data-long] > [data-part='time'] {
+    font-size: calc(var(--_size) * 0.2);
+  }
+
+  [data-fui='timer'] > [data-part='ring'] {
+    @apply absolute pointer-events-none;
+    inset: 0;
+    transition:
+      --_timer-edge calc(var(--fui-duration-settle) * var(--_far, 1)) var(--fui-ease-spring)
+        var(--_late, 0s),
+      --_timer-close 0s var(--fui-duration-exit);
+    &[data-far] {
+      transition-timing-function: var(--fui-ease-settle);
+    }
+    svg,
+    span {
+      @apply absolute block inline-full block-full;
+      inset: 0;
+      overflow: visible;
+    }
+  }
+  /* There is a line for each mark, from the rim inward. A dash is what is seen of it. */
+  [data-fui='timer'] [data-part='marks'] {
+    --_dash: calc(var(--_long) * var(--_scale, 1) - var(--_mark));
+    @apply fill-none;
+    stroke: var(--_ink);
+    stroke-linecap: round;
+    stroke-width: var(--_mark);
+    stroke-dasharray: max(0.01px, var(--_dash)) 999px;
+    stroke-dashoffset: calc(var(--_mark) / -2);
+    vector-effect: non-scaling-stroke;
+  }
+  [data-fui='timer'] [data-part='gone'] {
+    --_scale: 0.62;
+    opacity: calc(var(--fui-timer-mark-opacity, 0.16) * var(--_dim, 1));
+    transition: opacity var(--fui-duration-slow) var(--fui-ease);
+    mask: conic-gradient(from -3deg, #0000 calc(var(--_timer-close) * 1turn), #000 0);
+  }
+  /* It ends under the hand, so nobody sees a mark being cut. */
+  [data-fui='timer'] [data-part='left'] {
+    opacity: var(--_dim, 1);
+    transition: opacity var(--fui-duration-slow) var(--fui-ease);
+    mask: conic-gradient(
+      from -3deg,
+      #0000 calc(var(--_timer-close) * 1turn),
+      #000 0 calc(var(--_timer-edge) * 6deg + 2.2deg),
+      #0000 0
+    );
+  }
+  /*
+    Longer marks, seen outside of a circle that lies a little lower: most of them at the top, and
+    none beside it. The script turns this place around the ring, and the marks in it back.
+  */
+  [data-fui='timer'] [data-part='wave'] {
+    --_scale: 1.7;
+    --_low: calc(var(--_long) * 3.67);
+    --_far-in: calc(var(--_size) / 2 - var(--_long) * 1.7 + var(--_low));
+    opacity: 0;
+    mask: radial-gradient(
+      circle at 50% calc(50% + var(--_low)),
+      #0000 var(--_far-in),
+      #000 calc(var(--_far-in) + var(--_soft, 0.5px))
+    );
+    /* The script reads how long it takes. */
+    transition: none calc(var(--fui-motion-duration) * 3);
+  }
+  [data-fui='timer'] [data-part='line'] > * {
+    --_thick: 2.5px;
+    @apply fill-none;
+    stroke: var(--_hand);
+    stroke-linecap: round;
+    stroke-width: var(--_thick);
+    transform-box: view-box;
+    transform-origin: center;
+  }
+  [data-fui='timer'] :is([data-part='rail'], [data-part='arc'], [data-part='closing']) {
+    cx: 50%;
+    cy: 50%;
+    r: calc(var(--_size) / 2 - var(--_thick) / 2 - var(--_in, 0px));
+    rotate: -90deg;
+  }
+  [data-fui='timer']:not([data-face='line'], [data-layout='inline'])
+    :is([data-part='rail'], [data-part='arc']) {
+    @apply hidden;
+  }
+  [data-fui='timer'] [data-part='arc'] {
+    stroke: var(--_ink);
+    stroke-dasharray: calc(var(--_timer-edge) * 1px) 120px;
+    /* The round ends of a line that is not there would still be a dot. */
+    opacity: calc(min(1, var(--_timer-edge) * 4) * var(--_dim, 1));
+    transition: opacity var(--fui-duration-slow) var(--fui-ease);
+  }
+  [data-fui='timer'] [data-part='rail'] {
+    stroke: var(--_ink);
+    opacity: calc(var(--fui-timer-mark-opacity, 0.16) * 0.6);
+  }
+  [data-fui='timer'] [data-part='closing'] {
+    stroke-dasharray: calc(var(--_timer-close) * 60px) 120px;
+    opacity: 0;
+    transition: opacity var(--fui-duration-exit) var(--fui-ease);
+  }
+  /* At the end it is the pen that closes the ring. */
+  [data-fui='timer'] [data-part='hand'] {
+    --_pen: max(0, 1 - var(--_timer-close) * 10);
+    rotate: calc(max(var(--_timer-edge), var(--_timer-close) * 60) * 6deg);
+    stroke-dasharray: max(0.01px, (var(--_size) * 0.088 - var(--_thick)) * var(--_pen)) 999px;
+    stroke-dashoffset: calc(var(--_thick) / -2);
+  }
+
+  /* The other faces: dots in the place of the marks, and one line. */
+  [data-fui='timer']:is([data-face='dots'], [data-face='line']) {
+    --_in: calc(var(--_size) * 0.02);
+    /* It runs through the middle of the dots, whatever its own width. */
+    [data-part='line'] > * {
+      r: calc(var(--_size) / 2 - var(--_in));
+    }
+    [data-part='hand'] {
+      stroke-width: max(var(--_thick), var(--_size) * var(--_dot, 0.042) * var(--_pen));
+      stroke-dasharray: 0.01px 999px;
+      stroke-dashoffset: calc(var(--_in) * -1);
+    }
+  }
+  [data-fui='timer'][data-face='dots'] {
+    --_dot: 0.038;
+    --_mark: var(--fui-timer-mark-width, calc(var(--_size) * 0.0175));
+    [data-part='marks'] {
+      --_dash: 0px;
+      stroke-width: calc(var(--_mark) * var(--_scale, 1));
+      stroke-dashoffset: calc(var(--_in) * -1);
+    }
+    [data-part='wave'] {
+      --_far-in: calc(var(--_size) * 0.445 + var(--_low));
+      --_soft: calc(var(--_size) * 0.02);
+    }
+  }
+  [data-fui='timer'][data-face='line'] {
+    :is([data-part='gone'], [data-part='left']) {
+      @apply hidden;
+    }
+    [data-part='line'] > * {
+      --_thick: var(--fui-timer-mark-width, calc(var(--_size) * 0.0145));
+    }
+  }
+
+  [data-fui='timer'][data-state='paused'] {
+    --_dim: 0.45;
+  }
+  /* One of the two is there at a time. The other goes at once, or they would lie over each other. */
+  [data-fui='timer'] > [data-part='status'],
+  [data-fui='timer']:is([data-state='paused'], [data-state='done']) > [data-part='note'] {
+    opacity: 0;
+    visibility: hidden;
+    transition: none;
+  }
+  [data-fui='timer']:is([data-state='paused'], [data-state='done']) > [data-part='status'] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity var(--fui-duration-fade) var(--fui-ease);
+  }
+  /* The last ten seconds. The ring fills once more, and the number has the place for itself. */
+  [data-fui='timer'][data-last] {
+    > :is([data-part='label'], [data-part='note']) {
+      opacity: 0;
+    }
+    > [data-part='time'] {
+      scale: 1.3;
+    }
+  }
+
+  /* The end: the ring closes, the word comes, and then the tick is written. */
+  [data-fui='timer'] > [data-part='done'] {
+    grid-area: 2 / 1;
+    align-self: center;
+    font-size: calc(var(--_size) * 0.15);
+    font-weight: var(--fui-timer-weight, 300);
+    letter-spacing: var(--fui-tracking-3xl);
+    line-height: 1.2;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+  }
+  [data-fui='timer'] > [data-part='check'] {
+    grid-area: 1 / 1;
+    align-self: end;
+    inline-size: calc(var(--_size) * 0.115);
+    aspect-ratio: 1;
+    background: var(--_hand);
+    mask: var(--fui-check-mask) center / contain no-repeat;
+    clip-path: var(--_tick-off);
+  }
+  [data-fui='timer'][data-state='done']:not([data-layout='inline']) {
+    > [data-part='ring'] {
+      --_timer-close: 1;
+      transition:
+        --_timer-edge calc(var(--fui-duration-settle) * var(--_far, 1)) var(--fui-ease-spring),
+        --_timer-close calc(var(--fui-duration-settle) * 2.2) var(--fui-ease-in-out);
+    }
+    [data-part='closing'] {
+      opacity: min(1, var(--_timer-close) * 60);
+      transition: none;
+    }
+    > :is([data-part='label'], [data-part='time']) {
+      opacity: 0;
+      visibility: hidden;
+      transition-duration: var(--fui-duration-exit);
+    }
+    > [data-part='done'] {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity max(var(--fui-duration-slow), var(--fui-duration-fade)) var(--fui-ease)
+        var(--fui-duration-settle);
+    }
+    > [data-part='check'] {
+      clip-path: var(--_tick-on);
+      transition: clip-path var(--fui-duration-settle) var(--fui-ease-settle)
+        calc(var(--fui-duration-settle) * 1.7);
+    }
+    > [data-part='status'] {
+      transition-delay: calc(var(--fui-duration-settle) * 1.1);
+    }
+  }
+  /* Counting up, the ring is full by then and the pen starts at the top. */
+  [data-fui='timer'][data-count='up'][data-state='done'] [data-part='hand'] {
+    rotate: calc(var(--_timer-close) * 1turn);
+  }
+
+  /* In a line of text, a button or a message. */
+  [data-fui='timer'][data-layout='inline'] {
+    --_size: 1.05em;
+    @apply inline-flex items-center;
+    gap: 0.4em;
+    inline-size: auto;
+    block-size: auto;
+    @apply text-inherit;
+    font: inherit;
+    vertical-align: bottom;
+    > [data-part='ring'] {
+      @apply static flex-none;
+      inline-size: var(--_size);
+      block-size: var(--_size);
+    }
+    [data-part='line'] {
+      @apply relative;
+    }
+    [data-part='line'] > * {
+      --_thick: 0.14em;
+    }
+    [data-part='rail'] {
+      stroke: currentcolor;
+      opacity: 0.2;
+    }
+    [data-part='arc'] {
+      stroke: var(--_hand);
+    }
+    > [data-part='time'] {
+      --_roll: var(--fui-duration-slow);
+      font-size: inherit;
+      font-weight: inherit;
+      line-height: inherit;
+    }
+  }
+
+  /* The scripts still read the times. */
+  [data-fui='timer'][data-instant],
+  [data-fui='timer'][data-instant] * {
+    transition-property: none;
+  }
+  @media (forced-colors: active) {
+    [data-fui='timer'] {
+      --_ink: CanvasText;
+      --_hand: Highlight;
+      > [data-part='check'] {
+        @apply forced-color-adjust-none;
+      }
+    }
   }
 
   /*

@@ -1,0 +1,51 @@
+<div id="send-later" style="inline-size: 26rem; max-inline-size: 100%">
+  <aside aria-label="Newsletter" data-fui="callout" data-layout="inline">
+    <span data-part="icon" aria-hidden="true">
+      <span data-fui="icon" data-icon="send" aria-hidden="true"></span>
+    </span>
+    <div>
+      <strong data-part="heading">Newsletter for 1,204 readers</strong>
+      <div data-part="body">
+        Leaves in
+        <span
+          data-fui="timer"
+          data-layout="inline"
+          role="timer"
+          aria-label="Time to undo"
+          data-duration="0:10"
+        >
+          <time data-part="time" datetime="PT10S">0:10</time>
+        </span>
+      </div>
+      <div data-part="body" hidden>Sent. The first replies come here.</div>
+      <div data-part="actions">
+        <button
+          type="button"
+          data-fui="button"
+          data-size="sm"
+          data-variant="secondary"
+          style="min-inline-size: 4.5rem"
+        >
+          <span data-fui="rolling-text">Send</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+</div>
+<script type="module">
+  const example = document.getElementById('send-later');
+  const timer = example.querySelector('[data-fui="timer"]');
+  const label = example.querySelector('[data-fui="rolling-text"]');
+  const [waiting, sent] = example.querySelectorAll('[data-part="body"]');
+  example.querySelector('button').addEventListener('click', () => {
+    if (timer.dataset.state === 'ready') return (timer.dataset.running = '');
+    // Undo, or the next newsletter: the timer goes back to its start, and waits.
+    delete timer.dataset.running;
+    timer.dataset.left = timer.dataset.duration;
+  });
+  example.addEventListener('fui:timer-change', ({ detail: { state } }) => {
+    waiting.hidden = state === 'done';
+    sent.hidden = state !== 'done';
+    label.textContent = { ready: 'Send', running: 'Undo', done: 'New' }[state];
+  });
+</script>

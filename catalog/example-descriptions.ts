@@ -60,6 +60,7 @@ export const overviewNames: Record<string, string> = {
   toggle: 'Bookmark',
   gallery: 'Photo album',
   'rolling-number': 'A balance that changes',
+  timer: 'A focus session',
 };
 
 export const titleFor = (id: string) =>
@@ -163,6 +164,14 @@ export const notes: Record<string, string> = {
     'Without a size the number is a part of the sentence, and the label is a part of the button.',
   'rolling-number/time-of-departure':
     'A text of your own instead of a value. A later time rolls up, and an earlier one down.',
+  'timer/':
+    'Start it and press +1 min. In the last ten seconds the ring fills once more, one mark for a sixth of a second.',
+  'timer/message-with-undo':
+    'As large as the text around it. The message says what happens at the end, and Undo is there until then.',
+  'timer/rest-between-sets':
+    'The same rest, as the time that is left or the time that is over. Change it while it runs.',
+  'timer/steps-of-a-recipe':
+    'When a step ends, the next one begins. A script listens to the end and starts it.',
   'table/with-a-title':
     'The title starts where the first column does, and names the table for a screen reader.',
   'editor/in-a-form-field':

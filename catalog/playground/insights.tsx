@@ -9,6 +9,7 @@ import {
   Meter,
   RollingNumber,
   Stat,
+  Timer,
   type StatChange,
 } from 'formafui/react';
 import { choice, defineLab, unless, type Lab } from './model';
@@ -92,6 +93,27 @@ export const insightsLabs = {
         />
       );
     },
+  ),
+  timer: defineLab(
+    [
+      choice('Time left', ['All of it', '6:40', '12 seconds'], '6:40'),
+      choice('State', ['Waits', 'Runs']),
+      choice('Shows', ['Time left', 'Time since the start']),
+      choice('Face', ['Ticks', 'Dots', 'Line'], 'Ticks', ['Layout', 'In a line']),
+      choice('Layout', ['Ring', 'In a line']),
+      { ...scale, idle: ['Layout', 'In a line'] },
+    ],
+    ([left, state, shows, face, layout, size]) => (
+      <Timer
+        {...(layout === 'Ring'
+          ? { label: 'Focus', face: unless('Ticks', face), size: sizes(size) }
+          : { layout: 'inline', 'aria-label': 'Focus' })}
+        duration={600}
+        left={{ '6:40': 400, '12 seconds': 12 }[left]}
+        count={shows === 'Time left' ? undefined : 'up'}
+        running={state === 'Runs' || undefined}
+      />
+    ),
   ),
   meter: defineLab(
     [

@@ -130,7 +130,8 @@ async function checkReady(page, requested) {
     const code = await readFile(join(publicDir, 'ready/src/parts', file), 'utf8');
     const imports = Array.from(code.matchAll(/\bfrom\s*"([^"]+)"/g), (match) => match[1]);
     assert.ok(
-      imports.every((from) => from === './' + shared),
+      // The digits that roll are for several parts, and too large for a page without one.
+      imports.every((from) => from === './' + shared || from.startsWith('./roll-')),
       `${file} needs more than the shared part: ${imports}`,
     );
   }

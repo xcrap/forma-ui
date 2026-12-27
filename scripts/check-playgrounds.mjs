@@ -57,8 +57,11 @@ async function compareMarkup(page, generated, expected, description) {
         function visit(node) {
           if (node.nodeType === Node.TEXT_NODE) return node.textContent.trim() || null;
           if (node.nodeType !== Node.ELEMENT_NODE || node.localName === 'script') return null;
+          // What the script of a timer adds is not in the source to copy.
+          if (node.matches('[data-fui="timer"] > [data-part="ring"]')) return null;
           const attrs = [...node.attributes]
             .map(({ name, value }) => [name, value])
+            .filter(([name]) => name !== 'data-one')
             .sort(([a], [b]) => a.localeCompare(b));
           return [node.localName, attrs, [...node.childNodes].map(visit).filter(Boolean)];
         }
@@ -263,6 +266,7 @@ const interactive = new Set([
   'meter',
   'autocomplete',
   'rolling-number',
+  'timer',
   'tags-input',
   'otp-input',
   'pillbox',
@@ -314,6 +318,12 @@ async function probe(root, live, family, group, value) {
     });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     return ways;
+  }
+  if (family === 'timer') {
+    if (group !== 'State') return null;
+    const timer = root.locator('[data-fui="timer"]');
+    await expect(timer).toHaveAttribute('data-state', /./);
+    return timer.getAttribute('data-state');
   }
   if (family === 'autocomplete') {
     const input = root.getByRole('combobox');

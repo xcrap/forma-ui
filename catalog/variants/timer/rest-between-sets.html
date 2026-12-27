@@ -1,0 +1,60 @@
+<div data-fui="stack" id="rest-session" style="--fui-stack-gap: 1.5rem; justify-items: center">
+  <fieldset data-fui="segmented" data-size="sm">
+    <legend data-part="sr-label">Show</legend>
+    <div data-part="track">
+      <label>
+        <input type="radio" name="rest-shows" value="down" checked />
+        <span>Time left</span>
+      </label>
+      <label>
+        <input type="radio" name="rest-shows" value="up" />
+        <span>Time rested</span>
+      </label>
+    </div>
+  </fieldset>
+  <div
+    data-fui="timer"
+    id="rest-timer"
+    role="timer"
+    aria-label="Rest"
+    data-face="line"
+    data-duration="0:45"
+    data-left="0:30"
+  >
+    <span data-part="label">Rest</span>
+    <time data-part="time" datetime="PT30S">0:30</time>
+    <span data-part="note">Set 3 of 5 is next</span>
+  </div>
+  <div data-fui="cluster">
+    <button
+      type="button"
+      data-fui="button"
+      commandfor="rest-timer"
+      command="--toggle"
+      style="min-inline-size: 5rem"
+    >
+      <span data-fui="rolling-text">Start</span>
+    </button>
+    <button
+      type="button"
+      data-fui="button"
+      data-variant="secondary"
+      commandfor="rest-timer"
+      command="--add"
+      value="15"
+    >
+      +15 sec
+    </button>
+  </div>
+</div>
+<script type="module">
+  const example = document.getElementById('rest-session');
+  const timer = document.getElementById('rest-timer');
+  const label = example.querySelector('[data-fui="rolling-text"]');
+  example.addEventListener('change', ({ target }) => {
+    timer.dataset.count = target.value;
+  });
+  example.addEventListener('fui:timer-change', ({ detail }) => {
+    label.textContent = detail.state === 'running' ? 'Pause' : 'Start';
+  });
+</script>

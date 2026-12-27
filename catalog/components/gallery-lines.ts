@@ -52,6 +52,7 @@ const lines: Partial<Record<EntryId, string>> = {
   text: 'Set body copy, details and links.',
   'time-picker': 'Choose a time, or type it.',
   timeline: 'Present what happened, in order.',
+  timer: 'Count down to zero, or up from it.',
   toast: 'Acknowledge an action in a few words.',
   toggle: 'Press to turn a choice on or off.',
   tooltip: 'Name a control on hover or focus.',

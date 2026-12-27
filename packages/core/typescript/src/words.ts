@@ -424,6 +424,14 @@ export const english: WordList = {
     suggestionsForLabel: '{field} suggestions',
   },
   'time-picker': { chooseLabel: 'Choose time', errorFormat: 'Write a time such as {example}.' },
+  timer: {
+    // React writes this line under the time. In HTML it is a part of the page.
+    ofLabel: 'of {time}',
+    pausedLabel: 'Paused',
+    doneLabel: 'Done',
+    // Read out when the last ten seconds begin.
+    lastLabel: { one: '{count} second left', other: '{count} seconds left' },
+  },
   'toast-region': { closeLabel: 'Dismiss notification' },
 };
 

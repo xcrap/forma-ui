@@ -1,0 +1,43 @@
+<div data-fui="stack" id="focus-session" style="--fui-stack-gap: 1.5rem; justify-items: center">
+  <div
+    data-fui="timer"
+    id="focus-timer"
+    role="timer"
+    aria-label="Focus"
+    data-duration="10:00"
+    data-left="6:40"
+  >
+    <span data-part="label">Focus</span>
+    <time data-part="time" datetime="PT400S">6:40</time>
+    <span data-part="note">of 10:00</span>
+  </div>
+  <div data-fui="cluster">
+    <button
+      type="button"
+      data-fui="button"
+      commandfor="focus-timer"
+      command="--toggle"
+      style="min-inline-size: 5rem"
+    >
+      <span data-fui="rolling-text">Start</span>
+    </button>
+    <button
+      type="button"
+      data-fui="button"
+      data-variant="secondary"
+      commandfor="focus-timer"
+      command="--add"
+      value="1:00"
+    >
+      +1 min
+    </button>
+  </div>
+</div>
+<script type="module">
+  const example = document.getElementById('focus-session');
+  const label = example.querySelector('[data-fui="rolling-text"]');
+  // The buttons work without a script of yours. This one only changes the word.
+  example.addEventListener('fui:timer-change', ({ detail }) => {
+    label.textContent = detail.state === 'running' ? 'Pause' : 'Start';
+  });
+</script>

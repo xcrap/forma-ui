@@ -1,0 +1,63 @@
+<div data-fui="stack" id="coffee" style="--fui-stack-gap: 1.75rem; justify-items: center">
+  <div
+    data-fui="cluster"
+    style="--fui-cluster-gap: 0.75rem; --fui-timer-size: 8rem; justify-content: center"
+  >
+    <div
+      data-fui="timer"
+      role="timer"
+      aria-label="Bloom"
+      data-size="sm"
+      data-face="dots"
+      data-duration="0:40"
+    >
+      <span data-part="label">Bloom</span>
+      <time data-part="time" datetime="PT40S">0:40</time>
+      <span data-part="note">60 g water</span>
+    </div>
+    <div
+      data-fui="timer"
+      role="timer"
+      aria-label="Pour"
+      data-size="sm"
+      data-face="dots"
+      data-duration="1:15"
+    >
+      <span data-part="label">Pour</span>
+      <time data-part="time" datetime="PT75S">1:15</time>
+      <span data-part="note">240 g water</span>
+    </div>
+    <div
+      data-fui="timer"
+      role="timer"
+      aria-label="Drain"
+      data-size="sm"
+      data-face="dots"
+      data-duration="0:50"
+    >
+      <span data-part="label">Drain</span>
+      <time data-part="time" datetime="PT50S">0:50</time>
+      <span data-part="note">Do not stir</span>
+    </div>
+  </div>
+  <button type="button" data-fui="button" style="min-inline-size: 5rem">
+    <span data-fui="rolling-text">Start</span>
+  </button>
+</div>
+<script type="module">
+  const example = document.getElementById('coffee');
+  const label = example.querySelector('[data-fui="rolling-text"]');
+  const steps = [...example.querySelectorAll('[data-fui="timer"]')];
+  const current = () => steps.find((step) => step.dataset.state !== 'done');
+  example.querySelector('button').addEventListener('click', () => {
+    // After the last step all of them go back to their start.
+    if (!current()) for (const step of steps) step.dataset.left = step.dataset.duration;
+    else current().toggleAttribute('data-running');
+  });
+  // One step ends, and the next begins.
+  example.addEventListener('fui:timer-done', () => current()?.setAttribute('data-running', ''));
+  example.addEventListener('fui:timer-change', () => {
+    const isRunning = steps.some((step) => step.dataset.state === 'running');
+    label.textContent = isRunning ? 'Pause' : current() ? 'Start' : 'Again';
+  });
+</script>

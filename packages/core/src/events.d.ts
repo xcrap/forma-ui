@@ -117,6 +117,13 @@ export interface FormaEventMap {
     direction: 'ascending' | 'descending';
   }>;
   'fui:tags-change': CustomEvent<Tags>;
+  /** It runs, waits or is over, or has another length. The times are in seconds. */
+  'fui:timer-change': CustomEvent<{
+    state: 'ready' | 'running' | 'paused' | 'done';
+    left: number;
+    duration: number;
+  }>;
+  'fui:timer-done': CustomEvent<null>;
   'fui:toast-action': CustomEvent<{ trigger: HTMLElement }>;
   'fui:toggle': CustomEvent<{ pressed: boolean }>;
   'fui:tree-expand': CustomEvent<Value & { expanded: boolean; values: string[] }>;

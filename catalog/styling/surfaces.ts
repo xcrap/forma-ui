@@ -548,6 +548,51 @@ export const surfaces = {
       { max: 16 },
     ),
   ],
+  timer: [
+    length(
+      '--fui-timer-size',
+      'Size',
+      'How wide the ring is. The number follows.',
+      '16.5rem',
+      '320px',
+      {
+        min: 96,
+        max: 480,
+      },
+    ),
+    color(
+      '--fui-timer-color',
+      'Hand',
+      'The color of the hand, and of the ring and the tick at the end.',
+      'var(--fui-accent)',
+      '#0f766e',
+    ),
+    color(
+      '--fui-timer-mark-color',
+      'Marks',
+      'The color of the marks. The ones that are gone are paler.',
+      'var(--fui-text)',
+      '#0f766e',
+    ),
+    of('number', { min: 0, max: 1, step: 0.01 })(
+      '--fui-timer-mark-opacity',
+      'Gone',
+      'How much is left to see of the marks that are gone.',
+      '0.16',
+      '0.4',
+    ),
+    length('--fui-timer-mark-width', 'Mark width', 'How thick a mark is.', '1.5px', '4px', {
+      min: 1,
+      max: 12,
+    }),
+    of('number', { min: 200, max: 700, step: 10 })(
+      '--fui-timer-weight',
+      'Figure weight',
+      'The weight of the number.',
+      '300',
+      '600',
+    ),
+  ],
   separator: [
     length('--fui-separator-width', 'Line width', 'How thick the line is.', '1px', '4px', {
       min: 1,

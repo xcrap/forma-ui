@@ -114,6 +114,7 @@ export const searchWords: Partial<
   textarea: 'multiline text box field textfield',
   'time-picker': '24 hours clock am pm military format data-format',
   timeline: 'activity events history',
+  timer: 'countdown stopwatch clock pomodoro time left seconds minutes interval deadline undo',
   toast: 'message notification notify snackbar flash saved after redirect',
   toggle: 'pressed button',
   theming: 'accent brand color dark mode customize',

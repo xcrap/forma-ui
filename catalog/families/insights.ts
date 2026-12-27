@@ -1,4 +1,4 @@
-import { CalendarDays, ChartNoAxesColumn, Gauge, Hash, ListTree } from 'lucide-react';
+import { CalendarDays, ChartNoAxesColumn, Gauge, Hash, ListTree, Timer } from 'lucide-react';
 import type { ComponentDoc } from './types';
 
 export const insights = [
@@ -184,6 +184,97 @@ export const insights = [
         html: '--fui-rolling-text-duration',
         react: 'style',
         detail: 'How long the line is on its way, 240 ms by itself.',
+      },
+    ],
+  },
+  {
+    id: 'timer',
+    name: 'Timer',
+    category: 'Feedback',
+    icon: Timer,
+    description: 'Count down the time that is left, or count up the time since the start.',
+    api: [
+      {
+        html: 'data-duration, data-left',
+        react: 'duration, left',
+        detail:
+          'How long it is, and what is left if some of it is over already. React takes seconds, and HTML also a time such as 10:00 or 1:30:00. When the length changes, what is over stays over, so 60 seconds more are one more minute that is left. For a fresh start, write data-left again, or give the component another key in React.',
+      },
+      {
+        html: '<time data-part="time">',
+        react: 'left',
+        detail:
+          'Write the time that is left into the page, so it is there before any script and without one. The ring is drawn by the script, and by React on the server. From an hour on the number is smaller: add data-long to the timer, or the script does when it starts.',
+      },
+      {
+        html: 'data-running',
+        react: 'running, defaultRunning, onRunningChange(running)',
+        detail:
+          'Add the attribute to start it, and take it away to wait. Started again after the end, it starts over. It counts from a point in time, so it is right after a sleep, in a hidden tab and on a slow page. A timer that is taken out of the page and comes back has gone on.',
+      },
+      {
+        html: '<button commandfor command>',
+        react: 'running, duration',
+        detail:
+          'A button needs no script of yours. Name the id of the timer, and one of --toggle, --start, --pause, --restart, --reset and --add. For --add the value of the button says how much, such as 60 or 1:00. It also works in browsers that do not know commands yet. In React, set the props from your own buttons.',
+      },
+      {
+        html: 'fui:timer-change',
+        react: 'onRunningChange(running)',
+        detail:
+          'Sent when it starts, waits, ends or gets another length, and not every second. The detail has the state, which is ready, running, paused or done, and the seconds in left and duration.',
+      },
+      {
+        html: 'fui:timer-done',
+        react: 'onDone()',
+        detail:
+          'Sent once, when the time is up. A browser can delay it by about a second in a hidden tab, and by more on a phone that sleeps. What has to happen at an exact moment belongs on your server.',
+      },
+      {
+        html: 'data-count="up"',
+        react: 'count="up"',
+        detail: 'Shows the time since the start, and the ring fills. It ends at the same moment.',
+      },
+      {
+        html: 'data-face',
+        react: 'face',
+        detail: 'Choose dots or line. Without it the ring has 60 marks, as a clock does.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail:
+          'Choose sm, md or lg. It never gets wider than the window, also where somebody made the text larger.',
+      },
+      {
+        html: 'data-layout="inline"',
+        react: 'layout="inline"',
+        detail:
+          'A small ring and the time, as large as the text around them, for a message or a button. It has no label, no note and no word for the end, so say in the message what happens then.',
+      },
+      {
+        html: '[data-part="label"], [data-part="note"]',
+        react: 'label, note',
+        detail:
+          'A few words above and below the time. React writes "of 10:00" below it, and nothing with null. Both make room for the last ten seconds, when the number grows and the ring fills once more. While it waits and at the end, "Paused" or the whole length is in the place of the note.',
+      },
+      {
+        html: 'role="timer", aria-label',
+        react: 'label, aria-label',
+        detail:
+          'A screen reader can read the time that is left at any moment, and is not told every second. It hears when the last ten seconds begin and when the time is up. Name what the timer is for, because the name is said with both.',
+      },
+      {
+        html: 'data-paused-label, data-done-label, data-last-label',
+        react: '<Words>',
+        detail:
+          'The words it says by itself: "Paused", "Done" and "{count} seconds left". They come in the language of the page, if you have given Forma UI its words.',
+      },
+      {
+        html: '--fui-timer-size, --fui-timer-color, --fui-timer-weight',
+        react: 'style',
+        detail:
+          'How wide the ring is, the color of its hand and its end, and the weight of the number. The marks have a color, a width and an opacity of their own: --fui-timer-mark-color, --fui-timer-mark-width and --fui-timer-mark-opacity.',
       },
     ],
   },

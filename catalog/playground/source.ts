@@ -190,6 +190,11 @@ function formatElement(el: Element, depth = 0): string {
 export function htmlCode(element: ReactElement, script?: string, spaced = false) {
   const template = document.createElement('template');
   template.innerHTML = renderToStaticMarkup(element, { identifierPrefix: 'sample-' });
+  // React draws the ring of a timer on the server. In HTML the script does.
+  for (const time of template.content.querySelectorAll('[data-fui="timer"] > [data-part="time"]')) {
+    time.parentElement!.querySelector('[data-part="ring"]')?.remove();
+    time.removeAttribute('data-one');
+  }
   if (spaced)
     for (const node of template.content.querySelectorAll('[style*="--fui-"]'))
       node.setAttribute('style', (node as HTMLElement).style.cssText.replace(/;$/, ''));

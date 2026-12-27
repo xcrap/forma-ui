@@ -181,13 +181,16 @@ function lay(root: HTMLElement, text: string, parts: Part[]) {
 /** Where the parts of a text stand, seen from the element. */
 function look(element: HTMLElement, lane: HTMLElement, all: Part[]) {
   const box = element.getBoundingClientRect();
-  const left = box.left + element.clientLeft;
+  // It can be drawn larger or smaller than it is, as by `scale`. Its own width comes in whole pixels.
+  const wide = element.offsetWidth;
+  const scale = Math.abs(box.width - wide) < 1 ? 1 : box.width / wide;
+  const left = box.left / scale + element.clientLeft;
   const parts = all.map((one, i) => {
     const { left: x, width } = (lane.children[i] ?? lane).getBoundingClientRect();
-    return { ...one, x: x - left, width };
+    return { ...one, x: x / scale - left, width: width / scale };
   });
   // One that is too long can be drawn smaller than it says, and is then only replaced.
-  const fits = parts.every(({ x, width }) => x > -1 && x + width < box.width + 1);
+  const fits = parts.every(({ x, width }) => x > -1 && x + width < box.width / scale + 1);
   return { box, left, parts, fits };
 }
 

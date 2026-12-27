@@ -13,6 +13,7 @@ import {
   Input,
   Progress,
   Skeleton,
+  Timer,
 } from 'formafui/react';
 
 /* Dialogs, tips and messages stand open in the markup that the component writes. */
@@ -121,4 +122,5 @@ export const feedback = {
       </CardBody>
     </Card>
   ),
+  timer: <Timer label="Focus" duration={600} left={400} size="sm" />,
 } satisfies Record<string, ReactNode>;

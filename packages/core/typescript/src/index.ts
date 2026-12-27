@@ -28,6 +28,7 @@ const behaviors = [
     () => import('./on-demand/rolling-number.js'),
   ),
   onDemand('[data-fui="tags-input"]', () => import('./on-demand/tags-input.js')),
+  onDemand('[data-fui="timer"]', () => import('./on-demand/timer.js')),
   onDemand('[data-fui="tree"]', () => import('./on-demand/tree.js')),
   onDemand(dates.map((id) => `[data-fui="${id}"]`).join(), () => import('./on-demand/dates.js')),
 ];
