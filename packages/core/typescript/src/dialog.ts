@@ -1,5 +1,6 @@
 import type { OpenReason } from './events.js';
 import { share } from './enhance.js';
+import { isLeaving, leaveFirst, stopLeaving } from './leave.js';
 import {
   answersEscape,
   askOpen,
@@ -8,7 +9,7 @@ import {
   openLayers,
   trackOpen,
 } from './overlay-state.js';
-import { exits, movesFirst, onSwipe } from './on-swipe.js';
+import { onSwipe } from './on-swipe.js';
 
 // The value of the button that asked to close, kept for a close that is confirmed later.
 const answers = new WeakMap<HTMLDialogElement, string | undefined>();
@@ -31,15 +32,20 @@ export function openDialog(dialog: HTMLDialogElement) {
 function askToClose(dialog: HTMLDialogElement, reason: OpenReason, value?: string) {
   answers.set(dialog, value);
   // One on its way out has asked already.
-  return exits.get(dialog) || askOpen(dialog, false, reason);
+  return isLeaving(dialog) || askOpen(dialog, false, reason);
 }
+
+/** Whether a dialog that may close now has to be out before it does. */
+const sendOut = (dialog: HTMLDialogElement, value?: string) =>
+  leaveFirst(dialog, () => dialog.close(value));
 
 export function closeDialog(
   dialog: HTMLDialogElement,
   value?: string,
   reason: OpenReason = 'close',
 ) {
-  if (dialog.open && askToClose(dialog, reason, value) && !movesFirst(dialog)) dialog.close(value);
+  if (dialog.open && askToClose(dialog, reason, value) && !sendOut(dialog, value))
+    dialog.close(value);
 }
 
 export function isOutside(
@@ -58,7 +64,9 @@ const sideOf = ({ dataset }: HTMLElement) => dataset.layout === 'sheet' && (data
  * the same side, because it only makes room for that.
  */
 function markCovered(doc: Document) {
-  const open = openLayers(doc).filter((layer) => layer.matches('dialog:modal'));
+  const open = openLayers(doc).filter(
+    (layer) => layer.matches('dialog:modal') && !isLeaving(layer),
+  );
   open.forEach((dialog, index) => {
     const above = open[index + 1];
     if (!above) return dialog.removeAttribute('data-behind');
@@ -111,23 +119,21 @@ function enableSheetDrag(dialog: HTMLDialogElement, signal: AbortSignal) {
       dim.play();
       dim.onfinish = reset;
     },
-    async dismiss(time, release, leave) {
+    async dismiss(time, release, agreed) {
       // A dialog that closes reads its styles at once, and by then they have to move the sheet.
       if (time) dialog.style.transitionDuration = time + 'ms';
       release(true);
       closeDialog(dialog, undefined, 'swipe');
-      const left = await leave(
-        () => dialog.open,
-        () => dialog.close(),
-      );
-      if (!left) {
-        dialog.style.transitionDuration = '';
-        return false;
+      let left = await agreed(() => dialog.open);
+      if (left) {
+        release(!time);
+        await Promise.allSettled(dialog.getAnimations().map(({ finished }) => finished));
+        // The page can have opened it again on its way.
+        left = !dialog.open;
       }
-      release(!time);
-      await Promise.allSettled(dialog.getAnimations().map(({ finished }) => finished));
-      if (!dialog.open) reset();
-      return true;
+      if (left) reset();
+      else dialog.style.transitionDuration = '';
+      return left;
     },
   });
   // Opened again while it was on its way out.
@@ -166,25 +172,32 @@ function enhanceDialog(dialog: HTMLDialogElement) {
   if (dialog.open) focus.remember();
   let refused = false;
   let pressedOutside = false;
+  let escaped = false;
   const report = trackOpen(dialog, {
-    isOpen: () => dialog.open && !exits.get(dialog),
+    isOpen: () => dialog.open && !isLeaving(dialog),
     floats: () => dialog.open,
     show() {
       // Asked for again on its way out.
-      if (!dialog.isConnected || (exits.delete(dialog) && dialog.open)) return;
+      if (!dialog.isConnected || (stopLeaving(dialog) && dialog.open)) return;
       focus.remember();
       dialog.returnValue = '';
       dialog.showModal();
       waiting.get(dialog)?.focus({ preventScroll: true });
       waiting.delete(dialog);
     },
-    hide: () => movesFirst(dialog) || dialog.close(answers.get(dialog)),
+    hide() {
+      const value = answers.get(dialog);
+      if (!sendOut(dialog, value)) dialog.close(value);
+    },
     signal,
   });
   // Observed because older browsers have no event for an opening dialog.
-  const observer = new win.MutationObserver(() => {
+  const observer = new win.MutationObserver((changes) => {
+    // What a sheet covers comes back while that is still on its way out.
+    if (!changes.some(({ attributeName }) => attributeName === 'open')) return markCovered(doc);
     if (dialog.open) focus.remember();
     else {
+      stopLeaving(dialog);
       refused = false;
       answers.delete(dialog);
       if (!waiting.has(dialog)) focus.restoreLost();
@@ -193,7 +206,7 @@ function enhanceDialog(dialog: HTMLDialogElement) {
     report();
     markCovered(doc);
   });
-  observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+  observer.observe(dialog, { attributeFilter: ['open', 'data-leaving'] });
 
   dialog.addEventListener(
     'fui:put-away',
@@ -206,9 +219,11 @@ function enhanceDialog(dialog: HTMLDialogElement) {
     'cancel',
     (event) => {
       if (event.target !== dialog || event.defaultPrevented) return;
-      if (askToClose(dialog, pressedOutside ? 'outside' : 'escape')) return;
+      const allowed = askToClose(dialog, pressedOutside ? 'outside' : 'escape');
+      // A script can ask with a value for the dialog, and only the browser knows that one.
+      if (allowed && !((pressedOutside || escaped) && sendOut(dialog))) return;
       event.preventDefault();
-      refused = true;
+      refused = !allowed;
     },
     { signal },
   );
@@ -216,13 +231,15 @@ function enhanceDialog(dialog: HTMLDialogElement) {
   win.addEventListener(
     'keydown',
     (event) => {
-      if (event.key !== 'Escape') refused = false;
+      escaped = event.key === 'Escape';
+      if (!escaped) refused = false;
       if (!refused || !dialog.open || !answersEscape(event, dialog)) return;
       event.preventDefault();
       closeDialog(dialog, undefined, 'escape');
     },
     { signal },
   );
+  win.addEventListener('keyup', () => (escaped = false), { signal });
   win.addEventListener(
     'pointerdown',
     (event) => {
@@ -235,7 +252,11 @@ function enhanceDialog(dialog: HTMLDialogElement) {
   win.addEventListener('click', () => (pressedOutside = false), { signal });
   if (!('closedBy' in win.HTMLDialogElement.prototype)) closeOutside(dialog, signal);
   enableSheetDrag(dialog, signal);
-  followSubmit(dialog, signal, (value) => askToClose(dialog, 'close', value));
+  followSubmit(
+    dialog,
+    signal,
+    (value) => askToClose(dialog, 'close', value) && !sendOut(dialog, value),
+  );
   return () => {
     observer.disconnect();
     life.abort();

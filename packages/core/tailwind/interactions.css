@@ -1239,7 +1239,7 @@
       display var(--fui-duration-fade);
     @apply transition-discrete;
   }
-  :where([data-fui='dialog'][open]:not([data-behind]))::backdrop {
+  :where([data-fui='dialog'][open]:not([data-behind], [data-leaving]))::backdrop {
     background-color: var(--fui-dialog-backdrop-bg, var(--fui-scrim));
   }
   @starting-style {

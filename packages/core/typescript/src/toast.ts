@@ -8,6 +8,7 @@ import type {
 } from '../../src/toast.js';
 import { made } from './enhance.js';
 import { addStop, KEY } from './f6.js';
+import { isLeaving } from './leave.js';
 import { moveNode } from './move.js';
 import { around, createFocusReturn, focusedIn, openLayers } from './overlay-state.js';
 import { onSwipe } from './on-swipe.js';
@@ -92,7 +93,7 @@ function createStack(region: HTMLElement) {
   const later = new Set<HTMLElement>();
   let below: HTMLElement | undefined;
   // A page swap can remove the region or a dialog without a close event.
-  const removal = new win.MutationObserver(() => {
+  const removal = new win.MutationObserver((changes) => {
     if (!region.isConnected) {
       const gone = entries;
       entries = [];
@@ -104,7 +105,8 @@ function createStack(region: HTMLElement) {
       for (const { closing, onDismiss } of gone) if (!closing) onDismiss?.('program');
       return;
     }
-    if (!host.isConnected) follow();
+    // Messages do not go along with a sheet on its way out.
+    if (!host.isConnected || changes.some(({ type }) => type === 'attributes')) follow();
     // The page can take a message out by itself, also the one that has the focus.
     const gone = entries.filter(({ element }) => !element.isConnected);
     const nowhere = !doc.activeElement || doc.activeElement === doc.body;
@@ -121,7 +123,11 @@ function createStack(region: HTMLElement) {
     removal.disconnect();
     if (!region.isConnected) return;
     for (const root of new Set([doc, region.getRootNode(), host.getRootNode()]))
-      removal.observe(root, { childList: true, subtree: true });
+      removal.observe(root, {
+        childList: true,
+        subtree: true,
+        attributeFilter: ['data-leaving'],
+      });
   }
 
   /**
@@ -141,7 +147,8 @@ function createStack(region: HTMLElement) {
       try {
         // Another component's shadow root does not have the styles of a message.
         const styled = dialog?.getRootNode() === doc || dialog?.dataset.fui === 'dialog';
-        return styled && dialog.matches(':modal') && !around(region).includes(dialog);
+        if (!styled || isLeaving(dialog)) return false;
+        return dialog.matches(':modal') && !around(region).includes(dialog);
       } catch {
         return false;
       }
@@ -527,9 +534,13 @@ function createStack(region: HTMLElement) {
     });
   }
 
-  /** The region of the page speaks for itself. Its place in a dialog came together with the words. */
+  /**
+   * The region of the page speaks for itself. Its place in a dialog came together with the words, and
+   * behind a sheet on its way out nobody hears it.
+   */
   function announce({ silent }: Entry, message: string, { description }: NotifyOptions) {
-    if (silent || host !== region) speak(host, [message, description].filter(Boolean).join('. '));
+    if (silent || host !== region || doc.querySelector('dialog[data-leaving]'))
+      speak(host, [message, description].filter(Boolean).join('. '));
   }
 
   function add(message: string, options: Complete) {

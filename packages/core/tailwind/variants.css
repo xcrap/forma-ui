@@ -215,6 +215,11 @@
   [data-fui='dialog'][data-layout='sheet'][data-behind='sheet'] {
     translate: calc(var(--_x) * -1.75rem) calc(var(--_y) * -0.75rem);
   }
+  /* Where the browser takes it away as it closes, it is out before that. */
+  [data-fui='dialog'][data-layout='sheet'][data-leaving] {
+    translate: calc(var(--_out) * var(--_x)) calc(var(--_out) * var(--_y));
+    transition-duration: var(--fui-motion-duration);
+  }
   @starting-style {
     [data-fui='dialog'][data-layout='sheet'][open] {
       translate: calc(var(--_out) * var(--_x)) calc(var(--_out) * var(--_y));

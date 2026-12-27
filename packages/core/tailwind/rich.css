@@ -1506,7 +1506,7 @@
       @apply transition-discrete;
     }
     [data-fui='popover'][data-narrow='sheet']
-      > [data-part='surface']:not(:is(:popover-open, dialog[open])) {
+      > [data-part='surface']:is([data-leaving], :not(:is(:popover-open, dialog[open]))) {
       translate: 0 100%;
     }
     [data-fui='popover'][data-narrow='sheet']
@@ -1530,6 +1530,10 @@
     [data-fui='popover'][data-narrow='sheet']
       > [data-part='surface']:is(:popover-open, dialog[open])::backdrop {
       @apply bg-fui-scrim;
+    }
+    [data-fui='popover'][data-narrow='sheet']
+      > [data-part='surface'][data-leaving]:is(:popover-open, dialog[open])::backdrop {
+      @apply bg-transparent;
     }
     @starting-style {
       [data-fui='popover'][data-narrow='sheet']

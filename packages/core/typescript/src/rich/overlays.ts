@@ -1,12 +1,14 @@
 import type { OpenReason } from '../events.js';
 import { followSubmit, isOutside } from '../dialog.js';
 import { focusInside } from '../focus.js';
+import { isLeaving, leaveFirst, stopLeaving, vanishes } from '../leave.js';
 import { checkRow, createMenuKeys, followPointer, pressLink } from '../menu-keys.js';
 import { followPlace, placeAround, placementOf, setOverlayOrigin } from '../overlay-origin.js';
 import {
   answersEscape,
   around,
   askOpen,
+  because,
   createFocusReturn,
   focusedIn,
   followInput,
@@ -15,12 +17,15 @@ import {
   wrapTab,
 } from '../overlay-state.js';
 import { createSubmenus, menuOf } from '../submenu.js';
-import { exits, movesFirst, onSwipe } from '../on-swipe.js';
+import { onSwipe } from '../on-swipe.js';
 
 interface FloatingOptions {
   onOpen?: () => void;
   onClose?: () => void;
   onEscape?: () => void;
+  onShow?: () => void;
+  /** Whether somebody else looks after a press outside it. */
+  isHeld?: () => boolean;
   about?: () => import('../events.js').ContextAbout | undefined;
 }
 interface Point {
@@ -34,7 +39,7 @@ function floating(
   root: HTMLElement,
   panel: HTMLElement,
   triggerOf: () => HTMLElement | null | undefined,
-  { onOpen, onClose, onEscape, about }: FloatingOptions = {},
+  { onOpen, onClose, onEscape, onShow, isHeld, about }: FloatingOptions = {},
 ) {
   const doc = root.ownerDocument;
   const win = doc.defaultView!;
@@ -50,10 +55,10 @@ function floating(
   // Leave the page usable, remembering the requested state until the parent returns.
   let suspended = false;
   const report = trackOpen(root, {
-    isOpen: () => suspended || (isOpen() && !exits.get(panel)),
+    isOpen: () => suspended || (isOpen() && !isLeaving(panel)),
     floats: isOpen,
     show,
-    hide,
+    hide: () => hide(),
     signal,
     about,
   });
@@ -98,7 +103,8 @@ function floating(
   function sync() {
     if (parents) {
       if (dialog?.open && hidden()) {
-        suspended = true;
+        // One on its way out does not come back with its parent.
+        suspended = !isLeaving(panel);
         dialog.close();
       }
       if (suspended || isOpen()) {
@@ -110,21 +116,29 @@ function floating(
     place();
     follow(...(isOpen() && !signal.aborted ? [panel, triggerOf()] : []));
     if (isOpen()) focus.remember();
-    else focus.forget();
+    else {
+      stopLeaving(panel);
+      focus.forget();
+    }
 
     if (signal.aborted || suspended || !report()) return;
     if (isOpen()) onOpen?.();
     else onClose?.();
   }
-  function hide() {
+  /** Pass true where nothing may be left of it a moment later, as in a page that goes away. */
+  function hide(atOnce?: boolean) {
     if (suspended) {
       suspended = false;
       return sync();
     }
-    if (!isOpen() || movesFirst(panel)) return;
+    if (isOpen() && (atOnce || !sendOut())) shut();
+  }
+  /** Whether it has to be out before it closes. */
+  const sendOut = (value?: string) => leaveFirst(panel, () => shut(value));
+  function shut(value?: string) {
     returning = true;
     // Nothing outside a modal can take focus until the browser releases it.
-    if (dialog) dialog.close();
+    if (dialog) dialog.close(value);
     if (refocus) focus.restore(triggerOf());
     else focus.restoreLost(triggerOf());
     refocus = false;
@@ -134,13 +148,14 @@ function floating(
   }
   function show() {
     // Asked for again on its way out.
-    if (!root.isConnected || (exits.delete(panel) && isOpen())) return;
+    if (!root.isConnected || (stopLeaving(panel) && isOpen())) return;
     if (dialog) {
       suspended = hidden();
       if (suspended) return sync();
     }
     focus.remember();
     if (!isOpen()) {
+      onShow?.();
       if (dialog) dialog.showModal();
       else panel.showPopover();
     }
@@ -148,14 +163,15 @@ function floating(
   }
   function open(reason?: OpenReason, point?: Point) {
     origin = point;
-    if (isOpen() || askOpen(root, true, reason, about?.())) show();
+    if ((isOpen() && !isLeaving(panel)) || askOpen(root, true, reason, about?.())) show();
   }
   /** Pass true to bring focus back even when the panel does not hold it. */
   function close(reason?: OpenReason, returnFocus: boolean = false) {
     if (!isOpen()) return;
-    refocus = returnFocus;
     // One on its way out has asked already.
-    if (exits.get(panel) || askOpen(root, false, reason, about?.())) hide();
+    if (isLeaving(panel)) return hide();
+    refocus = returnFocus;
+    if (askOpen(root, false, reason, about?.())) hide();
   }
   panel.addEventListener(
     'beforetoggle',
@@ -200,9 +216,13 @@ function floating(
       { signal },
     );
     dialog.addEventListener('keydown', (event) => wrapTab(dialog, event), { signal });
-    followSubmit(dialog, signal, () => askOpen(root, false, 'close'));
+    followSubmit(
+      dialog,
+      signal,
+      (value) => (isLeaving(panel) || askOpen(root, false, 'close')) && !sendOut(value),
+    );
     dialog.addEventListener('close', sync, { signal });
-    root.addEventListener('fui:put-away', hide, { signal });
+    root.addEventListener('fui:put-away', () => hide(true), { signal });
   }
   win.addEventListener('resize', place, { signal });
   doc.addEventListener(
@@ -216,7 +236,7 @@ function floating(
     'pointerdown',
     (event) => {
       // The browser closes an auto popover whatever the answer is, so there is nothing to ask.
-      if (panel.popover !== 'manual') return;
+      if (panel.popover !== 'manual' || isHeld?.()) return;
       if (
         isOpen() &&
         !event.composedPath().includes(panel) &&
@@ -248,7 +268,7 @@ function floating(
       parents?.disconnect();
       follow();
       if (!root.isConnected) return focus.restoreLost();
-      hide();
+      hide(true);
       if (panel.isConnected) return;
       // Another panel has taken its place, and that one is closed.
       focus.restoreLost(triggerOf());
@@ -273,26 +293,75 @@ export function enhancePopover(root: HTMLElement) {
   const [panel, trigger] = popoverParts(root);
   if (!panel) return () => {};
   const doc = root.ownerDocument;
+  const win = doc.defaultView!;
   const life = new AbortController();
   const { signal } = life;
-  const modal = panel instanceof doc.defaultView!.HTMLDialogElement;
+  const modal = panel instanceof win.HTMLDialogElement;
   let timer: number | undefined;
   // Escape and the close control hold a hover preview shut until the pointer or focus comes back.
   let dismissed = false;
-  const popup = floating(root, panel, () => trigger, { onEscape: () => (dismissed = true) });
+  const isSheet = () =>
+    root.dataset.narrow === 'sheet' && win.matchMedia('(width < 30rem)').matches;
+  /*
+    The browser closes an automatic popover for a press outside it, and waits for nothing. A sheet
+    that has to be out before it closes is a manual one while it is open, and does here what the
+    browser would.
+  */
+  const mayHold = panel.popover === 'auto' && root.dataset.narrow === 'sheet' && vanishes(panel);
+  let held = false;
+  const hold = (manual = isSheet()) => {
+    if (!mayHold) return;
+    held = manual;
+    panel.popover = held ? 'manual' : 'auto';
+  };
+  const popup = floating(root, panel, () => trigger, {
+    onEscape: () => (dismissed = true),
+    onShow: () => hold(),
+    isHeld: () => held,
+  });
   const hover = () => !modal && root.hasAttribute('data-hover');
+  if (mayHold) {
+    let pressed = false;
+    const isOutside = (event: Event) => {
+      const path = event.composedPath();
+      return held && popup.isOpen() && !path.includes(panel) && !path.includes(trigger!);
+    };
+    // A finger that scrolls the page is no tap, and ends with a pointercancel.
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const)
+      doc.addEventListener(
+        type,
+        (event) => {
+          if (type === 'pointerup' && pressed && isOutside(event)) {
+            because(root, false, 'outside');
+            popup.hide();
+          }
+          pressed = type === 'pointerdown' && isOutside(event);
+        },
+        { signal },
+      );
+    doc.addEventListener(
+      'beforetoggle',
+      (event) => {
+        const other = event.target as HTMLElement;
+        if (event.newState !== 'open' || isLeaving(panel) || !isOutside(event)) return;
+        if (other.popover === 'auto' || other.matches('dialog')) popup.hide(true);
+      },
+      { signal, capture: true },
+    );
+    panel.addEventListener('toggle', () => popup.isOpen() || hold(false), { signal });
+  }
   // On a narrow window it can be a sheet, which a finger pushes back down.
   if (root.dataset.narrow === 'sheet')
     onSwipe(panel, {
       signal,
       edge: ({ target, changedTouches: [{ clientX, clientY }] }) =>
         (!modal || !isOutside(panel, { target, clientX, clientY })) &&
-        doc.defaultView!.matchMedia('(width < 30rem)').matches && { vertical: true, sign: 1 },
-      async dismiss(_time, release, leave) {
+        isSheet() && { vertical: true, sign: 1 },
+      async dismiss(_time, release, agreed) {
         // A dialog that closes reads its styles at once, and by then they have to move the sheet.
         release(true);
         popup.close('swipe');
-        const left = await leave(popup.isOpen, popup.hide);
+        const left = await agreed(popup.isOpen);
         if (left) release();
         return left;
       },
@@ -323,7 +392,12 @@ export function enhancePopover(root: HTMLElement) {
           event.preventDefault();
           dismissed = false;
           popup.open('trigger');
+        } else if (held && popup.isOpen()) {
+          event.preventDefault();
+          if (isLeaving(panel)) popup.open('trigger');
+          else popup.close('trigger');
         } else if (!askOpen(root, !popup.isOpen(), 'trigger')) event.preventDefault();
+        else if (!popup.isOpen()) hold();
       },
       { signal },
     );
@@ -381,6 +455,7 @@ export function enhancePopover(root: HTMLElement) {
   return () => {
     clearTimeout(timer);
     popup.dispose();
+    hold(false);
     life.abort();
   };
 }

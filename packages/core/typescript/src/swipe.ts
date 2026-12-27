@@ -1,4 +1,4 @@
-import { exits } from './on-swipe.js';
+import { isLeaving } from './leave.js';
 
 interface Side {
   vertical: boolean;
@@ -21,7 +21,7 @@ export interface SwipeOptions {
   dismiss: (
     time: number,
     release: (inPlace?: boolean) => void,
-    leave: (isOpen: () => boolean, close: () => void) => Promise<boolean>,
+    agreed: (isOpen: () => boolean) => Promise<boolean>,
   ) => boolean | Promise<boolean>;
   progress?: (share: number) => void;
   stay?: () => void;
@@ -61,9 +61,9 @@ function claims(node: Element, vertical: boolean, toward: number) {
 /**
  * `edge` returns the side to leave by, as { vertical, sign }, or nothing to leave the finger to the
  * browser. `dismiss` gets the time the exit should take, zero when motion is off, a function that lets
- * go of the surface, and one that waits until what was asked to close has done so. It returns whether
- * the surface left, or a promise of that. `progress` hears how far out it is, from 0 to 1, and `stay`
- * that it goes back.
+ * go of the surface, and one that waits for the page and says whether it agreed. It returns whether the
+ * surface left, or a promise of that. `progress` hears how far out it is, from 0 to 1, and `stay` that
+ * it goes back.
  */
 export function enableSwipe(
   surface: HTMLElement,
@@ -83,37 +83,13 @@ export function enableSwipe(
     delete surface.dataset.dragging;
     if (!inPlace) surface.style.translate = '';
   }
-  /** Waits for the answer of the page, and moves the surface out if it is gone once it closes. */
-  async function leave(
-    { vertical, sign }: Side,
-    time: number,
-    isOpen: () => boolean,
-    close: () => void,
-  ) {
+  /** Whether what was asked to close does so, now or once it is out. */
+  async function agreed(isOpen: () => boolean) {
+    const stays = () => isOpen() && !isLeaving(surface);
     // React closes it with its next render.
-    for (let frame = 0; isOpen() && !exits.get(surface) && frame < 3; frame++)
+    for (let frame = 0; stays() && frame < 3; frame++)
       await new Promise((done) => win.requestAnimationFrame(done));
-    if (!exits.get(surface)) return !isOpen();
-    const { style } = surface;
-    const far = `calc((100% + var(--_sheet-gap, 0px)) * ${sign})`;
-    style.transitionDuration = time + 'ms';
-    style.translate = vertical ? '0 ' + far : far;
-    const dim = surface.animate?.([{ opacity: 0 }], {
-      pseudoElement: '::backdrop',
-      duration: time,
-      fill: 'forwards',
-    });
-    await Promise.allSettled(travels().map(({ finished }) => finished));
-    style.transitionDuration = '';
-    if (exits.delete(surface)) {
-      close();
-      dim?.cancel();
-      return true;
-    }
-    // The page has opened it again on its way, so the backdrop comes back with it.
-    dim?.reverse();
-    dim?.finished.finally(() => dim.cancel()).catch(() => {});
-    return false;
+    return !stays();
   }
   const travels = () =>
     (surface.getAnimations?.() ?? []).filter(
@@ -130,7 +106,7 @@ export function enableSwipe(
   surface.addEventListener(
     'touchstart',
     (event) => {
-      if (drag || exits.has(surface) || event.touches.length > 1) return;
+      if (drag || isLeaving(surface) || event.touches.length > 1) return;
       const side = edge(event);
       if (!side) return;
       const [touch] = event.changedTouches;
@@ -216,12 +192,8 @@ export function enableSwipe(
       const time = still(win)
         ? 0
         : Math.round(Math.max(120, Math.min((size - out!) / Math.max(speed, 1.4), 260)));
-      // Only `overlay` keeps a surface that has closed in sight. Safari and Firefox are without it.
-      if (time && !win.CSS.supports('overlay', 'auto')) exits.set(surface, false);
       // The owner may need a moment to agree, so it waits under the finger's last place.
-      const left = await dismiss(time, release, (...how) => leave(side, time, ...how));
-      exits.delete(surface);
-      if (left) return;
+      if (await dismiss(time, release, agreed)) return;
     }
     release();
     stay?.();

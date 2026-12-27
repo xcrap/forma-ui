@@ -2,9 +2,13 @@
 
 ## Next
 
+### Look at these when you update
+
+1. In Safari and Firefox, a sheet of **Dialog** or **Popover** now stays open for the moment it takes to glide out. If your own code does something with the page behind it, wait for `fui:open-change`, or for `onOpenChange` in React.
+
 ### Fixed in components
 
-1. A sheet of **Dialog** or **Popover** that you push away with a finger glides out over its edge, in Safari too. Before, it vanished under the finger.
+1. A sheet of **Dialog** or **Popover** glides out over its edge when you push it away with a finger. In Safari it now also does so when you close it with a button, with Escape or with a tap outside. Before, it vanished.
 2. With reduced motion, a **Progress** ring without a value fades slowly instead of turning, and a **Skeleton** with `data-animation="pulse"` stays still.
 3. In a **Gallery** or **File upload** that people can arrange, a tile stays above the others until it has landed. You can catch it again on its way, and it follows your pointer.
 4. Open folders in a **Tree** show the open folder icon again.
