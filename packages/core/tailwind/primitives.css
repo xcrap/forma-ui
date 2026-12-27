@@ -3899,6 +3899,10 @@
   [data-fui='table'][data-sized] {
     @apply table-fixed;
   }
+  /* In the frame's grid WebKit otherwise keeps the first width on later resizes. */
+  [data-fui='table-frame'] > [data-fui='table'][data-sized] {
+    @apply self-baseline;
+  }
   [data-fui='table'][data-sized] thead > tr > * {
     @apply box-border;
   }

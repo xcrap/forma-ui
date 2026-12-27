@@ -17,7 +17,8 @@
 4. **Sidebar** releases the rest of the page when changing its breakpoint turns an open sheet into a desktop panel.
 5. **Tree** reports the right selection to screen readers when switching between single and multiple selection. Moving an item to another tree keeps both trees reachable with Tab.
 6. **Table** opens faster with many resizable columns. Moving or removing columns no longer leaves a resize handle on the last column.
-7. **Autocomplete** reuses matching options as you type, and selecting a row in a large **Tree** takes less work.
+7. In Safari, a **Table** placed directly inside a frame now responds to repeated column resizing.
+8. **Autocomplete** reuses matching options as you type, and selecting a row in a large **Tree** takes less work.
 
 ## 0.4.0 (2026-12-27)
 

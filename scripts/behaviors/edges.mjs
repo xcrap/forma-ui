@@ -809,6 +809,22 @@ const checks = {
       );
       assert.ok(await widths());
     },
+    'a column directly in the frame follows every resize in Safari': ({ page, assert }) =>
+      inWebKit(page, async (page, origin) => {
+        await plain(
+          page,
+          '<section data-fui="table-frame"><table data-fui="table" data-resizable><thead><tr>' +
+            '<th>Name</th><th>Words</th><th>Date</th><th>State</th></tr></thead></table></section>',
+          { origin },
+        );
+        const grip = page.getByRole('separator', { name: 'Name' });
+        const width = () => grip.evaluate((el) => el.parentElement.offsetWidth);
+        const start = await width();
+        for (const step of [1, 2]) {
+          await grip.press('ArrowRight');
+          assert.equal(await width(), start + 16 * step);
+        }
+      }),
     'all of a long table is chosen as fast in Safari': ({ page, assert }) =>
       inWebKit(page, async (page, origin) => {
         /** The middle of six presses on the box for all rows. The first ones warm up. */
