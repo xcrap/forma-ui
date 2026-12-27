@@ -667,6 +667,24 @@ export default inSight({
     await page.keyboard.press('Escape');
     await expect(search).toBeHidden();
     assert.deepEqual(await places(), before, 'The page stays moved');
+
+    // Let the first arrow key land before the browser delivers the opening toggle.
+    await details.evaluate(async (node) => {
+      const opened = new Promise((done) => node.addEventListener('toggle', done, { once: true }));
+      node.querySelector('summary').click();
+      const input = node.querySelector('[data-part="option-search"]');
+      input.focus();
+      input.value = 'nat';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      await opened;
+    });
+    const nature = details.getByRole('checkbox', { name: 'Nature' });
+    await expect(nature).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(nature).toBeChecked();
   },
 
   async 'file-picker'(tools) {

@@ -1,5 +1,11 @@
 # Forma UI changelog
 
+## Next
+
+### Fixed in components
+
+1. **Pillbox** keeps focus on the option you reach with an arrow key, even if the list has just opened. Pressing Space selects that option.
+
 ## 0.4.0 (2026-12-27)
 
 Galleries and file uploads now handle photos and videos together, and sidebars can sit on either side. Fields use the new Air focus style, and `fui` builds smaller bundles and gives coding assistants offline access to the catalog.

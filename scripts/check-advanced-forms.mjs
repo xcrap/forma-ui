@@ -91,12 +91,15 @@ try {
           await page.keyboard.type('9');
           await expect(input).toHaveValue('0029');
         } else if (id === 'pillbox') {
+          await expect(widget.locator('[data-part="option-search"]')).toBeAttached();
           await widget.locator('summary').click();
           const search = widget.getByRole('searchbox');
+          await expect(search).toBeFocused();
           await search.fill('nat');
           await expect(widget.getByRole('checkbox')).toHaveCount(1);
           await capture();
           await search.press('ArrowDown');
+          await expect(widget.getByRole('checkbox', { name: 'Nature' })).toBeFocused();
           await page.keyboard.press('Space');
           await expect(widget.getByRole('button', { name: 'Remove Nature' })).toBeVisible();
           await search.fill('');

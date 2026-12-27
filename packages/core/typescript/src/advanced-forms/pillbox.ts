@@ -185,7 +185,8 @@ export function enhancePillbox(root: HTMLElement) {
     () => {
       layer?.abort();
       if (details.open) {
-        search.focus({ preventScroll: true });
+        // The toggle event can arrive after the user has already moved to a choice.
+        if (!choices.contains(focusedIn(root))) search.focus({ preventScroll: true });
         layer = new AbortController();
         closeOnEscape(
           root,
