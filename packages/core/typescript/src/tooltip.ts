@@ -1,5 +1,6 @@
 import type { Placement } from './overlay-origin.js';
 import { followPlace, placeAround, placementOf } from './overlay-origin.js';
+import { byPointer } from './by-key.js';
 import { focusedIn } from './focus.js';
 import { followWarmth, hideOnEscape, isWarm, noteHidden, noteShowing } from './tip-clock.js';
 
@@ -61,7 +62,9 @@ export function enhanceTooltip(root: HTMLElement) {
       settle(160);
     });
     on(anchor, 'focus', () => {
-      focused = true;
+      // A dialog that a mouse closes gives the focus back, and nobody has asked for a hint.
+      // Safari marks the button all the same when a text field had the focus before.
+      focused = byKey() && !(byPointer() && anchor.localName === 'button');
       // A panel can focus its button while it opens, and no other popover may open until it has.
       settle(1);
     });

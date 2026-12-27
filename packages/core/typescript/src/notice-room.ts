@@ -58,28 +58,34 @@ export function followNotice(root: HTMLElement) {
     root.style.setProperty('--_wide', place.width + 'px');
     put();
     root.setAttribute('data-moving', '');
-    // It is placed in a box that is not always the one it was measured in.
-    const now = root.getBoundingClientRect();
-    top += place.top - now.top;
-    left += place.left - now.left;
-    put();
     const room = open - edge();
     if (room <= 0) return land();
 
+    const timing = { duration, easing: curveOf(style, 'ease-settle'), fill: 'both' } as const;
+    // At the very top of a box, the margin would go through and push the box down with the notice.
+    if (!root.offsetTop)
+      moves = [
+        parent.animate({ paddingBlockStart: ['.02px', '.02px'] }, { ...timing, composite: 'add' }),
+      ];
     const own = parseFloat(win.getComputedStyle(part)[side]) || 0;
     // Margins that lie on top of each other swallow a part of it, so the start is measured too.
     const kept = part.style[side];
     part.style[side] = own + room + 'px';
     const far = own + room + open - edge();
+    const near = next ? far - room : own;
+    // It is placed in a box that is not always the one it was measured in.
+    const now = root.getBoundingClientRect();
+    top += place.top - now.top;
+    left += place.left - now.left;
+    put();
     part.style[side] = kept;
 
     root.inert = hidden;
-    const timing = { duration, easing: curveOf(style, 'ease-settle'), fill: 'both' } as const;
     const between = (at: (share: number) => string) => [at(from), at(to)];
-    moves = [
-      part.animate({ [side]: between((share) => own + (far - own) * share + 'px') }, timing),
+    moves.push(
+      part.animate({ [side]: between((share) => near + (far - near) * share + 'px') }, timing),
       root.animate({ clipPath: between((share) => `inset(0 0 ${100 - share * 100}%)`) }, timing),
-    ];
+    );
     moves[0].onfinish = land;
   }
   return { follow, stop: land };

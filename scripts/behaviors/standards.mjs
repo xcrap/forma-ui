@@ -261,6 +261,43 @@ const checks = {
     });
   },
 
+  checkbox: async ({ page, expect }) => {
+    const pill = (name, on) =>
+      `<label data-part="option"><input type="checkbox" data-fui="checkbox" ${on}>${name}</label>`;
+    await plain(
+      page,
+      `<fieldset data-fui="checkbox-group" data-layout="pills"><legend>Islands</legend>
+        ${pill('Pico', 'checked')}${pill('Faial', '')}</fieldset>`,
+    );
+    // Forced colors draw a border that has none, and the tick would stand in a ring.
+    await page.emulateMedia({ forcedColors: 'active' });
+    const rings = await page
+      .locator('label')
+      .evaluateAll((pills) => pills.map((one) => getComputedStyle(one, '::before').visibility));
+    expect(rings).toEqual(['hidden', 'visible']);
+    await page.emulateMedia({ forcedColors: 'none' });
+  },
+
+  select: async ({ page, expect }) => {
+    // Safari turns the sign of an open list over, for reduced motion as well.
+    await inWebKit(page, async (tab, origin) => {
+      await plain(tab, '<select data-fui="select" aria-label="Desk"><option>News</select>', {
+        origin,
+      });
+      const list = tab.getByRole('combobox');
+      const sign = () =>
+        list.evaluate((select) => [
+          getComputedStyle(select, '::picker-icon').transform,
+          document.getAnimations().filter(({ effect }) => effect.pseudoElement === '::picker-icon')
+            .length,
+        ]);
+      await list.focus();
+      await list.press('Space');
+      await expect.poll(() => list.evaluate((select) => select.matches(':open'))).toBe(true);
+      expect(await sign()).toEqual(['none', 0]);
+    });
+  },
+
   badge: async ({ page, expect }) => {
     await plain(
       page,

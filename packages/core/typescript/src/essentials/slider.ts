@@ -175,7 +175,9 @@ export function enhanceSlider(root: HTMLElement) {
       move(event);
       track.setPointerCapture(event.pointerId);
       const hold = new AbortController();
-      const during = { signal: AbortSignal.any([hold.signal, scope.options.signal]) };
+      const during = { signal: hold.signal };
+      // Safari forgets what AbortSignal.any() returns, and the thumb would stay with the pointer.
+      scope.options.signal.addEventListener('abort', () => hold.abort(), during);
       track.addEventListener('pointermove', move, during);
       for (const type of ['pointerup', 'pointercancel'] as const)
         track.addEventListener(

@@ -164,6 +164,19 @@ export default {
     await expect(scene.locator('tbody input:checked'), 'a second row was refused').toHaveCount(1);
   }),
 
+  calendar: only(async ({ page, expect }) => {
+    // The page loads the prices of a month when it comes, which gives the calendar a new render.
+    const scene = await mount(
+      { page },
+      `const [days, setDays] = useState([]);
+       const load = (month) => { said.push(month); setTimeout(() => setDays([{ date: month + '-10', short: '€9' }]), 50); };
+       return <Calendar label="Day" defaultValue="2027-01-15" days={days} onMonthChange={load} />;`,
+    );
+    await scene.locator('[data-part="next"]').click();
+    await expect(scene.locator('button[data-date="2027-02-10"]')).toContainText('€9');
+    await expect(scene.locator('[data-part="month-title"]')).toHaveText('February 2027');
+    expect(await said(page)).toEqual(['2027-02']);
+  }),
   accordion: only(async ({ page, expect }) => {
     const scene = await mount(
       { page },
@@ -512,6 +525,13 @@ export default {
     ]);
 
     // A press can start two things: the work of the page, and a text to copy.
+    await page.evaluate(() =>
+      // Not every browser lets a check write there.
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async () => {} },
+      }),
+    );
     const both = await mount(
       { page },
       `const work = (name) => new Promise((done) => (window[name] = () => done(name)));
@@ -522,8 +542,25 @@ export default {
     await page.evaluate(() => window.text());
     await page.evaluate(() => new Promise((next) => setTimeout(next, 50)));
     await expect(copy, 'the work of the page is not done yet').toHaveAttribute('aria-busy', 'true');
+    await expect(copy, 'but the text is copied').toHaveAttribute('data-tick', 'on');
     await page.evaluate(() => window.save());
     await expect(copy).not.toHaveAttribute('aria-busy', 'true');
+
+    // Pressed twice: the first work goes well, and the second one does not.
+    const twice = await mount(
+      { page },
+      `return <Button doneTick loading={false} onClick={() => new Promise((done, fail) => said.push({ done, fail })).catch((fault) => { said.over = true; throw fault; })}>Send</Button>;`,
+    );
+    const send = twice.getByRole('button');
+    await page.evaluate(() =>
+      addEventListener('unhandledrejection', (event) => event.preventDefault()),
+    );
+    for (let press = 0; press < 2; press++) await send.click();
+    await page.evaluate(() => window.said[0].done());
+    await page.evaluate(() => window.said[1].fail(new Error('No connection')));
+    await page.evaluate(() => new Promise((next) => setTimeout(next, 50)));
+    expect(await page.evaluate(() => window.said.over)).toBe(true);
+    await expect(send, 'no tick for work that failed').not.toHaveAttribute('data-tick');
   }),
 
   tree: only(async ({ page, expect }) => {
@@ -615,6 +652,19 @@ export default {
       'false',
     );
   }),
+  progress: only(async ({ page, expect }) => {
+    // A list that is still empty is nothing of nothing.
+    const scene = await mount(
+      { page },
+      `return <><Progress label="Files" value={0} max={0} showValue />
+        <Progress label="Files" value={0} max={0} showValue layout="ring" />
+        <Progress label="Balance" value={-2} max={10} showValue />
+        <Progress label="Pages" value={3} max={4} showValue /></>;`,
+    );
+    await expect(scene.locator('[data-part="value"]')).toHaveText(['0%', '0%', '0%', '75%']);
+    const ring = scene.locator('progress[data-layout="ring"]');
+    await expect(ring).toHaveAttribute('style', /--fui-progress-value: 0;/);
+  }),
   kanban: only(async ({ page, expect }) => {
     for (const kept of [false, true]) {
       const scene = await mount(
@@ -644,6 +694,23 @@ export default {
     await expect.poll(() => said(page)).toEqual(['2a 1b', '1b 2b']);
   }),
 
+  slider: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const [value, setValue] = useState([2, 8]);
+       window.set = (next) => change(() => setValue(next));
+       return <Slider label="Price" max={10} value={value} onValueChange={setValue} />;`,
+    );
+    const output = scene.locator('output');
+    await expect(output).toHaveText('2 – 8');
+    await page.evaluate(() => window.set(4));
+    await expect(output, 'one thumb now').toHaveText('4');
+    await scene.getByRole('slider').press('ArrowRight');
+    await expect(output).toHaveText('5');
+    await page.evaluate(() => window.set([1, 9]));
+    await expect(output, 'and two again').toHaveText('1 – 9');
+  }),
+
   rating: only(async ({ page, expect }) => {
     const scene = await mount(
       { page },
@@ -657,6 +724,26 @@ export default {
       '3,7 de 5 estrelas',
     );
     await expect(names.last()).toHaveAccessibleName('De 1200,5 a 3,25');
+
+    // What somebody has chosen is still sent when the page takes no other any more.
+    const form = await mount(
+      { page },
+      `const [done, setDone] = useState(false);
+       window.lock = (on) => change(() => setDone(on));
+       return <form><Rating legend="Guide" name="guide" defaultValue={2} readOnly={done} /></form>;`,
+    );
+    const star = (count) => form.locator(`input[value="${count}"]`);
+    const sent = () => page.evaluate(() => new FormData(document.forms[0]).get('guide'));
+    await star(4).check({ force: true });
+    await page.evaluate(() => window.lock(true));
+    expect(await sent()).toBe('4');
+    await expect(star(2)).toBeDisabled();
+    // The form goes back to its first rating without a word to React.
+    await page.evaluate(() => document.forms[0].reset());
+    await expect.poll(sent).toBe('2');
+    await expect(star(4)).toBeDisabled();
+    await page.evaluate(() => window.lock(false));
+    await expect(form.locator('input:disabled')).toHaveCount(0);
   }),
 
   icon: only(async ({ page, expect }) => {

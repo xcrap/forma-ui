@@ -723,7 +723,11 @@ export default {
     const root = example();
     const hint = root.getByRole('tooltip', { includeHidden: true }).first();
     const anchor = root.locator('[data-fui="tooltip"] [interestfor]').first();
+    // With a key. After a press, such as one that closes a dialog, a hint does not show by itself.
     await anchor.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(anchor).toBeFocused();
     await expect(hint).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(hint).toBeHidden();

@@ -394,7 +394,9 @@
     --_text: var(--fui-type-base);
     --_side: 0px;
     --_before: 0px;
-    @apply text-fui-text;
+    @apply text-fui-text wrap-break-word;
+    /* Its titles break anywhere, so beside a long text it would shrink to a letter a line. */
+    min-inline-size: 8rem;
     font: var(--fui-accordion-font-size, var(--_text)) / 1.5 sans-serif;
     @apply font-fui;
   }
@@ -409,6 +411,7 @@
   :where([data-fui='accordion']) > details {
     --_panel-start: initial;
     --_closing: initial;
+    --_opening: initial;
     border-block-end: 1px solid var(--_line);
   }
   :where([data-fui='accordion']) > details:last-child {
@@ -440,6 +443,12 @@
     :where([data-fui='accordion']) > details[open]::details-content {
       transition-duration:
         var(--fui-duration-slow), var(--fui-duration-fast), var(--fui-duration-slow);
+      transition-property: var(--_opening, block-size, opacity, content-visibility);
+    }
+    /* The browser opens a section for a link that leads into it and goes to the place in it at
+       once, so all of it has to be there. */
+    :where([data-fui='accordion']) > details[open]:not([data-pressed]):has(:target) {
+      --_opening: none;
     }
     /* Only as a variable, because a rule with :has() has to end in something that has a name. */
     :where([data-fui='accordion']:has(> details[name][open])) > details[name] {
@@ -458,8 +467,7 @@
   }
   /* What a key opens and closes is there at once. */
   [data-fui='accordion'][data-instant] > details {
-    &::details-content,
-    > summary::after {
+    &::details-content {
       transition: none;
     }
     > div {
@@ -1290,6 +1298,11 @@
   */
   :where([data-fui='dialog'][data-behind]) {
     transform: translateY(-0.75rem) scale(0.95);
+  }
+  /* One can close with a dialog inside it still open. As in a panel, that one stays in sight. */
+  :where([data-fui='dialog']:not([open])):has(dialog:modal) {
+    @apply fixed block;
+    box-shadow: none;
   }
   :where([data-fui='dialog']):modal {
     @apply overscroll-contain;

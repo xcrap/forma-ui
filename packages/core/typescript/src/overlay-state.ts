@@ -338,6 +338,9 @@ export function createFocusReturn(surface: HTMLElement, signal: AbortSignal) {
     restoreLost(first?: HTMLElement | null) {
       const now = active();
       const { trail, held } = origins.get(surface) ?? {};
+      // A dialog that was opened from this one, and closes after it, goes back to the same place.
+      const home = trail && (nearest(trail) as HTMLElement | undefined);
+      if (home) standIn(surface, () => home);
       const opener = trail?.[0]?.[0];
       const inside = surface.contains(now);
       if (inside || nowhere() || inClosed(now!) || (now === held && now !== opener))

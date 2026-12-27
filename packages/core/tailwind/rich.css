@@ -1152,8 +1152,10 @@
   [data-fui='command'] > dialog {
     @apply transform-none;
     inline-size: min(var(--fui-command-width, 34rem), calc(100vw - 2rem));
-    max-block-size: min(var(--fui-command-height, 28rem), calc(100dvh - 2rem));
-    margin-block: min(16vh, 9rem) auto;
+    /* As high as the window has room below its top. */
+    --_top: min(16vh, 9rem);
+    max-block-size: min(var(--fui-command-height, 28rem), calc(100dvh - var(--_top) - 1rem));
+    margin-block: var(--_top) auto;
     padding: 0;
     @apply overflow-hidden;
     border-color: var(--_float-line, transparent);
@@ -1526,6 +1528,12 @@
       > [data-part='surface']:is([data-leaving], :not(:is(:popover-open, dialog[open]))) {
       translate: 0 100%;
     }
+    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface'][data-leaving] > * {
+      @apply pointer-events-none;
+    }
+    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface'][data-leaving] dialog:modal {
+      @apply pointer-events-auto;
+    }
     [data-fui='popover'][data-narrow='sheet']
       > [data-part='surface']:is(:popover-open, dialog[open]) {
       transition-duration: var(--fui-duration-slow);
@@ -1825,13 +1833,9 @@
     padding: 0;
     @apply rounded-fui cursor-pointer;
   }
-  /*
-    A square means stop, as on every player. The wider target of a small button on touch screens uses
-    the same ::before, so it has to stay in its place.
-  */
+  /* A square means stop, as on every player. */
   [data-fui='composer'] [data-part='stop']:not(:has(*))::before {
     content: '';
-    @apply static;
     inline-size: 0.625rem;
     block-size: 0.625rem;
     border-radius: 2px;

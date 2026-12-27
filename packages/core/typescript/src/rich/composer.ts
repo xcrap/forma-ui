@@ -117,9 +117,10 @@ export function enhanceComposer(root: HTMLFormElement) {
         onPick({ value }) {
           input.setSelectionRange(typed.start, input.selectionEnd);
           write(typed.sign + value + ' ');
+          suggest!.hide();
         },
       });
-      return suggest.show(matching(items, query), root.getBoundingClientRect(), true);
+      return suggest.show(matching(items, query), () => root.getBoundingClientRect(), true);
     }
     suggest?.hide();
   }

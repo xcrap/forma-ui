@@ -389,7 +389,7 @@ export function mountEditor(root: HTMLElement, library: Library) {
       },
     });
     const items = blocks.map((block) => ({ block, value: word(root, block + 'Name') }));
-    slash.show(matching(items, query), box(editor.coordsAtPos($from.pos)));
+    slash.show(matching(items, query), () => box(editor.coordsAtPos($from.pos)));
   }
   const box = ({ left, right, top, bottom }: Pick<Box, 'left' | 'right' | 'top' | 'bottom'>) => ({
     left,
@@ -647,6 +647,7 @@ export function mountEditor(root: HTMLElement, library: Library) {
       editor.updateState(createState(read(field.value)));
       synchronize(false);
       updateToolbar();
+      offerBlocks();
     },
     { signal },
   );
@@ -668,6 +669,7 @@ export function mountEditor(root: HTMLElement, library: Library) {
         editor.updateState(createState(text === base.text ? base.initial : read(text!)));
         synchronize(true);
         updateToolbar();
+        offerBlocks();
       }, 0);
     },
     { signal },

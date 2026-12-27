@@ -396,14 +396,16 @@ export function Slider({
   const speak = ({ detail }: CustomEvent<{ value: number; text: string }>) => {
     if (format) detail.text = format(detail.value);
   };
+  const shown = value ?? defaultValue;
+  const range = isPair(shown);
   const root = useBehavior<HTMLDivElement>(sliderBehaviors, {
     event: 'fui:format',
     onEvent: speak,
+    // Another number of thumbs, or an output that was not there.
+    structure: `${range} ${showValue}`,
   });
   const word = useWords('slider');
   const [looks, input] = takeLooks(props);
-  const shown = value ?? defaultValue;
-  const range = isPair(shown);
   const generated = useId();
   const inputId = id ?? generated;
   const marksId = marks && inputId + '-marks';

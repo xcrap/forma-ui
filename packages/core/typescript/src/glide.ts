@@ -1,5 +1,5 @@
 import { byKey } from './by-key.js';
-import { play, timeOf } from './motion.js';
+import { curveOf, play, timeOf } from './motion.js';
 
 /*
   Rows slide from where they were seen to where they belong. A table or a list remembers the places
@@ -50,31 +50,41 @@ function hearClicks(doc: Document) {
 const isDetail = (row: Row) => row.dataset.part === 'detail';
 
 export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Options) {
-  const win = root.ownerDocument.defaultView!;
-  hearClicks(root.ownerDocument);
+  const doc = root.ownerDocument;
+  const win = doc.defaultView!;
+  hearClicks(doc);
   // Without registered properties the length would jump half way.
   const canGlide = 'CSSPropertyRule' in win;
   // Only a root that is positioned is what its rows measure from.
   const topOf = (row: Row) => row.offsetTop - (row.offsetParent === root ? 0 : root.offsetTop);
   const marks = new WeakMap<Row, Animation>();
   let places = new Map<Row, Place>();
-  // Of the last row.
+  // Of the last row, and where the first one begins, below the heading of a table.
   let end = 0;
+  let head = 0;
   let isLong = false;
+  // Of the page and everything else that scrolls around the rows.
+  let scrolled = 0;
   // Before that nothing was seen, so nothing can come from anywhere.
   let isSeen = false;
   let run: Run | undefined;
 
+  function look() {
+    scrolled = 0;
+    for (let at: Element | null = root; at; at = at.parentElement) scrolled += at.scrollTop;
+  }
   function note() {
+    look();
     const rows = rowsOf();
     places = new Map();
-    end = 0;
+    end = head;
     isLong = rows.length > LONGEST;
     if (isLong) return;
     for (const row of rows) {
       const height = row.hidden ? 0 : row.offsetHeight;
       if (!height) continue;
       const top = topOf(row);
+      if (!places.size) head = top;
       places.set(row, { top, height });
       end = top + height;
     }
@@ -95,15 +105,19 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
     const rest = last ? 1 - (last.all[0].effect?.getComputedTiming().progress ?? 1) : 0;
     const before = places;
     const wasLong = isLong;
-    const bottom = end + (last?.room ?? 0) * rest;
+    const stood = scrolled;
+    let bottom = end + (last?.room ?? 0) * rest;
     const now = (row: Row) => {
       const { off = 0, from = 1, to = 1, height } = last?.rows.get(row) ?? ({} as Partial<Way>);
       return { off: off * rest, share: to + (from - to) * rest, height };
     };
     // One that opens again has to be back in its place before anything is measured.
     if (last) stop(last);
+    const known = head;
     note();
     if (isLong || wasLong) return;
+    // Without rows it was not known yet where they would begin.
+    if (!before.size) bottom += head - known;
     const kept = [...places.keys()].filter((row) => before.has(row));
     const came = [...places.keys()].filter((row) => !before.has(row));
     const news = came.filter((row) => !isDetail(row));
@@ -120,7 +134,7 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
     // What comes or goes says how long that takes, and the list itself how fast a gap closes.
     const style = win.getComputedStyle(came[0] ?? leaving[0] ?? root);
     const time = timeOf(style.transitionDuration);
-    const easing = style.transitionTimingFunction;
+    const easing = curveOf(style, 'ease-settle');
     const mixed = kept.some(
       (row, at) => at > 0 && before.get(row)!.top < before.get(kept[at - 1])!.top,
     );
@@ -133,10 +147,24 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
       const start = root.getBoundingClientRect().top;
       const inSight = (top: number, height: number) =>
         start + top + height > 0 && start + top < win.innerHeight;
+      // The browser scrolls along when rows change above what is in sight, and when the page gets
+      // too short for its place. By more than the rows have changed, it was somebody else.
+      let room = bottom - end;
+      let held = scrolled - stood;
+      if (Math.abs(room + held) > Math.abs(room)) held = 0;
+      // What stands above the rows cannot slide. So where the first row was in sight, all of them
+      // stay with it, or they would lie over the heading.
+      const isStill = box.scrollHeight > box.clientHeight;
+      const edge = isStill ? Math.max(0, box.getBoundingClientRect().top) : 0;
+      const [first] = kept;
+      if (first && first === places.keys().next().value) {
+        const { top, height } = before.get(first)!;
+        const far = top + now(first).off - places.get(first)!.top + held;
+        if (Math.abs(far) >= 0.5 && start + held + top + height > edge) held = 0;
+      }
       // What follows the rows comes along, unless they scroll in a box of their own. This is
       // layout, but only of what stands around them.
-      let room = bottom - end;
-      const isStill = box.scrollHeight > box.clientHeight;
+      room += held;
       if (isStill || !inSight(Math.min(bottom, end), Math.abs(room))) room = 0;
 
       const rows = new Map<Row, Way>();
@@ -147,7 +175,7 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
         const was = before.get(row);
         const from = was || last?.leaving.includes(row) ? share : 0;
         const under = above ? above.off - above.height * (1 - above.from) : 0;
-        above = { top, height, off: was ? was.top + off - top : under, from, to: 1 };
+        above = { top, height, off: was ? was.top + off - top + held : under, from, to: 1 };
         rows.set(row, above);
       }
       for (const row of leaving) {
@@ -215,9 +243,11 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
   // A width that changes on the way has places of its own.
   const sizes = new win.ResizeObserver(() => {
     isSeen = true;
-    if (!run) note();
+    note();
   });
   sizes.observe(root);
+  // The document hears nothing of what scrolls inside of a shadow root.
+  root.getRootNode().addEventListener('scroll', look, { signal, capture: true });
   signal.addEventListener('abort', () => {
     changes.disconnect();
     sizes.disconnect();

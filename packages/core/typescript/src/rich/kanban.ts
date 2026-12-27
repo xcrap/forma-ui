@@ -1,3 +1,4 @@
+import { byKey } from '../by-key.js';
 import { applyDirectionIcon } from '../direction-icon.js';
 import { curveOf } from '../motion.js';
 import { moveNode } from '../move.js';
@@ -30,11 +31,14 @@ export function enhanceKanban(root: HTMLElement) {
   const pending = new Map<string, Move>();
   let held: Held | undefined;
   const lanes = () => Array.from(root.querySelectorAll<HTMLElement>('[data-lane]'));
-  /** What the theme and the person's settings allow, read from the first transition of a lane. */
+  /**
+   * What the theme and the person's settings allow, read from the first transition of a lane. What a
+   * key does, such as Escape in the middle of a drag, is there at once.
+   */
   const timing = () => {
     const style = win.getComputedStyle(lanes()[0] ?? root);
     return {
-      duration: parseFloat(style.transitionDuration) * 1000 || 0,
+      duration: byKey() ? 0 : parseFloat(style.transitionDuration) * 1000 || 0,
       easing: curveOf(style, 'ease-settle'),
     };
   };
@@ -205,9 +209,9 @@ export function enhanceKanban(root: HTMLElement) {
         return move(card, columns[columns.indexOf(lane) + (direction === 'next' ? 1 : -1)], null);
       };
       // A click from the keyboard has no count, and repeats too fast to be followed by motion.
-      const byKey = !event.detail;
-      hold(card, button, byKey);
-      if (byKey) change();
+      const keyed = !event.detail;
+      hold(card, button, keyed);
+      if (keyed) change();
       else drag.animate(change);
       keepFocus();
     },

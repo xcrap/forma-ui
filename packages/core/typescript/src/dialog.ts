@@ -229,22 +229,30 @@ function enhanceDialog(dialog: HTMLDialogElement) {
 
   dialog.addEventListener(
     'fui:put-away',
-    ({ target }) => target === dialog && dialog.open && putAway(dialog),
+    ({ target }) =>
+      target === dialog &&
+      dialog.open &&
+      // One on its way out was closed before that, so it does not come back with its page.
+      (isLeaving(dialog) ? sendOut(dialog) && report() : putAway(dialog)),
     { signal },
   );
 
   // Escape, the back gesture and a click outside arrive here.
+  function cancel(event: Event) {
+    refused = event.defaultPrevented;
+    // The page can have closed it itself by now, so there is nothing left to ask.
+    if (refused || !dialog.open) return;
+    const allowed = askToClose(dialog, pressedOutside ? 'outside' : 'escape');
+    // A script can ask with a value for the dialog, and only the browser knows that one.
+    if (allowed && !((pressedOutside || escaped) && sendOut(dialog))) return;
+    event.preventDefault();
+    refused = !allowed;
+  }
+  // After all the listeners of the page, also those that came later, because each can refuse.
   dialog.addEventListener(
     'cancel',
-    (event) => {
-      if (event.target !== dialog || event.defaultPrevented) return;
-      const allowed = askToClose(dialog, pressedOutside ? 'outside' : 'escape');
-      // A script can ask with a value for the dialog, and only the browser knows that one.
-      if (allowed && !((pressedOutside || escaped) && sendOut(dialog))) return;
-      event.preventDefault();
-      refused = !allowed;
-    },
-    { signal },
+    ({ target }) => target === dialog && dialog.addEventListener('cancel', cancel, { once: true }),
+    { signal, capture: true },
   );
   // Chrome honors one refusal per interaction, so a second Escape in a row stops here instead.
   win.addEventListener(
@@ -254,7 +262,9 @@ function enhanceDialog(dialog: HTMLDialogElement) {
       if (!escaped) refused = false;
       if (!refused || !dialog.open || !answersEscape(event, dialog)) return;
       event.preventDefault();
-      closeDialog(dialog, undefined, 'escape');
+      // Asks everybody again, also those who listen for the event of the browser.
+      if (dialog.requestClose) dialog.requestClose();
+      else closeDialog(dialog, undefined, 'escape');
     },
     { signal },
   );

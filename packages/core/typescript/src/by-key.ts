@@ -3,19 +3,29 @@
   of a key press, in which the browser also clicks, sends a form, opens and closes.
 */
 let keyed = false;
+let pointed = false;
 let unkeying: number;
 function noteKey() {
   keyed = true;
+  pointed = false;
   clearTimeout(unkeying);
   unkeying = setTimeout(() => (keyed = false));
 }
 
-const notePress = () => (keyed = false);
+const notePress = () => {
+  keyed = false;
+  pointed = true;
+};
+/** Whether the last thing somebody did was a press with a mouse or a finger. */
+export const byPointer = () => pointed;
 
-/** Hears the keys of a document. It takes the same listener only once. */
-export function hearKeys(doc: Document) {
-  for (const type of ['keydown', 'keyup'] as const) doc.addEventListener(type, noteKey, true);
-  doc.addEventListener('pointerdown', notePress, true);
+/**
+ * Hears the keys of a document, on its window: a drag keeps Escape for itself there. It takes the
+ * same listener only once.
+ */
+export function hearKeys({ defaultView: win }: Document) {
+  for (const type of ['keydown', 'keyup'] as const) win!.addEventListener(type, noteKey, true);
+  win!.addEventListener('pointerdown', notePress, true);
 }
 if (typeof document !== 'undefined') hearKeys(document);
 

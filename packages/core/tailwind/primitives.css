@@ -857,7 +857,8 @@
     border-radius: var(--_corner);
     background: var(--fui-card-bg, var(--_fill));
     box-shadow: var(--fui-card-shadow, var(--_lift));
-    @apply text-fui-text font-fui;
+    /* An address or a link can be longer than a card is wide. */
+    @apply text-fui-text font-fui wrap-break-word;
   }
   [data-fui='card'][data-size='sm'] {
     --_room: var(--fui-space-4);
@@ -2120,6 +2121,8 @@
         background: var(--_arrow-ink) center / contain no-repeat;
         mask: var(--_arrow-shape) center / contain no-repeat;
         @apply pointer-events-none;
+        /* Safari turns it over while the list is open, but both ends of the pair are the same. */
+        @apply transform-none transition-none;
       }
       /* The fade takes the color that Chrome gives a select that it filled in. */
       select[data-fui='select']:not([multiple]):is(
@@ -4406,7 +4409,7 @@
           :where([data-fui='button-group'][data-size='sm'] :not([data-size], [popover] *, dialog *))
         ),
         [data-fui='input-group'] > [data-fui='button']
-      ):not([aria-busy='true'])::before {
+      ):not([aria-busy='true'], [data-part='stop'])::before {
       content: '';
       @apply absolute;
       inset-block: min(0px, calc((100% - var(--fui-touch-target)) / 2));
@@ -4415,7 +4418,7 @@
     /* To the sides as well, but not in a group, where that would be a part of the neighbor. */
     :is([data-fui='button'][data-size='sm'], [data-fui='input-group'] > [data-fui='button']):is(
         [data-icon-only]
-      ):not([aria-busy='true']):where(
+      ):not([aria-busy='true'], [data-part='stop']):where(
         :not([data-fui='button-group'] > *, [data-fui='button-group'] > * > *)
       )::before {
       /* 44px on the smallest phone too. With large text it would reach out of the page. */

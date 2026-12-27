@@ -83,8 +83,15 @@ export default {
       );
       const y = () => link.getBoundingClientRect().top - shell.getBoundingClientRect().top;
       const before = y();
+      // Slow, because a busy machine shows the first frame late.
+      shell.style.setProperty('--fui-motion-duration', '60s');
       button.jump = new Promise((resolve) => {
-        const frame = () => requestAnimationFrame(() => resolve(before - y()));
+        const frame = () =>
+          requestAnimationFrame(() => {
+            resolve(before - y());
+            shell.style.removeProperty('--fui-motion-duration');
+            for (const move of shell.getAnimations({ subtree: true })) move.finish();
+          });
         button.addEventListener('click', frame, { once: true });
       });
     });
@@ -92,7 +99,7 @@ export default {
     const jump = await toggle.evaluate((button) => button.jump);
     // Without a movement to no height, as in Firefox, the links of a section leave at once.
     const glides = await page.evaluate(() => CSS.supports('interpolate-size', 'allow-keywords'));
-    if (glides) assert.ok(Math.abs(jump) < 8, 'folding starts where the panel stands');
+    if (glides) assert.ok(Math.abs(jump) < 2, 'folding starts where the panel stands');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect.poll(top).toBeLessThan(start - 60);
     await expect.poll(() => width(panel)).toBeLessThan(wide / 3);
@@ -942,6 +949,9 @@ export default {
     await expect(flow.locator('li').filter({ hasText: 'Completed' })).toHaveCount(4);
     await flow.getByRole('button', { name: 'Start again' }).click();
     await expect(current).toContainText('Title');
+    await next.click();
+    await flow.getByRole('button', { name: 'Back' }).press('Enter');
+    await expect(next, 'the focus does not go with the button that is switched off').toBeFocused();
 
     await page.setViewportSize({ width: 320, height: 800 });
     const words = (index) => steps.nth(index).locator('[data-part="text"]');

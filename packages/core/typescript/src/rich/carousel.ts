@@ -31,6 +31,7 @@ export function enhanceCarousel(root: HTMLElement) {
   let timer: number | undefined;
   // Somebody moves the slides, and they are not at rest yet. No script pulls at them until then.
   let moving = false;
+  let begun = false;
   const held = () => moving || track.hasAttribute('data-free');
   // The slide to go to after that.
   let owed: number | undefined;
@@ -75,7 +76,7 @@ export function enhanceCarousel(root: HTMLElement) {
     const count = track.children.length;
     const pages = visible();
     if (previous) previous.setAttribute('aria-disabled', String(index <= 0));
-    if (next) next.setAttribute('aria-disabled', String(index >= lastStop()));
+    if (next) next.setAttribute('aria-disabled', String(!count || index >= lastStop()));
     own(root, '[data-slide-to]').forEach((button) => {
       const slide = Number(button.dataset.slideTo);
       // A number or a dot stands for a stop, and the last ones have none when several are in view. A
@@ -106,13 +107,28 @@ export function enhanceCarousel(root: HTMLElement) {
     const index = Math.max(0, Math.min(wanted, lastStop()));
     const target = slides()[index];
     if (!target) return;
-    pending = index;
+    const free = track.hasAttribute('data-free');
+    const dragging = track.hasAttribute('data-dragging');
+    // Slides that were pulled past the end are in their place again before anything is measured.
+    if (free && !dragging) for (const slide of slides()) slide.style.translate = '';
+    const side = win.getComputedStyle(track).direction === 'rtl' ? -1 : 1;
+    const from = side * track.scrollLeft;
+    const end = track.scrollWidth - track.clientWidth;
+    const left = Math.max(0, Math.min(end, from + side * offset(target)));
+    // Without a way to go, nothing would tell that it is over.
+    pending = Math.abs(left - from) < 1 ? null : index;
     paint(index);
+    // A press takes over from a throw, in which the track has no pace of its own. The browser has to
+    // be on its way before the slides catch again, or Safari would jump to the nearest one.
+    const pace = instant || isStill(track) ? 'instant' : free ? 'smooth' : 'auto';
     // Not scrollBy(), which Safari counts from another place while the slides still move.
-    track.scrollTo({
-      left: track.scrollLeft + offset(target),
-      behavior: instant || isStill(track) ? 'instant' : 'auto',
-    });
+    track.scrollTo({ left: side * left, behavior: pace });
+    if (!dragging) track.removeAttribute('data-free');
+    // The last step of the throw still says that it is over, in the next frame. This has only begun.
+    if (pace === 'smooth') {
+      begun = true;
+      win.requestAnimationFrame(() => (begun = false));
+    }
   }
   function settle() {
     pending = null;
@@ -186,7 +202,8 @@ export function enhanceCarousel(root: HTMLElement) {
     },
     { signal },
   );
-  if ('onscrollend' in (track as Element)) track.addEventListener('scrollend', settle, { signal });
+  if ('onscrollend' in (track as Element))
+    track.addEventListener('scrollend', () => begun || settle(), { signal });
   else {
     let fingers = 0;
     const rest = () => {
@@ -214,10 +231,18 @@ export function enhanceCarousel(root: HTMLElement) {
     },
     { signal },
   );
-  // Another number of slides may fit now.
-  const resized = new win.ResizeObserver(() => pending ?? paint(position()));
-  resized.observe(track);
-  const observer = new MutationObserver(settle);
+  // Another number of slides may fit now. The styles of a page can say so while the track is as wide
+  // as before, and then a slide has another size.
+  const resized = new win.ResizeObserver(() => paint(Math.min(pending ?? position(), lastStop())));
+  function measure() {
+    resized.disconnect();
+    for (const box of [track, track.children[0]]) if (box) resized.observe(box);
+  }
+  measure();
+  const observer = new MutationObserver(() => {
+    settle();
+    measure();
+  });
   observer.observe(track, { childList: true });
   observer.observe(root, { attributeFilter: ['data-per-view', 'style'] });
   paint(position());

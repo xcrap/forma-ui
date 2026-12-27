@@ -323,9 +323,11 @@ export function createLightbox(
   }
   /** The right size is only known now. What is seen grows or shrinks from where it is. */
   function resize(slide: Slide) {
+    // One on its way out keeps the size that it left with, or it would miss its thumbnail.
+    if (leaving && slide === here()) return;
     const before = slide.at!;
     measure(slide);
-    if (slide !== here() || leaving) return;
+    if (slide !== here()) return;
     const factor = before.width / slide.at!.width;
     if (Math.abs(factor - 1) < 0.005 || points.size) return;
     const [x, y] = middle(before);
@@ -549,7 +551,7 @@ export function createLightbox(
     unload();
     const step = to - index;
     index = to;
-    const sliding = !instant && Math.abs(step) === 1;
+    const sliding = !instant && !byKey() && Math.abs(step) === 1;
     const from = clamp(state.slide + step * stride() * way, -stride(), stride());
     motion.stop();
     Object.assign(state, still, { slide: sliding ? from : 0 });
@@ -717,6 +719,8 @@ export function createLightbox(
       if (leaving) {
         leaving = false;
         dialog.setAttribute('data-shown', '');
+        // Its real size can have come in the meantime.
+        resize(here());
       }
       motion.stop();
       points.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -971,9 +975,10 @@ export function createLightbox(
         return;
       }
       if (push && zoomed() && !leaving) {
-        const { x, y } = { ...state, ...motion.goal };
+        const { x, y, scale } = { ...state, ...motion.goal };
         const far = 0.2 * Math.min(room.width, room.height);
-        motion.run(inside({ x: x + push[0] * far, y: y + push[1] * far }, state.scale));
+        const to = inside({ x: x + push[0] * far, y: y + push[1] * far }, scale);
+        motion.run(to, { instant: true });
       } else if (on) go(index + on);
       else if (key === 'Home') go(0);
       else if (key === 'End') go(links.length - 1);

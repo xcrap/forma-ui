@@ -710,8 +710,11 @@ export function syncTheme(doc = document, source: Window = window, { appearance 
   const write = (value: Appearance) => {
     dataset.theme = value;
   };
+  // The browser asks for a choice a moment after it was made, and by then there can be another one.
+  let last: Appearance;
   const apply = (value: Appearance, here?: boolean) => {
-    if (dataset.theme !== value) (here ? turnPage : recolor)(doc, () => write(value));
+    last = value;
+    if (dataset.theme !== value) (here ? turnPage : recolor)(doc, () => write(last));
   };
   // A page that is written with a mode keeps it. `data-theme-start` says that the mode is the
   // visitor's choice, and what it was before there was one. A script in the head may set both.

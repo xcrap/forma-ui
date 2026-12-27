@@ -184,7 +184,8 @@ function createStack(region: HTMLElement) {
           dialog = returnFocus.closest('dialog');
           back.remember(returnFocus);
         }
-        sync({ focus: true });
+        // The press that closed one with a mouse is no interest in the others.
+        sync({ focus: held.matches(':focus-visible') });
       },
       { signal },
     );
@@ -378,6 +379,7 @@ function createStack(region: HTMLElement) {
     // Also half way.
     const from = parseFloat(style.blockSize);
     entry.growth?.cancel();
+    entry.growth = undefined;
     element.removeAttribute('data-again');
     const [before] = element.children;
     change();
@@ -456,7 +458,8 @@ function createStack(region: HTMLElement) {
    */
   function makeWay({ element, growth }: Entry) {
     if (host.hasAttribute('data-stack') && !host.hasAttribute('data-expanded')) return;
-    growth?.cancel();
+    // It stays as tall as it is, also half way.
+    growth?.pause();
     const { offsetTop: top, offsetLeft, offsetHeight, style } = element;
     const { inlineSize } = win.getComputedStyle(element);
     const below = host.clientHeight - top - offsetHeight;

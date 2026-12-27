@@ -711,9 +711,12 @@ try {
     /@keyframes fui-(?:caret|sidebar-line|table-busy)|data-part=submenu/,
   );
   assert.match(css('out'), /\[data-fui=button\]/);
+  // Any button can show its tick, with data-done-tick, and then says a word that nobody sees.
+  assert.match(css('out'), /data-tick/);
+  assert.match(css('out'), /data-part=announcement\]\[data-for=copy\]/);
   assert.doesNotMatch(
     css('out'),
-    /data-part=tip\]|data-tick|data-placement=floating|data-typed|data-hide-below|--_bar-radius|--_none|--_frame-display|--_dropdown-wide/,
+    /data-part=tip\]|data-placement=floating|data-typed|data-hide-below|--_bar-radius|--_none|--_frame-display|--_dropdown-wide/,
   );
   const baseline = [css('out'), read('out/forma.min.js')];
   write('views/a.html', plain + '\n<!-- <div data-fui="editor">old</div> -->');

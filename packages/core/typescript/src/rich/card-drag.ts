@@ -166,7 +166,7 @@ export function enableCardDrag(root: HTMLElement, { signal, timing, drop }: Card
 
   function follow(measured?: { lane: HTMLElement | undefined }) {
     drag!.dirty = false;
-    const { card, x, y, grip, left, top, slot, home } = drag!;
+    const { card, x, y, grip, left, top, slot } = drag!;
     card.style.translate = x - grip!.x - left + 'px ' + (y - grip!.y - top) + 'px';
     // A measurement outside every lane is valid too.
     const lane = measured ? measured.lane : laneAt(x, y);
@@ -175,9 +175,10 @@ export function enableCardDrag(root: HTMLElement, { signal, timing, drop }: Card
       lane?.setAttribute('data-drop-target', '');
       drag!.lane = lane;
     }
-    // Away from every lane the card belongs where it came from.
-    const before = lane ? placeIn(lane) : home!.before;
-    const list = listOf(lane ?? home!.lane)!;
+    // Away from every lane the card belongs where it came from, and it still stands there. The one
+    // that came after it can have left since.
+    const before = lane ? placeIn(lane) : nextCard(card);
+    const list = lane ? listOf(lane)! : card.parentElement!;
     if (slot.parentElement === list && nextOther(slot) === before) return;
     const places = beforeMove();
     list.insertBefore(slot, before ?? null);
@@ -223,8 +224,9 @@ export function enableCardDrag(root: HTMLElement, { signal, timing, drop }: Card
   function release(cancelled?: boolean) {
     if (!drag) return;
     if (!drag.card.isConnected) return finish();
-    // A quick drag can finish before the next animation frame.
-    if (drag.dirty && !cancelled) follow();
+    // A quick drag can finish before the next animation frame, and the page can have taken the lane
+    // away under a pointer that rests.
+    if (!cancelled) follow();
     const { card, lane, home } = drag;
     const before = lane && placeIn(lane);
     const places = beforeMove();
@@ -423,8 +425,11 @@ export function enableCardDrag(root: HTMLElement, { signal, timing, drop }: Card
       if (event.key !== 'Escape' || !drag) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      const { card } = drag;
       ignoreRelease();
       cancel();
+      // It is not put down slowly either.
+      for (const move of card.getAnimations()) if ('transitionProperty' in move) move.finish();
     },
     { signal, capture: true },
   );

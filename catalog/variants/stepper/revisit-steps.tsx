@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import {
   Button,
   Card,
@@ -25,6 +25,7 @@ const islands = ['Faial', 'Flores', 'Pico', 'São Jorge'];
 export default function Example() {
   const [at, setAt] = useState(1);
   const [reached, setReached] = useState(1);
+  const next = useRef<HTMLButtonElement>(null);
   const last = flow.length - 1;
   const done = at > last;
   function go(index: number) {
@@ -89,11 +90,15 @@ export default function Example() {
             variant="secondary"
             size="sm"
             disabled={at === 0 || done}
-            onClick={() => go(at - 1)}
+            onClick={() => {
+              go(at - 1);
+              // A button that is switched off cannot keep the focus.
+              if (at === 1) next.current?.focus();
+            }}
           >
             Back
           </Button>
-          <Button size="sm" onClick={() => (done ? restart() : go(at + 1))}>
+          <Button ref={next} size="sm" onClick={() => (done ? restart() : go(at + 1))}>
             {done ? 'Start again' : at === last ? 'Create edition' : 'Continue'}
           </Button>
         </Cluster>

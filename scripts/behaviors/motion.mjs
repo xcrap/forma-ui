@@ -232,6 +232,45 @@ export default {
     }
     expect(places.mouse, 'it lands where it opens by itself').toEqual(places.less);
     expect(places.key).toEqual(places.less);
+
+    // A menu in the panel of another opens beside it, and does not come out of it.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(
+      tools,
+      html.replace(
+        '<a href="#">Reports</a>',
+        `<div data-fui="dropdown"><button type="button" data-fui="button" popovertarget="more">More</button>
+          <div id="more" data-part="panel" popover><a href="#">Archive</a></div></div>`,
+      ),
+    );
+    await page.getByRole('button', { name: 'Product' }).click();
+    const more = page.getByRole('button', { name: 'More' });
+    await expect(more).toBeVisible();
+    await rest(page);
+    await moved(page);
+    await more.click();
+    await expect(page.locator('#more')).toBeVisible();
+    await settle(page);
+    expect(await moved(page)).toEqual([]);
+
+    // On a phone the links come and go with the bar that opens and closes over them.
+    await page.setViewportSize({ width: 390, height: 780 });
+    await open(
+      tools,
+      `<nav data-fui="navbar" aria-label="Site"><button type="button" data-part="trigger" aria-expanded="false" aria-controls="links">Pages</button>
+        <div data-part="links" id="links"><a href="#">Inbox</a><a href="#">Planner</a></div></nav>`,
+    );
+    const links = page.locator('#links');
+    for (const isOpen of [true, false]) {
+      await page.getByRole('button', { name: 'Pages' }).click();
+      const fades = (await moved(page)).filter(({ name }) => name === 'links');
+      expect(fades.map(({ frames }) => JSON.parse(frames).opacity.map(Number))).toEqual([
+        isOpen ? [0, 1] : [1, 0],
+      ]);
+      await rest(page);
+      await expect(links).toBeVisible({ visible: isOpen });
+      expect(await links.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
+    }
   }),
 
   dialog: inHtml(async (tools) => {
@@ -274,7 +313,7 @@ export default {
   }),
 
   'item-list': inHtml(async (tools) => {
-    const { expect } = tools;
+    const { expect, page } = tools;
     const found = await threeWays(tools, {
       html: `<ul role="list" data-fui="item-list">${rows(['Ana', 'Bea', 'Carl', 'Dora'])}</ul>`,
       script: `find('ul').addEventListener('click', ({ target }) =>
@@ -285,27 +324,102 @@ export default {
     const names = found.map(({ name }) => name);
     expect(names).toEqual(expect.arrayContaining(['Carl', 'Dora']));
     expect(names).not.toContain('Ana');
+
+    // The browser scrolls along with what comes and goes above the window, so no row in it moves.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const many = Array.from({ length: 80 }, (_, index) => 'Row ' + index);
+    await open(tools, `<ul role="list" data-fui="item-list">${rows(many)}</ul>`);
+    await page.evaluate(() => scrollTo(0, 1500));
+    await settle(page);
+    await moved(page);
+    const isHeld = await page.evaluate(() => CSS.supports('overflow-anchor', 'auto'));
+    for (const change of ['before', 'remove']) {
+      await page.evaluate((change) => {
+        const [first] = document.querySelectorAll('li');
+        first[change](first.cloneNode(true));
+      }, change);
+      await settle(page);
+      const slid = (await moved(page)).filter(({ frames }) => frames.includes('--_slide'));
+      if (isHeld) expect(slid, change + ' above the window').toEqual([]);
+    }
   }),
 
   table: inHtml(async (tools) => {
-    const { expect } = tools;
+    const { expect, page } = tools;
     const order = (name) => `<tr data-value="${name}"><td><button type="button" data-part="expand"
         aria-expanded="false" aria-controls="more-${name}" aria-label="More about ${name}"></button></td><td>${name}</td></tr>
       <tr data-part="detail" id="more-${name}" hidden><td></td><td>The driver has a key.</td></tr>`;
-    const found = await threeWays(tools, {
+    const scene = {
       html: `<div data-fui="table-scroll"><table data-fui="table"><thead><tr><th></th><th>Order</th></tr></thead>
         <tbody>${['Pia', 'Lume', 'Norte'].map(order).join('')}</tbody></table></div>`,
-      script: `find('tbody').addEventListener('click', ({ target }) => {
-        const button = target.closest('[data-part="expand"]');
-        if (!button) return;
-        const open = button.getAttribute('aria-expanded') !== 'true';
-        button.setAttribute('aria-expanded', open);
-        document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
-      });`,
       control: '[aria-label="More about Pia"]',
       same: () => document.querySelector('table').getBoundingClientRect().height,
-    });
+    };
+    const found = await threeWays(tools, scene);
     expect(found.map(({ name }) => name)).toEqual(expect.arrayContaining(['Lume', 'Norte']));
+
+    // What stands below goes along by the height of the row, also when that is the only one.
+    await tools.page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(
+      tools,
+      `<div data-fui="table-scroll"><table data-fui="table"><thead><tr><th>Order</th></tr></thead>
+        <tbody><tr><td>Pia</td></tr></tbody></table></div><p>Below</p>`,
+    );
+    await rest(tools.page);
+    await moved(tools.page);
+    const height = () => tools.page.evaluate(() => document.querySelector('table').offsetHeight);
+    for (const change of ['the last one goes', 'the first one comes']) {
+      const before = await height();
+      await tools.page.evaluate(() => {
+        const body = document.querySelector('tbody');
+        if (body.rows[0]) body.rows[0].remove();
+        else body.innerHTML = '<tr><td>Lume</td></tr>';
+      });
+      await settle(tools.page);
+      const room = (await moved(tools.page)).find(({ name }) => name === 'table-scroll');
+      const far = parseFloat(/BlockEnd":\["(.+?)px/.exec(room?.frames)?.[1]);
+      expect(Math.abs(far - (before - (await height()))), change).toBeLessThan(2);
+      await rest(tools.page);
+    }
+
+    // At the foot of the page the browser scrolls back, and the rows never lie over their heading.
+    await open(
+      tools,
+      `<div style="block-size: 110vh"></div><div data-fui="table-scroll"><table data-fui="table">
+        <thead><tr><th>Order</th></tr></thead><tbody>${'<tr><td>Pia</td></tr>'.repeat(5)}</tbody></table></div>`,
+    );
+    await rest(tools.page);
+    const apart = await tools.page.evaluate(async () => {
+      scrollTo(0, document.body.scrollHeight);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const [head, first] = [document.querySelector('thead tr'), document.querySelector('td')];
+      const gap = () => first.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+      const before = gap();
+      document.querySelectorAll('tbody tr')[2].remove();
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return gap() - before;
+    });
+    expect(Math.abs(apart), 'the first row stays under its heading').toBeLessThan(2);
+
+    // More came into the row while it was opening. Closing begins at what is seen by then.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(tools, scene.html);
+    const more = page.locator(scene.control);
+    await more.hover();
+    await settle(page);
+    await more.evaluate(async (button) => {
+      button.click();
+      await new Promise(requestAnimationFrame);
+      document.querySelector('#more-Pia > td:last-child').style.height = '200px';
+    });
+    await settle(page);
+    await rest(page);
+    await moved(page);
+    const room = await page.locator('#more-Pia').evaluate((row) => row.offsetHeight);
+    await more.click();
+    await settle(page);
+    const { frames } = (await moved(page)).find(({ name }) => name === 'Lume');
+    expect(JSON.parse(frames)['--_slide'][0]).toBe(`0px ${room}px`);
   }),
 
   stepper: inHtml(async (tools) => {
@@ -348,17 +462,100 @@ export default {
     await expect.poll(() => page.evaluate(() => window.ran)).toBeGreaterThan(0);
   }),
 
-  accordion: inHtml(async (tools) => {
-    const { expect } = tools;
+  async accordion(tools) {
+    const { expect, page, mode } = tools;
+    if (mode === 'React') {
+      // The app keeps what is open and changes it by itself. A key still moves nothing.
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await open(tools, '');
+      const scene = await mount(
+        tools,
+        `const [value, setValue] = useState([]);
+         return <Accordion value={value} onValueChange={setValue}
+           items={['Print', 'Web'].map((one) => ({ value: one, title: one, content: one }))} />;`,
+      );
+      const title = scene.locator('summary').first();
+      const section = scene.locator('details').first();
+      await title.focus();
+      for (const isOpen of [true, false]) {
+        await title.press('Enter');
+        await expect(section).toHaveJSProperty('open', isOpen);
+        await settle(page);
+        expect(await ran(page), 'key moves nothing').toEqual([]);
+      }
+      await title.click();
+      await expect(section).toHaveJSProperty('open', true);
+      await expect.poll(() => ran(page)).not.toEqual([]);
+      await rest(page);
+      const isClosing = await title.evaluate((node) => {
+        node.click();
+        return node.parentElement.hasAttribute('data-closing');
+      });
+      expect(isClosing, 'Safari keeps the words until their room has closed').toBe(true);
+      return;
+    }
     const part = (name) =>
       `<details name="parts"><summary>${name}</summary><div>What it says about ${name}.</div></details>`;
+    // A page can keep the state itself, as React does with a `value`.
+    const keeps = `const root = find('[data-fui="accordion"]');
+      root.addEventListener('fui:before-accordion-change', (event) => {
+        event.preventDefault();
+        const { value, open } = event.detail;
+        [...root.children].forEach((item, at) => (item.open = open && String(at) === value));
+      });`;
+    for (const [sign, script, turns] of [
+      ['', '', /::after rotate/],
+      ['', keeps, /::after rotate/],
+      ['data-indicator="plus"', '', /::after transform/],
+    ]) {
+      const found = await threeWays(tools, {
+        html: `<div data-fui="accordion" ${sign}>${part('Print')}${part('Web')}</div><p>Below</p>`,
+        script,
+        control: 'details:nth-child(2) > summary',
+        same: () => document.querySelector('p').getBoundingClientRect().top,
+        styles: true,
+      });
+      expect(found).toEqual(expect.arrayContaining([expect.stringMatching(turns)]));
+      // Safari keeps the words of a section only while the section says that it closes.
+      const closes = await page.evaluate(() => {
+        const item = document.querySelector('details[open]');
+        item.querySelector('summary').click();
+        return !item.open && item.hasAttribute('data-closing');
+      });
+      expect(closes, 'it says that it closes').toBe(true);
+    }
+
+    // A link into a closed section opens it and goes to the place in it.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(
+      tools,
+      `<a href="#deep">Go</a><div data-fui="accordion"><details><summary>Long</summary>
+        <div><p style="height: 60rem">Words</p><h3 id="deep">Deep</h3></div></details></div>
+        <p style="height: 120rem">Below</p>`,
+    );
+    await page.getByRole('link', { name: 'Go' }).click();
+    await expect(page.locator('details')).toHaveJSProperty('open', true);
+    await settle(page);
+    await rest(page);
+    const top = await page.locator('#deep').evaluate((node) => node.getBoundingClientRect().top);
+    expect(Math.abs(top), 'the place in it is at the top').toBeLessThan(2);
+  },
+
+  gallery: inHtml(async (tools) => {
+    const { expect } = tools;
+    const photo = (
+      name,
+    ) => `<li data-part="item" data-value="${name}"><span data-part="picture">${name}</span>
+      <label data-part="select"><input type="checkbox" data-fui="checkbox" value="${name}" aria-label="Select ${name}"></label></li>`;
     const found = await threeWays(tools, {
-      html: `<div data-fui="accordion">${part('Print')}${part('Web')}</div><p>Below</p>`,
-      control: 'details:nth-child(2) > summary',
-      same: () => document.querySelector('p').getBoundingClientRect().top,
+      html: `<div data-fui="gallery"><ul role="list" data-part="items">${photo('Dawn')}${photo('Harbor')}</ul>
+        <div data-fui="action-bar" data-part="selection"><p data-part="message"><span data-part="count">0</span> chosen</p></div></div>`,
+      control: '[aria-label="Select Harbor"]',
+      key: 'Space',
+      same: () => document.querySelector('[data-fui="action-bar"]').innerText,
       styles: true,
     });
-    expect(found).toEqual(expect.arrayContaining([expect.stringMatching(/::after rotate/)]));
+    expect(found).toContain('action-bar transform');
   }),
 
   sidebar: inHtml(async (tools) => {
@@ -401,15 +598,34 @@ export default {
   }),
 
   callout: inHtml(async (tools) => {
-    const { expect } = tools;
-    const found = await threeWays(tools, {
-      html: `<aside data-fui="callout"><div><strong data-part="heading">Three pictures</strong>
+    const { expect, page } = tools;
+    const html = `<aside data-fui="callout"><div><strong data-part="heading">Three pictures</strong>
           <div data-part="body">They have no words.</div></div>
-          <button type="button" data-part="dismiss" aria-label="Dismiss"></button></aside><p>Below</p>`,
+          <button type="button" data-part="dismiss" aria-label="Dismiss"></button></aside><p>Below</p>`;
+    const found = await threeWays(tools, {
+      html,
       control: '[data-part="dismiss"]',
       same: () => document.querySelector('p').getBoundingClientRect().top,
     });
     expect(found.map(({ name }) => name)).toEqual(['p', 'callout']);
+
+    // The first thing in a box that others are placed in, such as a sticky header, stays there too.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(tools, `<div style="position: relative">${html}</div>`);
+    await page.locator('[data-part="dismiss"]').hover();
+    await settle(page);
+    const way = await page.locator('aside').evaluate(async (notice) => {
+      const top = () => notice.getBoundingClientRect().top;
+      const start = top();
+      const seen = [];
+      notice.querySelector('button').click();
+      for (let frame = 0; frame < 3; frame++) {
+        await new Promise(requestAnimationFrame);
+        if (notice.offsetHeight) seen.push(Math.round(top() - start));
+      }
+      return seen;
+    });
+    expect(new Set(way), 'it closes where it stands').toEqual(new Set([0]));
   }),
 
   toast: inHtml(async (tools) => {
@@ -554,6 +770,75 @@ export default {
       expect(await page.evaluate(() => window.ticks.includes('on'))).toBe(works && ticks);
       await expect(button).toHaveText('Publish');
       await expect(button).not.toHaveAttribute('data-tick');
+      if (!works || !ticks) continue;
+      // Pressed again while the tick is there, it makes room for the ring.
+      await button.click();
+      await expect(button).toHaveAttribute('aria-busy', 'true');
+      const again = await button.evaluate(async (node) => {
+        const frame = () => new Promise(requestAnimationFrame);
+        window.finish();
+        while (node.dataset.tick !== 'on') await frame();
+        node.click();
+        await frame();
+        await frame();
+        return [node.ariaBusy, node.hasAttribute('data-tick'), node.hasAttribute('data-done')];
+      });
+      expect(again).toEqual(['true', false, false]);
+      await page.evaluate(() => window.finish());
+      await expect(button).not.toHaveAttribute('aria-busy', 'true');
     }
+    if (mode === 'HTML') return;
+    // The page says with `loading` when it is busy, and that can end before its promise does.
+    await open(tools, '');
+    await mount(
+      tools,
+      `const [saving, setSaving] = useState(false);
+       const save = () => {
+         setSaving(true);
+         window.saved = () => setSaving(false);
+         return new Promise((done, fail) => Object.assign(window, { done, fail }));
+       };
+       return <Button doneTick loading={saving} onClick={save}>Publish</Button>;`,
+    );
+    await page.evaluate(() =>
+      window.addEventListener('unhandledrejection', (event) => event.preventDefault()),
+    );
+    const button = page.getByRole('button');
+    await page.waitForLoadState('networkidle');
+    await button.click();
+    await page.evaluate(() => window.saved());
+    await expect(button).not.toHaveAttribute('aria-busy', 'true');
+    await expect(button, 'the work is still on its way').not.toHaveAttribute('data-tick');
+    await page.evaluate(() => window.done());
+    await expect(button).toHaveAttribute('data-tick', 'on');
+    // At once, while the tick is there, so in the page.
+    expect(
+      await button.evaluate(async (node) => {
+        node.click();
+        await new Promise((next) => setTimeout(next));
+        return [node.getAttribute('aria-busy'), node.hasAttribute('data-tick')];
+      }),
+      'a new press takes the tick away',
+    ).toEqual(['true', false]);
+    await page.evaluate(() => (window.fail('refused'), window.saved()));
+    await expect(button).not.toHaveAttribute('aria-busy', 'true');
+    await settle(page);
+    await expect(button, 'this one failed').not.toHaveAttribute('data-tick');
+
+    const ring = () =>
+      button.evaluate(
+        (node) => getComputedStyle(node, '::before').animationDuration.split(', ')[1],
+      );
+    await button.press('Enter');
+    await expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(await ring(), 'the ring of a key is there at once').toBe('0s');
+    await page.evaluate(() => (window.done(), window.saved()));
+    await expect(button).toHaveAttribute('data-tick', 'on');
+    await expect(button).toHaveAttribute('data-instant', '');
+    await expect(button).not.toHaveAttribute('data-tick');
+    await expect(button).not.toHaveAttribute('data-instant');
+    await button.click();
+    await expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(parseFloat(await ring()), 'and the one of a mouse lands').toBeGreaterThan(0);
   },
 };

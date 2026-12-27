@@ -3,6 +3,7 @@
 import {
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useState,
   type ComponentPropsWithRef,
   type CSSProperties,
@@ -428,6 +429,19 @@ export function Rating({
   useImperativeHandle(ref, () => root.current!, [root]);
   const field = { type: 'radio', name: useRadioName(name), form, required } as const;
   const shown = value ?? defaultValue ?? 0;
+  // Without a value from the page, only the stars know which one somebody has chosen since.
+  useLayoutEffect(() => {
+    const stars = root.current!.querySelectorAll('input');
+    const lock = () => {
+      for (const star of stars) star.disabled = Boolean(readOnly && !star.checked);
+    };
+    lock();
+    // The first rating comes back after the event.
+    const reset = () => setTimeout(lock);
+    const owner = stars[0]?.form;
+    owner?.addEventListener('reset', reset);
+    return () => owner?.removeEventListener('reset', reset);
+  });
   return (
     <fieldset
       {...props}

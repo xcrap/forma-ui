@@ -3,6 +3,7 @@ import { byKey as isKeyed } from '../by-key.js';
 import { applyDirectionIcon } from '../direction-icon.js';
 import { focusedIn } from '../focus.js';
 import { localeOf } from '../locale.js';
+import { onceReleased } from '../validation.js';
 import { word } from '../words.js';
 import { bindColumns, byKey, fieldNames } from './columns.js';
 import { nativesOf } from './date-faces.js';
@@ -100,7 +101,7 @@ export function bindCalendar(
   const fullDay = format({ dateStyle: 'full' });
   const shortDay = format({ dateStyle: 'medium' });
   const monthName = format({ month: 'short' });
-  const number = new Intl.NumberFormat(locale);
+  const number = new Intl.NumberFormat(locale, { useGrouping: false });
   const firstDay = firstDayOf(root);
   const lowest = () => dayOf(control.min) || '0001-01-01';
   const highest = () => dayOf(control.max) || '9999-12-31';
@@ -110,7 +111,7 @@ export function bindCalendar(
   let aim: HTMLInputElement | undefined;
   // An empty field begins where the other end of its range is.
   const begin = () =>
-    clamp(dayOf(control.value) || dayOf(inputs.find(({ value }) => value)?.value) || today);
+    clamp(dayOf(control.value) || dayOf(inputs.find(({ value }) => value)?.value) || civilToday());
   let cursor = begin();
   // The month of the first pane.
   let first = monthOf(cursor);
@@ -121,6 +122,8 @@ export function bindCalendar(
   let earlier: string[] | undefined;
   let picking = false;
   let lastState: string | undefined;
+  // What the fields held when the days were drawn.
+  let held: string | undefined;
 
   const make = <K extends keyof HTMLElementTagNameMap = 'div'>(
     part: string,
@@ -215,7 +218,7 @@ export function bindCalendar(
         cells: Array.from({ length: to - from + 1 }, (_, index) => {
           const value = String(Number(from) + index).padStart(4, '0');
           return [
-            value,
+            number.format(Number(value)),
             value,
             value >= low.slice(0, 4) && value <= high.slice(0, 4),
             value === now,
@@ -256,6 +259,7 @@ export function bindCalendar(
       ]),
     ]);
   const values = () => inputs.map((input) => dayOf(input.value));
+  const heldNow = () => inputs.map(({ value }) => value).join();
   /** Paint the days between two ends. With one end chosen, the pointer or the focus is the other. */
   function band(from: string, to: string, pending?: boolean) {
     for (const { grid } of panes) {
@@ -376,6 +380,7 @@ export function bindCalendar(
     // The months that leave, to go out of sight as the next ones come.
     const old = new Map(way ? panes.map(({ grid }) => [grid, Array.from(grid.children)]) : []);
     lastState = currentState();
+    held = heldNow();
     today = civilToday();
     notes = dayNotes(root);
     rule = lengthRule(root);
@@ -438,7 +443,9 @@ export function bindCalendar(
     if (lastState === currentState()) return;
     const active = focusedIn(root);
     const focused = view.contains(active) && (active as HTMLElement).dataset.date;
-    move(dayOf(control.value) || cursor, Boolean(focused));
+    // Prices that arrive for the month on show must not lead away from it.
+    const day = held !== heldNow() && dayOf(control.value);
+    move(day || cursor, Boolean(focused));
   }
 
   const scope = formScope(root, start, refresh, inputs);
@@ -447,7 +454,10 @@ export function bindCalendar(
     node.addEventListener(type, handler as EventListener, scope.options);
   listen(root, 'change', (event) => {
     if (!inputs.includes(event.target as HTMLInputElement)) return;
-    if (store) refresh();
+    // Safari tells of a typed date as a press on a day takes its focus. That day has to stay for
+    // the click.
+    if (view.matches(':active')) onceReleased(doc, refresh);
+    else if (store) refresh();
     else move(dayOf((event.target as HTMLInputElement).value) || cursor);
   });
   /** What can be chosen as an end depends on the field that somebody comes from. */
@@ -456,7 +466,9 @@ export function bindCalendar(
     const [input, other] = field ? nativesOf(field) : [];
     if (other || aim === input) return;
     aim = input;
-    if (rule && !store) draw();
+    // In Safari the first news of a field can be that a press on a day has just taken its focus.
+    // Another button in the place of that day would never hear the click.
+    if (rule && !store && !view.matches(':active')) draw();
   }
   // Safari sends no focusin when a script puts the focus in a date field, only the event after it.
   for (const type of ['focusin', 'focusout', 'click'] as const)
@@ -537,7 +549,8 @@ export function bindCalendar(
       tellMonth();
     } else if (value) {
       if (locked()) return;
-      const blocked = button.hasAttribute('aria-disabled') || against(value);
+      // The field that somebody comes from can have changed since the days were drawn.
+      const blocked = taken(value) || outOfReach(value) || against(value) || !fits(value);
       const before = inputs.map((input) => input.value);
       picking = true;
       const complete = !blocked && pick(value);
@@ -584,6 +597,10 @@ export function bindCalendar(
     },
     /** Go to where the choice begins: the chosen day, or the years for a birth date. */
     focus() {
+      // Safari tells of a date that was typed when its field is left. That draws the days again,
+      // so it has to come before one of them gets the focus. The arrow stays as it is, and to the
+      // page the focus has not left. Without a day to go to it stays in the field.
+      if (!locked()) panes[0].previous.focus({ preventScroll: true });
       cursor = begin();
       first = monthOf(cursor);
       draw();

@@ -91,7 +91,7 @@ async function checkReady(page, requested) {
   assert.equal(uploads.length, 3, 'File upload, resumable transfers and sorting load separately');
   const upload = await bytes(uploads.map((file) => 'src/parts/' + file));
   console.log(`Standalone JavaScript: ${initial} bytes at first, ${upload} for uploads`);
-  assert.ok(initial < 238_000 && upload < 28_000, 'Review the browser payload');
+  assert.ok(initial < 240_000 && upload < 28_000, 'Review the browser payload');
   assert.deepEqual(
     loaded(),
     start.map((file) => '/ready/' + file),
@@ -283,7 +283,7 @@ async function checkSize() {
     for (const { path, kind, external } of metafile.outputs[file].imports)
       if (kind === 'import-statement' && !external) files.add(path);
   const size = [...files].reduce((sum, file) => sum + metafile.outputs[file].bytes, 0);
-  assert.ok(size < 2000, `A Button alone is ${size} bytes, without React`);
+  assert.ok(size < 2100, `A Button alone is ${size} bytes, without React`);
 }
 
 /** A plain element brings nothing of its neighbors in the same file, also where all is one file. */

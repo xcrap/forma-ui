@@ -101,6 +101,42 @@ const paste = (target, data, files = []) =>
     [data, files],
   );
 
+/** With motion, which the pages of these checks do without. The next check has none again. */
+const withMotion = (run) => async (tools) => {
+  await tools.page.emulateMedia({ reducedMotion: 'no-preference' });
+  try {
+    await run(tools);
+  } finally {
+    await tools.page.emulateMedia({ reducedMotion: 'reduce' });
+  }
+};
+/** What is in the air goes back with Escape, and nothing slides because of a key. */
+async function checkEscape(page, expect, held) {
+  const target = page.locator(held);
+  const [x, y] = await middleOf(target);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 260, y + 30, { steps: 8 });
+  await expect(target).toHaveAttribute('data-dragging');
+  await page.evaluate(() => {
+    window.slid = 0;
+    const { animate } = Element.prototype;
+    Element.prototype.animate = function (...given) {
+      if (given[1]?.duration) window.slid++;
+      return animate.apply(this, given);
+    };
+  });
+  await page.keyboard.down('Escape');
+  await expect(target).not.toHaveAttribute('data-dragging');
+  const slid = await page.evaluate(async () => {
+    for (let frame = 0; frame < 4; frame++) await new Promise(requestAnimationFrame);
+    return window.slid;
+  });
+  expect(slid).toBe(0);
+  await page.keyboard.up('Escape');
+  await page.mouse.up();
+}
+
 const slides = (count) =>
   '<div style="inline-size: 500px"><section data-fui="carousel" aria-label="Pictures"><div data-part="controls">' +
   '<span data-part="position" role="status"></span></div><div data-part="track" tabindex="0" role="group" aria-label="Slides">' +
@@ -183,6 +219,107 @@ const checks = {
       await expect(dialog).toBeHidden();
       await expect(links.nth(3)).toBeFocused();
     },
+    'shows what a key asks for at once': withMotion(async ({ page, expect }) => {
+      await plain(page, gallery());
+      const { links, dialog, count } = partsOf(page);
+      await links.first().click();
+      await expect(dialog.locator('[data-part="slide"][data-loaded]')).toHaveCount(2);
+      await expect(dialog).not.toHaveAttribute('data-moving');
+      await dialog.evaluate((dialog) => {
+        window.moves = 0;
+        new MutationObserver(() => {
+          if (dialog.hasAttribute('data-moving')) window.moves++;
+        }).observe(dialog, { attributeFilter: ['data-moving'] });
+      });
+      const moves = () =>
+        page.evaluate(async () => {
+          for (let frame = 0; frame < 4; frame++) await new Promise(requestAnimationFrame);
+          return window.moves;
+        });
+      const next = dialog.getByRole('button', { name: 'Next' });
+      await next.focus();
+      await next.press('Enter');
+      await expect(count).toHaveText('2 of 6');
+      expect(await moves(), 'Enter on the button').toBe(0);
+      for (const key of ['+', '+']) await page.keyboard.press(key);
+      const left = async () => (await pictureOf(page).boundingBox()).x;
+      const before = await left();
+      await page.keyboard.press('ArrowRight');
+      expect(await left()).toBeLessThan(before - 20);
+      expect(await moves(), 'an arrow on a picture that is larger').toBe(0);
+      await page.keyboard.press('0');
+      await next.click();
+      await expect(count).toHaveText('3 of 6');
+      expect(await moves(), 'a mouse').toBeGreaterThan(0);
+    }),
+    'an arrow while it zooms out leaves it in the middle': withMotion(async ({ page, expect }) => {
+      await plain(page, gallery());
+      const { links, dialog } = partsOf(page);
+      await links.first().click();
+      await expect(dialog.locator('[data-part="slide"][data-loaded]')).toHaveCount(2);
+      await expect(dialog).not.toHaveAttribute('data-moving');
+      const frame = pictureOf(page);
+      const at = () =>
+        frame.evaluate((frame) => {
+          const { a, e, f } = new DOMMatrix(getComputedStyle(frame).transform);
+          return [a, e, f].map((part) => Math.round(part * 100) / 100 + 0);
+        });
+      const zoom = dialog.locator('[data-part="zoom"]');
+      await zoom.click();
+      await expect.poll(async () => (await at())[0]).toBeGreaterThan(1.5);
+      await expect(dialog).not.toHaveAttribute('data-moving');
+      // The key comes when the picture has only begun to get smaller, wherever the machine is.
+      await dialog.evaluate((dialog) => {
+        const press = () =>
+          dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        const later = () => requestAnimationFrame(() => requestAnimationFrame(press));
+        dialog.querySelector('[data-part="zoom"]').addEventListener('click', later, { once: true });
+      });
+      await zoom.click();
+      await expect.poll(at).toEqual([1, 0, 0]);
+    }),
+    'keeps its shape on the way out when its size comes then': withMotion(
+      async ({ page, expect }) => {
+        const asked = Promise.withResolvers();
+        await page.route('**/late.svg', async (route) => {
+          await asked.promise;
+          await route.fulfill({
+            contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="1400"></svg>',
+          });
+        });
+        await plain(
+          page,
+          `<div data-fui="gallery" data-viewer><ul data-part="items"><li data-part="item"><a data-part="picture"
+          href="/late.svg"><img src="${art('dawn')}" alt="Dawn"></a></li></ul></div>`,
+        );
+        const { links, dialog } = partsOf(page);
+        await links.first().click();
+        await expect(dialog).toHaveAttribute('data-shown', '');
+        await expect(dialog).not.toHaveAttribute('data-moving');
+        await page.exposeFunction('answer', asked.resolve);
+        await dialog.evaluate((dialog) => {
+          const frame = dialog.querySelector('[data-part="frame"]');
+          window.widths = new Set([frame.style.width]);
+          new MutationObserver(() => dialog.open && window.widths.add(frame.style.width)).observe(
+            frame,
+            { attributeFilter: ['style'] },
+          );
+          // The answer comes as soon as it leaves.
+          new MutationObserver(() => window.answer()).observe(dialog, {
+            attributeFilter: ['data-shown'],
+          });
+        });
+        await dialog.getByRole('button', { name: 'Close' }).click();
+        await expect(dialog).toBeHidden();
+        expect(await page.evaluate(() => [...window.widths])).toHaveLength(1);
+        await page.unroute('**/late.svg');
+      },
+    ),
+    'puts a picture down at once with Escape': withMotion(async ({ page, expect }) => {
+      await plain(page, gallery('data-sortable'));
+      await checkEscape(page, expect, '[data-value="sunset"]');
+    }),
     'opens again after the page has replaced everything in it': async ({ page, expect }) => {
       await plain(page, gallery());
       const { root, links, dialog } = partsOf(page);
@@ -419,6 +556,85 @@ const checks = {
       await answerYes(page, 'Delete two', '[data-card="two"]');
       await expect(page.getByRole('button', { name: 'Delete three' })).toBeFocused();
     },
+    'puts a card down at once with Escape': withMotion(async ({ page, expect }) => {
+      const lane = (name, cards) =>
+        `<section data-lane="${name}"><header><h3>${name}</h3></header><div data-part="cards">${cards}</div></section>`;
+      const card = (name) =>
+        `<article data-card="${name}" draggable="true"><strong data-part="title">${name}</strong></article>`;
+      await plain(
+        page,
+        '<div role="region" aria-label="Board" data-fui="kanban"><div data-part="lanes">' +
+          lane('draft', card('guide') + card('map')) +
+          lane('review', card('ferry')) +
+          '</div></div>',
+      );
+      await checkEscape(page, expect, '[data-card="guide"]');
+      await expect(page.locator('[data-lane="draft"] [data-card]')).toHaveCount(2);
+    }),
+    'keeps a card when its new lane goes before it is let go': async ({ page, expect }) => {
+      const lane = (name, cards) =>
+        `<section data-lane="${name}"><header><h3>${name}</h3></header><div data-part="cards">${cards}</div></section>`;
+      await plain(
+        page,
+        '<div role="region" aria-label="Board" data-fui="kanban"><div data-part="lanes">' +
+          lane(
+            'draft',
+            '<article data-card="guide" draggable="true"><strong data-part="title">Guide</strong></article>',
+          ) +
+          lane('review', '') +
+          lane('done', '') +
+          '</div></div>',
+      );
+      const [x, y] = await middleOf(page.locator('[data-card]'));
+      const done = page.locator('[data-lane="done"]');
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(...(await middleOf(done)), { steps: 6 });
+      await expect(done).toHaveAttribute('data-drop-target');
+      await done.evaluate((lane) => lane.remove());
+      await page.mouse.up();
+      await expect(page.locator('[data-dragging]')).toHaveCount(0);
+      await expect(page.locator('[data-card]')).toHaveCount(1);
+    },
+    'puts a card back when the one after it has left': async ({ page, expect }) => {
+      const faults = [];
+      page.on('pageerror', (error) => faults.push(error.message));
+      const lane = (name, cards) =>
+        `<section data-lane="${name}"><header><h3>${name}</h3></header><div data-part="cards">${cards}</div></section>`;
+      const card = (name) =>
+        `<article data-card="${name}" draggable="true"><strong data-part="title">${name}</strong></article>`;
+      await plain(
+        page,
+        '<div role="region" aria-label="Board" data-fui="kanban"><div data-part="lanes">' +
+          lane('draft', card('guide') + card('map') + card('ferry')) +
+          lane('review', '') +
+          '</div></div>',
+      );
+      const board = await page.locator('[data-fui="kanban"]').boundingBox();
+      const drag = async (name) => {
+        const [x, y] = await middleOf(page.locator(`[data-card="${name}"]`));
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, board.y + board.height + 60, { steps: 6 });
+        await expect(page.locator('[data-dragging]')).toHaveCount(1);
+        await expect(page.locator('[data-drop-target]')).toHaveCount(0);
+      };
+      await drag('guide');
+      await page.locator('[data-card="map"]').evaluate((card) => card.remove());
+      await page.mouse.up();
+      await expect(page.locator('[data-dragging], [data-part="slot"]')).toHaveCount(0);
+      await expect(page.locator('[data-lane="draft"] [data-card]')).toHaveText(['guide', 'ferry']);
+      // The page can move a card without an end, and Escape leaves that alone.
+      await page.addStyleTag({
+        content:
+          '@keyframes pulse { to { opacity: 0.5 } } [data-card] { animation: pulse 1s infinite }',
+      });
+      await drag('ferry');
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+      await expect(page.locator('[data-dragging], [data-part="slot"]')).toHaveCount(0);
+      expect(faults).toEqual([]);
+    },
     'lets go of a card when the button went up elsewhere': async ({ page, expect }) => {
       if (!inChromium) return;
       const lane = (name, cards) =>
@@ -458,6 +674,143 @@ const checks = {
       const left = await track.evaluate((track) => track.scrollLeft);
       await move(100, 0);
       expect(await track.evaluate((track) => track.scrollLeft)).toBe(left);
+    },
+    'a press takes over from a throw': withMotion(async ({ page, expect }) => {
+      const step = (to) => `<button type="button" data-step="${to}" aria-label="${to}"></button>`;
+      await plain(
+        page,
+        slides(7).replace('<span data-part="position"', step('previous') + step('next') + '$&'),
+      );
+      const track = page.locator('[data-part="track"]');
+      const position = page.locator('[data-part="position"]');
+      await track.evaluate((track) =>
+        track.scrollTo({ left: track.clientWidth * 3, behavior: 'instant' }),
+      );
+      await expect(position).toHaveText('4 / 7');
+      const [x, y] = await middleOf(track);
+      await page.mouse.move(x, y);
+      await expect(track).toHaveAttribute('data-draggable', '');
+      // The press comes when the slides have only begun to go on by themselves, wherever they are.
+      await page.evaluate(() => {
+        const press = () => {
+          document.querySelector('[data-step="previous"]').click();
+          window.wanted = document.querySelector('[data-part="position"]').textContent;
+        };
+        const later = () => requestAnimationFrame(() => requestAnimationFrame(press));
+        document.addEventListener('pointerup', later, { once: true });
+      });
+      await page.mouse.down();
+      await page.mouse.move(x - 200, y, { steps: 5 });
+      await page.mouse.up();
+      // They stand still for a while.
+      await track.evaluate(async (track) => {
+        let since = performance.now();
+        for (let left; performance.now() - since < 400;) {
+          if (left !== track.scrollLeft) since = performance.now();
+          left = track.scrollLeft;
+          await new Promise(requestAnimationFrame);
+        }
+      });
+      await expect(track).not.toHaveAttribute('data-free');
+      await expect(position).toHaveText(await page.evaluate(() => window.wanted));
+    }),
+    'comes back from past the end without a swing': withMotion(async ({ page, expect }) => {
+      await plain(
+        page,
+        slides(5).replace(
+          '<span data-part="position"',
+          '<button type="button" data-step="next" aria-label="Next"></button>$&',
+        ),
+      );
+      const track = page.locator('[data-part="track"]');
+      const [x, y] = await middleOf(track);
+      // Pulls the first slide away from its edge, and says where it goes after that.
+      const pull = async (then) => {
+        await page.mouse.move(x, y);
+        await expect(track).toHaveAttribute('data-draggable', '');
+        await page.mouse.down();
+        await page.mouse.move(x + 220, y, { steps: 6 });
+        // It rests in the hand, so nothing is thrown.
+        await page.waitForTimeout(150);
+        await track.evaluate((track, then) => {
+          const off = (slide) =>
+            slide.getBoundingClientRect().left - track.getBoundingClientRect().left;
+          window.way = new Promise((resolve) => {
+            const watch = async () => {
+              if (then) requestAnimationFrame(() => document.querySelector(then).click());
+              const seen = [];
+              let since = performance.now();
+              for (let last; performance.now() - since < 400;) {
+                await new Promise(requestAnimationFrame);
+                const now = off(track.children[0]);
+                if (now !== last) since = performance.now();
+                seen.push((last = now));
+              }
+              resolve({ least: Math.min(...seen), rest: off(track.children[then ? 1 : 0]) });
+            };
+            document.addEventListener('pointerup', watch, { once: true });
+          });
+        }, then);
+        await page.mouse.up();
+        return page.evaluate(() => window.way);
+      };
+      const back = await pull();
+      expect(back.least, 'not past its place').toBeGreaterThan(-4);
+      expect(Math.abs(back.rest)).toBeLessThanOrEqual(1);
+      const next = await pull('[data-step="next"]');
+      expect(Math.abs(next.rest), 'in its place after a press on the way').toBeLessThanOrEqual(1);
+      await expect(page.locator('[data-part="position"]')).toHaveText('2 / 5');
+    }),
+    'counts what fits after a press on the slide that is there': async ({ page, expect }) => {
+      const dots = Array.from(
+        { length: 6 },
+        (_, at) => `<button type="button" data-slide-to="${at}" aria-label="${at + 1}"></button>`,
+      );
+      await plain(
+        page,
+        slides(6)
+          .replace('data-fui="carousel"', '$& data-per-view style="--fui-carousel-per-view: 3"')
+          .replace(
+            '</section>',
+            `<div data-part="markers" data-kind="dots">${dots.join('')}</div>$&`,
+          ),
+      );
+      const position = page.locator('[data-part="position"]');
+      const shown = page.locator('[data-slide-to]:not([hidden])');
+      await expect(position).toHaveText('1–3 / 6');
+      await expect(shown).toHaveCount(4);
+      await shown.first().click();
+      await page.locator('[data-fui="carousel"]').evaluate((root) => {
+        root.parentElement.style.inlineSize = '10rem';
+      });
+      await expect(position).toHaveText('1 / 6');
+      await expect(shown).toHaveCount(6);
+      // The styles of the page ask for another number, and the carousel is as wide as before.
+      await page.locator('[data-fui="carousel"]').evaluate((root) => {
+        root.parentElement.style.inlineSize = '';
+        root.style.setProperty('--fui-carousel-per-view', '2');
+      });
+      await expect(position).toHaveText('1–2 / 6');
+      await page.locator('[data-fui="carousel"]').evaluate((root) => {
+        const page = document.createElement('style');
+        page.textContent = '[data-fui="carousel"] { --fui-carousel-per-view: 1 !important }';
+        root.before(page);
+      });
+      await expect(position).toHaveText('1 / 6');
+      await expect(shown).toHaveCount(6);
+    },
+    'has nowhere to go without slides': async ({ page, expect }) => {
+      await plain(
+        page,
+        slides(0).replace(
+          '<span data-part="position"',
+          '<button type="button" data-step="next" aria-label="Next"></button>$&',
+        ),
+      );
+      await expect(page.getByRole('button', { name: 'Next' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
     },
     'comes to rest when the page takes slides away during a drag': async ({ page, expect }) => {
       // Only Chromium lets a check say what a mouse or a finger does without a button of its own.
@@ -680,6 +1033,28 @@ const checks = {
     },
   },
   composer: {
+    'the square of a small stop button is in its middle under a finger': async ({
+      page,
+      expect,
+    }) => {
+      const context = await page.context().browser().newContext({ hasTouch: true });
+      const phone = await context.newPage();
+      try {
+        await plain(
+          phone,
+          `<form data-fui="composer"><textarea data-part="message" aria-label="Note"></textarea>
+            <div data-part="actions"><button type="button" data-fui="button" data-part="stop"
+              data-size="sm" data-icon-only aria-label="Stop"></button></div></form>`,
+          { origin: new URL(page.url()).origin },
+        );
+        const stop = phone.getByRole('button', { name: 'Stop' });
+        // Out of the flow it would lie in the corner.
+        await expect(stop).toHaveCSS('position', 'static', { pseudo: 'before' });
+        expect((await stop.boundingBox()).width).toBe(44);
+      } finally {
+        await context.close();
+      }
+    },
     'finds a name in a Turkish browser': async ({ page, expect }) => {
       const context = await page.context().browser().newContext({ locale: 'tr-TR' });
       const turkish = await context.newPage();
@@ -808,6 +1183,36 @@ const checks = {
       // A box that somebody presses draws its tick as always.
       expect(await press('Order 5')).toBeGreaterThan(0);
     },
+    'sorts a long table at once': async ({ page, expect }) => {
+      const count = 300;
+      const rows = Array.from(
+        { length: count },
+        (_, at) =>
+          `<tr><td><input type="checkbox" data-fui="checkbox" value="${at}" ${at ? '' : 'checked'}></td><td>${(at * 7) % count}</td></tr>`,
+      );
+      await plain(
+        page,
+        `<table data-fui="table" data-sortable data-selectable><thead><tr><th></th>
+          <th><button type="button">Number</button></th></tr></thead><tbody>${rows.join('')}</tbody></table>`,
+      );
+      const { sorted, isKept, changes, canMove } = await page.evaluate(async () => {
+        const body = document.querySelector('tbody');
+        let changes = 0;
+        new MutationObserver((all) => (changes += all.length)).observe(body, { childList: true });
+        document.querySelector('thead button').click();
+        await new Promise(requestAnimationFrame);
+        return {
+          sorted: Array.from(body.rows, (row) => Number(row.cells[1].textContent)),
+          isKept: body.querySelector(':checked').value === '0',
+          changes,
+          canMove: 'moveBefore' in body,
+        };
+      });
+      expect(sorted).toEqual(rows.map((_, at) => at));
+      expect(isKept).toBe(true);
+      // Safari looks at all rows for each one that leaves, so there they leave together.
+      if (!canMove) expect(changes).toBeLessThanOrEqual(count + 1);
+    },
     'does not go through all rows for one of them': async ({ page, expect }) => {
       await plain(page, chosenTable(0));
       // Eight times the rows take eight times as long, and not sixty times.
@@ -828,7 +1233,10 @@ const checks = {
           const move = () => [...body.rows].reverse().forEach((row) => body.append(row));
           check(true)();
           document.body.getBoundingClientRect();
-          const runs = [check(false), check(true), check(false), move].map(measure);
+          const steps = [check(false), check(true), check(false)];
+          // Safari itself goes through all rows for each one that moves, whatever the styles say.
+          if ('moveBefore' in body) steps.push(move);
+          const runs = steps.map(measure);
           return Math.max(...runs) / count;
         }, count);
       await time(500);

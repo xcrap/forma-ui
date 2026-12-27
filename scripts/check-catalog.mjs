@@ -87,7 +87,9 @@ async function checkSection(page, id, slug, mode) {
     .getByRole('navigation', { name: 'On this page' })
     .locator('a[href$="#' + key + '"]');
   const name = await link.innerText();
-  await link.click();
+  // The list glides along with the section being read, so on a busy machine the link can move away
+  // between the look and the click. A key always meets it.
+  await link.press('Enter');
   const filename = (slug || id) + (mode === 'React' ? '.tsx' : '.html');
   const path = slug ? new URL(id + '/' + filename, variants) : new URL(filename, snippets);
   // Beside its own styles, when it has any.

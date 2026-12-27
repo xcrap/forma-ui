@@ -31,6 +31,7 @@ export function accepts(file: File, accept: string) {
   return (
     !types.length ||
     types.some((type) => {
+      if (/^\*(\/\*)?$/.test(type)) return true;
       if (type.startsWith('.')) return file.name.toLowerCase().endsWith(type);
       if (type.endsWith('/*')) return file.type.toLowerCase().startsWith(type.slice(0, -1));
       return file.type.toLowerCase() === type;

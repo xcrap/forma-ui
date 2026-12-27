@@ -1,4 +1,5 @@
 import { followInput } from './by-key.js';
+import { focusedIn } from './focus.js';
 
 /*
   Safari and Firefox take a surface away as it closes, whatever its styles say. There a sheet leaves
@@ -48,7 +49,11 @@ export function leaveFirst(surface: HTMLElement, close: () => void) {
   }
   function end() {
     if (leaving.get(surface) !== end) return;
+    const held = focusedIn(surface) as HTMLElement | null;
     close();
+    // As a dialog closes the browser gives the focus back, also when another one has opened since and
+    // holds it. With a popover it does not, and the page may have moved the focus on by now.
+    if (surface.matches('dialog') && !surface.contains(held)) held?.focus({ preventScroll: true });
     stopLeaving(surface);
   }
   leaving.set(surface, end);

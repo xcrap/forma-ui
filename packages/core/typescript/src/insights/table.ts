@@ -211,10 +211,19 @@ export function enhanceTable(table: HTMLTableElement) {
       if (groups.every((group, at) => group === before[at])) continue;
       const sorted = groups.flatMap(({ rows }) => rows);
       const moving = new Set(sorted);
+      const next = [...current.filter((row) => !moving.has(row)), ...sorted];
+      // Safari looks at all rows again for each one that moves, which takes a long table seconds.
+      // Out and in together, it does that once.
+      if (remember && next.length > 200 && !(body as { moveBefore?: unknown }).moveBefore) {
+        const all = [...new Set<Node>([...next, ...body.childNodes])];
+        body.replaceChildren();
+        for (const node of all) moves.set(body.appendChild(node), 2);
+        continue;
+      }
       let place = body.firstElementChild;
       // Rows without a place of their own stay in front. Of the others only the ones that are not
       // where they belong move, because a long table is slow to lay out again.
-      for (const row of [...current.filter((row) => !moving.has(row)), ...sorted]) {
+      for (const row of next) {
         // The one that stands here belongs further down, and moves when it is its turn.
         if (row !== place && place?.nextElementSibling === row) place = row;
         if (row === place) place = place.nextElementSibling;
@@ -369,7 +378,9 @@ export function enhanceTable(table: HTMLTableElement) {
     let from: number;
     const way = rtl() ? -1 : 1;
     const drag = new AbortController();
-    const options = { signal: AbortSignal.any([drag.signal, signal]) };
+    const options = { signal: drag.signal };
+    // Safari forgets what AbortSignal.any() returns, and the column would stay with the pointer.
+    signal.addEventListener('abort', () => drag.abort(), options);
     moved = false;
     grip.setPointerCapture(event.pointerId);
     grip.style.setProperty('--_through', table.offsetHeight + 'px');

@@ -7,11 +7,13 @@ export function enhanceNavbar(nav: HTMLElement) {
   if (!trigger) return () => {};
   nav.dataset.enhanced = '';
   const links = nav.querySelector<HTMLElement>(':scope > [data-part="links"]');
-  let room: Animation | undefined;
+  const life = new AbortController();
+  const { signal } = life;
+  let moves: Animation[] = [];
 
   function rest() {
-    room?.cancel();
-    room = undefined;
+    for (const move of moves) move.cancel();
+    moves = [];
     nav.removeAttribute('data-moving');
     if (links) links.inert = false;
   }
@@ -27,8 +29,18 @@ export function enhanceNavbar(nav: HTMLElement) {
     if (atOnce || !duration || from === to || !links || !nav.animate) return;
     nav.setAttribute('data-moving', '');
     links.inert = !open;
-    room = play(nav, { blockSize: [from, to] }, duration, curveOf(style, 'ease-settle'));
-    room.onfinish = rest;
+    moves = [
+      play(nav, { blockSize: [from, to] }, duration, curveOf(style, 'ease-settle')),
+      // No transition: the links were gone for a moment, while the closed bar was measured.
+      play(
+        links,
+        { opacity: open ? [0, 1] : [1, 0] },
+        timeOf(style.transitionDuration, 1),
+        curveOf(style, 'ease'),
+        { fill: 'both' },
+      ),
+    ];
+    moves[0].onfinish = rest;
   }
   function toggle() {
     // Safari does not focus a button after pointer activation. Keep Escape scoped to this nav.
@@ -55,13 +67,11 @@ export function enhanceNavbar(nav: HTMLElement) {
       trigger.focus();
     }
   }
-  trigger.addEventListener('click', toggle);
-  nav.addEventListener('click', follow);
-  nav.addEventListener('keydown', escape);
+  trigger.addEventListener('click', toggle, { signal });
+  nav.addEventListener('click', follow, { signal });
+  nav.addEventListener('keydown', escape, { signal });
   return () => {
-    trigger.removeEventListener('click', toggle);
-    nav.removeEventListener('click', follow);
-    nav.removeEventListener('keydown', escape);
+    life.abort();
     rest();
     delete nav.dataset.enhanced;
   };

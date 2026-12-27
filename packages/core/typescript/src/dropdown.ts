@@ -175,6 +175,8 @@ export function enhanceDropdown(root: HTMLElement) {
           ? event.key === 'Escape' &&
             !event.defaultPrevented &&
             !composing(event) &&
+            // One that is open in this panel has the first one.
+            !surface.querySelector('[data-unfolded], :popover-open') &&
             (isMine as ReturnType<typeof followKeys>)(event)
           : answersEscape(event, root, panel()!);
         if (!mine) return;

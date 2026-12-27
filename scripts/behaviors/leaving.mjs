@@ -151,10 +151,144 @@ async function answersLate(page, expect, name, selector) {
   }
 }
 
+/** What somebody has closed is closed, also while it can still be seen. */
+async function isOver(page, expect) {
+  const surface = page.locator('#one');
+  const save = surface.getByRole('button', { name: 'Save' });
+  await press(page, 'Open one');
+  await arrived(surface);
+  await page.evaluate(() => {
+    window.pressed = 0;
+    const [button] = document.querySelectorAll('#one form button, #one [data-popover-close]');
+    button.addEventListener('click', () => window.pressed++);
+  });
+  // So slow that the button is still under the pointer when that comes down again.
+  await pace(surface, '60s');
+  const button = (await save.count()) ? save : surface.getByRole('button', { name: 'Close' });
+  const { x, y, width, height } = await button.boundingBox();
+  for (let count = 0; count < 2; count++) await page.mouse.click(x + width / 2, y + height / 2);
+  await expect(surface).toHaveAttribute('data-leaving');
+  expect(await page.evaluate(() => window.pressed), 'pressed twice').toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(surface).toBeHidden();
+  await pace(surface, '');
+  await forget(page);
+}
+
+/** A page can refuse with the event of the browser, and listen for that after the library does. */
+async function canRefuse(page, expect) {
+  const surface = page.locator('#one');
+  await press(page, 'Open one');
+  await arrived(surface);
+  await surface.evaluate((element) => {
+    window.refused = 0;
+    window.refuse = (event) => {
+      event.preventDefault();
+      window.refused++;
+    };
+    element.addEventListener('cancel', window.refuse);
+  });
+  await outside(page);
+  await expect.poll(() => page.evaluate(() => window.refused)).toBe(1);
+  await expect(surface).not.toHaveAttribute('data-leaving');
+  await expect(surface).toHaveJSProperty('open', true);
+  await surface.evaluate((element) => element.removeEventListener('cancel', window.refuse));
+  await outside(page);
+  await expect(surface).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.seen.at(-1))).toBe('closed outside');
+  await forget(page);
+}
+
+const steps = `
+  const [step, go] = useState(0);
+  return <>
+    <Button type="button" onClick={() => go(1)}>Start</Button>
+    <Dialog title="First" layout="sheet" open={step === 1} onOpenChange={() => go(0)}>
+      <Button type="button" onClick={() => go(2)}>Next</Button>
+    </Dialog>
+    <Dialog title="Second" layout="sheet" open={step === 2} onOpenChange={() => go(0)}>
+      <Input aria-label="Name" />
+      <Button type="button" onClick={() => go(1)}>Back</Button>
+    </Dialog>
+  </>;`;
+
+/** One sheet takes the place of another, which closes a moment later and leaves the focus alone. */
+async function takesTurns(page, expect) {
+  await mount({ page }, steps);
+  const field = page.getByRole('textbox', { name: 'Name' });
+  const [first, second] = [page.locator('dialog').first(), page.locator('dialog').last()];
+  await press(page, 'Start');
+  for (const isBack of [false, true]) {
+    if (isBack) {
+      await press(page, 'Back');
+      await expect(second).toBeHidden();
+    }
+    await arrived(first);
+    await press(page, 'Next');
+    await expect(first).toBeHidden();
+    await expect(field, isBack ? 'once more' : 'the first time').toBeFocused();
+  }
+  await page.keyboard.press('Escape');
+  await expect(second).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
+}
+
+/** The page goes out of sight before the sheet does. When it is back, that stays closed. */
+async function staysClosed(page, expect) {
+  await mount(
+    { page },
+    `const [away, setAway] = useState(false);
+     window.go = (next) => change(() => setAway(next));
+     return keep(away,
+       <Dialog title="Menu" layout="sheet" trigger="Menu" id="one"
+         onOpenChange={(open, { reason }) => said.push(open + ' ' + reason)}>
+         <DialogClose>Orders</DialogClose>
+       </Dialog>);`,
+    `import { Activity } from 'react';
+     const keep = (away, page) => <Activity mode={away ? 'hidden' : 'visible'}>{page}</Activity>;`,
+  );
+  const surface = page.locator('#one');
+  await press(page, 'Menu');
+  await arrived(surface);
+  await pace(surface, '60s');
+  await press(page, 'Orders');
+  await expect(surface).toHaveAttribute('data-leaving');
+  await page.evaluate(() => window.go(true));
+  await expect(surface).toHaveJSProperty('open', false);
+  await page.evaluate(() => window.go(false));
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+  await expect(surface).toHaveJSProperty('open', false);
+  expect(await said(page)).toEqual(['true trigger', 'false close']);
+}
+
+/** The page closes a dialog and not the one inside it, which can still be seen and used. */
+async function keepsInner(page, expect) {
+  await mount(
+    { page },
+    `const [open, setOpen] = useState(true);
+     return <Dialog title="Order" open={open} onOpenChange={setOpen} id="outer">
+       <Dialog title="Discount" trigger="Discount" id="inner">
+         <Button type="button" onClick={() => setOpen(false)}>Save the order</Button>
+       </Dialog>
+     </Dialog>;`,
+  );
+  const [outer, inner] = [page.locator('#outer'), page.locator('#inner')];
+  await press(page, 'Discount');
+  await press(page, 'Save the order');
+  await expect(outer).toHaveJSProperty('open', false);
+  await arrived(outer);
+  await expect(inner).toBeInViewport({ ratio: 0.99 });
+  await inner.getByRole('button', { name: 'Close dialog' }).click();
+  await expect(inner).toBeHidden();
+  await expect(outer).toBeHidden();
+}
+
 export const fixture = true;
 export default {
   dialog: async ({ page, mode, expect }) => {
     if (mode === 'React') {
+      await keepsInner(page, expect);
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await mount({ page }, scene);
       await answersLate(page, expect, 'Open one', '#one');
@@ -173,7 +307,9 @@ export default {
         await arrived(page.locator('#one'));
         await press(page, 'Done');
         await saw(page, expect, ['out', 'closed undefined']);
-        return expect(await said(page)).toEqual(['dialog escape', 'dialog outside']);
+        expect(await said(page)).toEqual(['dialog escape', 'dialog outside']);
+        await takesTurns(page, expect);
+        return staysClosed(page, expect);
       }
       await plain(page, sheet('one', sheet('two')), { origin });
       await follow(page);
@@ -192,6 +328,8 @@ export default {
       await expect.poll(() => page.evaluate(() => window.seen.at(-1))).toMatch(/^closed/);
       await forget(page);
       await changesItsMind(page, expect);
+      await isOver(page, expect);
+      await canRefuse(page, expect);
 
       // What it covers comes back while it leaves, and so does a message for the page.
       await press(page, 'Open one');
@@ -256,6 +394,7 @@ export default {
       await follow(page);
       await leaves(page, expect, ways);
       await changesItsMind(page, expect);
+      await isOver(page, expect);
 
       await plain(page, panel, { origin });
       await follow(page);
@@ -264,6 +403,7 @@ export default {
       // The browser asks nobody about a press outside.
       await leaves(page, expect, { ...ways, trigger }, ['outside']);
       await changesItsMind(page, expect);
+      await isOver(page, expect);
       await expect(surface, 'as the page wrote it').toHaveJSProperty('popover', 'auto');
       // A finger that scrolls the page has not tapped it.
       await trigger();

@@ -1,4 +1,5 @@
 import { glyph } from '../advanced-forms/shared.js';
+import { byKey } from '../by-key.js';
 import { made, startWith } from '../enhance.js';
 import { focusedIn } from '../focus.js';
 import { isLate } from '../late.js';
@@ -66,6 +67,7 @@ export function enhanceGallery(root: HTMLElement) {
     const all = boxes();
     const values = all.filter((box) => box.checked).map((box) => box.value);
     const bar = root.querySelector<HTMLElement>(':scope > [data-part="selection"]');
+    bar?.toggleAttribute('data-instant', byKey());
     // Safari does not tell the bar when the last item is unchecked, or leaves the page.
     bar?.toggleAttribute('data-empty', !values.length);
     root.toggleAttribute('data-choosing', values.length > 0);

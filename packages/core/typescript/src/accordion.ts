@@ -41,10 +41,13 @@ export function enhanceAccordion(root: HTMLElement) {
       const stays = (other: HTMLDetailsElement) =>
         other.open && !(next && group && other.getAttribute('name') === group);
       const open = items().filter((other) => (other === item ? next : stays(other)));
-      if (!send('fui:before-accordion-change', item, next, open.map(valueOf), true))
-        return event.preventDefault();
+      // Before it is announced, because an app that keeps the state changes it by itself.
       followInput(root);
+      // Only what a link opens has to be there at once. This one a person opens.
+      item.toggleAttribute('data-pressed', next);
       if (!byKey()) pressSection(item);
+      if (!send('fui:before-accordion-change', item, next, open.map(valueOf), true))
+        event.preventDefault();
     },
     { signal },
   );
@@ -54,6 +57,7 @@ export function enhanceAccordion(root: HTMLElement) {
       const { target: item } = event as ToggleEvent & { target: HTMLDetailsElement };
       if (item.parentElement !== root || !item.matches('details')) return;
       if (item.open) doneClosing(item);
+      else item.removeAttribute('data-pressed');
       const open = items().filter((other) => other.open);
       send('fui:accordion-change', item, item.open, open.map(valueOf), false);
     },

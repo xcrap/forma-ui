@@ -48,7 +48,9 @@ export function useOpenState(
     }
     function after(event: FormaEventMap['fui:open-change']) {
       const { open: next, reason } = event.detail;
-      if (event.target !== element || next === expected.current || away.current) return;
+      if (event.target !== element || next === expected.current) return;
+      // With a reason it had closed before that, and was only still on its way out in Safari.
+      if (away.current && !reason) return;
       if (!controlled) expected.current = next;
       onOpenChange?.(next, { reason });
       // The browser or a script got there first. Put it back unless the parent agrees.
@@ -75,11 +77,11 @@ export function useOpenState(
       apply(expected.current);
     }
     return () => {
-      left.current = expected.current;
       // What closes on its way out is nobody's request.
       away.current = true;
       // Now, because the next page may want the focus before the other effects of this one run.
       target.current?.dispatchEvent(new Event('fui:put-away'));
+      left.current = expected.current;
     };
   }, []);
   useEffect(() => {

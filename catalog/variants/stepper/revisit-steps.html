@@ -147,8 +147,11 @@
 
   flow.addEventListener('click', (event) => {
     const button = event.target.closest('button');
-    if (button === back) go(at - 1);
-    else if (button === next && at === steps.length) {
+    if (button === back) {
+      go(at - 1);
+      // A button that is switched off cannot keep the focus.
+      if (back.disabled) next.focus();
+    } else if (button === next && at === steps.length) {
       reached = 0;
       go(0);
     } else if (button === next) go(at + 1);

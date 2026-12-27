@@ -313,19 +313,31 @@ async function checkSettles({ page, mode, example, expect }) {
         .first()
         .evaluate((element) => (element.style.inlineSize = '20rem'));
     const trigger = root.locator(opener).first();
-    if (how === 'hover') await trigger.hover();
-    else await trigger.click({ button: how === 'right' ? 'right' : 'left' });
-    // A tip lives at the end of the page, outside its example.
-    const body = root.locator('xpath=ancestor::body');
-    const open = body.locator(surface).filter({ visible: true }).first();
-    await expect(open, id + ' opens').toBeVisible();
-    const settled = await open.evaluate((element) =>
-      Promise.race([
-        Promise.all(element.getAnimations().map(({ finished }) => finished)).then(() => true),
-        new Promise((done) => setTimeout(done, 1000, false)),
-      ]),
+    // A tip lives at the end of the page, outside its example. The page itself waits for the
+    // surface: a message can be gone again before a busy machine asks for it.
+    const settling = root.locator('xpath=ancestor::body').evaluate(
+      async (body, [surface, patience]) => {
+        const pause = (time) => new Promise((done) => setTimeout(done, time));
+        const find = () =>
+          [...body.querySelectorAll(surface)].find((element) =>
+            element.checkVisibility({ visibilityProperty: true }),
+          );
+        const until = performance.now() + patience;
+        while (!find() && performance.now() < until) await pause(20);
+        const open = find();
+        if (!open) return 'closed';
+        const rest = Promise.allSettled(open.getAnimations().map(({ finished }) => finished));
+        return Promise.race([rest.then(() => 'still'), pause(1000).then(() => 'endless')]);
+      },
+      [surface, patience],
     );
-    if (!settled) endless.push(id + '/' + slug);
+    const act = () =>
+      how === 'hover'
+        ? trigger.hover()
+        : trigger.click({ button: how === 'right' ? 'right' : 'left' });
+    const [state] = await Promise.all([settling, act()]);
+    expect(state, id + ' opens').not.toBe('closed');
+    if (state === 'endless') endless.push(id + '/' + slug);
     // Nothing that is open may cover the next page.
     await page.mouse.move(2, 2);
     await page.keyboard.press('Escape');

@@ -110,9 +110,13 @@ export function countryOf(number: string, current?: Plan, list = [...plans.value
  */
 export function figuresOf(text: string) {
   const figures = text
-    .replace(/[\u0660-\u0669\u06f0-\u06f9\uff10-\uff19]/g, (figure) =>
-      String(figure.charCodeAt(0) & 15),
-    )
+    .replace(/\p{Nd}/gu, (figure) => {
+      const at = figure.codePointAt(0)!;
+      // Every script has its ten in one row, and rows can follow each other without a gap.
+      let zero = at;
+      while (/\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero--;
+      return String((at - zero) % 10);
+    })
     .replace(/^\s*tel:/i, '')
     .replace(/[\s().\-/\u2010-\u2015\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/^\uff0b/, '+');

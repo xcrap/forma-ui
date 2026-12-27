@@ -66,6 +66,12 @@ export function enableTrackDrag(
     const a = -distance;
     const b = velocity * 1000 + RATE * a;
     const step = (now: number) => {
+      // Somebody has pressed a button on the way, and the browser goes there.
+      if (!track.hasAttribute('data-free')) {
+        frame = undefined;
+        pull(0);
+        return;
+      }
       const time = Math.max(0, now - began) / 1000;
       const fade = Math.exp(-RATE * time);
       const left = (a + b * time) * fade;
@@ -98,6 +104,8 @@ export function enableTrackDrag(
     const [first, last] = [recent[0], recent.at(-1)];
     const span = last && last.time - first.time;
     const velocity = span! > 0 ? (first.x - last!.x) / span! : 0;
+    // Where to go is measured without the pull. The glide puts it back before anybody sees that.
+    pull(0);
     const { distance } = land(from, event.type === 'pointerup' ? velocity * REACH : 0);
     if (!isStill(track)) return glide(distance, velocity, shift);
     track.scrollLeft += distance;

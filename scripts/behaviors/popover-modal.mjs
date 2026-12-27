@@ -93,6 +93,40 @@ async function swipeAway(phone, expect) {
   await expect(sheet).toHaveJSProperty('style.translate', '');
 }
 
+/** Let go too early it goes back. A finger that stops it there may rest before it pulls again. */
+async function catchIt(phone, expect) {
+  const sheet = phone.locator('dialog');
+  await phone.locator('#invoker').tap();
+  await expect(sheet).toBeVisible();
+  const settled = () =>
+    sheet.evaluate((element) =>
+      Promise.all(element.getAnimations().map(({ finished }) => finished)),
+    );
+  await settled();
+  await swipe(sheet, { y: 50, rest: 150 });
+  const moved = await sheet.evaluate(async (element) => {
+    const top = () => element.getBoundingClientRect().top;
+    const send = (type, clientY) => {
+      const touch = { identifier: 1, target: element, clientX: 20, clientY };
+      const touches = type === 'touchend' ? [] : [touch];
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      element.dispatchEvent(Object.assign(event, { touches, changedTouches: [touch] }));
+    };
+    const low = innerHeight - 20;
+    send('touchstart', low);
+    await Promise.all(element.getAnimations().map(({ finished }) => finished));
+    const rest = top();
+    send('touchmove', low + 10);
+    const moved = top() - rest;
+    send('touchend', low + 10);
+    return moved;
+  });
+  expect(Math.round(moved), 'as far as the finger').toBe(10);
+  await settled();
+  await phone.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+}
+
 async function keptOpen(page, expect) {
   const root = await mount(
     { page },
@@ -148,6 +182,7 @@ export default {
       await swipeAway(phone, expect);
       expect(await said(phone)).toEqual(['trigger', 'swipe']);
       await expect(root.locator('#invoker')).toBeFocused();
+      await catchIt(phone, expect);
     }),
   ),
   async popover({ page, mode, expect }) {

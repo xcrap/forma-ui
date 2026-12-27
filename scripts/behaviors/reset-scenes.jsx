@@ -586,8 +586,9 @@ window.namesOf = (id) =>
 
 /** What a person sees, what the form would send, and what the page holds. */
 window.look = async () => {
-  // The behaviors look at a form after it has been reset, and the editor loads on demand.
-  await new Promise((done) => setTimeout(done, 20));
+  // The behaviors look at a form after it has been reset, and at the size of a row after a frame,
+  // which a busy machine draws late. The editor loads on demand.
+  await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 20)));
   for (
     let tries = 0;
     tries < 100 && document.querySelector('form [data-fui="editor"]:not(:has(.ProseMirror))');

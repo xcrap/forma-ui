@@ -140,7 +140,7 @@ const letCopy = (page) =>
   });
 
 /** The same in both languages: three sources, the answer, and what happens without permission. */
-async function checkCopying({ page, expect, assert }, scope) {
+async function checkCopying({ page, mode, expect, assert }, scope) {
   await letCopy(page);
   const button = (name) => scope.getByRole('button', { name, exact: true });
   const { width } = await button('Copy code').boundingBox();
@@ -148,10 +148,31 @@ async function checkCopying({ page, expect, assert }, scope) {
   await expect(button('Copy code')).toHaveAttribute('data-tick', 'on');
   assert.equal((await button('Copy code').boundingBox()).width, width);
   await expect(page.getByRole('status').getByText('Copied')).toHaveCount(1);
-  await button('Copy address').click();
+  // Pressed again while the tick is there, it keeps the place and the size of the icon.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const sizes = await button('Copy address').evaluate(async (node) => {
+    const seen = [];
+    for (let press = 1; press < 3; press++) {
+      node.click();
+      do await new Promise(requestAnimationFrame);
+      while (copies.length <= press || node.dataset.tick !== 'on');
+      seen.push(node.style.getPropertyValue('--_tick-size'));
+      // The icon has made room by then.
+      await Promise.all(node.getAnimations({ subtree: true }).map(({ finished }) => finished));
+    }
+    return seen;
+  });
+  if (mode === 'HTML') expect(sizes[0]).toMatch(/px$/);
+  expect(sizes[1]).toBe(sizes[0]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await button('Copy API key').click();
   await expect(button('Copy API key')).toHaveAttribute('data-tick', 'on');
-  expect(await page.evaluate(() => copies)).toEqual(['edition-12', 'example.com/tide', 'key_1']);
+  expect(await page.evaluate(() => copies)).toEqual([
+    'edition-12',
+    'example.com/tide',
+    'example.com/tide',
+    'key_1',
+  ]);
   expect(await page.evaluate(() => told[0])).toEqual({ text: 'edition-12', copied: true });
   await expect(button('Copy code'), 'the tick leaves again').not.toHaveAttribute('data-tick');
 

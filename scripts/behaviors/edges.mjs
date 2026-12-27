@@ -177,6 +177,21 @@ async function shapesOf({ page: catalog, expect }, name, markup) {
   return after;
 }
 
+/** Safari clears its memory now and then, and must not lose the end of a drag with it. */
+const clearMemory = (page) =>
+  page.evaluate(async () => {
+    for (let turn = 0; turn < 60; turn++) {
+      new Array(200_000).fill(turn);
+      if (turn % 10 === 0) await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+  });
+
+/** What only Safari got wrong is checked there as well. */
+const alsoInWebKit = (run) => async (tools) => {
+  await run(tools);
+  await inWebKit(tools.page, (page, origin) => run({ ...tools, page, origin }));
+};
+
 const checks = {
   editor: {
     'takes the mark of an open link with it': async ({ page, expect, assert }) => {
@@ -430,6 +445,52 @@ const checks = {
       } finally {
         await context.close();
       }
+    },
+    'stays as tall as it is when it goes while it grows': async ({ page, expect }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await plain(page, region);
+      const seen = await page.evaluate(async () => {
+        const { notify } = await import('/forma/src/index.js');
+        const host = document.querySelector('#region');
+        notify(host, 'Above', { duration: 0 });
+        const growing = notify(host, 'Sending', { duration: 0 });
+        const [above, toast] = host.children;
+        for (const move of document.getAnimations()) move.finish();
+        // So slow that nothing gets anywhere by itself.
+        host.style.setProperty('--fui-duration-fast', '60s');
+        host.style.setProperty('--fui-duration-slow', '60s');
+        toast.style.transitionDuration = '60s';
+        growing.update('It says much more now, '.repeat(12), { duration: 0 });
+        const growth = toast
+          .getAnimations()
+          .find(({ effect }) => effect.getKeyframes().some((frame) => 'blockSize' in frame));
+        growth.currentTime = growth.effect.getComputedTiming().duration / 10;
+        const look = () => [toast.offsetHeight, above.getBoundingClientRect().top];
+        const before = look();
+        growing();
+        return [before, look()];
+      });
+      const [before, after] = seen;
+      expect(Math.abs(after[0] - before[0]), 'its height: ' + seen).toBeLessThan(3);
+      expect(Math.abs(after[1] - before[1]), 'the one above: ' + seen).toBeLessThan(3);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+    },
+    'lets the others go on once one was closed with the mouse': async ({ page, expect }) => {
+      await plain(page, region);
+      await notify(page, ['One'], ['Two']);
+      const host = page.locator('#region');
+      await page.getByRole('button', { name: 'Dismiss notification' }).first().click();
+      await expect(host.locator('[data-fui="toast"]')).toHaveCount(1);
+      await page.mouse.move(5, 5);
+      await expect(host, 'nobody looks at them any more').not.toHaveAttribute('data-expanded');
+      // Somebody with a keyboard goes on from the next one, and that waits.
+      await notify(page, ['Three']);
+      const first = page.getByRole('button', { name: 'Dismiss notification' }).first();
+      await first.focus();
+      await first.press('Enter');
+      await expect(host.locator('[data-fui="toast"]')).toHaveCount(1);
+      await expect(host.getByRole('button')).toBeFocused();
+      await expect(host).toHaveAttribute('data-expanded');
     },
     'says that a message has gone with its region': async ({ page, expect, assert }) => {
       await plain(page, region);
@@ -809,6 +870,25 @@ const checks = {
       );
       assert.ok(await widths());
     },
+    'a column stays as wide as it was let go': async ({ page, assert }) => {
+      await plain(
+        page,
+        '<table data-fui="table" data-resizable><thead><tr><th>Name</th><th>Words</th></tr></thead>' +
+          '<tbody><tr><td>Harbor</td><td>1,200</td></tr></tbody></table>',
+      );
+      const grip = page.getByRole('separator', { name: 'Name' });
+      const width = () => grip.evaluate((node) => node.parentElement.offsetWidth);
+      const box = await grip.boundingBox();
+      const go = (x) => page.mouse.move(box.x + box.width / 2 + x, box.y + box.height / 2);
+      await go(0);
+      await page.mouse.down();
+      await go(40);
+      await clearMemory(page);
+      await page.mouse.up();
+      const before = await width();
+      for (const x of [60, 90, 120]) await go(x);
+      assert.equal(await width(), before);
+    },
     'a column directly in the frame follows every resize in Safari': ({ page, assert }) =>
       inWebKit(page, async (page, origin) => {
         await plain(
@@ -1061,6 +1141,32 @@ const checks = {
     },
   },
   tooltip: {
+    'the mouse that closes a dialog shows no hint': alsoInWebKit(
+      async ({ page, origin, expect }) => {
+        await plain(
+          page,
+          `<span data-fui="tooltip"><button type="button" interestfor="tip" aria-describedby="tip"
+             data-dialog-open="ask">Rename</button><span role="tooltip" id="tip" popover="hint">Words</span></span>
+           <dialog id="ask" data-fui="dialog" aria-label="Rename"><input data-fui="input" aria-label="Name">
+             <button type="button" data-dialog-close>Save</button></dialog>`,
+          { origin },
+        );
+        const opener = page.locator('[interestfor]');
+        const tip = page.locator('#tip');
+        await opener.click();
+        await page.getByRole('textbox').fill('Atlantic');
+        await page.getByRole('button', { name: 'Save' }).click();
+        await expect(page.locator('#ask')).toBeHidden();
+        await expect(opener).toBeFocused();
+        await page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+        await expect(tip).toBeHidden();
+        // With a key it does.
+        await opener.press('Enter');
+        await expect(page.locator('#ask')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(tip).toBeVisible();
+      },
+    ),
     'a touch that is taken away does not cost the next tap': async ({ page, expect, assert }) => {
       await plain(
         page,
@@ -1132,6 +1238,27 @@ const checks = {
       assert.equal(values.second[0], values.first, 'the second finger moves nothing of the first');
       assert.ok(Math.abs(values.last[0] - 30) < 4, 'the first one still holds its thumb');
     },
+    'a thumb stays where it was let go': alsoInWebKit(async ({ page, origin, assert }) => {
+      await plain(
+        page,
+        '<fieldset data-fui="slider" data-range><legend>Price</legend><div data-part="control">' +
+          '<input type="range" aria-label="Lowest" value="20"><input type="range" aria-label="Highest" value="60"></div></fieldset>',
+        { origin },
+      );
+      const track = page.locator('[data-part="control"]');
+      const { x, y, width, height } = await track.boundingBox();
+      const go = (share) => page.mouse.move(x + width * share, y + height / 2);
+      const read = () => track.locator('input').evaluateAll((all) => all.map(({ value }) => value));
+      await go(0.9);
+      await page.mouse.down();
+      await clearMemory(page);
+      await page.mouse.up();
+      const before = await read();
+      assert.equal(before[0], '20');
+      assert.ok(before[1] > 85);
+      for (const share of [0.8, 0.6, 0.4]) await go(share);
+      assert.deepEqual(await read(), before);
+    }),
   },
   'filter-bar': {
     'the clear button of one field leaves the others alone': async ({ page, expect }) => {
@@ -1259,6 +1386,175 @@ const checks = {
         .dispatchEvent('fui:refresh', {}, { strict: true });
       await expect(day).toBeFocused();
     },
+    'stays at the month whose prices arrive': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<div data-fui="calendar"><div data-part="fields"><div><label for="day">Day</label>' +
+          '<input data-fui="input" type="date" id="day" value="2027-01-15"></div></div><div data-part="month"></div>' +
+          '<ul data-part="day-notes"></ul></div>',
+      );
+      const root = page.locator('[data-fui="calendar"]');
+      const title = page.locator('[data-part="month-title"]');
+      await page.locator('[data-part="next"]').click();
+      await expect(title).toHaveText('February 2027');
+      await root.evaluate((root) => {
+        root.querySelector('[data-part="day-notes"]').innerHTML =
+          '<li data-date="2027-02-10" data-short="€9">Low season</li>';
+        root.dispatchEvent(new Event('fui:refresh'));
+      });
+      await expect(page.locator('button[data-date="2027-02-10"]')).toContainText('€9');
+      await expect(title).toHaveText('February 2027');
+      // Another day from the page is still shown.
+      await root.evaluate((root) => {
+        root.querySelector('input').value = '2027-06-03';
+        root.dispatchEvent(new Event('fui:refresh'));
+      });
+      await expect(title).toHaveText('June 2027');
+    },
+    'a press on a day that is out of reach leaves the stay as it is': alsoInWebKit(
+      async ({ page, origin, expect }) => {
+        await plain(
+          page,
+          '<div data-fui="calendar" data-range="nights" data-min-days="2" data-max-days="12"><div data-part="fields">' +
+            '<div><label for="from">From</label><input data-fui="input" type="date" id="from" value="2027-11-10"></div>' +
+            '<div><label for="to">To</label><input data-fui="input" type="date" id="to" value="2027-11-14"></div>' +
+            '</div><div data-part="month"></div></div>',
+          { origin },
+        );
+        await page.locator('#to').focus();
+        // The days are drawn again as the field is left, and Safari leaves it with the press.
+        await page.locator('button[data-date="2027-11-27"]').click({ force: true });
+        await expect(page.locator('#from')).toHaveValue('2027-11-10');
+        await expect(page.locator('#to')).toHaveValue('2027-11-14');
+      },
+    ),
+    'to the page the focus never leaves a picker that opens': alsoInWebKit(
+      async ({ page, origin, expect }) => {
+        await plain(
+          page,
+          '<div id="cell"><div data-fui="date-picker"><label for="day">Day</label>' +
+            '<input data-fui="input" type="date" id="day" value="2027-11-25"></div></div>',
+          { origin },
+        );
+        await page.evaluate(() => {
+          const cell = document.querySelector('#cell');
+          window.left = 0;
+          cell.addEventListener('focusout', (event) => {
+            if (!cell.contains(event.relatedTarget)) window.left++;
+          });
+        });
+        await page.locator('[data-part="calendar-trigger"]').focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('button[data-date="2027-11-25"]')).toBeFocused();
+        expect(await page.evaluate(() => window.left)).toBe(0);
+      },
+    ),
+    'takes the first press on a day after a form that was not complete': alsoInWebKit(
+      async ({ page, origin, expect }) => {
+        await plain(
+          page,
+          '<form><div data-fui="calendar" data-min-days="2"><div data-part="fields">' +
+            '<div><label for="from">From</label><input data-fui="input" type="date" id="from" value="2027-02-02"></div>' +
+            '<div><label for="to">To</label><input data-fui="input" type="date" id="to" required></div>' +
+            '</div><div data-part="month"></div></div><button>Send</button></form>',
+          { origin },
+        );
+        // The browser puts the focus in the field that is missing, and Safari tells nobody.
+        await page.getByRole('button', { name: 'Send' }).click();
+        await expect(page.locator('#to')).toBeFocused();
+        await page.locator('button[data-date="2027-02-09"]').click();
+        await expect(page.locator('#to')).toHaveValue('2027-02-09');
+      },
+    ),
+    'writes the years as it writes the days': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<div data-fui="calendar" lang="ar-EG"><div data-part="fields"><div><label for="day">Day</label>' +
+          '<input data-fui="input" type="date" id="day" value="2027-01-15"></div></div><div data-part="month"></div></div>',
+      );
+      await page.locator('[data-part="month-title"]').click();
+      await expect(page.locator('[data-unit="year"] [aria-pressed="true"]')).toHaveText('٢٠٢٧');
+    },
+    'begins at today on a page that has been open for weeks': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<div data-fui="date-picker"><div data-part="fields"><div><label for="day">Day</label>' +
+          '<input data-fui="input" type="date" id="day"></div></div></div>',
+      );
+      await page.evaluate(() => {
+        const Real = Date;
+        const now = () => Real.UTC(2031, 4, 20, 12);
+        window.Date = class extends Real {
+          constructor(...parts) {
+            super(...(parts.length ? parts : [now()]));
+          }
+          static now = now;
+        };
+      });
+      await page.locator('[data-part="calendar-trigger"]').click();
+      await expect(page.locator('button[data-date="2031-05-20"]')).toBeFocused();
+    },
+  },
+  'time-picker': {
+    'a night shift goes on after midnight': async ({ page, expect }) => {
+      const field = (id, more = '') =>
+        `<div data-fui="time-picker" data-format="iso"><div data-part="fields"><div><label for="${id}">${id}</label>` +
+        `<input data-fui="input" type="time" id="${id}" min="22:00" max="06:00" value="02:00" ${more}></div></div></div>`;
+      await plain(page, field('Shift') + field('Break', 'step="1800"'));
+      const [shift, pause] = await page.locator('[data-fui="time-picker"]').all();
+      await shift.locator('[data-part="calendar-trigger"]').click();
+      await shift.locator('[data-unit="minute"]').getByText('30', { exact: true }).click();
+      await expect(page.locator('#Shift')).toHaveValue('02:30');
+      await page.keyboard.press('Escape');
+      await pause.locator('[data-part="calendar-trigger"]').click();
+      await expect(pause.getByRole('button', { name: '02:00', exact: true })).toBeFocused();
+    },
+  },
+  'phone-input': {
+    'reads the figures of every script': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<form><div data-fui="phone-input" data-country="IN"><input data-fui="input" type="tel" name="phone" aria-label="Phone"></div></form>',
+      );
+      const phone = page.getByRole('textbox', { name: 'Phone' });
+      for (const text of ['९८७६५४३२१०', '৯৮৭৬৫৪৩২১০', '٩٨٧٦٥٤٣٢١٠', '９８７６５４３２１０']) {
+        await phone.fill(text);
+        await phone.blur();
+        await expect(phone).toHaveValue('98765 43210');
+        await expect
+          .poll(() => page.evaluate(() => new FormData(document.forms[0]).get('phone')))
+          .toBe('+919876543210');
+        await phone.fill('');
+      }
+      // Bold and other figures that people copy from a profile. They follow each other without a gap.
+      await page.locator('[data-fui="phone-input"]').evaluate((root) => {
+        const figures = [...'9876543210'].map(Number);
+        const from = (zero) => String.fromCodePoint(...figures.map((figure) => zero + figure));
+        root.dataset.bold = [0x1d7ce, 0x1d7d8, 0x1d7e2, 0x1d7ec, 0x1d7f6].map(from).join();
+      });
+      const bold = await page.locator('[data-fui="phone-input"]').getAttribute('data-bold');
+      for (const text of bold.split(',')) {
+        await phone.fill(text);
+        await phone.blur();
+        await expect(phone).toHaveValue('98765 43210');
+        await phone.fill('');
+      }
+    },
+  },
+  'file-upload': {
+    'takes every file where the page accepts all of them': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<div data-fui="file-upload"><div data-part="dropzone"><label for="files">Choose</label>' +
+          '<input type="file" id="files" accept="*/*" multiple></div><ul data-part="files"></ul>' +
+          '<small data-part="status" role="status"></small></div>',
+      );
+      await page.locator('#files').setInputFiles([
+        { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('a') },
+        { name: 'plan.unknown', mimeType: '', buffer: Buffer.from('b') },
+      ]);
+      await expect(page.locator('[data-part="files"] > li')).toHaveCount(2);
+    },
   },
   checkbox: {
     'a fieldset that is off leaves what the box for all of them shows': async (tools) => {
@@ -1336,6 +1632,83 @@ const checks = {
     },
   },
   dialog: {
+    'one that is open in another goes on when the page closes that one': alsoInWebKit(
+      async ({ page, origin, expect }) => {
+        for (const layout of ['', 'data-layout="sheet" closedby="any"']) {
+          await plain(
+            page,
+            `<button type="button" data-dialog-open="outer">Order</button>
+             <dialog data-fui="dialog" ${layout} id="outer" aria-label="Order">
+               <button type="button" data-dialog-open="inner">Discount</button>
+               <dialog data-fui="dialog" closedby="any" id="inner" aria-label="Discount">
+                 <label>Code <input data-fui="input"></label></dialog></dialog>`,
+            { origin },
+          );
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+          await page.getByRole('button', { name: 'Order' }).focus();
+          await page.keyboard.press('Enter');
+          await page.getByRole('button', { name: 'Discount' }).focus();
+          await page.keyboard.press('Enter');
+          const [outer, inner] = [page.locator('#outer'), page.locator('#inner')];
+          await expect(inner).toBeVisible();
+          // Not with a key, so a sheet glides out. Here it needs a minute for that.
+          await outer.evaluate((dialog) => {
+            dialog.style.setProperty('--fui-motion-duration', '60s');
+            dialog.querySelector('dialog').style.setProperty('--fui-motion-duration', '0s');
+            return new Promise((done) =>
+              setTimeout(() => {
+                if (dialog.requestClose) dialog.requestClose();
+                else dialog.close();
+                done();
+              }, 50),
+            );
+          });
+          await inner.getByRole('textbox').click();
+          await expect(inner, 'a press in it is no press outside').toBeVisible();
+          await outer.evaluate((dialog) => dialog.style.removeProperty('--fui-motion-duration'));
+          await page.keyboard.press('Escape');
+          await expect(inner).toBeHidden();
+          await expect(outer).toHaveJSProperty('open', false);
+          await expect(page.getByRole('button', { name: 'Order' })).toBeFocused();
+        }
+      },
+    ),
+    'a page can refuse to close it as often as it wants': alsoInWebKit(
+      async ({ page, origin, expect }) => {
+        const dialog =
+          '<dialog id="ask" data-fui="dialog" closedby="any" aria-label="Sure?"><button>Yes</button></dialog>';
+        const ask = page.locator('#ask');
+        const begin = async (listen) => {
+          await plain(page, dialog, { origin });
+          await ask.evaluate((dialog) => {
+            window.told = [];
+            dialog.addEventListener('fui:open-change', ({ detail }) => told.push(detail.open));
+          });
+          await ask.evaluate(listen);
+          await ask.evaluate((dialog) => dialog.showModal());
+          await ask.getByRole('button').click();
+        };
+        await begin((dialog) => {
+          for (const type of ['cancel', 'fui:before-open-change'])
+            dialog.addEventListener(type, (event) => event.preventDefault());
+        });
+        for (let time = 1; time <= 4; time++) {
+          await page.keyboard.press('Escape');
+          await expect(ask, 'Escape ' + time).toBeVisible();
+        }
+        // One that the page closes by itself is not asked about any more.
+        await begin((dialog) => {
+          dialog.addEventListener('cancel', () => dialog.close('mine'));
+          dialog.addEventListener('fui:before-open-change', ({ detail }) => {
+            if (!detail.open) told.push('asked');
+          });
+        });
+        await page.keyboard.press('Escape');
+        await expect(ask).toBeHidden();
+        await expect.poll(() => page.evaluate(() => window.told.at(-1))).toBe(false);
+        expect(await page.evaluate(() => window.told)).not.toContain('asked');
+      },
+    ),
     'gives the focus back when a page takes it away while it is open': async ({ page, expect }) => {
       for (const opens of ['command="show-modal" commandfor="ask"', 'data-dialog-open="ask"']) {
         await plain(

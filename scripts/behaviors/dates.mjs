@@ -2,6 +2,7 @@ import { engine } from '../engine.mjs';
 import { periods, today } from '../period-cases.mjs';
 import { box, native, scene, sent, write } from './date-text.mjs';
 import { mount } from './pickers.mjs';
+import { inWebKit, plain } from './standards.mjs';
 
 /*
   What happens around the text and the parts of a date: undo, a script that writes, a move to another
@@ -187,6 +188,29 @@ async function passesHiddenButton(tools) {
   await expect(to).not.toHaveAttribute('style');
 }
 
+/** Safari tells of a typed date when its field is left: that is when a key goes on to the days. */
+async function opensAfterTyping({ page, expect }) {
+  const field = `<div data-part="fields"><div><label for="day">Day</label>
+    <input data-fui="input" id="day" type="date" value="2026-11-25"></div></div>`;
+  const run = async (tab, origin) => {
+    for (const html of [
+      `<div data-fui="date-picker">${field}</div>`,
+      `<div data-fui="calendar">${field}<div data-part="month"></div></div>`,
+    ]) {
+      await plain(tab, html, { origin });
+      const day = tab.locator('#day');
+      await day.focus();
+      // Not on the field, because that would focus it again, and Safari then tells of the date.
+      await tab.keyboard.press('ArrowUp');
+      await expect(day).not.toHaveValue('2026-11-25');
+      await tab.keyboard.press('Space');
+      await expect(tab.locator(`[data-date="${await day.inputValue()}"]`)).toBeFocused();
+    }
+  };
+  await run(page);
+  await inWebKit(page, run);
+}
+
 async function dates(tools) {
   const { page, mode } = tools;
   await page.evaluate(() => (document.documentElement.lang = 'en-GB'));
@@ -197,6 +221,7 @@ async function dates(tools) {
   if (mode === 'React') return;
   await movesAlong(tools);
   await readsPeriods(tools);
+  await opensAfterTyping(tools);
 }
 
 export const fixture = true;

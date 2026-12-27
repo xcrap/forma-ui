@@ -98,11 +98,17 @@ export function bindSuggestions(
   let shown = false;
   // The text that the last row offers to add, when the page takes new values.
   let created = '';
-  const flyout = bindFlyout(root, input, panel, () => highlight(-1), {
-    reference,
-    whole: reference !== input,
-    shrinks: true,
-  });
+  const flyout = bindFlyout(
+    root,
+    input,
+    panel,
+    (reason) => {
+      highlight(-1);
+      // Nobody waits any more for what still comes.
+      if (reason === 'escape') note.hidden = true;
+    },
+    { reference, whole: reference !== input, shrinks: true },
+  );
 
   function highlight(index: number, reveal?: boolean) {
     if (index === active) return;
@@ -259,7 +265,11 @@ export function bindSuggestions(
       } else if (event.key === 'Enter' && flyout.isOpen && active >= 0) {
         event.preventDefault();
         choose(active);
-      } else if (event.key === 'Tab') flyout.close();
+        // Without a choice, Enter sends the form, and the answer may come below the field.
+      } else if (event.key === 'Tab' || (event.key === 'Enter' && !event.defaultPrevented)) {
+        flyout.close();
+        note.hidden = true;
+      }
     },
     listen,
   );

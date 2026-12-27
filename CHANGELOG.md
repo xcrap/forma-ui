@@ -1,5 +1,59 @@
 # Forma UI changelog
 
+## 0.6.1 (2026-12-27)
+
+More than forty faults are gone, found in a search through every component. Most of them showed in Safari, with a key at the wrong moment, or while something was still moving.
+
+### Look at these when you update
+
+1. When a page closes a **Dialog** and not the one that is open inside it, the inner one stays in sight and can be used. Before, it was gone from sight and still blocked the page. If you want both to go, close both.
+
+### Tailwind and the fui command
+
+1. The tick of a **Button** with `data-done-tick` now also shows in the smaller stylesheets that `fui` builds from your templates. Before, the word “Done” appeared on the page instead.
+
+### Fixed in components
+
+1. A **Table** or **Item list** you are reading stays still when rows come or go above it. A row whose details arrive while it opens closes without a jump, and what stands below follows when the only row goes.
+2. Sorting a long **Table** no longer holds up Safari for seconds. A column there is as wide as you let it go.
+3. In Safari, a sheet of **Dialog** that takes the place of another one keeps the focus, a page can again refuse to close it with the `cancel` event, and a fast double click on its button counts once.
+4. When a **Dialog** opens another one and closes, the focus goes back to the button of the first once the second one closes too.
+5. A sheet that you catch on its way back no longer jumps when you pull it again.
+6. The tooltip of a button no longer appears in Safari when you close the dialog it opened with the mouse.
+7. The **Command palette** fits into a low window, such as a phone on its side.
+8. The buttons of a **Carousel** also work while its slides still glide after a drag, and its count and dots stay right when fewer slides fit. Slides that you pull past the end come back without a swing to the other side.
+9. A card of a **Kanban** no longer disappears when its lane is taken away just before you let go. Escape puts a dragged card, or a picture in a **Gallery**, back at once.
+10. In the **Gallery viewer**, a picture that you close while it is still loading goes back to its thumbnail without a jump. What a key does there happens at once, and an arrow key while a picture gets smaller leaves it in the middle.
+11. In Chrome, the other messages of a **Toast** region leave in their time again after you have closed one of them with the mouse. One that you dismiss while it grows no longer pushes the others.
+12. A **Banner** or **Callout** at the top of a sticky header closes in its place, without a jump.
+13. An **Accordion** whose sections your page keeps opens and closes at once with a key, and smoothly in Safari. A link to a place inside a closed section opens it and goes there.
+14. A **Dropdown** inside the panel of a **Navbar** menu opens in its place again, and the links of a folded Navbar fade instead of vanishing. There, Escape closes the Dropdown first and the menu around it only the second time.
+15. An open submenu stays beside its row when the page scrolls, and rows that arrive in it stay inside the window. An arrow key that goes to another row closes the submenu that the mouse opened.
+16. The arrow keys go on working in a menu when the row with the focus goes away.
+17. The list of an **Autocomplete** closes when Enter sends the form, and one that somebody has closed stays closed when suggestions arrive later.
+18. The list of names in a **Composer** and the list of blocks in an **Editor** stay with the text when the page scrolls. A form that is reset closes them.
+19. In a **Composer**, the list closes once a name is chosen. Before, it could open again, and Enter chose the name a second time instead of sending the message.
+20. On a touch screen, the square of a small stop button in a **Composer** is in the middle, not in the corner.
+21. A **Calendar** stays at the month on show when its prices or bookings arrive, and its years have the same figures as its days, for example in Arabic.
+22. In Safari, a **Calendar** with a shortest or longest stay takes the first press on a day, also right after a date was typed, and Space opens a **Date picker** also after typing.
+23. An empty **Date picker** opens at today, also on a page that has been open since yesterday.
+24. A **Time picker** that runs over midnight keeps a time after midnight when you change its minutes.
+25. In Safari, a thumb of a **Slider** with two thumbs no longer follows the pointer after you let it go.
+26. A **Phone input** reads numbers that are typed with Hindi, Bengali, Thai and other local figures, and the bold ones that people copy from a profile.
+27. A **File upload** with `accept="*/*"` takes every file. Before, it refused them all.
+28. A very long word, such as a link, goes on in the next line in a **Card**, an **Accordion** and a **Timeline**. Before, it was cut off or made the page wider.
+29. In Safari, the arrows of a **Select** stay still when its list opens.
+30. The tick of a copy button keeps its size when you press it again.
+31. When a page sets light and dark right after each other, the last choice counts.
+
+### Fixed in React
+
+1. In Safari, a sheet that somebody closed just before its page went out of sight stays closed when an `<Activity>` brings that page back, and `onOpenChange` is called.
+2. A **Button** with `doneTick` and `loading` shows its tick when the promise ends, never after work that failed, and a new press takes the old tick away. The ring and the tick are there at once when a key started the work.
+3. A **Rating** without a `value` that becomes `readOnly` keeps and sends the stars somebody chose, also after its form is reset.
+4. A **Slider** shows the right numbers when it changes between one value and two.
+5. A **Progress** says 0% and no longer NaN% while both `value` and `max` are 0.
+
 ## 0.6.0 (2026-12-27)
 
 Components now share one calm way to move: rows, menus, sheets and marks go to their new place instead of jumping there. What somebody does with a key happens at once, and with reduced motion only soft fades are left.

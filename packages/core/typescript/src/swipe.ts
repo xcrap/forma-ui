@@ -147,6 +147,8 @@ export function enableSwipe(
     const y = touch.clientY - drag.y;
     const travel = vertical ? y : x;
     if (!drag.held) {
+      // Under a finger that rests, one that was caught on its way has gone on.
+      drag.from &&= outBy(drag, surface.getBoundingClientRect());
       // The browser scrolls from the first move on, so this one decides whose gesture it is.
       let taken = Math.abs(vertical ? x : y) > Math.abs(travel) || event.touches.length > 1;
       for (let node: Element | null = drag.target; !taken && node; node = node.parentElement) {

@@ -226,8 +226,13 @@
     padding: var(--fui-space-2) var(--_side);
     @apply rounded-fui-xs;
     font-weight: var(--fui-weight-medium);
+    @apply wrap-anywhere;
     text-underline-offset: 0.25em;
     text-decoration-color: var(--fui-control-edge);
+  }
+  /* A count or a status beside the title keeps its words whole. */
+  [data-fui='accordion'] > details > summary > * {
+    @apply wrap-break-word;
   }
   /* The glyph ends inside its box. This puts the stroke on the end of the hairline. */
   /* What a section says lines up with its title, not with the sign before it. */
@@ -348,6 +353,10 @@
     > summary::after {
     transition-duration:
       var(--fui-duration-slow), var(--fui-duration-slow), var(--fui-duration-fast);
+  }
+  /* A key turns neither of the two signs. */
+  [data-fui='accordion'][data-instant] > details > summary::after {
+    @apply transition-none;
   }
   /* Room for the focus ring of the title. */
   :where([data-fui='accordion']) > details > div {

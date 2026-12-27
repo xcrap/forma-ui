@@ -129,6 +129,10 @@
     }
   }
   @media (forced-colors: active) {
+    /* Here a border without a color is drawn all the same. */
+    [data-fui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:checked)::before {
+      @apply invisible;
+    }
     [data-fui='checkbox-group'][data-layout='pills'] > [data-part='option']::after {
       @apply forced-color-adjust-none;
       background: CanvasText;
@@ -248,6 +252,14 @@
   [data-fui='dialog'][data-layout='sheet'][data-leaving] {
     translate: calc(var(--_out) * var(--_x)) calc(var(--_out) * var(--_y));
     transition-duration: var(--fui-motion-duration);
+    /* It has been closed, so a second click does not press its button again. */
+    > * {
+      @apply pointer-events-none;
+    }
+    /* A dialog that is open in it has not. */
+    dialog:modal {
+      @apply pointer-events-auto;
+    }
   }
   @starting-style {
     [data-fui='dialog'][data-layout='sheet'][open] {
@@ -264,6 +276,10 @@
     box-shadow:
       calc(var(--_x) * var(--_slack)) calc(var(--_y) * var(--_slack)) var(--_fill),
       var(--fui-dialog-shadow, var(--fui-shadow-lg));
+  }
+  /* Out of the window, and kept there for a dialog in it. Its shadow would still reach in. */
+  [data-fui='dialog'][data-layout='sheet']:not([open]):has(dialog:modal) {
+    box-shadow: none;
   }
   @media (pointer: coarse) and (scripting: enabled) {
     [data-fui='dialog'][data-layout='sheet'][data-side='bottom'][closedby='any']::before {

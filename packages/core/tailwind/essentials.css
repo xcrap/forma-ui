@@ -1284,21 +1284,19 @@
       }
     }
   }
-  /* Moves nothing by itself. The script reads how long the bar takes to open, and to close. */
+  /*
+    Moves nothing by itself. The script reads how long the bar takes to open, and to close, and how
+    long its links take to fade.
+  */
   [data-fui='navbar'] {
-    transition: none var(--fui-duration-slow);
+    transition: none;
+    transition-duration: var(--fui-duration-slow), var(--fui-duration-fade);
     &:has(> [data-part='trigger'][aria-expanded='false']) {
-      transition-duration: var(--fui-duration-fast);
+      transition-duration: var(--fui-duration-fast), var(--fui-duration-fade);
     }
     &[data-moving] {
       @apply overflow-clip;
       overflow-clip-margin: calc(var(--fui-ring-width) + var(--fui-ring-offset));
-      > [data-part='links'] {
-        transition: opacity var(--fui-duration-fade) var(--fui-ease);
-        @starting-style {
-          opacity: 0;
-        }
-      }
     }
   }
 
@@ -2253,7 +2251,8 @@
   }
   [data-fui='timeline'] > li {
     --_size: var(--_dot);
-    @apply relative;
+    @apply relative wrap-break-word;
+    min-inline-size: 0;
     padding-inline-start: calc(var(--_start) + var(--_slot) + 1rem);
     padding-block-end: var(--fui-timeline-gap, var(--fui-space-6));
   }

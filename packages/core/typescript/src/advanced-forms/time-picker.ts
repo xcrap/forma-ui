@@ -116,7 +116,11 @@ function timeView(
     // What is marked, and what the other columns go with. A time that is out of bounds is marked
     // all the same, but a minute beside it has to give one that the field takes.
     const marked = start();
-    const now = settle(marked) ?? marked;
+    const [low, high] = limits();
+    // The hours of a night shift after midnight are on the next day.
+    const later = !dated && marked < low && marked + DAY <= high ? marked + DAY : marked;
+    const closest = settle(later) ?? later;
+    const now = dated ? closest : mod(closest, DAY);
     const face = short({
       hour: '2-digit',
       minute: '2-digit',
@@ -127,7 +131,6 @@ function timeView(
     const units: Unit[] = [];
     // Long steps leave few enough times to read down one list, and one press picks one.
     const times = [];
-    const [low, high] = limits();
     if (step() >= 900 || (step() >= 60 && !dated && input.min && input.max)) {
       const last = Math.min(high, midnight + (dated ? 1 : 2) * DAY - 1);
       for (let at = onStep(Math.max(low, midnight), Math.ceil); at <= last; at += step()) {
@@ -137,7 +140,7 @@ function timeView(
     }
     if (times.length && times.length <= 96) {
       const near = times.reduce((best, at) =>
-        Math.abs(at - now) < Math.abs(best - now) ? at : best,
+        Math.abs(at - closest) < Math.abs(best - closest) ? at : best,
       );
       units.push({
         name: 'time',

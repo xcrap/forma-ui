@@ -37,6 +37,7 @@ export function bindSuggest<T extends Suggestion>(
   list.setAttribute('popover', 'manual');
   let items: T[] = [];
   let index = 0;
+  let settle: () => void;
 
   function mark(next: number) {
     index = next;
@@ -53,7 +54,7 @@ export function bindSuggest<T extends Suggestion>(
     input.removeAttribute('aria-activedescendant');
     input.removeAttribute('aria-controls');
   }
-  function show(found: T[], anchor: Box, above?: boolean) {
+  function show(found: T[], anchorOf: () => Box, above?: boolean) {
     if (!found.length) return hide();
     const opens = !items.length;
     items = found;
@@ -75,15 +76,19 @@ export function bindSuggest<T extends Suggestion>(
     );
     if (!list.isConnected) root.append(list);
     if (opens) list.showPopover();
-    const { x, y } = placeBeside(list, anchor, {
-      gap: 6,
-      cap: '--_cap',
-      rtl: doc.defaultView!.getComputedStyle(root).direction === 'rtl',
-      above,
-    });
-    list.style.left = x + 'px';
-    list.style.top = y + 'px';
-    setOverlayOrigin(list, anchor, x, y);
+    settle = () => {
+      const anchor = anchorOf();
+      const { x, y } = placeBeside(list, anchor, {
+        gap: 6,
+        cap: '--_cap',
+        rtl: doc.defaultView!.getComputedStyle(root).direction === 'rtl',
+        above,
+      });
+      list.style.left = x + 'px';
+      list.style.top = y + 'px';
+      setOverlayOrigin(list, anchor, x, y);
+    };
+    settle();
     input.setAttribute('aria-controls', list.id);
     mark(0);
   }
@@ -109,6 +114,8 @@ export function bindSuggest<T extends Suggestion>(
     if (place >= 0) pick(place);
   });
   listen(input, 'blur', hide);
+  // The text can scroll away with its page, or in its own box.
+  doc.addEventListener('scroll', () => items.length && settle(), { capture: true, signal });
   signal.addEventListener('abort', () => {
     hide();
     list.remove();

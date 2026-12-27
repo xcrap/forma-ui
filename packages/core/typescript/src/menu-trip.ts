@@ -8,7 +8,6 @@ import { curveOf, play, timeOf } from './motion.js';
 interface Trip {
   panel: HTMLElement;
   moves: Animation[];
-  life: AbortController;
 }
 interface Bar {
   trip?: Trip;
@@ -31,7 +30,6 @@ function land(bar: Bar) {
   const { trip } = bar;
   if (!trip) return;
   bar.trip = undefined;
-  trip.life.abort();
   trip.panel.removeAttribute('data-moving');
   for (const move of trip.moves) move.cancel();
 }
@@ -39,8 +37,7 @@ function land(bar: Bar) {
 function travel(bar: Bar, old: HTMLElement, panel: HTMLElement, from: DOMRect) {
   // One panel seems to stay open, so neither of the two fades.
   for (const part of [old, panel]) for (const fade of part.getAnimations()) fade.cancel();
-  const win = panel.ownerDocument.defaultView!;
-  const style = win.getComputedStyle(panel);
+  const style = getComputedStyle(panel);
   const time = timeOf(style.animationDuration);
   const rows = Array.from(panel.children) as HTMLElement[];
   if (!time || rows.length > MOST) return;
@@ -65,11 +62,8 @@ function travel(bar: Bar, old: HTMLElement, panel: HTMLElement, from: DOMRect) {
       play(row, { opacity: ['0.3', '1'] }, fade, ease),
     ),
   );
-  const trip = { panel, moves, life: new AbortController() };
+  const trip = { panel, moves };
   bar.trip = trip;
-  // On its way it is at a fixed place, which a page that scrolls would leave behind.
-  const { signal } = trip.life;
-  win.addEventListener('scroll', () => land(bar), { capture: true, passive: true, signal });
   void Promise.allSettled(moves.map(({ finished }) => finished)).then(() => {
     if (bar.trip === trip) land(bar);
   });
@@ -86,7 +80,8 @@ export function followNeighbors(
   signal: AbortSignal,
 ) {
   const home = root.closest('[data-fui="navbar"]');
-  if (!home) return () => {};
+  // One in the panel of another, which stays open around it, is no neighbor of that one.
+  if (!home || root.parentElement!.closest('[data-part="panel"]')) return () => {};
   const bar = bars.get(home) ?? {};
   bars.set(home, bar);
   // Safari has let go of the button by the time that it says the panel closes, and reports a wrong
@@ -99,6 +94,9 @@ export function followNeighbors(
     { capture: true, signal },
   );
   signal.addEventListener('abort', () => bar.trip?.panel === panel && land(bar));
+  // On its way it is at a fixed place, which a page that scrolls would leave behind.
+  const win = root.ownerDocument.defaultView!;
+  win.addEventListener('scroll', () => land(bar), { capture: true, passive: true, signal });
   return ({ newState }: ToggleEvent) => {
     const now = performance.now();
     if (newState === 'closed') {
@@ -109,14 +107,14 @@ export function followNeighbors(
       return;
     }
     // A script opens the next one first, and then the browser closes the old one.
-    const open = Array.from(home.querySelectorAll<HTMLElement>('[data-part="panel"]')).find(isOpen);
+    const open = home.querySelector<HTMLElement>('[data-part="panel"]:popover-open');
     const old = open
       ? { panel: open, box: boxOf(open) }
       : bar.left && now - bar.left.at < SAME_PRESS && bar.left;
     land(bar);
     if (!old || old.panel === panel || byKey()) return;
     // Before the first frame, but not before there is something to measure.
-    panel.ownerDocument.defaultView!.requestAnimationFrame(() => {
+    win.requestAnimationFrame(() => {
       if (!isOpen(panel)) return;
       ready();
       travel(bar, old.panel, panel, old.box);

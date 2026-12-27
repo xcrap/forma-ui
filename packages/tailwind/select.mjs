@@ -21,9 +21,10 @@ const dateParts = new Set([
 
 // The native compiler uses the same conditions when preparing its embedded styles.
 export const groups = {
-  // Both scanners request tooltip for copy buttons. Input groups also create
-  // copy feedback at runtime, even without an explicit copy button.
-  $copy: ['tooltip', 'input-group'],
+  // The tick and its spoken words. A button also shows them after its work, with data-done-tick.
+  // Both scanners request tooltip for copy buttons. Input groups also create copy feedback at
+  // runtime, even without an explicit copy button.
+  $copy: ['button', 'tooltip', 'input-group'],
   $dates: ['date-picker', 'datetime-picker', 'calendar', 'time-picker'],
   $directions: ['calendar', 'carousel', 'kanban'],
   $floating: [

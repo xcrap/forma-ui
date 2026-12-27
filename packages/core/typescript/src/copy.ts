@@ -130,10 +130,12 @@ export async function copyText(
 /**
  * Shows the tick of a button after its work went well, and says so. `words` is what the button said
  * when it was pressed. It shows none when the button says something else by now, is switched off or
- * was in a dialog that has closed. `atOnce` is for a key: then nothing moves.
+ * was in a dialog that has closed. `atOnce` is for a key: then nothing moves. With `null` for the
+ * words it takes away a tick that is still there, because new work has begun.
  */
 export function showDone(button: HTMLElement, words: string | null, atOnce = false) {
-  finish(button, words, atOnce);
+  if (words === null) clearTick(button);
+  else finish(button, words, atOnce);
 }
 
 /**

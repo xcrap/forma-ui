@@ -66,9 +66,10 @@ async function checkSeveral(tools) {
       onValueChange={(value) => (window.said ??= []).push(value)} />
       <button>Send</button><button type="reset">Reset</button></form>`,
   );
-  await page.evaluate(() =>
-    document.querySelector('form').addEventListener('submit', (event) => event.preventDefault()),
-  );
+  // React may still be drawing the page here, so this waits for the form.
+  await page
+    .locator('form')
+    .evaluate((form) => form.addEventListener('submit', (event) => event.preventDefault()));
   const root = page.locator('[data-fui="select-menu"]');
   const button = root.locator('[data-part="trigger"]');
   const list = root.getByRole('listbox');

@@ -27,7 +27,9 @@ export function showTick(
   { done = false, atOnce = false }: { done?: boolean; atOnce?: boolean } = {},
 ) {
   clearTimeout(ticks.get(button));
-  const icon = !done && button.querySelector(':scope > :is([data-fui="icon"], svg)');
+  // Pressed again while the tick is there, the icon is smaller than it is, and its place is known.
+  const icon =
+    !done && !ticks.has(button) && button.querySelector(':scope > :is([data-fui="icon"], svg)');
   if (icon) {
     const frame = button.getBoundingClientRect();
     const box = icon.getBoundingClientRect();

@@ -1,4 +1,5 @@
 import { composing } from './composing.js';
+import { focusedIn } from './focus.js';
 import { createMenuKeys, followPointer, pressLink } from './menu-keys.js';
 import { setOverlayOrigin } from './overlay-origin.js';
 
@@ -27,7 +28,7 @@ export function createSubmenus(panel: HTMLElement, signal: AbortSignal) {
   const doc = panel.ownerDocument;
   const win = doc.defaultView!;
   // From the outside in: the row, its menu, and the menu that the row is in.
-  const chain: { row: HTMLElement; menu: HTMLElement; parent: HTMLElement }[] = [];
+  const chain: { row: HTMLElement; menu: HTMLElement; parent: HTMLElement; at: number }[] = [];
   const known = new WeakMap<HTMLElement, ReturnType<typeof createMenuKeys>>();
   let timer: number | undefined;
   let last: Point | undefined;
@@ -44,6 +45,12 @@ export function createSubmenus(panel: HTMLElement, signal: AbortSignal) {
       (row) => menuOf(row) === menu && row.getClientRects().length,
     );
   const levelOf = (menu: HTMLElement) => chain.findIndex((entry) => entry.parent === menu);
+  // Chrome moves the outer menu at the end of the frame in which the page has scrolled.
+  const follow = () =>
+    chain.length &&
+    setTimeout(() => chain.forEach(({ row, menu, parent }) => place(row, menu, parent)));
+  // Rows can come once their menu is open.
+  const sized = new win.ResizeObserver(follow);
 
   function toggle(menu: HTMLElement, open: boolean) {
     if (open !== menu.matches(':popover-open')) menu.togglePopover(open);
@@ -58,6 +65,12 @@ export function createSubmenus(panel: HTMLElement, signal: AbortSignal) {
       row.setAttribute('aria-expanded', 'false');
       toggle(menu, false);
     }
+  }
+
+  /** What a key closes is gone at once. */
+  function drop({ menu, parent }: (typeof chain)[number]) {
+    menu.toggleAttribute('data-instant', true);
+    closeIn(parent);
   }
 
   function place(row: HTMLElement, menu: HTMLElement, parent: HTMLElement) {
@@ -96,8 +109,9 @@ export function createSubmenus(panel: HTMLElement, signal: AbortSignal) {
       menu.toggleAttribute('data-instant', Boolean(instant));
       toggle(menu, true);
       place(row, menu, parent);
+      sized.observe(menu);
       row.setAttribute('aria-expanded', 'true');
-      chain.push({ row, menu, parent });
+      chain.push({ row, menu, parent, at: parent.scrollTop });
       if (!known.has(menu)) {
         known.set(menu, createMenuKeys(rowsIn(menu)));
         followPointer(menu, rowsIn(menu), signal, heading);
@@ -163,10 +177,19 @@ export function createSubmenus(panel: HTMLElement, signal: AbortSignal) {
     const parent = chain.find((entry) => entry.menu === menu);
     if (plain && event.key === forward && childOf(row)) open(row!, { enter: true, instant: true });
     else if (plain && parent && goesBack) {
-      parent.menu.toggleAttribute('data-instant', true);
-      closeIn(parent.parent);
+      drop(parent);
       parent.row.focus({ preventScroll: true });
     } else {
+      const entry = chain[levelOf(menu)];
+      // A key that takes the highlight to another row also closes the menu of the row it leaves, and
+      // the pointer that opened it, or was about to, starts anew.
+      if (plain && !goesBack)
+        queueMicrotask(() => {
+          if (focusedIn(panel) === (entry?.row ?? row)) return;
+          clearTimeout(timer);
+          over = undefined;
+          if (entry) drop(entry);
+        });
       // The rows of the outer menu, and Tab, belong to whoever owns that menu.
       if (!parent || event.key === 'Tab') return false;
       if (!known.get(menu)!(event)) pressLink(event);
@@ -188,12 +211,27 @@ export function createSubmenus(panel: HTMLElement, signal: AbortSignal) {
     return true;
   }
 
+  // A menu that scrolls leaves the ones it has opened behind.
   panel.addEventListener(
     'scroll',
-    (event) => {
-      if (event.target === panel) closeIn();
+    ({ target }) => {
+      const entry = chain[levelOf(target as HTMLElement)];
+      // The event can be late, and tell of the key before the one that opened it.
+      if (!entry || entry.parent.scrollTop === entry.at) return;
+      const held = entry.menu.contains(focusedIn(panel));
+      closeIn(entry.parent);
+      if (held) entry.row.focus({ preventScroll: true });
     },
-    { signal, passive: true },
+    { signal, capture: true },
+  );
+  // A row that goes while it has the focus leaves the keys to the page. They still mean the menu.
+  const moveFocus = createMenuKeys(() =>
+    rowsIn(chain.findLast(({ menu }) => menu.matches(':popover-open'))?.menu ?? panel)(),
+  );
+  doc.addEventListener(
+    'keydown',
+    (event) => event.target === doc.body && panel.matches(':popover-open') && moveFocus(event),
+    { signal },
   );
   // A press on the outer menu closes the inner one by itself.
   panel.addEventListener(
@@ -205,9 +243,9 @@ export function createSubmenus(panel: HTMLElement, signal: AbortSignal) {
     { signal, capture: true },
   );
   // Closing them would drop the focus, and a page gets a new size for many reasons: a keyboard on the
-  // screen, a frame that grows with its menu. The outer menu has taken its new place by then.
-  const follow = () => chain.forEach(({ row, menu, parent }) => place(row, menu, parent));
-  win.addEventListener('resize', () => win.requestAnimationFrame(follow), { signal });
+  // screen, a frame that grows with its menu. A page that scrolls takes them all along.
+  for (const name of ['resize', 'scroll'])
+    win.addEventListener(name, follow, { signal, capture: true });
   signal.addEventListener('abort', () => clearTimeout(timer));
   function close() {
     over = undefined;

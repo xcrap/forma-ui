@@ -703,6 +703,13 @@ async function checkAppearance(browser, url) {
   });
   await save(page, 'light');
   await turns(page, 'light light false');
+  // Of two choices in a row the last one counts, also while the first still waits to fade in.
+  await page.evaluate(() => {
+    window.theme.saveAppearance('dark');
+    window.theme.saveAppearance('light');
+  });
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 400)));
+  assert.equal(await now(page), 'light light false');
   // The Back button brings back a page that slept through the change.
   await page.evaluate(() => {
     localStorage.setItem('forma-theme', 'dark');

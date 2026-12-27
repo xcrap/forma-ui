@@ -8,7 +8,88 @@ import { inWebKit, plain } from './standards.mjs';
 
 const large = { root: 'style="font-size: 200%"' };
 
+/** An address is one long word. All of it can be read where it is the widest thing. */
+const breaks = (html) => ({
+  'an address that is longer than the line goes on in the next one': async ({ page, expect }) => {
+    const address = 'maria.fernanda.albuquerque@edicoesatlantico.example';
+    await plain(
+      page,
+      `<div style="inline-size: 240px">${html.replaceAll('ADDRESS', address)}</div>`,
+    );
+    const out = await page.locator('[data-fui]:not(html)').evaluate((root) => {
+      const words = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      let most = 0;
+      while (words.nextNode()) {
+        range.selectNodeContents(words.currentNode);
+        most = Math.max(most, range.getBoundingClientRect().right);
+      }
+      return most - root.getBoundingClientRect().right;
+    });
+    expect(out, 'it ends inside').toBeLessThanOrEqual(0);
+  },
+});
+
+/** Beside other things a word still stays whole. Each `b` is one that fits a line. */
+const keeps = (html) => ({
+  'short words stay whole beside a long text': async ({ page, expect }) => {
+    await plain(page, `<div style="inline-size: 300px">${html}</div>`);
+    const broken = await page.locator('b').evaluateAll((words) =>
+      words
+        .filter((word) => {
+          const range = document.createRange();
+          range.selectNodeContents(word);
+          return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1;
+        })
+        .map((word) => word.textContent),
+    );
+    expect(broken).toEqual([]);
+  },
+});
+const long = 'Everything that was sent from the northern warehouse in the first week of November';
+
 const checks = {
+  card: breaks(`<article data-fui="card"><div data-part="header"><h2 data-part="title">ADDRESS</h2>
+    <p data-part="description">ADDRESS</p></div><div data-part="body"><p>ADDRESS</p></div></article>`),
+  accordion: {
+    ...breaks(`<div data-fui="accordion"><details open><summary>ADDRESS</summary>
+    <div>Write to ADDRESS.</div></details></div>`),
+    ...keeps(`<div data-fui="accordion"><details><summary><span>${long}</span><span><b>Delivered</b></span></summary>
+      <div>Words</div></details></div>
+      <div style="display:flex"><p>${long}. ${long}.</p><div data-fui="accordion"><details><summary><b>Subscription</b></summary>
+      <div>Words</div></details></div></div>`),
+  },
+  timeline: {
+    ...breaks(`<ol role="list" data-fui="timeline"><li><strong>ADDRESS</strong>
+    <p>ADDRESS joined.</p></li></ol>`),
+    ...keeps(`<ol role="list" data-fui="timeline"><li><strong>Sent</strong>
+      <div style="display:flex"><p>${long}</p><span><b>Delivered</b></span></div></li></ol>`),
+  },
+  command: {
+    'its last row is in sight in a window as low as a phone on its side': async ({
+      page,
+      expect,
+    }) => {
+      await page.setViewportSize({ width: 780, height: 360 });
+      const names = Array.from({ length: 20 }, (_, index) => 'Story ' + index);
+      await plain(
+        page,
+        `<div data-fui="command"><button type="button" data-fui="button" data-command-open>Find</button>
+          <dialog data-fui="dialog" aria-label="Find a story"><div data-part="search">
+            <input type="search" data-fui="input" aria-label="Story"></div>
+          <div data-part="actions">${names.map((name) => `<button type="button" data-command="${name}">${name}</button>`).join('')}</div></dialog></div>`,
+      );
+      await page.getByRole('button', { name: 'Find' }).click();
+      const rows = page.locator('[data-command]');
+      // The palette comes with its first opening, and answers keys from then on.
+      await expect(rows.first()).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('ArrowUp');
+      const last = rows.last();
+      await expect(last).toBeInViewport({ ratio: 1 });
+      const { y, height } = await page.getByRole('dialog').boundingBox();
+      expect(y + height, 'and so is the end of the palette').toBeLessThanOrEqual(360);
+    },
+  },
   stat: {
     'a figure on its own fits its card in every engine': async ({ page, expect }) => {
       const run = async (tab, origin) => {

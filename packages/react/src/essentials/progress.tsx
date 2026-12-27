@@ -35,8 +35,9 @@ export function Progress({
   ...props
 }: ProgressProps) {
   const labelId = useId();
-  const share =
-    props.value == null ? undefined : Math.min(1, Number(props.value) / Number(props.max ?? 1));
+  // Nothing of nothing, such as a list that is still empty, is no share at all.
+  const done = Number(props.value) / Number(props.max ?? 1) || 0;
+  const share = props.value == null ? undefined : Math.min(1, Math.max(0, done));
   const ring = layout === 'ring';
   const grouped = label != null || showValue || valueText != null;
   const own = {
