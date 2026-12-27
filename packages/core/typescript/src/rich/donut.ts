@@ -2,8 +2,14 @@ import type { Point, Row, Series } from './chart.js';
 import { byKey, followInput } from '../by-key.js';
 import { made } from '../enhance.js';
 import { play, timeOf } from '../motion.js';
-import { roll } from '../roll.js';
+import { retry } from '../retry.js';
 import { word } from '../words.js';
+
+// Only a donut has a number that rolls. Until this is here, the next text is there at once.
+let roll: typeof import('../roll.js').roll | undefined;
+const loadRoll = /* @__PURE__ */ retry(() =>
+  import('../roll.js').then((file) => (roll = file.roll)),
+);
 
 interface Ring {
   middle: number;
@@ -337,6 +343,7 @@ export function donutOf({
       plot.replaceChildren(svg, piece('p', 'empty', words));
       return;
     }
+    loadRoll().catch(() => {});
     const center = size / 2;
     const outer = center - inset;
     const inner = Math.max(0, outer - Math.min(width, outer * 0.6));
@@ -468,14 +475,16 @@ export function donutOf({
       const texts = shown
         ? [shown.text, [shown.label, shown.note].filter(Boolean).join(', ')]
         : total;
-      stops = [figure, words].map((element, at) =>
-        roll(element, texts[at]!, {
-          // The way that the line goes. With new amounts the number says which way.
-          direction: isOther ? (index > last! ? 'up' : 'down') : undefined,
-          whole: element === words,
-          atOnce: !goes,
-        }),
-      );
+      [figure, words].forEach((element, at) => {
+        if (!roll) element.textContent = texts[at]!;
+        else
+          stops[at] = roll(element, texts[at]!, {
+            // The way that the line goes. With new amounts the number says which way.
+            direction: isOther ? (index > last! ? 'up' : 'down') : undefined,
+            whole: element === words,
+            atOnce: !goes,
+          });
+      });
       const at = own ? parts!.indexOf(own) : -1;
       const far = goes ? clock(0) : undefined;
       follow(at, far, isOther && !moves ? clock(1) : far);
@@ -514,6 +523,7 @@ export function donutOf({
     rest();
     parts = undefined;
     items = [];
+    pointed = false;
     const legend = root.querySelector<HTMLElement>('[data-part="legend"]');
     if (label && legend?.getAttribute('aria-label') === label) legend.removeAttribute('aria-label');
   }
@@ -565,5 +575,11 @@ export function donutOf({
     },
     { signal },
   );
-  return { measure, draw, leave, owns: (event: Event) => entry(event) >= 0 };
+  return {
+    measure,
+    draw,
+    leave,
+    owns: (event: Event) => entry(event) >= 0,
+    isPointed: () => pointed,
+  };
 }

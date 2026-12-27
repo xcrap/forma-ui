@@ -1,4 +1,4 @@
-import { followInput } from '../by-key.js';
+import { byKey, followInput } from '../by-key.js';
 import { made } from '../enhance.js';
 import { focusedIn } from '../focus.js';
 import { localeOf } from '../locale.js';
@@ -1315,7 +1315,8 @@ export function enhanceChart(root: HTMLElement) {
     },
     { signal },
   );
-  plot.addEventListener('blur', hide, { signal });
+  // A press on a name takes the focus from the plot, and goes on reading its part.
+  plot.addEventListener('blur', () => (byKey() || !donut.isPointed()) && hide(), { signal });
 
   // A row whose name is a link or a button works in the plot as well.
   function press(link: HTMLElement, { metaKey, ctrlKey, shiftKey }: MouseEvent | KeyboardEvent) {

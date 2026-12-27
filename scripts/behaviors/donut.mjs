@@ -65,6 +65,16 @@ const stopAt = (page, time) =>
     for (let frame = 0; frame < 2; frame++)
       await new Promise((next) => requestAnimationFrame(next));
   }, time);
+/** How many frames somebody asks for in a tenth of a second. */
+const frames = (page) =>
+  page.evaluate(async () => {
+    const { requestAnimationFrame } = window;
+    let asked = 0;
+    window.requestAnimationFrame = (run) => (asked++, requestAnimationFrame(run));
+    await new Promise((next) => setTimeout(next, 100));
+    window.requestAnimationFrame = requestAnimationFrame;
+    return asked;
+  });
 const goOn = (page) =>
   page.evaluate(() => {
     for (const one of document.getAnimations()) if (one.playState === 'paused') one.play();
@@ -75,6 +85,11 @@ const atRest = (page, expect) =>
 const record = (page) =>
   page.addInitScript(() => {
     window.runs = 0;
+    window.rolls = 0;
+    new MutationObserver((records) => {
+      for (const { addedNodes } of records)
+        for (const node of addedNodes) if (node.dataset?.part === 'roll') window.rolls++;
+    }).observe(document, { childList: true, subtree: true });
     const { animate } = Element.prototype;
     Element.prototype.animate = function (frames, options) {
       if (this.dataset?.part === 'middle') window.runs++;
@@ -115,6 +130,7 @@ const checks = {
     await goOn(page);
     await expect(middle).toHaveText('40Rent');
     await atRest(page, expect);
+    expect(await frames(page), 'at rest nothing is drawn again').toBe(0);
     const first = await drawn(page);
     near(expect, first.center, 20);
     near(expect, first.long, 40);
@@ -146,6 +162,15 @@ const checks = {
     await atRest(page, expect);
     expect((await drawn(page)).long).toBeGreaterThan(99.9);
     await expect(line).not.toHaveAttribute('data-series');
+
+    // The digits come in a file of their own, and from then on they roll.
+    let at = 0;
+    await expect
+      .poll(async () => {
+        await point(page, (at = at === 0.2 ? 0.6 : 0.2));
+        return page.evaluate(() => window.rolls);
+      })
+      .toBeGreaterThan(1);
   },
 
   'borders move to new amounts, and back from where they are': async ({ page, expect }) => {
@@ -208,7 +233,6 @@ const checks = {
     await expect(middle).toHaveText('100spent');
     expect((await drawn(page)).long).toBeGreaterThan(99.9);
     expect(await runs(page), 'a key').toBe(0);
-    await expect(page.locator('[data-part="roll"]')).toHaveCount(0);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await point(page, 0.2);
@@ -218,6 +242,28 @@ const checks = {
     await expect(middle).toHaveText('30Food');
     near(expect, (await drawn(page)).parts[3], 39);
     expect(await runs(page), 'less motion').toBe(0);
+  },
+
+  'the part that is pressed gives way, in the ring and by its name': async ({ page, expect }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await plain(page, chart());
+    const scales = () =>
+      page
+        .locator('[data-mark="part"]')
+        .evaluateAll((all) => all.map((part) => Number(getComputedStyle(part).scale) || 1));
+    const still = [1, 1, 1, 1];
+    const pressed = [1, expect.closeTo(0.985, 3), 1, 1];
+    await point(page, 0.55);
+    await page.mouse.down();
+    await expect.poll(scales).toEqual(pressed);
+    await page.mouse.up();
+    await expect.poll(scales).toEqual(still);
+    await page.locator('[data-part="legend"] > li').nth(1).hover();
+    await page.mouse.down();
+    await expect.poll(scales).toEqual(pressed);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(scales, 'less motion').toEqual(still);
+    await page.mouse.up();
   },
 
   'from the ring to a name it does not say the total in between': async ({ page, expect }) => {
@@ -316,14 +362,9 @@ const checks = {
       window.kept = node;
       node.remove();
       await new Promise((next) => setTimeout(next, 100));
-      const { requestAnimationFrame } = window;
-      window.asked = 0;
-      window.requestAnimationFrame = (run) => (window.asked++, requestAnimationFrame(run));
-      await new Promise((next) => setTimeout(next, 100));
     });
-    expect(await page.evaluate(() => [window.asked, document.getAnimations().length])).toEqual([
-      0, 0,
-    ]);
+    expect(await frames(page)).toBe(0);
+    await atRest(page, expect);
   },
 };
 
