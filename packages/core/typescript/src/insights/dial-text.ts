@@ -36,6 +36,9 @@ export function dialText(
   const marks = Array.from({ length: parts && parts + 1 }, (_, i) =>
     textOf(i % parts ? between : short, min + (i / parts) * (max - min)),
   );
+  // A minus and a letter are wider than a digit.
+  const room = (words: string) =>
+    words.length + (words.match(/[-\u2212%\p{L}]/gu)?.length ?? 0) / 2;
   // Written short, a number between the two ends can be longer than both: 482K, from 0 to 1M.
   const middle = count(min + (max - min) * 0.4827);
   return {
@@ -44,6 +47,6 @@ export function dialText(
     /** The numbers of the scale, from one end to the other. */
     marks,
     /** The longest number there can be. */
-    chars: Math.max(2, ...[text, count(min), middle, count(max)].map(({ length }) => length)),
+    chars: Math.max(2, ...[text, count(min), middle, count(max)].map(room)),
   };
 }

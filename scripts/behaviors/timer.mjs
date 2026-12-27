@@ -388,7 +388,8 @@ const checks = {
       return [
         width < 320,
         document.documentElement.scrollWidth <= 320,
-        root.querySelector('time').getBoundingClientRect().width < width * 0.8,
+        // The hand takes a twelfth of it on either side.
+        root.querySelector('time').getBoundingClientRect().width < width * 0.83,
       ];
     });
     expect(fits).toEqual([true, true, true]);

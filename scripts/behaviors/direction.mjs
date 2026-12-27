@@ -51,7 +51,9 @@ const mirrors =
   (markup) =>
   async ({ page, expect }) => {
     const box = (dir) =>
-      `<div class="box" dir="${dir}" style="padding:1rem;inline-size:10rem">${markup}</div>`;
+      // A line of whole pixels in every font, or one of the two would start between two of them.
+      `<div class="box" dir="${dir}" style="padding:1rem;inline-size:10rem;line-height:1.5rem">` +
+      `${markup}</div>`;
     await plain(page, box('ltr') + box('rtl'));
     await expect.poll(() => notMirrored(page, '.box')).toBeLessThan(0.1);
   };
@@ -116,7 +118,8 @@ const checks = {
     const grip = page.getByRole('separator', { name: 'Words' });
     const width = () => grip.evaluate((node) => node.parentElement.getBoundingClientRect().width);
     await grip.focus();
-    const first = await width();
+    // Safari puts a column on whole pixels once it has a width of its own.
+    const first = Math.round(await width());
     await page.keyboard.press('ArrowLeft');
     await expect.poll(width, 'the edge goes to the left').toBeCloseTo(first + 16, 0);
     await page.keyboard.press('ArrowRight');

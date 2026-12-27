@@ -2259,7 +2259,7 @@
     @apply grid justify-items-center content-start box-border;
     /* Not min(100%, …), because a parent that is as wide as its content would then be empty. */
     /* The window counts, or a grid and a fieldset would get wider than a small phone. */
-    inline-size: var(--fui-knob-size, min(var(--_knob-size, 13rem), 100vi - 48px));
+    inline-size: var(--fui-knob-size, min(var(--_knob-size, 13rem), 100vi - 32px));
     min-inline-size: 0;
     @apply max-inline-full;
     aspect-ratio: 1 / max(0.72, var(--_knob-tall));

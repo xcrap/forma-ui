@@ -58,7 +58,7 @@ export const site =
 // The site under test is immutable. Serve its built assets byte for byte without
 // compressing each stylesheet and module again for every new browser context.
 // Routes, missing files and the loading checks keep Vite's normal preview server.
-function builtAssets(build) {
+function builtAssets(build, letters) {
   return {
     name: 'built-check-assets',
     async configurePreviewServer(server) {
@@ -71,7 +71,9 @@ function builtAssets(build) {
       server.middlewares.use((request, response, next) => {
         const file = files.get(request.url);
         if (!file || request.method !== 'GET') return next();
-        file.body ??= readFile(file.path);
+        file.body ??= readFile(file.path).then((body) =>
+          letters && request.url === '/forma/styles/index.css' ? body + letters : body,
+        );
         file.body.then((body) => {
           response.setHeader('content-type', file.type);
           response.setHeader('cache-control', 'public, max-age=3600, immutable');
@@ -82,7 +84,13 @@ function builtAssets(build) {
   };
 }
 
-export async function withCatalog(run, { plugins = [], assets = true } = {}) {
+/**
+ * The letters of a page without a font of its own, as wide as the ones of Linux. So what has no
+ * room there has none on a Mac either, and is found before GitHub finds it.
+ */
+export const wideLetters = '\n:root { font-family: Verdana, "DejaVu Sans", sans-serif }\n';
+
+export async function withCatalog(run, { plugins = [], assets = true, letters = '' } = {}) {
   const snapshot = !process.env.FUI_CHECK_SITE;
   const build = snapshot ? await mkdtemp(join(tmpdir(), 'forma-catalog-check-')) : site;
   let server;
@@ -92,7 +100,7 @@ export async function withCatalog(run, { plugins = [], assets = true } = {}) {
     server = await preview({
       configFile: false,
       appType: 'mpa',
-      plugins: [unknownPage(), ...plugins, assets && builtAssets(build)],
+      plugins: [unknownPage(), ...plugins, assets && builtAssets(build, letters)],
       build: { outDir: build },
       preview: { host: '127.0.0.1', port: 0 },
     });

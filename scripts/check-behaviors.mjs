@@ -12,6 +12,7 @@ import {
   timings,
   workers,
   showExample,
+  wideLetters,
   withCatalog,
 } from './catalog-browser.mjs';
 
@@ -200,5 +201,5 @@ await withCatalog(
       watcher.close();
     }
   },
-  { plugins, assets: !watching },
+  { plugins, assets: !watching, letters: wideLetters },
 );

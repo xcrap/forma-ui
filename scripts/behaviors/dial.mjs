@@ -37,10 +37,18 @@ const byHand = (page) =>
       });
   });
 
-const dial = ({ value = 64, unit = 'Mbps', look = '', meter = '', more = '' } = {}) =>
+const dial = ({
+  value = 64,
+  min = 0,
+  max = 100,
+  unit = 'Mbps',
+  look = '',
+  meter = '',
+  more = '',
+} = {}) =>
   `<div data-fui="dial" ${look}><label for="speed${more}">Upload</label>
    <span data-part="value"><b>${value}</b> ${unit}</span>
-   <meter id="speed${more}" min="0" max="100" value="${value}" ${meter}></meter></div>`;
+   <meter id="speed${more}" min="${min}" max="${max}" value="${value}" ${meter}></meter></div>`;
 
 /** Draws it, and waits until it is there and known to be in view. */
 async function show(page, html) {
@@ -254,20 +262,33 @@ const checks = {
     const small = await size();
     await set(page, { value: 41 });
     expect(await size()).toBe(small);
-    // Written short, the longest number is between the two ends: 482K, from 0 to 1M.
-    await show(page, dial({ value: 482, look: 'data-scale="4" data-size="lg"' }));
-    await page.locator('[data-fui="dial"]').evaluate((root) => (root.dataset.notation = 'compact'));
-    await set(page, { max: 1_000_000, value: 482_000 });
-    await pass(page, 16, 90);
-    expect((await seen(page)).text).toBe('482K');
-    const apart = await page.evaluate(() => {
-      const { left } = document.querySelector('b').getBoundingClientRect();
-      return (
-        left -
-        document.querySelectorAll('[data-part="face"] > span')[1].getBoundingClientRect().right
-      );
-    });
-    expect(apart, 'the number keeps off the scale').toBeGreaterThan(0);
+    // The number keeps off the scale. Written short, the longest one is between the two ends: 482K.
+    for (const size of ['md', 'lg'])
+      for (const [min, max, value, notation = 'standard'] of [
+        [0, 100, 100],
+        [-50, 50, -38],
+        [0, 8000, 6480],
+        [0, 20_000, 12_500],
+        [0, 1_000_000, 482_000, 'compact'],
+      ]) {
+        const look = `data-scale="4" data-size="${size}" data-notation="${notation}"`;
+        await show(page, dial({ min, max, value, look }));
+        const apart = await page.evaluate(() => {
+          const number = document.querySelector('b').getBoundingClientRect();
+          return Math.min(
+            ...Array.from(document.querySelectorAll('[data-part="face"] > span'), (mark) => {
+              const { left, right, top, bottom } = mark.getBoundingClientRect();
+              return Math.max(
+                left - number.right,
+                number.left - right,
+                top - number.bottom,
+                number.top - bottom,
+              );
+            }),
+          );
+        });
+        expect(apart, `${size}: ${value} keeps off the scale`).toBeGreaterThan(0);
+      }
     // A third has no end, and there is no minus zero.
     for (const [min, max, marks] of [
       [0, 100, '0 33 67 100'],

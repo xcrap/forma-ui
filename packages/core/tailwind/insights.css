@@ -732,7 +732,8 @@
     /* A clock reads the same way in every language. */
     direction: ltr;
     unicode-bidi: isolate;
-    font-size: calc(var(--_size) * 0.285);
+    /* The marks and the hand keep their room, also in a font with wide digits. */
+    font-size: calc(var(--_size) * 0.27);
     font-weight: var(--fui-timer-weight, 300);
     font-variant-numeric: tabular-nums;
     font-kerning: none;
@@ -1615,13 +1616,19 @@
     margin-block-start: calc(var(--_d) / 2);
     translate: 0 -50%;
   }
-  /* A long number keeps off those of the scale. */
+  /*
+    A long number keeps off those of the scale, which are longer then as well. They are equally
+    large on every dial, so a smaller one has less room between them.
+  */
   [data-fui='dial'][data-scale] {
-    --_beside: 0.7;
+    --_beside: min(3.2, var(--_chars, 3) * 0.9 - 2);
+    &[data-size='lg'] {
+      --_beside: min(2.2, var(--_chars, 3) * 0.9 - 2);
+    }
   }
   /* In half a circle it stands on the line between the two ends, and their numbers are beside it. */
   [data-fui='dial'][data-sweep='half'] {
-    &[data-scale] {
+    &[data-scale][data-scale] {
       --_beside: 1;
     }
     > [data-part='value'] {
