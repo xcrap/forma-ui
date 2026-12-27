@@ -122,3 +122,276 @@
     padding-inline-end: 0.875rem;
   }
 }
+
+.kit-trigger {
+  margin-block-start: var(--fui-space-4);
+}
+/* The files are put together by a script, so without one there is nothing to open. */
+@media (scripting: none) {
+  .kit-trigger {
+    display: none;
+  }
+}
+
+/*
+  The download picker. The library is on the sheet, and what was chosen stands beside it on a tinted
+  one, from edge to edge. So the dialog has no padding, and each part brings its own.
+*/
+.kit-dialog {
+  --_kit-pad: var(--fui-space-7);
+  --_kit-row: var(--fui-control-md);
+  --_kit-tint: color-mix(in srgb, var(--fui-text) 3.5%, transparent);
+  --fui-dialog-width: 56rem;
+  --fui-dialog-height: min(42rem, calc(100dvh - 2rem));
+  /* The close button measures from it. */
+  --fui-dialog-padding: var(--_kit-pad);
+  --fui-item-height: var(--_kit-row);
+  --fui-item-padding: var(--fui-space-1) var(--fui-space-2);
+  --fui-item-gap: var(--fui-space-3);
+  --fui-item-font-size: var(--fui-type-base);
+  --fui-item-leading-bg: transparent;
+  --fui-item-leading-text: var(--fui-muted);
+  /* Also while it fades out. A window too low for the list scrolls as a whole. */
+  grid-template: auto auto auto minmax(9rem, 1fr) / minmax(0, 1fr) 18rem;
+  padding: 0;
+  overflow: hidden auto;
+}
+.kit-dialog[open] {
+  display: grid;
+}
+.kit-dialog > :is(h1, p, .kit-tools, .kit-list) {
+  grid-column: 1;
+}
+.kit-dialog > :is(h1, p, .kit-tools) {
+  padding-inline: var(--_kit-pad);
+}
+.kit-dialog > [data-part='dismiss'] {
+  margin-inline-end: var(--fui-space-half);
+}
+.kit-dialog > h1 {
+  margin-block-start: var(--_kit-pad);
+}
+.kit-dialog [data-part='leading'] {
+  --fui-icon-size: 1rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.kit-tools {
+  display: flex;
+  gap: var(--fui-space-2);
+  margin-block-end: var(--fui-space-3);
+}
+.kit-tools > [data-fui='input-group'] {
+  flex: 1;
+  min-inline-size: 0;
+}
+.kit-tools > [data-fui='dropdown'] {
+  flex: none;
+}
+
+/* The rows fade out at the end of the sheet, so none of them is cut through. */
+.kit-list {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 2.75rem var(--fui-space-8);
+  scrollbar-width: thin;
+  scrollbar-color: var(--fui-scroll-thumb) transparent;
+  /* The icons, and not the rows around them, start where the title does. */
+  padding-inline: calc(var(--_kit-pad) - var(--fui-space-2) - var(--fui-line-width));
+  padding-block-end: var(--fui-space-8);
+  mask-image: linear-gradient(#000 calc(100% - var(--fui-space-8)), transparent);
+}
+.kit-group + .kit-group {
+  margin-block-start: var(--fui-space-5);
+}
+.kit-group > span {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: block;
+  padding: var(--fui-space-2) calc(var(--fui-space-2) + var(--fui-line-width));
+  background: var(--fui-dialog-bg, var(--fui-overlay));
+  color: var(--fui-muted);
+  font-size: var(--fui-type-sm);
+}
+.kit-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--fui-space-half) var(--fui-space-2);
+}
+.kit-rows > [data-fui='skeleton'] {
+  --fui-skeleton-width: 56%;
+  --fui-skeleton-height: 0.875rem;
+  margin: calc((var(--_kit-row) - 0.875rem) / 2) var(--fui-space-2);
+}
+/* Weight, ground and tick say what is chosen. A frame around each would be one thing too many. */
+.kit-rows > [data-fui='item'] {
+  border-color: transparent;
+}
+.kit-rows > [aria-pressed='false'] strong {
+  font-weight: var(--fui-weight-regular);
+}
+.kit-rows > [aria-pressed='true'] {
+  --fui-item-leading-text: var(--fui-accent);
+}
+.kit-rows > [aria-pressed='true'] > [data-part='trailing'] {
+  color: var(--fui-accent);
+}
+/* A finger always sees the plus. With a mouse it comes with the pointer or the focus. */
+@media (hover: hover) {
+  .kit-rows [data-icon='plus'] {
+    opacity: 0;
+    transition: opacity var(--fui-duration-fast) var(--fui-ease);
+  }
+  .kit-rows > :is(:hover, :focus-visible) [data-icon='plus'] {
+    opacity: 1;
+  }
+}
+.kit-note {
+  align-content: center;
+  min-block-size: 16rem;
+}
+.kit-list .kit-note h2 {
+  font: var(--fui-weight-medium) var(--fui-type-md) / 1.5 var(--fui-font);
+  letter-spacing: normal;
+}
+
+.kit-chosen {
+  display: grid;
+  grid-area: 1 / 2 / -1;
+  grid-template:
+    'count' auto
+    'picked' minmax(0, 1fr)
+    'size' auto
+    'actions' auto / minmax(0, 1fr);
+  min-block-size: 0;
+  padding: var(--_kit-pad);
+  /* Only seen where forced colors take the tint away. */
+  border: 1px solid transparent;
+  background: var(--_kit-tint);
+}
+.kit-count {
+  grid-area: count;
+  /* On the line of the title. */
+  line-height: calc(var(--fui-type-xl) * 1.3334);
+  font-weight: var(--fui-weight-medium);
+}
+.kit-picked {
+  --fui-button-text: var(--fui-muted);
+  grid-area: picked;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fui-scroll-thumb) transparent;
+  margin: var(--fui-space-3) calc((var(--fui-space-2) + var(--fui-line-width)) * -1) 0;
+  padding: 0 0 var(--fui-space-6);
+  list-style: none;
+  mask-image: linear-gradient(#000 calc(100% - var(--fui-space-6)), transparent);
+}
+.kit-empty {
+  grid-area: picked;
+  margin: var(--fui-space-3) 0 0;
+  color: var(--fui-muted);
+  text-wrap: pretty;
+}
+.kit-size {
+  grid-area: size;
+  min-block-size: 1lh;
+  margin: 0 0 var(--fui-space-3);
+  color: var(--fui-muted);
+  font-size: var(--fui-type-sm);
+  font-variant-numeric: tabular-nums;
+}
+.kit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: actions;
+  gap: var(--fui-space-2);
+}
+.kit-actions > p {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--fui-danger);
+  font-size: var(--fui-type-sm);
+}
+.kit-download {
+  flex: 1 0 auto;
+}
+
+/* On a phone the choice is a tray under the list: a row to swipe through, and the actions. */
+@media (width < 48rem) {
+  .kit-dialog {
+    --_kit-pad: var(--fui-space-5);
+    --fui-dialog-height: calc(100dvh - 1rem);
+    inline-size: min(36rem, calc(100vw - 1rem));
+    grid-template: auto auto auto minmax(9rem, 1fr) auto / minmax(0, 1fr);
+    max-block-size: calc(100% - 1rem);
+  }
+  .kit-dialog > h1 {
+    padding-inline-end: calc(var(--_kit-pad) + var(--fui-space-8));
+  }
+  .kit-dialog > p {
+    margin-block-end: var(--fui-space-4);
+  }
+  .kit-chosen {
+    grid-area: auto;
+    grid-template:
+      'count size' auto
+      'picked picked' auto
+      'actions actions' auto / auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--fui-space-4);
+    padding-block: var(--fui-space-4);
+    padding-inline: calc(var(--_kit-pad) - 1px);
+  }
+  .kit-count {
+    line-height: 1.5;
+  }
+  .kit-size {
+    margin: 0;
+    text-align: end;
+  }
+  .kit-picked {
+    display: flex;
+    gap: var(--fui-space-2);
+    overflow: auto hidden;
+    scrollbar-width: none;
+    margin: var(--fui-space-3) calc(var(--_kit-pad) * -1);
+    padding: 0 var(--_kit-pad);
+    mask-image: none;
+  }
+  .kit-picked > li {
+    --fui-item-bg: var(--_kit-tint);
+    --fui-item-gap: var(--fui-space-2);
+    flex: none;
+  }
+  .kit-picked [data-fui='item'] {
+    flex-wrap: nowrap;
+    inline-size: max-content;
+  }
+  /* As high as the row it stands in for, so the list above does not move. */
+  .kit-empty {
+    align-content: center;
+    min-block-size: var(--_kit-row);
+    margin-block-end: var(--fui-space-3);
+  }
+}
+@media (width < 22.5rem) {
+  .kit-chosen {
+    grid-template: 'count' auto 'size' auto 'picked' auto 'actions' auto / minmax(0, 1fr);
+  }
+  .kit-size {
+    text-align: start;
+    white-space: nowrap;
+  }
+}
+@media (height < 32rem) {
+  .kit-dialog {
+    --_kit-pad: var(--fui-space-5);
+  }
+}
+@media (pointer: coarse) {
+  .kit-dialog {
+    --_kit-row: max(var(--fui-touch-target), var(--fui-control-md));
+  }
+}

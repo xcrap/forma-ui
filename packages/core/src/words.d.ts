@@ -31,3 +31,5 @@ export function wordFor(
 ): string | undefined;
 /** Replace words for the parts that scripts make, until the returned function is called. */
 export function lendWords(language: string, words: WordList): () => void;
+/** The elapsed time or duration of a clip, in seconds, as 0:09 or 1:02:09. */
+export function mediaTime(seconds: number): string;

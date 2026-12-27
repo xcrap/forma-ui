@@ -1,0 +1,520 @@
+@layer reset {
+  body {
+    margin: 0;
+    background: var(--fui-bg);
+    color: var(--fui-text);
+    font: var(--fui-type-base)/var(--fui-leading-snug) var(--fui-font, system-ui, sans-serif);
+  }
+  figure,
+  p,
+  h1,
+  h2,
+  dl,
+  dd,
+  ol {
+    margin: 0;
+    padding: 0;
+  }
+  button {
+    font: inherit;
+    text-align: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+    cursor: pointer;
+  }
+}
+@media (scripting: enabled) {
+  html:not([data-filled]) :is(.masthead, main) {
+    visibility: hidden;
+  }
+}
+@media (scripting: none) {
+  #workspace[data-interactive],
+  [data-interactive] {
+    display: none;
+  }
+  noscript {
+    display: grid;
+    gap: var(--fui-space-3);
+    max-inline-size: 40rem;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+.skip {
+  position: absolute;
+  inset-block-start: var(--fui-space-2);
+  inset-inline-start: var(--fui-space-2);
+  z-index: 5;
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+/* Said by a screen reader, seen by nobody. */
+.unseen {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The page: one column, and one edge that every sheet and every title keeps to. */
+body {
+  --page-edge: clamp(1rem, 5vw, 4rem);
+}
+.masthead {
+  border-block-end: var(--fui-line-width) solid var(--fui-border);
+}
+.masthead nav,
+main {
+  inline-size: min(100% - var(--page-edge) * 2, 66rem);
+  margin-inline: auto;
+}
+.masthead nav {
+  --fui-navbar-height: 4rem;
+  --fui-brand-font-size: var(--fui-type-lg);
+}
+/* The publication belongs to the product name. A long one gives way before the links do. */
+.masthead [data-fui='brand'] {
+  margin-inline-end: var(--fui-space-1);
+}
+#publication {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin-inline-end: auto;
+  padding-inline-start: var(--fui-space-3);
+  border-inline-start: var(--fui-line-width) solid var(--fui-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+main {
+  padding-block: clamp(1.5rem, 4vw, 2.5rem) clamp(2.5rem, 6vw, 4rem);
+  overflow-wrap: anywhere;
+}
+#workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fui-space-6);
+}
+#workspace > [data-fui='page-header'] {
+  --fui-page-header-gap: var(--fui-space-2);
+}
+/* A short title and its button share a line on the smallest phone too. */
+#workspace > [data-fui='page-header'] > [data-part='heading'] {
+  flex-basis: 7rem;
+}
+[role='alert']:empty {
+  display: none;
+}
+[role='alert']:not(:empty) {
+  color: var(--fui-danger);
+}
+
+/*
+  Articles: the filters, the list and its pages on one sheet. The title is the one strong thing in
+  a row. What is known about it is quiet, and every tool ends or starts on the edge of a column.
+*/
+#articles {
+  --fui-table-row-padding: var(--fui-space-3);
+}
+#articles tbody > tr > * {
+  vertical-align: middle;
+}
+/* As far from the top of the sheet as from its sides. */
+#articles > [data-part='toolbar'] {
+  gap: var(--fui-space-4);
+  padding-block: var(--fui-space-6) var(--fui-space-3);
+}
+#articles [data-fui='input-group'] > label {
+  display: inline-flex;
+}
+/* These numbers are read in a line and not down a column, so they are spaced as words are. */
+#articles :is(#range, [data-fui='segmented'] [data-part='count']) {
+  font-family: var(--fui-font, inherit);
+  font-variant-numeric: normal;
+}
+@media (forced-colors: none) {
+  #articles [data-fui='segmented'] [data-part='count'] {
+    color: var(--fui-muted);
+    font-weight: var(--fui-weight-regular);
+  }
+}
+#articles > [data-part='footer'] {
+  padding-block: var(--fui-space-4);
+}
+/* These buttons show their edge, so it is the edge that ends with the last column. */
+#articles > [data-part='footer'] > [data-fui='pagination'] {
+  margin-inline-end: 0;
+}
+#articles [data-fui='pagination'] > ol {
+  gap: var(--fui-space-2);
+}
+#articles .cover {
+  inline-size: 1px;
+  padding-inline-end: 0;
+}
+/* The crop of the media page. An article without a picture keeps its place in the column. */
+#articles .cover img,
+#articles .cover:not(:has(img))::before {
+  content: '';
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 3.75rem;
+  block-size: auto;
+  aspect-ratio: 3/2;
+  object-fit: cover;
+  border-radius: var(--fui-radius-sm);
+}
+/* A pale sky still ends somewhere on a white sheet, and a dark one on a black sheet. */
+#articles .cover img {
+  outline: var(--fui-line-width) solid color-mix(in srgb, var(--fui-text) 8%, transparent);
+  outline-offset: calc(var(--fui-line-width) * -1);
+}
+#articles .cover:not(:has(img))::before {
+  border: var(--fui-line-width) solid transparent;
+  background: var(--fui-subtle);
+}
+#articles .headline button {
+  /* Its target is measured from the row, so the whole row opens the article. */
+  position: static;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+  font-size: var(--fui-type-md);
+  font-weight: var(--fui-weight-medium);
+}
+#articles .headline button::before {
+  inset: 0;
+  /* The checkbox and the room around it stay its own. */
+  inset-inline-start: 3.5rem;
+}
+/* It never widens its column, so every long opening line is cut on the same edge. */
+#articles .headline small {
+  display: block;
+  contain: inline-size;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-block-start: var(--fui-space-half);
+}
+#articles tbody .author,
+#articles .reads[data-none] {
+  color: var(--fui-muted);
+}
+@container fui-table (min-width: 48rem) {
+  #articles .cover img,
+  #articles .cover:not(:has(img))::before {
+    inline-size: 4.5rem;
+  }
+  #articles thead > tr > :nth-child(3) {
+    inline-size: 7rem;
+  }
+  #articles thead > tr > :nth-child(4) {
+    inline-size: 9rem;
+  }
+  #articles thead > tr > :nth-child(5) {
+    inline-size: 5rem;
+  }
+}
+/* The search starts where a column does and ends with the last one: at Status, or wider at Author. */
+@media (width >= 45rem) {
+  #articles > [data-part='toolbar'] > [data-fui='input-group'] {
+    max-inline-size: 11.5rem; /* 5 + 5 + the 1.5 between them */
+  }
+}
+@media (width >= 54rem) {
+  #articles > [data-part='toolbar'] > [data-fui='input-group'] {
+    max-inline-size: 16rem; /* 9 + 5 + the 2 between them */
+  }
+}
+
+@container fui-table (34rem < width <= 48rem) {
+  #articles [data-fui='table'] {
+    --fui-table-column-padding: var(--fui-space-3);
+  }
+  #articles thead > tr > :is(:nth-child(3), :nth-child(4)) {
+    inline-size: 5rem; /* content width; padding is extra */
+  }
+  #articles tbody .headline {
+    min-inline-size: 11rem;
+  }
+  #articles tr > :nth-last-child(-n + 3) {
+    overflow-wrap: break-word;
+  }
+  #articles tr > :nth-last-child(2) {
+    padding-inline-end: var(--fui-table-edge, var(--fui-space-6));
+  }
+}
+
+/* Team */
+#team [data-part='actions'] > button {
+  margin-inline-end: 0;
+}
+@container fui-table (min-width: 48rem) {
+  #team thead > tr > :nth-child(2) {
+    inline-size: 10rem;
+  }
+  #team thead > tr > :nth-child(3) {
+    inline-size: 7rem;
+  }
+  #team thead > tr > :nth-child(4) {
+    inline-size: 9rem;
+  }
+}
+
+/* Media */
+#photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: var(--fui-space-8) var(--fui-space-6);
+}
+#photos img,
+#preview {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 3/2;
+  object-fit: cover;
+  border-radius: var(--fui-radius);
+}
+#preview {
+  max-block-size: 13rem;
+}
+#photos figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fui-space-2);
+  margin-block-start: var(--fui-space-3);
+}
+#photos figcaption > div {
+  min-inline-size: 0;
+}
+#photos figcaption > button {
+  flex: none;
+}
+#photos figcaption strong {
+  font-weight: var(--fui-weight-medium);
+}
+
+/* Account for the card border so the text starts at the same edge as the table. */
+.sheet[data-fui='card'] {
+  --fui-card-padding: calc(var(--fui-space-6) - var(--fui-line-width));
+}
+
+/* Analytics */
+.report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fui-space-8);
+}
+#chart {
+  --fui-chart-width: 100%;
+  --fui-chart-height: 15rem;
+}
+@container fui-table (min-width: 48rem) {
+  /* The author and the reads stand where they do in the list of articles. */
+  #best thead > tr > :nth-child(2) {
+    inline-size: 9rem;
+  }
+  #best thead > tr > :nth-child(3) {
+    inline-size: 5rem;
+  }
+}
+
+/* Settings: what it is about at the start, what can be changed beside it. */
+#settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fui-space-8);
+}
+.setting {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 30rem);
+  gap: var(--fui-space-5) clamp(2rem, 8vw, 6rem);
+}
+.setting > .about {
+  --fui-stack-gap: var(--fui-space-1);
+}
+.setting > .choices {
+  --fui-stack-gap: var(--fui-space-6);
+}
+.setting [data-fui='settings-row'] {
+  inline-size: 100%;
+}
+
+/*
+  On a phone a sheet runs from edge to edge, and what is on it starts under the title of the page.
+*/
+@media (width < 45rem) {
+  .sheet {
+    margin-inline: calc(var(--page-edge) * -1);
+  }
+  .sheet[data-fui='table-frame'] {
+    --fui-table-radius: 0px;
+    --fui-table-edge: var(--page-edge);
+  }
+  .sheet[data-fui='card'] {
+    --fui-card-radius: 0px;
+    padding-inline: calc(var(--page-edge) - var(--fui-line-width));
+  }
+  #articles > [data-part='toolbar'] {
+    gap: var(--fui-space-3);
+    padding-block-start: var(--page-edge);
+  }
+  #articles > [data-part='toolbar'] > * {
+    flex: 1 1 100%;
+    inline-size: 100%;
+    max-inline-size: 100%;
+  }
+  #articles > [data-part='toolbar'] > [data-fui='segmented'] {
+    --fui-segmented-padding: var(--fui-space-2);
+  }
+  #photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--fui-space-6) var(--fui-space-4);
+  }
+  .report {
+    gap: var(--fui-space-6);
+  }
+  .report > [data-fui='stat-group'] {
+    --fui-stat-gap: var(--fui-space-4);
+    --fui-stat-value-font-size: var(--fui-type-xl);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .setting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A button for a finger is taller than the title beside it. The band is even above and below both. */
+@media (width < 45rem) and (pointer: coarse) {
+  #workspace {
+    gap: var(--fui-space-4);
+  }
+  #workspace
+    > [data-fui='page-header']:is(
+      :not(:has(> [data-part='actions'])),
+      :has(> [data-part='below'])
+    ) {
+    padding-block-end: var(--fui-space-2);
+  }
+}
+/* The four numbers fit every phone but the narrowest. */
+@media (width < 22.5rem) {
+  #articles [data-fui='segmented'] [data-part='count'] {
+    display: none;
+  }
+}
+@media (width < 24rem) {
+  #publication {
+    visibility: hidden;
+  }
+}
+
+/* Where the columns end, a row is two lines: the name, and under it what there is to know. */
+@container fui-table (max-width: 34rem) {
+  #articles thead > tr > :nth-child(2) {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    padding-block: calc(var(--fui-space-1) * 2.5);
+    overflow: visible;
+    clip-path: none;
+  }
+  /* The status has a width of its own, so the authors start on one edge all the way down. */
+  #articles tbody > tr {
+    grid-template-columns: auto auto 5.5rem minmax(0, 1fr);
+    gap: var(--fui-space-1) 0;
+  }
+  #articles tbody > tr > :first-child {
+    grid-area: 1 / 1 / span 2 / auto;
+    align-self: center;
+    block-size: auto;
+  }
+  /* Each story has a headline with the status and author on the line below.
+     Keep the table's column headings for assistive technology. */
+  #articles tbody :is(.cover:has(img), .status, .author)::before {
+    content: none;
+  }
+  #articles tbody .cover {
+    grid-area: 1 / 2 / span 2 / auto;
+    align-self: center;
+    inline-size: auto;
+    padding-inline-end: var(--fui-space-3);
+  }
+  #articles tbody .headline {
+    grid-area: 1 / 3 / auto / -1;
+    align-self: end;
+  }
+  #articles .headline button::before {
+    inset-inline-start: 3rem;
+  }
+  #articles tbody :is(.status, .author) {
+    align-self: baseline;
+  }
+  #articles tbody .status {
+    grid-area: 2 / 3;
+  }
+  #articles tbody .author {
+    grid-area: 2 / 4;
+    justify-content: start;
+    text-align: start;
+  }
+  #articles :is(.headline small, .reads) {
+    display: none;
+  }
+
+  #team tbody > tr,
+  #best tbody > tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--fui-space-2) var(--fui-space-4);
+  }
+  #team tbody > tr > th,
+  #best tbody > tr > th {
+    grid-area: 1 / 1;
+  }
+  #team tbody > tr > [data-part='actions'] {
+    grid-area: 1 / 2;
+    align-self: center;
+    justify-content: end;
+  }
+  /* A role and a name say what they are. A number keeps its label. */
+  #team tbody .role::before,
+  #best tbody .author::before {
+    content: none;
+  }
+  /* Under the name, and not under the picture. */
+  #team tbody .role {
+    grid-area: 2 / 1;
+    justify-content: start;
+    padding-inline-start: calc(var(--fui-control-md) + var(--fui-space-3));
+  }
+  #team tbody .amount,
+  #best tbody .amount {
+    justify-content: end;
+    gap: var(--fui-space-2);
+  }
+  #team tbody .amount {
+    grid-area: 2 / 2;
+  }
+  #team tbody :is(.role, .amount) {
+    align-self: baseline;
+  }
+  #best tbody .amount {
+    grid-area: 1 / 2;
+  }
+  #best tbody .author {
+    grid-area: 2 / 1 / auto / -1;
+    justify-content: start;
+    color: var(--fui-muted);
+  }
+}

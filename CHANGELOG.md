@@ -1,5 +1,35 @@
 # Forma UI changelog
 
+## Next
+
+### Look at these when you update
+
+1. **File upload** controls sit farther from the edges of each tile. On touch screens, tile widths below 8.5rem now use 8.5rem when space allows. Check how many fit in a row if you set `--fui-file-upload-tile-width`.
+2. Labels and controls sit farther from the edges of **Gallery** images. The buttons are round. Check the spacing if you place your own controls beside them.
+3. Fields now use Air, a thin focus line separated from the field by a small gap, in place of `--fui-focus-halo` or `--fui-danger-halo`. If you set a custom focus color, use `--fui-field-focus: var(--fui-focus)` to match it.
+
+### New in components
+
+1. A **Gallery** can mix photographs and videos. The viewer pauses a video when you move to another item or close it.
+2. **File upload** previews local videos and lets people move a new or existing file to the cover position.
+3. A **Sidebar** can sit at the end of the reading direction, show a separate action beside a link and wrap labels onto several lines.
+4. **Icon** adds `video`, `volume-2`, `volume-x`, `captions` and `palette`.
+5. In HTML, you can prevent the **Table** selection announcement when your page announces its own total across pages. Call `event.preventDefault()` on `fui:table-select`.
+
+### Tailwind and the fui command
+
+1. `fui build` includes fewer unused styles and less JavaScript in component bundles.
+2. `fui mcp` lets coding assistants search the installed catalog and read examples offline.
+
+### Fixed in components
+
+1. Closing a viewer when the page is replaced no longer interrupts cleanup while returning focus.
+2. **Sidebar** labels stay round on touch screens. The action beside a group heading lines up with its text.
+3. **Input** shows an ellipsis when its placeholder is too wide for the field.
+4. **Table** keeps the correct labels in narrow layouts when a heading or a cell spans several columns.
+5. A **Gallery** selection bar leaves the first row of checkboxes clear as you scroll.
+6. **Action bar** no longer announces a message marked `hidden` or `aria-hidden="true"`.
+
 ## 0.3.0 (2026-12-26)
 
 The components use your page’s font by default. The `fui` command finds examples faster and reuses unchanged files in watch mode.

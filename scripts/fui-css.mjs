@@ -14,7 +14,11 @@ function group(tree, preserve) {
   const branches = tree.nodes.map((selector) => {
     const parts = [];
     for (const node of selector.nodes) {
-      const component = requiredComponent(node);
+      // Unlike standalone CSS, the native build knows which behaviors can create hints.
+      const component =
+        node.type === 'attribute' && node.attribute === 'data-part' && node.value === 'tip'
+          ? '$tips'
+          : requiredComponent(node);
       if (component) parts.push([component, node.toString()]);
       else if (node.type === 'pseudo' && [':has', ':is', ':where'].includes(node.value))
         parts.push([node.value, group(node, node.value !== ':where')]);
@@ -24,6 +28,37 @@ function group(tree, preserve) {
     return parts;
   });
   return [preserve && tree.nodes.length > 1 ? tree.nodes.map(String).join(',') : null, ...branches];
+}
+
+// Private registrations and the matching resets that Tailwind emits for older browsers.
+// Never discard a public token or a registration that several families can read.
+const registrations = new Map(
+  Object.entries({
+    '--_stroke': 'select',
+    '--_frame-bar': 'table-frame',
+    '--_frame-bar-opacity': 'table-frame',
+    '--_frame-tools': 'table-frame',
+    '--_beyond': 'pillbox',
+    '--_bar-radius': 'chart',
+    '--_bar-width': 'chart',
+    '--_frame-display': 'action-bar',
+    '--_frame-opacity': 'action-bar',
+    '--_frame-transform': 'action-bar',
+    '--_frame-time': 'action-bar',
+    '--_none': 'gallery',
+  }),
+);
+
+function conditionalHead(rule, head) {
+  let owners;
+  if (rule.name === 'property') owners = [registrations.get(rule.params)];
+  else if (head === '@position-try --_dropdown-wide') owners = ['dropdown'];
+  else if (head === '*,::before,::after,::backdrop' || head === ':root,:host')
+    owners = rule.nodes.map(({ prop }) => registrations.get(prop));
+  // A combined reset must survive intact when any owner is present.
+  return owners?.length && owners.every(Boolean)
+    ? [head, ...Array.from(new Set(owners), (owner) => [[owner, head]])]
+    : head;
 }
 
 function rules(node) {
@@ -38,7 +73,7 @@ function rules(node) {
     else head = rule.selector;
     // Most rules only contain declarations. Store those as one minified string.
     const body = nested ? rules(rule) : rule.nodes.map(String).join(';');
-    return [[head, body]];
+    return [[typeof head === 'string' ? conditionalHead(rule, head) : head, body]];
   });
 }
 

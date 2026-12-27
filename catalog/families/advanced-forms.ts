@@ -949,10 +949,22 @@ export const advancedForms = [
           'Send the order with the form as one value for each file, where one that goes with the form is called file, and mark the first one, for example as the cover.',
       },
       {
-        html: 'data-preview-images',
-        react: 'previewImages',
+        html: 'data-make-first-label',
+        react: 'makeFirstLabel',
         detail:
-          'Display a locally generated thumbnail for selected raster images. Removing a file releases its object URL.',
+          'With multiple and firstLabel, add a button such as Make cover. It moves a new or stored file to the front, announces its position and sends the same order as dragging. It also works without sortable. Keep both labels short. About 24 characters fit on three lines in a 120px tile.',
+      },
+      {
+        html: 'data-preview-images / data-preview-videos',
+        react: 'previewImages / previewVideos',
+        detail:
+          'Show thumbnails for local images and videos. Both are on in a grid. A clip the browser cannot preview keeps its video icon and can still be sent.',
+      },
+      {
+        html: 'li[data-kind="video"]',
+        react: 'items={[{ value, name, kind: "video", src, duration }]}',
+        detail:
+          'For a stored video, use a poster image as src and give its duration in seconds. In HTML, put the time in a span with data-part="duration".',
       },
       {
         html: 'input[type="file"]',

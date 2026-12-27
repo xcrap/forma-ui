@@ -489,7 +489,7 @@
     mask-image: url('../src/essentials/assets/icons.svg');
     mask-repeat: no-repeat;
     mask-position: var(--_glyph, -9999px -9999px);
-    mask-size: 900% 1300%;
+    mask-size: 900% 1400%;
     @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }

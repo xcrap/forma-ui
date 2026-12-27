@@ -359,8 +359,7 @@ function mount(
   function clearSent(kept?: Set<HTMLLIElement>) {
     for (const row of sent) {
       if (kept?.has(row)) continue;
-      const image = row.querySelector('img');
-      if (image) URL.revokeObjectURL(image.src);
+      files.clearPreview(row);
       row.remove();
       sent.delete(row);
     }
@@ -444,7 +443,9 @@ function mount(
   order.hidden = true;
   order.dataset.part = 'value';
   root.append(made(order));
-  let wasSortable = false;
+  let sorting: AbortController | undefined;
+  let dragging = false;
+  let moveTo: ((button: HTMLElement, place: number) => void) | undefined;
   let sorted: HTMLLIElement[] = [];
   // The row that the page has drawn for the last file from here.
   let drawn: HTMLLIElement | undefined;
@@ -467,7 +468,8 @@ function mount(
   function settle() {
     if (!files) return;
     const tiles = Array.from(list.children);
-    const { orderName, firstLabel } = root.dataset;
+    const { orderName, firstLabel, makeFirstLabel } = root.dataset;
+    const chooseFirst = firstLabel && makeFirstLabel && input.multiple;
     const sortable = root.hasAttribute('data-sortable');
     // Once the page draws an uploaded file itself, that row takes the place of the first one.
     for (const tile of tiles) {
@@ -475,8 +477,8 @@ function mount(
       const own =
         state && value && tiles.find((other) => other !== tile && other.dataset.value === value);
       if (!own) continue;
-      const image = tile.querySelector('img');
-      if (image) URL.revokeObjectURL(image.src);
+      files.clearPreview(tile);
+      sent.delete(tile);
       tile.replaceWith(own);
       drawn = own;
     }
@@ -499,9 +501,33 @@ function mount(
       );
     else sorted = [];
     for (const [index, tile] of shown().entries()) {
-      if (firstLabel && !index) tile.dataset.badge = firstLabel;
+      if (firstLabel && !index && !chooseFirst) tile.dataset.badge = firstLabel;
       else delete tile.dataset.badge;
-      if (!sortable || tile.querySelector('[data-part="handle"]')) continue;
+      let first = tile.querySelector<HTMLButtonElement>(':scope > [data-part="first"]');
+      if (chooseFirst) {
+        if (!first) {
+          first = made(doc.createElement('button'));
+          first.type = 'button';
+          first.dataset.part = 'first';
+          const text = doc.createElement('span');
+          text.dataset.part = 'first-label';
+          first.append(text);
+          tile.append(first);
+        }
+        const label = index ? makeFirstLabel! : firstLabel!;
+        first.firstElementChild!.textContent = label;
+        first.setAttribute(
+          'aria-label',
+          word(root, 'firstFileLabel', { label, name: nameOf(tile) }),
+        );
+        first.disabled = input.matches(':disabled');
+        first.tabIndex = index ? 0 : -1;
+        if (index) first.removeAttribute('aria-disabled');
+        else first.setAttribute('aria-disabled', 'true');
+      } else first?.remove();
+      const grip = tile.querySelector<HTMLButtonElement>('[data-part="handle"]');
+      if (!sortable) grip?.remove();
+      if (!sortable || grip) continue;
       const handle = doc.createElement('button');
       handle.type = 'button';
       handle.dataset.part = 'handle';
@@ -532,11 +558,18 @@ function mount(
         return field;
       }),
     );
-    if (sortable && !wasSortable) {
-      wasSortable = true;
-      startWith(root, loadSorting, signal, ({ sortTiles }) =>
-        sortTiles(list, { root, signal, onSort }),
-      );
+    if (dragging !== sortable || (!sortable && !chooseFirst)) {
+      sorting?.abort();
+      sorting = undefined;
+      moveTo = undefined;
+      dragging = sortable;
+    }
+    if ((sortable || chooseFirst) && !sorting) {
+      sorting = new AbortController();
+      const life = sorting.signal;
+      startWith(root, loadSorting, life, ({ sortTiles }) => {
+        moveTo = sortTiles(list, { root, signal: life, onSort, drag: sortable });
+      });
     }
   }
   // A file row has a server value or an entry in files.rows. Keep the existing null
@@ -548,6 +581,7 @@ function mount(
         tile.dataset.value ?? Array.from(files.rows).find(([, row]) => row === tile)?.[0] ?? null,
     );
   function onSort(tile: HTMLElement, byKeys: boolean) {
+    if (input.matches(':disabled')) return false;
     sorted = Array.from(list.children);
     files.reorder();
     settle();
@@ -606,6 +640,11 @@ function mount(
   settle();
   const keepSaved = ({ target }: Event) => target === input.form && (saved = new Set(sent));
   root.getRootNode().addEventListener('fui:saved', keepSaved, { signal, capture: true });
+  files.listen(list, 'click', (event) => {
+    const first = (event.target as Element).closest<HTMLButtonElement>('button[data-part="first"]');
+    if (first && !input.matches(':disabled') && !first.closest('[data-state="error"]'))
+      moveTo?.(first, 0);
+  });
   // A file that the server has already. The page decides, or it leaves the list.
   files.listen(list, 'click', (event) => {
     const tile = (event.target as Element)
@@ -620,6 +659,8 @@ function mount(
     });
     if (!root.dispatchEvent(asked)) return;
     const next = tile.nextElementSibling ?? tile.previousElementSibling;
+    files.clearPreview(tile);
+    sent.delete(tile);
     tile.remove();
     settle();
     (next?.querySelector<HTMLButtonElement>('[data-part="remove"]') ?? input).focus();
@@ -627,12 +668,14 @@ function mount(
   return () => {
     if (waiting) stopWaiting();
     life.abort();
+    sorting?.abort();
     for (const { own } of asked.values()) own.abort();
     for (const own of running.values()) own.abort();
     files();
     if (needed) input.required = true;
     order.remove();
-    for (const part of list.querySelectorAll('[data-part="handle"]')) part.remove();
+    for (const part of list.querySelectorAll('[data-part="handle"], [data-part="first"]'))
+      part.remove();
     if (!list.querySelector(':scope > [data-state]'))
       for (const tile of list.children) tile.removeAttribute('data-replaced');
     root.removeAttribute('data-enhanced');

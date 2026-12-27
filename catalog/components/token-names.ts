@@ -7,7 +7,7 @@ export const names = [
   ...new Set(
     Array.from(stylesheet.matchAll(/^\s*--fui-(?!look-)([\w-]+):/gm), ([, name]) => name).concat(
       // The general variables that the stylesheet reads and leaves to you.
-      ['on-raised', 'select-indicator'],
+      ['field-focus', 'on-raised', 'select-indicator'],
     ),
   ),
 ]

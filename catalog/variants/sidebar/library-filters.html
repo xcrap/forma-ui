@@ -1,0 +1,252 @@
+<div id="media-library" data-placement="end" data-fui="sidebar">
+  <div data-part="content">
+    <div data-part="bar">
+      <strong>Media library</strong>
+      <button
+        aria-expanded="true"
+        aria-controls="media-library-panel"
+        aria-label="Toggle sidebar"
+        data-sidebar-toggle=""
+        data-size="sm"
+        data-variant="ghost"
+        data-icon-only=""
+        data-fui="button"
+        type="button"
+      >
+        <span data-icon="panel-right" data-fui="icon" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div data-part="body">
+      <div data-columns="2" data-viewer="" data-fui="gallery">
+        <ul aria-label="Island light" role="list" data-part="items">
+          <li data-part="item" data-value="sunset">
+            <a href="/examples/html/art/sunset.webp" data-part="picture">
+              <img
+                src="/examples/html/art/sunset.webp"
+                alt="Sunset on Pico"
+                width="1120"
+                height="747"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <div data-part="body"><strong data-part="title">Sunset on Pico</strong></div>
+          </li>
+          <li data-part="item" data-value="dawn">
+            <a href="/examples/html/art/dawn.webp" data-part="picture">
+              <img
+                src="/examples/html/art/dawn.webp"
+                alt="First light"
+                width="1120"
+                height="747"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <div data-part="body"><strong data-part="title">First light</strong></div>
+          </li>
+          <li data-part="item" data-value="violet">
+            <a href="/examples/html/art/violet.webp" data-part="picture">
+              <img
+                src="/examples/html/art/violet.webp"
+                alt="Blue hour"
+                width="1120"
+                height="747"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <div data-part="body"><strong data-part="title">Blue hour</strong></div>
+          </li>
+          <li data-part="item" data-value="horizon">
+            <a href="/examples/html/art/horizon.webp" data-part="picture">
+              <img
+                src="/examples/html/art/horizon.webp"
+                alt="Two islands away"
+                width="1120"
+                height="747"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <div data-part="body"><strong data-part="title">Two islands away</strong></div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div data-part="panel" id="media-library-panel">
+    <nav aria-label="Library filters">
+      <button
+        data-part="close"
+        data-sidebar-toggle=""
+        aria-label="Close sidebar"
+        data-size="sm"
+        data-variant="ghost"
+        data-icon-only=""
+        data-fui="button"
+        type="button"
+      >
+        <span data-icon="x" data-fui="icon" aria-hidden="true"></span>
+      </button>
+      <div data-part="groups">
+        <div data-part="group">
+          <p data-part="group-label" id="media-library-group-0">Categories</p>
+          <div data-part="action">
+            <div id="category-help" data-fui="popover">
+              <button
+                aria-label="About categories"
+                popovertarget="category-help-panel"
+                data-size="sm"
+                data-variant="ghost"
+                data-icon-only=""
+                data-fui="button"
+                type="button"
+              >
+                <span data-icon="info" data-fui="icon" aria-hidden="true"></span>
+              </button>
+              <div
+                id="category-help-panel"
+                popover="auto"
+                role="group"
+                aria-label="About categories"
+                data-part="surface"
+              >
+                Each item belongs to one category and can carry several labels.
+              </div>
+            </div>
+          </div>
+          <ul aria-labelledby="media-library-group-0">
+            <li>
+              <a href="/examples/html/?category=photos" aria-current="page">
+                <span data-icon="image" data-fui="icon" aria-hidden="true"></span>
+                <span data-part="label">Photography</span>
+                <span data-part="count">4</span>
+              </a>
+              <div data-part="action">
+                <div data-fui="dialog-group">
+                  <button
+                    aria-label="Edit Photography"
+                    data-dialog-open="edit-category"
+                    data-size="sm"
+                    data-variant="ghost"
+                    data-icon-only=""
+                    data-fui="button"
+                    type="button"
+                  >
+                    <span data-icon="pencil" data-fui="icon" aria-hidden="true"></span>
+                  </button>
+                  <dialog
+                    closedby="any"
+                    id="edit-category"
+                    data-fui="dialog"
+                    aria-labelledby="edit-category-title"
+                  >
+                    <h1 id="edit-category-title">Edit category</h1>
+                    <form method="dialog">
+                      <div data-fui="field">
+                        <label for="category-name">Category name</label>
+                        <input
+                          id="category-name"
+                          required=""
+                          pattern=".*\S.*"
+                          data-fui="input"
+                          value="Photography"
+                        />
+                      </div>
+                      <div data-fui="cluster" data-align="end">
+                        <button
+                          data-dialog-close=""
+                          data-variant="secondary"
+                          data-fui="button"
+                          type="button"
+                        >
+                          Cancel
+                        </button>
+                        <button data-fui="button" type="submit">Save</button>
+                      </div>
+                    </form>
+                    <button
+                      data-part="dismiss"
+                      aria-label="Close dialog"
+                      data-dialog-close=""
+                      data-variant="ghost"
+                      data-fui="button"
+                      type="button"
+                    >
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  </dialog>
+                </div>
+              </div>
+            </li>
+            <li>
+              <a href="/examples/html/?category=art">
+                <span data-icon="palette" data-fui="icon" aria-hidden="true"></span>
+                <span data-part="label">Illustration</span>
+                <span data-part="count">8</span>
+              </a>
+            </li>
+            <li>
+              <a href="/examples/html/?category=text">
+                <span data-icon="file-text" data-fui="icon" aria-hidden="true"></span>
+                <span data-part="label">Writing</span>
+                <span data-part="count">12</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div data-part="group">
+          <p data-part="group-label" id="media-library-group-1">Labels</p>
+          <div data-part="chips">
+            <ul aria-labelledby="media-library-group-1">
+              <li>
+                <a data-fui="badge" href="/examples/html/?label=Cinematic">
+                  <span data-part="label">Cinematic</span>
+                </a>
+              </li>
+              <li>
+                <a data-fui="badge" href="/examples/html/?label=Coast">
+                  <span data-part="label">Coast</span>
+                </a>
+              </li>
+              <li>
+                <a data-fui="badge" href="/examples/html/?label=Dawn">
+                  <span data-part="label">Dawn</span>
+                </a>
+              </li>
+              <li>
+                <a data-fui="badge" href="/examples/html/?label=Film">
+                  <span data-part="label">Film</span>
+                </a>
+              </li>
+              <li>
+                <a data-fui="badge" href="/examples/html/?label=Low%20light">
+                  <span data-part="label">Low light</span>
+                </a>
+              </li>
+              <li>
+                <a data-fui="badge" href="/examples/html/?label=Travel">
+                  <span data-part="label">Travel</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</div>
+<script type="module">
+  const dialog = document.getElementById('edit-category');
+  const input = dialog.querySelector('input');
+  const trigger = dialog.previousElementSibling;
+  const label = dialog.closest('li').querySelector('[data-part="label"]');
+  dialog.addEventListener('fui:before-open-change', (event) => {
+    if (event.detail.open) input.value = label.textContent;
+  });
+  dialog.querySelector('form').addEventListener('submit', () => {
+    label.textContent = input.value.trim();
+    trigger.setAttribute('aria-label', 'Edit ' + label.textContent);
+  });
+</script>

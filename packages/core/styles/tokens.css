@@ -311,7 +311,7 @@
     --fui-accent-line: color-mix(in srgb, var(--fui-accent) 32%, var(--fui-border));
     --fui-accent-hover: color-mix(in srgb, var(--fui-accent), var(--fui-on-accent) 14%);
     --fui-danger-solid-hover: color-mix(in srgb, var(--fui-danger-solid), #000 14%);
-    /* Around a field that has the focus: a wide tint, or a second line. */
+    /* Optional shadows for a wider focus mark. */
     --_focus-ring: 0 0 0 var(--fui-look-halo, 3px);
     --_focus-ring-mix: var(--fui-look-halo-mix, 22%), transparent;
     --fui-focus-halo: var(--_focus-ring) color-mix(in srgb, var(--fui-focus) var(--_focus-ring-mix));
@@ -427,6 +427,7 @@
     --fui-on-accent: var(--_light, var(--fui-look-on-accent, #fff))var(--_dark, var(--fui-look-on-accent-dark, #17171b));
     --fui-accent-soft: var(--_light, var(--fui-look-accent-soft, #ebebef))var(--_dark, var(--fui-look-accent-soft-dark, #26262d));
     --fui-focus: var(--_light, var(--fui-look-focus, #63636f))var(--_dark, var(--fui-look-focus-dark, #d4d4d9));
+    --_field-focus: var(--_light, var(--fui-look-focus, var(--fui-control-strong)))var(--_dark, var(--fui-look-focus-dark, var(--fui-control-strong)));
     --fui-rim: var(--_light, var(--fui-look-rim, #000))var(--_dark, var(--fui-look-rim-dark, #fff));
 
     --fui-success: var(--_light, var(--fui-look-success, #12773d))var(--_dark, var(--fui-look-success-dark, #6cd894));

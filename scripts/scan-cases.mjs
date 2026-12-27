@@ -342,6 +342,9 @@ export const cases = [
     [],
   ],
   ['format.js', `import { notify } from './format.js';`, [], []],
+  ['copy.js', `import { copyText as write } from 'formafui/copy';`, ['tooltip'], []],
+  ['hints.js', `import { tipsBehaviors } from 'formafui/behaviors';`, ['tooltip'], []],
+  ['other.js', `import { copyText } from './clipboard.js';`, [], []],
 
   // For the two scanners a letter with an accent, or of another alphabet, ends a word.
   [

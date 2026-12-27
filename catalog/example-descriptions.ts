@@ -178,6 +178,8 @@ export const notes: Record<string, string> = {
     'Drag a picture, hold it first on a touch screen, or use the arrow keys on its handle. The form sends the order.',
   'gallery/choose-several':
     'The bar comes with the first picture that is checked. Hold Shift to take all between two.',
+  'gallery/photographs-and-video':
+    'Only the poster loads in the grid. Open the clip and press Play. Moving to a photograph pauses it.',
   'gallery/photographs-on-their-way':
     'The places are as large as the pictures will be, so nothing moves when they come.',
   'gallery/pictures-of-an-article':

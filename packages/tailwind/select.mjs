@@ -6,6 +6,7 @@ import selectorParser from 'postcss-selector-parser';
 const dateParts = new Set([
   'calendar-trigger',
   'date-surface',
+  'date-text',
   'day-notes',
   'days',
   'month',
@@ -20,8 +21,22 @@ const dateParts = new Set([
 
 // The native compiler uses the same conditions when preparing its embedded styles.
 export const groups = {
+  // Both scanners request tooltip for copy buttons. Input groups also create
+  // copy feedback at runtime, even without an explicit copy button.
+  $copy: ['tooltip', 'input-group'],
   $dates: ['date-picker', 'datetime-picker', 'calendar', 'time-picker'],
   $directions: ['calendar', 'carousel', 'kanban'],
+  $floating: [
+    'autocomplete',
+    'color-picker',
+    'date-picker',
+    'resizable',
+    'select-menu',
+    'table',
+    'tags-input',
+    'time-picker',
+  ],
+  $tips: ['tooltip', 'input-group', 'composer', 'segmented', 'editor', 'sidebar'],
   $menus: ['dropdown', 'context'],
   $steps: ['table', 'resizable'],
   $uploads: ['composer', 'file-upload'],
@@ -44,11 +59,20 @@ const owners = new Map(
 );
 export function requiredComponent(node) {
   if (node.type !== 'attribute') return;
+  if (node.attribute === 'data-away') return 'gallery';
   if (node.attribute === 'data-chart-value') return 'chart';
   if (node.attribute === 'data-file-list') return 'file-picker';
   if (node.attribute === 'data-clear-files') return 'composer';
+  if (node.attribute === 'data-hide-below') return 'table';
+  if (node.attribute === 'data-sticky') return 'table';
+  if (node.attribute === 'data-tick') return '$copy';
+  if (['data-typed', 'data-typed-ready', 'data-range'].includes(node.attribute)) return '$dates';
   if (node.operator !== '=') return;
+  if (node.attribute === 'role' && node.value === 'tooltip') return 'tooltip';
+  if (node.attribute === 'data-placement' && node.value === 'floating') return '$floating';
+  if (node.attribute === 'data-format' && ['iso', 'system'].includes(node.value)) return '$dates';
   if (node.attribute === 'data-for' && node.value === 'action-bar') return 'action-bar';
+  if (node.attribute === 'data-for' && node.value === 'copy') return '$copy';
   if (node.attribute === 'data-fui') return node.value;
   if (node.attribute === 'data-part')
     return dateParts.has(node.value) ? '$dates' : owners.get(node.value);

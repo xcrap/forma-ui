@@ -242,7 +242,7 @@ fn documenting(data: &Value, asked: &str, typing: bool) -> Vec<Value> {
     found.into_iter().map(|(_, result)| result).collect()
 }
 
-fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
+pub(super) fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
     let key = compact(query);
     if key.is_empty() {
         return Err(
@@ -491,7 +491,7 @@ fn address(item: &Value) -> String {
     env!("CARGO_PKG_HOMEPAGE").to_owned() + text(&item["url"])
 }
 
-fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
+pub(super) fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
     let mut id = None;
     let mut format = None;
     let mut example_id = None;
@@ -722,7 +722,7 @@ fn response(data: &Value, mut result: Value) -> String {
     result.to_string() + "\n"
 }
 
-fn catalog(command: &str) -> Result<Value, String> {
+pub(super) fn catalog(command: &str) -> Result<Value, String> {
     let mut bytes = Vec::new();
     let raw: &[u8] = if command == "info" {
         include_bytes!("../generated/info.json")

@@ -1,6 +1,7 @@
 import { runScene } from '../behavior-fixture.mjs';
-import { showExample } from '../catalog-browser.mjs';
+import { openComponent, previewRoot, showExample } from '../catalog-browser.mjs';
 import { engine } from '../engine.mjs';
+import { patience } from '../patience.mjs';
 
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
@@ -57,7 +58,7 @@ const mount = async (page, source) => {
 };
 
 export default {
-  sidebar: async ({ page, mode, example, expect, assert }) => {
+  sidebar: async ({ page, mode, origin, example, expect, assert }) => {
     const root = example().locator('[data-fui="sidebar"]');
     const panel = root.locator(':scope > [data-part="panel"]');
     const content = root.locator(':scope > [data-part="content"]');
@@ -283,6 +284,82 @@ export default {
     const guide = (await reveal(page, example, 'text-navigation')).locator('[data-fui="sidebar"]');
     await guide.getByRole('button', { name: 'Toggle sidebar' }).click();
     await expect(guide.getByRole('navigation', { name: 'Style guide' })).toBeHidden();
+
+    const slug = 'library-filters';
+    const library = (await reveal(page, example, slug)).locator('[data-fui="sidebar"]');
+    const side = library.locator(':scope > [data-part="panel"]');
+    const chips = side.locator('[data-part="chips"] a');
+    const edit = side.getByRole('button', { name: 'Edit Photography' });
+    const photo = side.locator('a[aria-current]');
+    const foldLibrary = library.getByRole('button', { name: 'Toggle sidebar' });
+    await expect(library.locator(':scope > :first-child')).toHaveAttribute('data-part', 'content');
+    assert.equal((await at(side)).right, (await at(library)).right);
+    await expect(chips).toHaveCount(6);
+    assert.ok((await at(chips.last())).middle > (await at(chips.first())).middle, 'labels wrap');
+    await photo.focus();
+    await page.keyboard.press('Tab');
+    await expect(edit).toBeFocused();
+    await expect(photo.locator('[data-part="count"]')).toHaveCSS('opacity', '0');
+    await page.keyboard.press('Enter');
+    await side.getByLabel('Category name').fill('Landscapes');
+    await side.getByRole('button', { name: 'Save' }).click();
+    await expect(photo).toHaveText(/Landscapes/);
+    await expect(side.getByRole('button', { name: 'Edit Landscapes' })).toBeVisible();
+    await chips.first().focus();
+    await library.evaluate((element) => element.setAttribute('data-collapsed', ''));
+    await expect(foldLibrary).toBeFocused();
+    await expect(chips.first()).toBeHidden();
+    await expect(side.locator('[data-part="action"]').first()).toBeHidden();
+    await photo.hover();
+    const endTip = library.locator('[data-part="rail-tip"]');
+    await expect(endTip).toBeVisible();
+    assert.ok(Math.abs((await at(side)).left - (await at(endTip)).right - 6) <= 0.5);
+    await page.keyboard.press('Escape');
+    await setDirection(library, 'rtl');
+    assert.equal((await at(side)).left, (await at(library)).left);
+    await foldLibrary.click();
+    await expect(chips.first()).toBeVisible();
+    await setDirection(library, 'ltr');
+
+    const phone = await page
+      .context()
+      .browser()
+      .newPage({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        reducedMotion: 'reduce',
+      });
+    try {
+      phone.setDefaultTimeout(patience);
+      await phone.addInitScript(
+        (name) => localStorage.setItem('forma-docs-language', name),
+        mode.toLowerCase(),
+      );
+      await openComponent(phone, origin, 'sidebar');
+      await showExample(phone, slug, mode);
+      const shell = previewRoot(phone.locator('[data-doc-example="' + slug + '"]'), mode).locator(
+        '[data-fui="sidebar"]',
+      );
+      const open = shell.getByRole('button', { name: 'Toggle sidebar' });
+      const sheet = shell.locator(':scope > [data-part="panel"]');
+      await open.tap();
+      await expect(sheet).toBeVisible();
+      assert.equal((await at(sheet)).right, (await at(shell)).right);
+      await expect(sheet.locator('a[aria-current] [data-part="count"]')).toHaveCSS('opacity', '1');
+      const action = sheet.getByRole('button', { name: 'Edit Photography' });
+      await expect(action.locator('..').locator('..')).toHaveCSS('opacity', '1');
+      await action.tap();
+      await sheet.getByRole('button', { name: 'Cancel' }).tap();
+      await expect(sheet).toBeVisible();
+      await setDirection(shell, 'rtl');
+      assert.equal((await at(sheet)).left, (await at(shell)).left);
+      await stayOnPage(shell);
+      await sheet.getByRole('link', { name: 'Coast' }).tap();
+      await expect(sheet).toBeHidden();
+      await expect(open).toBeFocused();
+    } finally {
+      await phone.close();
+    }
 
     if (mode === 'HTML') return;
     const app = await mount(

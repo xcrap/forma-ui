@@ -67,8 +67,13 @@ assert.ok(
 );
 const selected = share(wanted);
 // Start the longest checks early within each part so other workers needn't wait at the end.
-const priority = ({ file, id }) =>
-  file === 'uploads.mjs' || (file === 'finish.mjs' && id === 'dialog') ? 1 : 0;
+const priority = ({ file, id }) => {
+  if (file === 'uploads.mjs' || (file === 'finish.mjs' && id === 'dialog')) return 2;
+  // Full server round trips and delayed hovers overlap better with the short
+  // cases than with one another at the end of the queue.
+  if (file === 'sent-forms.mjs' || id === 'hover-card') return 1;
+  return 0;
+};
 const jobs = [...selected].sort((a, b) => priority(b) - priority(a));
 const total = jobs.length;
 const measure = timings(total);

@@ -30,6 +30,7 @@ import {
   timePickerBehaviors,
   type BehaviorList,
 } from 'formafui/behaviors';
+import { mediaTime } from 'formafui/words';
 import {
   daysText,
   exampleOf,
@@ -1331,8 +1332,11 @@ export function TagsInput({
 export type UploadedFile = {
   value: string;
   name: string;
-  /** A picture of it. */
+  /** An image, or the poster of a video. */
   src?: string | undefined;
+  kind?: 'image' | 'video' | undefined;
+  /** Length of a video, in seconds. */
+  duration?: number | undefined;
   /** Such as its size. */
   detail?: ReactNode;
   /** Buttons of its own, before the one that removes it. */
@@ -1352,6 +1356,8 @@ export type FileUploadProps = Omit<InputFieldProps, 'value' | 'defaultValue'> & 
   fit?: 'contain' | 'cover' | undefined;
   size?: ComponentSize | undefined;
   previewImages?: boolean | undefined;
+  /** Show a still of each local video. Already on in a grid. */
+  previewVideos?: boolean | undefined;
   /** The most bytes that one file can have. */
   maxSize?: number | undefined;
   /** The most files, counting those of `items`. */
@@ -1401,6 +1407,8 @@ export type FileUploadProps = Omit<InputFieldProps, 'value' | 'defaultValue'> & 
   orderName?: string | undefined;
   /** A mark on the first file, such as "Cover". */
   firstLabel?: string | undefined;
+  /** With firstLabel and multiple, let people move a file to the front in one step. */
+  makeFirstLabel?: string | undefined;
   parts?:
     | Parts<{
         root: 'div';
@@ -1423,6 +1431,7 @@ export function FileUpload({
   fit,
   size,
   previewImages,
+  previewVideos,
   maxSize,
   maxFiles,
   items,
@@ -1440,6 +1449,7 @@ export function FileUpload({
   onSort,
   orderName,
   firstLabel,
+  makeFirstLabel,
   className,
   style,
   parts,
@@ -1503,6 +1513,7 @@ export function FileUpload({
         fit,
         size,
         'preview-images': previewImages,
+        'preview-videos': previewVideos,
         'max-size': maxSize,
         'max-files': maxFiles,
         'upload-url': uploadUrl,
@@ -1513,6 +1524,7 @@ export function FileUpload({
         sortable,
         'order-name': orderName,
         'first-label': firstLabel,
+        'make-first-label': makeFirstLabel,
       })}
     >
       {label != null && (
@@ -1534,9 +1546,27 @@ export function FileUpload({
         />
       </div>
       <ul role="list" {...parts?.files} data-part="files">
-        {items?.map(({ value, name, src, detail, actions }) => (
-          <li key={value} data-part="file" data-value={value}>
-            {src ? <img src={src} alt="" /> : <span data-fui="icon" data-icon="file" />}
+        {items?.map(({ value, name, src, kind, duration, detail, actions }) => (
+          <li key={value} data-part="file" data-value={value} data-kind={kind}>
+            {src ? (
+              <img src={src} alt="" />
+            ) : (
+              <span data-fui="icon" data-icon={kind === 'video' ? 'video' : 'file'} />
+            )}
+            {kind === 'video' && src && (
+              <span
+                data-part="duration"
+                role="img"
+                aria-label={
+                  duration == null
+                    ? say('videoLabel')
+                    : say('videoLabel') + ', ' + mediaTime(duration)
+                }
+              >
+                <span data-fui="icon" data-icon="play" aria-hidden="true" />
+                {duration != null && <span>{mediaTime(duration)}</span>}
+              </span>
+            )}
             <span data-part="name">
               <span>{name}</span>
             </span>

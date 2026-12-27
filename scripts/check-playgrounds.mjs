@@ -239,6 +239,33 @@ async function hoverPreview(trigger, surface) {
   }, patience);
 }
 
+const triggers = {
+  'alert-dialog': '[data-dialog-open]',
+  dialog: '[data-dialog-open]',
+  dropdown: '[popovertarget]',
+  command: '[data-command-open]',
+  context: '[data-context-trigger]',
+  'date-picker': '[data-part="calendar-trigger"]',
+  popover: '[popovertarget]',
+  tooltip: '[interestfor],[popovertarget]',
+};
+// These samples must be measured at every width before interacting with them.
+const interactive = new Set([
+  ...Object.keys(triggers),
+  'accordion',
+  'progress',
+  'meter',
+  'autocomplete',
+  'tags-input',
+  'otp-input',
+  'pillbox',
+  'file-upload',
+  'composer',
+  'editor',
+  'toast',
+  'hover-card',
+]);
+
 async function probe(root, live, family, group) {
   if (family === 'accordion' && group === 'Opening') {
     for (const summary of await root.locator('summary').all()) await summary.click();
@@ -324,16 +351,7 @@ async function probe(root, live, family, group) {
     await trigger.page().mouse.move(0, 0);
     return state;
   }
-  const open = {
-    'alert-dialog': '[data-dialog-open]',
-    dialog: '[data-dialog-open]',
-    dropdown: '[popovertarget]',
-    command: '[data-command-open]',
-    context: '[data-context-trigger]',
-    'date-picker': '[data-part="calendar-trigger"]',
-    popover: '[popovertarget]',
-    tooltip: '[interestfor],[popovertarget]',
-  }[family];
+  const open = triggers[family];
   if (open) {
     const trigger = root.locator(open).first();
     const target = await trigger.evaluateAll(([element]) => element?.getAttribute('popovertarget'));
@@ -402,15 +420,28 @@ async function readSample(page, lab, mode, renders, values, family, group, label
     checkSource(),
   ]);
   try {
-    for (const width of [320, 741, 1366]) {
-      await page.setViewportSize({ width, height: 900 });
+    // Alternate direction to reuse the last viewport between samples. Still measure
+    // both the page and the example at all three widths, with the snapshot at 1366.
+    const fit = async (width) => {
+      if (page.viewportSize().width !== width) await page.setViewportSize({ width, height: 900 });
       await fitsViewport(page, live);
+    };
+    const descending = page.viewportSize().width === 1366 && !interactive.has(family);
+    if (!descending) {
+      await fit(320);
+      await fit(741);
     }
+    await fit(1366);
     const [controls, state] = await Promise.all([
       live.evaluate(publicControls),
       live.evaluate(observableState),
     ]);
     const behavior = await probe(root, live, family, group);
+    if (descending) {
+      assert.equal(behavior, null, family + ' needs to be listed as interactive');
+      await fit(741);
+      await fit(320);
+    }
     return { source, controls, output: hash([state, behavior]) };
   } finally {
     await live.dispose();
@@ -677,6 +708,8 @@ try {
       await page.locator('html').evaluate((el) => el.removeAttribute('dir'));
       const nativeControls = new Map();
       for (const mode of ['HTML', 'React']) {
+        if (page.viewportSize().width !== 1366)
+          await page.setViewportSize({ width: 1366, height: 900 });
         await selectLanguage(page, mode);
         await page.setViewportSize({ width: 320, height: 840 });
         await fitsViewport(page, previewRoot(lab, mode));

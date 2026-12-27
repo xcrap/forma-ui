@@ -728,6 +728,7 @@ async function photographs(tools, server) {
     input: 'multiple accept="image/webp"',
   });
   const { input, rows, done, status } = scene;
+  await page.evaluate(trackPreviews);
   const names = ['horizon', 'sunset', 'dusk', 'night'];
   await input.setInputFiles(await Promise.all(names.map(photo)));
   await expect(done).toHaveCount(3);
@@ -746,7 +747,132 @@ async function photographs(tools, server) {
   await rows.first().locator('[data-part="remove"]').click({ force: true });
   await expect(rows).toHaveCount(3);
   expect(await order()).toEqual(before.slice(0, 3));
+  await expect.poll(() => page.evaluate(() => window.pictures.size)).toBe(2);
+  await page.locator('form').evaluate((node) => node.reset());
+  await expect.poll(() => page.evaluate(() => window.pictures.size)).toBe(0);
   expect(server.count('DELETE'), 'the page may have saved it already').toBe(0);
+}
+
+// Count only URLs the upload owns, even after the server takes over a file.
+function trackPreviews() {
+  const create = URL.createObjectURL;
+  const revoke = URL.revokeObjectURL;
+  window.pictures = new Map();
+  URL.createObjectURL = (blob) => {
+    const url = create(blob);
+    if (/^(video|image)\//.test(blob.type)) window.pictures.set(url, blob.type);
+    return url;
+  };
+  URL.revokeObjectURL = (url) => {
+    window.pictures.delete(url);
+    revoke(url);
+  };
+}
+
+/** A finger can choose a local clip or a stored picture without turning on dragging. */
+async function mediaCover(tools) {
+  const { page, expect } = tools;
+  const stored =
+    '<li data-part="file" data-value="dawn"><img src="/examples/html/art/dawn.webp" alt="" /><span data-part="name">Dawn</span></li>';
+  const labels =
+    'data-layout="grid" data-order-name="order" data-first-label="Cover" data-make-first-label="Make cover"';
+  const { form } = await openForm(
+    tools,
+    {
+      html: `<form>${zone(labels, 'multiple', stored)}</form>`,
+      jsx: `return <form><Forma.FileUpload id="files" name="papers" label="Files" multiple
+      layout="grid" orderName="order" firstLabel="Cover" makeFirstLabel="Make cover"
+      items={[{value:'dawn',name:'Dawn',src:'/examples/html/art/dawn.webp'}]} /></form>;`,
+    },
+    trackPreviews,
+  );
+  await form.evaluate((node) => {
+    window.sorted = [];
+    node.addEventListener('fui:sort', ({ detail }) => {
+      window.sorted.push(detail.order.map((item) => item.name ?? item));
+    });
+  });
+  const input = page.locator('#files');
+  const clips = form.locator('li[data-kind="video"]');
+  const order = () => form.evaluate((node) => new FormData(node).getAll('order'));
+  const names = () =>
+    form.evaluate((node) => new FormData(node).getAll('papers').map((file) => file.name));
+  const live = () => page.evaluate(() => Array.from(window.pictures.values()).sort());
+  const clip = {
+    name: 'waves.webm',
+    mimeType: 'video/webm',
+    buffer: await readFile(new URL('crossing.webm', art)),
+  };
+  await input.setInputFiles([await photo('sunset'), clip]);
+  await expect(form.locator('[data-part="handle"]')).toHaveCount(0);
+  await expect(clips.locator('img')).toHaveJSProperty('naturalWidth', 480);
+  await expect(clips.locator('[data-part="duration"]')).toHaveAccessibleName('Video, 0:06');
+  await expect.poll(live).toEqual(['image/jpeg', 'image/webp']);
+  const make = form.getByRole('button', { name: 'Make cover waves.webm' });
+  await expect(make).toHaveCSS('opacity', '1');
+  // The action stays clear of the video mark, including with a translated label in RTL.
+  await clips.scrollIntoViewIfNeeded();
+  const layout = await clips.evaluate((tile) => {
+    const button = tile.querySelector('[data-part="first"]');
+    const label = button.firstElementChild;
+    const time = tile.querySelector('[data-part="duration"]');
+    const remove = tile.querySelector('[data-part="remove"]');
+    const box = tile.getBoundingClientRect();
+    const check = () => {
+      const [action, duration, cross] = [button, time, remove].map((el) =>
+        el.getBoundingClientRect(),
+      );
+      const gap = Math.max(action.left - duration.right, duration.left - action.right);
+      const inset = Math.min(action.left, duration.left) - box.left;
+      // The rounded corners of the picture must not clip the 44px touch targets.
+      const hits = [4, 43].every((distance) => {
+        const start = box.left + distance;
+        const end = box.right - distance;
+        const rtl = tile.dir === 'rtl';
+        const near = (x, y) => document.elementFromPoint(x, y)?.closest('button');
+        return (
+          near(rtl ? end : start, box.bottom - distance) === button &&
+          near(rtl ? start : end, box.top + distance) === remove
+        );
+      });
+      return (
+        hits &&
+        gap > 0 &&
+        inset >= 11.5 &&
+        box.top + 11.5 <= cross.top &&
+        action.top >= cross.bottom &&
+        label.scrollWidth <= label.clientWidth &&
+        label.scrollHeight <= label.clientHeight
+      );
+    };
+    const text = label.textContent;
+    const fits = check();
+    tile.dir = 'rtl';
+    label.textContent = 'Définir comme couverture';
+    const long = check();
+    label.textContent = text;
+    tile.removeAttribute('dir');
+    return { fits, long };
+  });
+  expect(layout).toEqual({ fits: true, long: true });
+  await make.tap();
+  await expect.poll(order).toEqual(['file', 'dawn', 'file']);
+  await expect.poll(names).toEqual(['waves.webm', 'sunset.webp']);
+  expect(await page.evaluate(() => window.sorted)).toEqual([['waves.webm', 'dawn', 'sunset.webp']]);
+  await form.getByRole('button', { name: 'Make cover Dawn' }).tap();
+  await expect.poll(order).toEqual(['dawn', 'file', 'file']);
+
+  // A file that cannot be decoded keeps its icon, its place and its original contents.
+  await input.setInputFiles({ ...clip, name: 'broken.webm', buffer: Buffer.from('broken') });
+  await expect(clips.last().locator('[data-icon="video"]')).toBeVisible();
+  await expect.poll(live).toEqual(['image/jpeg', 'image/webp']);
+  await expect.poll(names).toEqual(['waves.webm', 'sunset.webp', 'broken.webm']);
+  await form.getByRole('button', { name: 'Remove waves.webm' }).tap();
+  await expect.poll(live).toEqual(['image/webp']);
+  await input.setInputFiles([clip, { ...clip, name: 'two.webm' }, { ...clip, name: 'three.webm' }]);
+  await form.evaluate((node) => node.reset());
+  await expect.poll(live).toEqual([]);
+  await expect.poll(order).toEqual(['dawn']);
 }
 
 /** A React page that keeps the files in its own state, and draws while they are on their way. */
@@ -1071,6 +1197,7 @@ const scenes = {
   changesForTheForm,
   goesPastSlowWork,
   photographs,
+  mediaCover,
   drawnAgain,
   elsewhere,
   takesThePlace,
@@ -1086,7 +1213,13 @@ export default {
     for (const [name, run] of Object.entries(scenes)) {
       // SCENE=many,large runs only these, while somebody works on them.
       if (process.env.SCENE && !process.env.SCENE.split(',').includes(name)) continue;
-      const own = await page.context().browser().newContext({ reducedMotion: 'reduce' });
+      const own = await page
+        .context()
+        .browser()
+        .newContext({
+          reducedMotion: 'reduce',
+          ...(name === 'mediaCover' && { hasTouch: true, viewport: { width: 320, height: 844 } }),
+        });
       const tab = await own.newPage();
       tab.setDefaultTimeout(patience);
       const faults = [];

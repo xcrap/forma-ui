@@ -3,6 +3,9 @@ import { starting } from '../enhance.js';
 import { isLate } from '../late.js';
 import { retry } from '../retry.js';
 
+const videoFiles = /\.(?:mp4|m4v|mov|webm|ogv)$/i;
+const isVideo = (link: HTMLAnchorElement) =>
+  link.dataset.kind ? link.dataset.kind === 'video' : videoFiles.test(link.pathname);
 const pictures = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
 
 /** The links of a group that lead to a picture. One with data-viewer="false" goes its own way. */
@@ -13,7 +16,13 @@ const linksOf = (root: HTMLElement) =>
     ),
   )
     .filter((link) => link.closest<HTMLElement>('[data-viewer]') === root)
-    .filter((link) => link.dataset.part === 'picture' || pictures.test(link.pathname));
+    .filter(
+      (link) =>
+        link.dataset.part === 'picture' ||
+        link.dataset.kind === 'image' ||
+        pictures.test(link.pathname) ||
+        isVideo(link),
+    );
 
 /** The name of a picture for the page: that of its link or its item, or else its number. */
 const valueOf = (link: HTMLAnchorElement, index: number) =>
@@ -90,7 +99,7 @@ export function enhanceViewer(root: HTMLElement) {
       if (!viewer) {
         const { createLightbox } = await load();
         if (turn !== asked || signal.aborted) return;
-        viewer = createLightbox(root, { onChange, linksOf, valueOf });
+        viewer = createLightbox(root, { onChange, linksOf, valueOf, isVideo });
       }
       viewer.show(index, options);
     } catch (error) {
@@ -124,7 +133,7 @@ export function enhanceViewer(root: HTMLElement) {
     // A finger may only scroll the page, and would load every picture that it touches.
     const link = !event.button && event.pointerType !== 'touch' && linkAt(event);
     // The time between the press and the click is enough for many pictures.
-    if (link) new win.Image().src = link.href;
+    if (link && !isVideo(link)) new win.Image().src = link.href;
   });
   listen('click', (event) => {
     if (event.defaultPrevented || event.button) return;

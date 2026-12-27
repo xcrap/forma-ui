@@ -37,7 +37,7 @@ const jsonHelp = help && process.argv.includes('--json');
 if (
   jsonHelp ||
   !command ||
-  ['build', 'search', 'docs', 'info', 'check', 'skill', '--version', '-v'].includes(command)
+  ['build', 'search', 'docs', 'info', 'check', 'skill', 'mcp', '--version', '-v'].includes(command)
 ) {
   const self = realpathSync(fileURLToPath(import.meta.url));
   const filename = process.platform === 'win32' ? 'fui.exe' : 'fui';
@@ -136,6 +136,7 @@ The fui command
        fui docs alert-dialog --format html|tailwind|react [--example name] [--code|--json]
        fui check -i ./sources/styles.css [--json]
        fui info [--json]
+       fui mcp
        fui skill [install [--claude]]
 
 CSS only with formafui

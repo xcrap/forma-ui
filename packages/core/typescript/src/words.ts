@@ -1,5 +1,6 @@
 import type { Word, WordList, WordLists } from '../../src/words.js';
 import { langOf } from './locale.js';
+export { mediaTime } from './media-time.js';
 
 type Values = Record<string, string | number | undefined>;
 type Dictionary = Record<string, WordList[string]>;
@@ -261,6 +262,8 @@ export const english: WordList = {
       one: 'Not sent yet: {name} is not uploaded.',
       other: 'Not sent yet: {count} files are not uploaded.',
     },
+    videoLabel: 'Video',
+    firstFileLabel: '{label} {name}',
     moveLabel: 'Move {name}',
     movedLabel: '{name} is now {place} of {count}.',
     toStartLabel: 'Move to the start',
@@ -283,13 +286,23 @@ export const english: WordList = {
     earlierLabel: 'Move earlier',
     laterLabel: 'Move later',
     toEndLabel: 'Move to the end',
-    viewerLabel: 'Pictures',
+    viewerLabel: 'Gallery',
     positionLabel: '{index} of {count}',
-    previousLabel: 'Previous picture',
-    nextLabel: 'Next picture',
+    previousLabel: 'Previous',
+    nextLabel: 'Next',
     zoomInLabel: 'Zoom in',
     zoomOutLabel: 'Zoom out',
-    downloadLabel: 'Download picture',
+    downloadLabel: 'Download',
+    playLabel: 'Play',
+    pauseLabel: 'Pause',
+    muteLabel: 'Mute',
+    unmuteLabel: 'Unmute',
+    seekLabel: 'Seek',
+    captionsLabel: 'Captions',
+    timeLabel: '{now} of {total}',
+    videoLabel: 'Video',
+    durationLabel: { one: 'Video, 1 second', other: 'Video, {count} seconds' },
+    videoFailedLabel: 'This video could not be played.',
     closeLabel: 'Close',
     failedLabel: 'This picture could not be loaded.',
   },

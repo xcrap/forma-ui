@@ -119,7 +119,8 @@ export function enhanceTable(table: HTMLTableElement) {
     if (now === known) return;
     known = now;
     if (!tell) return;
-    send('fui:table-select', { values });
+    // A paginated table can announce its own total across pages.
+    if (!send('fui:table-select', { values }, true)) return;
     if (!values.length) say(word(table, 'noneLabel'));
     else say(textOf(bar?.firstElementChild) || String(values.length));
   }
@@ -415,7 +416,10 @@ export function enhanceTable(table: HTMLTableElement) {
 
   /** The names of the columns inside every cell, and the roles that a new layout takes away. */
   function label() {
-    const names = heads().map((head) => head.getAttribute('aria-label') ?? textOf(head));
+    // A heading can cover several columns, even when the cells below it do not.
+    const names = heads().flatMap((head) =>
+      Array<string>(head.colSpan).fill(head.getAttribute('aria-label') ?? textOf(head)),
+    );
     const roles: Record<string, string> = {
       TABLE: 'table',
       THEAD: 'rowgroup',
@@ -431,11 +435,14 @@ export function enhanceTable(table: HTMLTableElement) {
       if (isLate(row)) continue;
       assign(row, 'row');
       const head = row.parentElement === table.tHead;
+      let column = 0;
       for (const cell of row.cells) {
         const kind = cell.tagName === 'TD' ? 'cell' : head ? 'columnheader' : 'rowheader';
         assign(cell, kind);
-        const name = names[cell.cellIndex];
-        const plain = !head && cell.colSpan === 1 && !cell.dataset.part && !cell.querySelector(box);
+        const name = names[column];
+        const span = cell.colSpan;
+        column += span;
+        const plain = !head && span === 1 && !cell.dataset.part && !cell.querySelector(box);
         if (plain && name && kind === 'cell' && cell.dataset.label !== name)
           cell.dataset.label = name;
       }

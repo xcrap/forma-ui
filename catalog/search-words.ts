@@ -49,7 +49,7 @@ export const searchWords: Partial<
   'file-upload':
     'attachment dropzone sortable reorder photos resumable chunked chunks progress pause resume resize compress image webp',
   gallery:
-    'album image lightbox photo picture sortable thumbnail viewer zoom select several reorder',
+    'album image lightbox photo picture video poster playback sortable thumbnail viewer zoom select several reorder',
   guides: 'docs documentation help manual',
   heading: 'title headline h1 typography',
   heatmap: 'activity contributions grid',
@@ -95,7 +95,7 @@ export const searchWords: Partial<
   separator: 'divider line rule',
   'server-html': 'backend htmx php rails ssr templates turbo enhance',
   showcase: 'demo examples templates',
-  sidebar: 'drawer navigation rail shell menu',
+  sidebar: 'drawer navigation rail shell menu categories labels chips',
   skeleton: 'loading placeholder shimmer',
   slider: 'range',
   stack: 'layout grid row column flex gap spacing hstack vstack',

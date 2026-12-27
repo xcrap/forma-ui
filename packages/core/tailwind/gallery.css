@@ -11,6 +11,7 @@
   */
   [data-fui='gallery'] {
     --_shape: 4 / 3;
+    --_selection-room: 0px;
     --_room: 14rem;
     --_floor: 8rem;
     --_space: var(--fui-space-4);
@@ -21,7 +22,7 @@
     );
     --_corner: var(--fui-gallery-radius, var(--fui-radius));
     --_over: var(--fui-gallery-over-bg, color-mix(in srgb, #000 62%, transparent));
-    --_inset: var(--fui-space-2);
+    --_inset: var(--fui-space-3);
     --_high: 13rem;
     @apply relative isolate;
     min-inline-size: 0;
@@ -30,10 +31,11 @@
     @apply font-fui;
   }
   [data-fui='gallery'][data-size='sm'] {
+    --_play: 2rem;
     --_room: 9rem;
     --_floor: 5.5rem;
     --_space: var(--fui-space-2);
-    --_inset: var(--fui-space-1);
+    --_inset: var(--fui-space-2);
     --_high: 8rem;
   }
   [data-fui='gallery'][data-size='lg'] {
@@ -122,6 +124,29 @@
       margin: 0;
       border-radius: 0;
     }
+    > :is([data-part='play'], [data-part='duration']) {
+      @apply absolute grid place-items-center rounded-full;
+      background: var(--_over);
+      color: #fff;
+    }
+    > [data-part='play'] {
+      inset: 0;
+      margin: auto;
+      inline-size: var(--_play, 2.75rem);
+      block-size: var(--_play, 2.75rem);
+      font-size: var(--fui-type-lg);
+    }
+    > [data-part='duration'] {
+      inset-inline-end: var(--_inset);
+      inset-block-end: var(--_inset);
+      padding: var(--fui-space-1) var(--fui-space-2);
+      @apply font-fui-numeric text-fui-xs;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    &:has(img[data-away]) > :is([data-part='play'], [data-part='duration']) {
+      visibility: hidden;
+    }
     > [data-fui='skeleton'] {
       @apply absolute;
       inset: 0;
@@ -192,6 +217,7 @@
     --fui-button-border: transparent;
     --fui-button-shadow: none;
     --fui-button-height: 2rem;
+    --fui-button-radius: var(--fui-radius-full);
     --fui-badge-bg: var(--_over);
     --fui-badge-text: #fff;
     --fui-badge-border: transparent;
@@ -209,6 +235,7 @@
       --fui-button-border: initial;
       --fui-button-shadow: initial;
       --fui-button-height: initial;
+      --fui-button-radius: initial;
       --fui-badge-bg: initial;
       --fui-badge-text: initial;
       --fui-badge-border: initial;
@@ -247,7 +274,7 @@
     margin: var(--_inset);
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius);
+    border-radius: var(--fui-radius-full);
     background: var(--_over);
     color: #fff;
     cursor: grab;
@@ -275,7 +302,7 @@
     @apply grid place-items-center self-start justify-self-start cursor-pointer;
     grid-area: 1 / 1;
     z-index: 2;
-    inline-size: calc(1.25rem + var(--_inset) * 2 + var(--fui-space-1));
+    inline-size: calc(1.25rem + var(--_inset) * 2);
     aspect-ratio: 1;
     -webkit-tap-highlight-color: transparent;
     > [data-fui='checkbox']:not(:checked) {
@@ -488,6 +515,15 @@
     border-radius: var(--_corner);
     background: var(--fui-subtle);
   }
+  /* As the gallery scrolls into view, keep the sticky bar below the first row's checkboxes.
+     The grid starts in that space, so neither the pictures nor the bar at rest move. */
+  [data-fui='gallery']:has(> [data-fui='action-bar'][data-part='selection']) {
+    --_selection-room: var(--fui-touch-target);
+    padding-block-start: var(--_selection-room);
+  }
+  [data-fui='gallery'] > [data-part='items'] {
+    margin-block-start: calc(-1 * var(--_selection-room));
+  }
   [data-fui='gallery'] > [data-fui='action-bar'] {
     margin-block-start: var(--fui-space-4);
   }
@@ -516,20 +552,48 @@
         @apply absolute m-auto;
         inset: -100%;
         inline-size: calc(100% + var(--fui-space-1));
-        min-inline-size: calc(2rem + var(--fui-space-1));
+        min-inline-size: var(--_hit-size, calc(2rem + var(--fui-space-1)));
+        inset-inline: var(--_hit-inset, -100%);
         block-size: var(--fui-touch-target);
       }
     }
     [data-fui='gallery'] > [data-part='items'] > * > [data-part='select'] {
       inline-size: var(--fui-touch-target);
     }
-    /* A small picture has no room for all of them in one row, so the handle goes to the bottom. */
-    [data-fui='gallery'][data-size='sm'][data-sortable] > [data-part='items'] > * {
-      > [data-part='handle']:has(~ [data-part='actions']) {
-        @apply self-end;
+    [data-fui='gallery'][data-size='sm'] {
+      --_hit-size: var(--fui-touch-target);
+      --_hit-inset: auto calc(-1 * var(--_inset));
+      > [data-part='items'] > * > [data-part='actions'] {
+        --_hit-inset: auto calc(-1 * var(--_inset) - var(--fui-line-width));
+        column-gap: calc(var(--fui-touch-target) - 2rem);
       }
-      > [data-part='handle'] ~ [data-part='actions'] {
-        margin-inline-end: var(--_inset);
+    }
+  }
+
+  /* At 88px, two 44px targets fit along an edge. Put the handle below an action. */
+  [data-fui='gallery'][data-size='sm'][data-sortable] > [data-part='items'] > * {
+    container: fui-gallery-tile / inline-size;
+    > [data-part='picture']:has(~ [data-part='actions']) {
+      inline-size: 100%;
+      min-block-size: calc(2 * var(--fui-touch-target) + var(--fui-space-1));
+    }
+    > [data-part='handle']:has(~ [data-part='actions']) {
+      @apply self-end;
+    }
+    > [data-part='handle'] ~ [data-part='actions'] {
+      margin-inline-end: var(--_inset);
+    }
+    @media (pointer: fine) {
+      @container fui-gallery-tile (inline-size >= 7rem) {
+        > [data-part='picture']:has(~ [data-part='actions']) {
+          min-block-size: 0;
+        }
+        > [data-part='handle']:has(~ [data-part='actions']) {
+          @apply self-start;
+        }
+        > [data-part='handle'] ~ [data-part='actions'] {
+          margin-inline-end: calc(var(--_inset) + 2rem + var(--fui-space-1));
+        }
       }
     }
   }
@@ -607,6 +671,46 @@
         transition: opacity var(--fui-duration-fade) var(--fui-ease);
       }
     }
+    [data-kind='video'] > [data-part='frame'] {
+      @apply cursor-pointer;
+      > video {
+        @apply absolute block inline-full block-full object-contain;
+        inset: 0;
+      }
+    }
+    > [data-part='playback'] {
+      @apply absolute flex items-center gap-fui-2 font-fui-numeric text-fui-sm;
+      color: color-mix(in srgb, #fff 82%, transparent);
+      font-variant-numeric: tabular-nums;
+      max-inline-size: 40rem;
+      inset-inline: max(var(--fui-space-2), env(safe-area-inset-left))
+        max(var(--fui-space-2), env(safe-area-inset-right));
+      margin-inline: auto;
+      > [data-fui='slider'] {
+        @apply flex-1;
+        min-inline-size: 0;
+        --fui-slider-bg: #fff;
+        --fui-slider-track-bg: color-mix(in srgb, #fff 24%, transparent);
+        > input {
+          min-block-size: var(--fui-touch-target);
+        }
+      }
+      > [data-fui='button'] {
+        --_button-box: var(--fui-touch-target);
+        @apply rounded-full;
+      }
+      > [data-fui='button'] + [data-fui='button'] {
+        margin-inline-start: calc(var(--fui-space-2) * -1);
+      }
+      [aria-pressed='true'] {
+        --_button-bg: color-mix(in srgb, #fff 18%, transparent);
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      > [data-part='playback'][data-idle]:not(:hover, :focus-within) {
+        opacity: 0;
+      }
+    }
     [data-loaded] > [data-part='frame'] > img:last-child,
     [data-part='frame'] > img:only-child {
       opacity: 1;
@@ -626,6 +730,7 @@
       [data-part='count'],
       [data-part='actions'],
       [data-part='tools'],
+      [data-part='playback'],
       [data-part='previous'],
       [data-part='next']
     ),
@@ -637,6 +742,7 @@
         [data-part='count'],
         [data-part='actions'],
         [data-part='tools'],
+        [data-part='playback'],
         [data-part='previous'],
         [data-part='next'],
         [data-part='caption']
@@ -654,6 +760,7 @@
         [data-part='count'],
         [data-part='actions'],
         [data-part='tools'],
+        [data-part='playback'],
         [data-part='previous'],
         [data-part='next']
       ),
@@ -664,6 +771,7 @@
     > [data-part='count'] {
       @apply relative self-center pointer-events-none;
       grid-area: 1 / 1;
+      unicode-bidi: plaintext;
       padding-block-start: env(safe-area-inset-top);
       padding-inline-start: max(var(--fui-space-5), env(safe-area-inset-left));
       font: var(--fui-type-sm) / 1.25rem sans-serif;
@@ -685,7 +793,8 @@
       padding-inline-end: max(var(--fui-space-3), env(safe-area-inset-right));
     }
     /* White on the dark ground, and still white when the finger has taken the ground away. */
-    > :is([data-part='tools'], [data-part='actions']) [data-fui='button'][data-variant='ghost'],
+    > :is([data-part='tools'], [data-part='actions'], [data-part='playback'])
+      [data-fui='button'][data-variant='ghost'],
     > :is([data-part='previous'], [data-part='next']) {
       --_button-fg: color-mix(in srgb, #fff 82%, transparent);
       --_button-hover: color-mix(in srgb, #fff 12%, transparent);
@@ -756,7 +865,7 @@
         @apply hidden;
       }
     }
-    [data-failed] > [data-part='frame']:has(> img:only-child) {
+    [data-failed]:not([data-kind='video']) > [data-part='frame']:has(> img:only-child) {
       @apply hidden;
     }
     /* Only when it takes long, and there is nothing to look at meanwhile. */
@@ -851,10 +960,11 @@
       > [data-part='ground'] {
         background: #000;
       }
-      :is([data-part='count'], [data-part='caption'], [data-part='error']) {
+      :is([data-part='count'], [data-part='caption'], [data-part='error'], [data-part='playback']) {
         color: #fff;
       }
-      > :is([data-part='tools'], [data-part='actions']) [data-fui='button'][data-variant='ghost'],
+      > :is([data-part='tools'], [data-part='actions'], [data-part='playback'])
+        [data-fui='button'][data-variant='ghost'],
       > :is([data-part='previous'], [data-part='next']) {
         --_button-fg: #fff;
       }
@@ -891,7 +1001,7 @@
       > [data-part='ground'] {
         background: Canvas;
       }
-      :is([data-part='count'], [data-part='caption'], [data-part='error']) {
+      :is([data-part='count'], [data-part='caption'], [data-part='error'], [data-part='playback']) {
         color: CanvasText;
       }
       [data-loading]::after {

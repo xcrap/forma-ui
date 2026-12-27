@@ -690,7 +690,7 @@ export const rich = [
     category: 'Data display',
     icon: Images,
     description:
-      'Show pictures, or records that have one, in a calm grid. Open them at full size, choose several, or put them in order.',
+      'Show pictures and videos together in a grid. Open them at full size, choose several, or put them in order.',
     api: [
       {
         html: '[data-fui="gallery"] > ul[data-part="items"]',
@@ -748,13 +748,31 @@ export const rich = [
         html: 'data-viewer',
         react: 'viewer, items[].full',
         detail:
-          'Opens the pictures that the links lead to over the page, one after the other. Without a script the link opens the picture. Give a link data-width and data-height (fullWidth and fullHeight) if its picture can be smaller than the screen.',
+          'Opens each picture or video over the page. Without a script the link opens the file. Give a link data-width and data-height (fullWidth and fullHeight) for the size of that file.',
+      },
+      {
+        html: 'data-kind="video", data-poster on a link',
+        react: 'items[].kind, items[].poster',
+        detail:
+          'Link to the video file with href (full in React). Use an image inside the link (src) for its poster, and optionally a larger poster in the viewer. The viewer recognizes mp4, m4v, mov, webm and ogv. Set the kind for other addresses.',
+      },
+      {
+        html: '[data-part="play"], [data-part="duration"]',
+        react: 'items[].duration',
+        detail:
+          'A play mark and the length of the clip on the poster. Give the duration in seconds in React. The viewer loads only the current clip and pauses it when you leave. Press Space to play or pause and M to mute.',
+      },
+      {
+        html: 'template[data-part="media"] with track',
+        react: 'items[].tracks',
+        detail:
+          'Add a track for each language with src, srclang (srcLang), label and kind set to captions or subtitles. The captions button switches between tracks and turns them off.',
       },
       {
         html: 'data-viewer on any element',
         react: '<GalleryViewer>',
         detail:
-          'The viewer without the grid, such as for the figures of an article. It takes each link to a picture, and the figcaption as its caption. data-viewer="false" on a link leaves it alone.',
+          'The viewer without the grid, such as for the figures of an article. Each link to an image or video uses the figcaption as its caption. data-viewer="false" on a link leaves it alone.',
       },
       {
         html: 'data-caption on a link',
@@ -766,7 +784,7 @@ export const rich = [
         html: 'data-download',
         react: 'download, items[].download',
         detail:
-          'A button in the viewer that saves the picture. With an address on a link, it saves that file.',
+          'A button in the viewer that saves the picture or video. With an address on a link, it saves that file.',
       },
       {
         html: 'data-address="photo"',
@@ -819,6 +837,13 @@ export const rich = [
         html: '[data-part="empty"]',
         react: 'empty',
         detail: 'Shown while the list has no items.',
+      },
+      {
+        html: 'data-play-label / data-pause-label / data-mute-label / data-unmute-label / data-seek-label / data-captions-label / data-time-label / data-video-failed-label',
+        react:
+          'data-play-label / data-pause-label / data-mute-label / data-unmute-label / data-seek-label / data-captions-label / data-time-label / data-video-failed-label',
+        detail:
+          'The playback controls, the position with {now} and {total}, and the message when a video cannot play.',
       },
       {
         html: 'data-previous-label / data-next-label / data-position-label / data-zoom-in-label / data-zoom-out-label / data-download-label / data-close-label / data-failed-label',

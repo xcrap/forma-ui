@@ -1200,7 +1200,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'selectable, selection, selected, onSelectedChange',
       html: 'data-selectable, [data-part="selection"]',
       detail:
-        'A checkbox in the first column selects a row, the one in the head selects all, and Shift with a click selects a range. The selection bar takes the place of the tools. In HTML listen for fui:table-select with { values }.',
+        'A checkbox in the first column selects a row, the one in the head selects all, and Shift with a click selects a range. The selection bar takes the place of the tools. In HTML listen for fui:table-select with { values }. If you announce a total across pages, call event.preventDefault() to silence the count for the current page. The selection stays in place.',
     },
     {
       react: '<TableCount>',

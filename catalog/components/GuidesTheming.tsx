@@ -169,6 +169,12 @@ export function Theming() {
                 of the accent in both modes.
               </p>
               <CodeBlock label="theme.css" collapsible={false} source={accent} />
+              <p>
+                Fields use a thin focus line with a small gap. Set <code>--fui-field-focus</code> on
+                a field or its container to change the color. If you already set{' '}
+                <code>--fui-focus</code>, use <code>--fui-field-focus: var(--fui-focus)</code> to
+                match it.
+              </p>
             </>
           ),
         },

@@ -167,6 +167,13 @@ export function Uploads() {
                 put in order. A button with <code>data-part="remove"</code> (
                 <code>onItemRemove</code>) takes one off the list.
               </p>
+              <p>
+                A grid shows a still from each video that the browser can read. For saved clips,
+                supply a poster. To let people{' '}
+                <a href="/components/file-upload/#media-cover">choose a cover</a> in one step, set{' '}
+                <code>firstLabel="Cover"</code> and <code>makeFirstLabel="Make cover"</code> on a
+                multiple upload. The cover comes first in the order sent with the form.
+              </p>
             </>
           ),
         },

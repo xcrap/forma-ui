@@ -4,7 +4,7 @@
 
 **Early version.** While the number starts with 0, the HTML markup, `data-*` attributes, CSS variables and React APIs may still change. The [changelog](CHANGELOG.md) says what to do then.
 
-Forma UI provides **77 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **441 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
+Forma UI provides **77 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **444 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
 
 ## Use Forma in a project
 
@@ -53,6 +53,10 @@ Then write native HTML and say what it is with `data-fui`:
 ```html
 <button type="button" data-fui="button">Save</button>
 ```
+
+For a smaller download without a build step, open [Installation](https://xcrap.github.io/forma-ui/guides/installation/#html) and choose **Choose components**. Select the components on your page and download the ZIP. Keep `forma-assets` beside `forma.min.css`. The archive includes `forma.min.js` only when your selection needs it.
+
+For a complete example, try [Folio](https://xcrap.github.io/forma-ui/examples/html/cms/). Its [five HTML templates](examples/html/cms/) cover articles, media, team permissions, analytics and settings. Edits stay in your browser. The demo uses sample traffic and local permissions. Connect your own backend for storage and access control.
 
 ## The fui command
 
@@ -148,6 +152,24 @@ fui docs uploads
 ```
 
 Choose `html` (the default), `tailwind` or `react`. `--code` prints only the selected source. A guide such as `uploads` or `server-html` is one text, and `fui docs guides` lists them all. For extra layout CSS and setup instructions use the normal output or `--json`. Use `fui info --json` to see the catalog build ID and the installed Forma package versions. Use the CLI and packages from the same release. Every version has its own number and the CLI reports mismatches.
+
+### Connect an MCP client
+
+Use the `fui` executable installed above as the command and `mcp` as its only argument. In clients that use a JSON configuration, add this server.
+
+```json
+{
+  "mcpServers": {
+    "forma": { "command": "fui", "args": ["mcp"] }
+  }
+}
+```
+
+With a project install, you can also point the client at the local `node_modules/.bin/fui` executable. The server communicates over standard input and output. It reads the bundled catalog offline and never reads or writes your project files.
+
+1. `forma_info` reports the bundled version and catalog build ID.
+2. `forma_search` takes a `query` such as `confirm delete`.
+3. `forma_docs` takes an `id` from search, an optional `format` of `html`, `react` or `tailwind`, and an optional `example` slug.
 
 ### Check a build without writing files
 

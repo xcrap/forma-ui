@@ -3,6 +3,7 @@ import { cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
+import { componentDownloads } from './scripts/component-downloads.mjs';
 import { buildCore } from './packages/core/build.mjs';
 import { buildStyles } from './scripts/build-styles.mjs';
 import { defineConfig } from 'vite';
@@ -189,6 +190,7 @@ export default defineConfig(({ command, isPreview }) => ({
       },
     },
     nativeDistribution(),
+    componentDownloads(),
     exampleFiles(),
     ownLinks(top),
     docsPages(),

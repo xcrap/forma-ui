@@ -2,7 +2,7 @@ import { build, transform } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseAst } from 'vite';
+import { parseAst, parseSync } from 'vite';
 import * as behaviors from '../packages/core/src/behaviors.js';
 import { browsers } from './build-forma.mjs';
 
@@ -48,6 +48,21 @@ async function entry(name) {
 
 const id = (path) => './' + basename(path);
 
+// All modules here already expose live ESM bindings. Keep the microtask boundary of
+// import(), but skip the CommonJS namespace adapter in every chunk with a lazy import.
+function lazyImports(source, info) {
+  if (!info.imports.some((item) => item.kind === 'dynamic-import')) return source;
+  const { dynamicImports } = parseSync('chunk.js', source).module;
+  for (const { start, end, moduleRequest } of dynamicImports.reverse()) {
+    const request = source.slice(moduleRequest.start, moduleRequest.end);
+    source =
+      source.slice(0, start) +
+      `Promise.resolve().then(()=>require(${request}))` +
+      source.slice(end);
+  }
+  return source;
+}
+
 // esbuild otherwise emits the entire CommonJS export helper in every shared chunk.
 // The CLI supplies one helper for the bundle. Keep live bindings and let esbuild
 // handle anything other than a simple, local list of named exports.
@@ -92,6 +107,20 @@ export async function javascript() {
       {
         name: 'behavior-entries',
         setup(builder) {
+          // A bundled import can only ask the in-memory module cache. It never needs
+          // retry.js's network repair for a browser that cached a failed HTTP request.
+          builder.onLoad({ filter: /[/\\]retry\.js$/ }, ({ path }) => {
+            if (path !== resolve(source, 'retry.js')) return;
+            return {
+              contents: `export function retry(load) {
+                let pending;
+                return () => pending ??= load().catch(error => {
+                  pending = undefined;
+                  throw error;
+                });
+              }`,
+            };
+          });
           builder.onResolve({ filter: /^fui:/ }, ({ path }) => ({
             path: path.slice(4),
             namespace: 'fui',
@@ -113,7 +142,8 @@ export async function javascript() {
         if (item.external) throw new Error(`Unexpected external import in ${path}: ${item.path}`);
         return id(item.path);
       });
-      let { code } = await transform(sharedExports(files.get(key), info), {
+      const sourceCode = lazyImports(files.get(key), info);
+      let { code } = await transform(sharedExports(sourceCode, info), {
         format: 'cjs',
         target: options.target,
         minify: true,

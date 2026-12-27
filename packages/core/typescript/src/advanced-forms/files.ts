@@ -1,6 +1,8 @@
 import { made } from '../enhance.js';
 import { fileSize } from '../file-size.js';
 import { localeOf } from '../locale.js';
+import { mediaTime } from '../media-time.js';
+import { videoStills } from './video-still.js';
 import { word } from '../words.js';
 import { emitChange, formScope, glyph } from './shared.js';
 
@@ -65,26 +67,80 @@ export function bindFiles(
 ) {
   const doc = root.ownerDocument;
   const rows = new Map<File, HTMLLIElement>();
-  const urls = new Map<File, string>();
   const locale = localeOf(root);
-  const previews = () => root.hasAttribute('data-preview-images') || root.dataset.layout === 'grid';
-  function preview(file: File): HTMLElement & { decode?: () => Promise<void> } {
-    if (!previews() || !/^image\/(jpeg|png|webp|gif|avif)$/i.test(file.type))
-      return glyph(doc, file.type.startsWith('image/') ? 'image' : 'file-text');
-    const thumbnail = doc.createElement('img');
-    thumbnail.alt = '';
-    urls.set(file, URL.createObjectURL(file));
-    thumbnail.src = urls.get(file)!;
-    return thumbnail;
+  // A file can leave the input when it finishes uploading. Its row still owns the picture.
+  const pictures = new Map<HTMLLIElement, AbortController>();
+  const still = videoStills(doc);
+  const previews = () =>
+    root.dataset.layout === 'grid'
+      ? 'image video'
+      : (root.hasAttribute('data-preview-images') ? 'image' : '') +
+        (root.hasAttribute('data-preview-videos') ? 'video' : '');
+  function clearPreview(row: HTMLLIElement) {
+    pictures.get(row)?.abort();
+    pictures.delete(row);
+  }
+  function preview(row: HTMLLIElement, file: File) {
+    clearPreview(row);
+    row.querySelector('[data-part="duration"]')?.remove();
+    const video = file.type.startsWith('video/');
+    if (video) row.dataset.kind = 'video';
+    else delete row.dataset.kind;
+    const icon = glyph(
+      doc,
+      video ? 'video' : file.type.startsWith('image/') ? 'image' : 'file-text',
+    );
+    const old = row.querySelector(':scope > :is(img, [data-fui="icon"])');
+    const place = (part: HTMLElement) => (old ? old.replaceWith(part) : row.prepend(part));
+    if (
+      !withPreviews.includes(video ? 'video' : 'image') ||
+      (!video && !/^image\/(jpeg|png|webp|gif|avif)$/i.test(file.type))
+    ) {
+      place(icon);
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    pictures.set(row, controller);
+    const picture = async (source: Blob, seconds?: number) => {
+      const thumbnail = doc.createElement('img');
+      thumbnail.alt = '';
+      try {
+        const url = URL.createObjectURL(source);
+        signal.addEventListener('abort', () => URL.revokeObjectURL(url), { once: true });
+        thumbnail.src = url;
+        await thumbnail.decode();
+      } catch {
+        if (signal.aborted) return;
+        if (!video && old) place(icon);
+        clearPreview(row);
+        return;
+      }
+      if (signal.aborted) return;
+      // A replacement keeps the old picture until the new one can be drawn.
+      if (!video && old) place(thumbnail);
+      else icon.replaceWith(thumbnail);
+      if (!video) return;
+      const mark = doc.createElement('span');
+      mark.dataset.part = 'duration';
+      mark.setAttribute('role', 'img');
+      const time = seconds && Number.isFinite(seconds) ? mediaTime(seconds) : '';
+      mark.setAttribute('aria-label', [word(root, 'videoLabel'), time].filter(Boolean).join(', '));
+      const text = doc.createElement('span');
+      text.textContent = time;
+      mark.append(glyph(doc, 'play'), text);
+      row.append(mark);
+    };
+    if (video || !old) place(icon);
+    if (video) still(file, signal, picture);
+    else void picture(file);
   }
   function forget(file: File, keeps?: boolean) {
-    if (!keeps) rows.get(file)!.remove();
+    const row = rows.get(file)!;
     rows.delete(file);
-    // The picture of a row that stays is still on screen.
     if (keeps) return;
-    const url = urls.get(file);
-    if (url) URL.revokeObjectURL(url);
-    urls.delete(file);
+    clearPreview(row);
+    row.remove();
   }
   function add(file: File) {
     const row = made(doc.createElement('li'));
@@ -95,7 +151,8 @@ export function bindFiles(
     remove.dataset.part = 'remove';
     remove.append(glyph(doc, 'x'));
     remove.setAttribute('aria-label', word(root, 'removeLabel', { name: file.name }));
-    row.append(preview(file), fileName(doc, file.name), size, remove);
+    preview(row, file);
+    row.append(fileName(doc, file.name), size, remove);
     rows.set(file, row);
     return row;
   }
@@ -109,7 +166,10 @@ export function bindFiles(
     const files = Array.from(input.files);
     const redraw = withPreviews !== previews();
     withPreviews = previews();
-    for (const file of rows.keys()) if (redraw || !files.includes(file)) forget(file);
+    for (const [file, row] of rows) {
+      if (!files.includes(file)) forget(file);
+      else if (redraw) preview(row, file);
+    }
     const fresh = files.filter((file) => !rows.has(file));
     for (const file of fresh) add(file);
     files.forEach((file, index) => {
@@ -258,16 +318,24 @@ export function bindFiles(
   function dispose() {
     scope.dispose();
     for (const file of rows.keys()) forget(file);
+    for (const row of pictures.keys()) clearPreview(row);
     zone.removeAttribute('data-dragging');
   }
   return Object.assign(dispose, {
     rows,
+    clearPreview,
     listen,
     tell,
     /** Give the files the order that their rows have. */
     reorder() {
-      const files = Array.from(rows.keys());
-      assign(ownRows().map((row) => files.find((file) => rows.get(file) === row)!));
+      const byRow = new Map(Array.from(rows, ([file, row]) => [row as Element, file]));
+      // A later choice appends to this order, not to the original selection.
+      for (const row of ownRows()) {
+        const file = byRow.get(row)!;
+        rows.delete(file);
+        rows.set(file, row as HTMLLIElement);
+      }
+      assign(Array.from(rows.keys()));
     },
     /** Put another file in the place of one, in the same row. */
     swap(file: File, next: File) {
@@ -275,18 +343,7 @@ export function bindFiles(
       const all = Array.from(rows);
       rows.clear();
       for (const [other, its] of all) rows.set(other === file ? next : other, its);
-      const old = row.querySelector(':scope > :is(img, [data-fui="icon"])');
-      const url = urls.get(file);
-      urls.delete(file);
-      const picture = preview(next);
-      // The old picture stays until the new one can be drawn.
-      const drawn = picture.decode?.() ?? Promise.resolve();
-      drawn
-        .catch(() => {})
-        .then(() => {
-          old!.replaceWith(picture);
-          if (url) URL.revokeObjectURL(url);
-        });
+      preview(row, next);
       row.querySelector('[data-part="name"]')!.replaceWith(fileName(doc, next.name));
       row.querySelector('small')!.textContent = fileSize(next.size, locale);
       for (const [name, label] of [

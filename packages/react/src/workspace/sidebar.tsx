@@ -26,6 +26,8 @@ export interface SidebarLink {
   count?: ReactNode;
   /** Something that asks for attention. The icon rail keeps it as a dot. */
   badge?: ReactNode;
+  /** A separate button beside the link, such as Edit category. */
+  action?: ReactNode;
   items?: undefined;
   /** Attributes for this link alone, such as `target` or `data-testid`. */
   props?: PartProps<'a'> | undefined;
@@ -42,12 +44,17 @@ export interface SidebarSection {
 export type SidebarItem = SidebarLink | SidebarSection;
 export interface SidebarGroup {
   label?: ReactNode;
+  /** A button beside the group heading. */
+  action?: ReactNode;
+  /** Short label links can wrap as chips. Sections and actions keep their rows. */
+  layout?: 'rows' | 'chips' | undefined;
   items: readonly SidebarItem[];
 }
 
 /** What a sidebar hands down to its rows. */
 type RowParts = Parts<{
   link: 'a';
+  action: 'div';
   section: 'details';
   label: 'span';
   count: 'span';
@@ -78,7 +85,9 @@ export type SidebarProps = ComponentPropsWithRef<'div'> & {
   search?: ReactNode;
   /** Below the groups: usually the signed-in person. */
   footer?: ReactNode;
-  /** The bar over the content. It starts with the button that toggles the sidebar. */
+  /** The panel sits on the left in LTR by default. Choose end to put it on the right. */
+  placement?: 'start' | 'end' | undefined;
+  /** The bar over the content. Its toggle stays beside the panel. */
   bar?: ReactNode;
   /** `inset` lifts the content off the shell as a panel of its own. */
   variant?: 'flush' | 'inset' | undefined;
@@ -118,6 +127,7 @@ export type SidebarProps = ComponentPropsWithRef<'div'> & {
             close: 'button';
             groups: 'div';
             group: 'div';
+            chips: 'div';
             'group-label': 'p';
             footer: 'div';
             content: 'div';
@@ -134,36 +144,46 @@ const nameOf = (item: SidebarItem) => (item.items ? item.label : item.href);
 
 function LinkRow({
   link,
+  chip,
   current,
   as: Link,
   parts,
 }: {
   link: SidebarLink;
+  chip?: boolean;
   current?: string | undefined;
   as: ElementType;
   parts?: RowParts | undefined;
 }) {
   return (
-    <Link
-      {...join(parts?.link, link.props)}
-      href={link.href}
-      aria-current={link.href === current ? 'page' : undefined}
-    >
-      {link.icon}
-      <span {...parts?.label} data-part="label">
-        {link.label}
-      </span>
-      {link.count != null && (
-        <span {...parts?.count} data-part="count">
-          {link.count}
+    <>
+      <Link
+        {...join(parts?.link, link.props)}
+        {...(chip && { 'data-fui': 'badge' })}
+        href={link.href}
+        aria-current={link.href === current ? 'page' : undefined}
+      >
+        {link.icon}
+        <span {...parts?.label} data-part="label">
+          {link.label}
         </span>
+        {link.count != null && (
+          <span {...parts?.count} data-part="count">
+            {link.count}
+          </span>
+        )}
+        {link.badge != null && (
+          <span {...parts?.badge} data-part="badge">
+            {link.badge}
+          </span>
+        )}
+      </Link>
+      {link.action != null && (
+        <div {...parts?.action} data-part="action">
+          {link.action}
+        </div>
       )}
-      {link.badge != null && (
-        <span {...parts?.badge} data-part="badge">
-          {link.badge}
-        </span>
-      )}
-    </Link>
+    </>
   );
 }
 
@@ -228,26 +248,45 @@ function Groups({
 }) {
   return (
     <div {...parts?.groups} data-part="groups" data-pin={pin}>
-      {keyed(groups, ({ label }) => label).map(({ item: group, key }, index) => (
-        <div {...parts?.group} data-part="group" key={key}>
-          {group.label != null && (
-            <p {...parts?.['group-label']} data-part="group-label" id={`${prefix}-${index}`}>
-              {group.label}
-            </p>
-          )}
+      {keyed(groups, ({ label }) => label).map(({ item: group, key }, index) => {
+        const chips =
+          group.layout === 'chips' &&
+          group.items.every((item) => !item.items && item.action == null);
+        const list = (
           <ul aria-labelledby={group.label != null ? `${prefix}-${index}` : undefined}>
             {keyed(group.items, nameOf).map(({ item, key }) => (
               <li key={key}>
                 {item.items ? (
                   <Section section={item} current={current} as={as} parts={parts} />
                 ) : (
-                  <LinkRow link={item} current={current} as={as} parts={parts} />
+                  <LinkRow chip={chips} link={item} current={current} as={as} parts={parts} />
                 )}
               </li>
             ))}
           </ul>
-        </div>
-      ))}
+        );
+        return (
+          <div {...parts?.group} data-part="group" key={key}>
+            {group.label != null && (
+              <p {...parts?.['group-label']} data-part="group-label" id={`${prefix}-${index}`}>
+                {group.label}
+              </p>
+            )}
+            {group.action != null && (
+              <div {...parts?.action} data-part="action">
+                {group.action}
+              </div>
+            )}
+            {chips ? (
+              <div {...parts?.chips} data-part="chips">
+                {list}
+              </div>
+            ) : (
+              list
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -261,6 +300,7 @@ export function Sidebar({
   search,
   footer,
   bar,
+  placement,
   variant,
   size,
   appearance,
@@ -306,11 +346,90 @@ export function Sidebar({
     return () => element.removeEventListener('fui:sidebar-sheet', changed);
   }, [onSheetChange, root]);
 
+  const atEnd = placement === 'end';
+  const panel = (
+    <div {...parts?.panel} data-part="panel" key="panel" id={panelId}>
+      <nav {...parts?.nav} aria-label={label}>
+        {header != null && (
+          <div {...parts?.header} data-part="header">
+            {header}
+          </div>
+        )}
+        <Button
+          {...parts?.close}
+          variant="ghost"
+          size="sm"
+          iconOnly
+          data-part="close"
+          data-sidebar-toggle=""
+          aria-label={closeLabel ?? word('closeLabel')}
+        >
+          {parts?.close?.children ?? <Icon name="x" />}
+        </Button>
+        {search != null && (
+          <div {...parts?.search} data-part="search">
+            {search}
+          </div>
+        )}
+        <Groups
+          groups={groups}
+          prefix={prefix + '-group'}
+          current={current}
+          as={linkAs}
+          parts={parts}
+        />
+        {!!endGroups?.length && (
+          <Groups
+            groups={endGroups}
+            pin="end"
+            prefix={prefix + '-end-group'}
+            current={current}
+            as={linkAs}
+            parts={parts}
+          />
+        )}
+        {footer != null && (
+          <div {...parts?.footer} data-part="footer">
+            {footer}
+          </div>
+        )}
+      </nav>
+    </div>
+  );
+  const toggle = (
+    <SidebarTrigger
+      {...parts?.toggle}
+      aria-label={toggleLabel ?? word('toggleLabel')}
+      aria-expanded={!isCollapsed}
+      aria-controls={panelId}
+    >
+      {parts?.toggle?.children ?? <Icon name={atEnd ? 'panel-right' : 'panel-left'} />}
+    </SidebarTrigger>
+  );
+  const content = (
+    <div {...parts?.content} data-part="content" key="content">
+      {bar != null && (
+        <div
+          {...parts?.bar}
+          data-part="bar"
+          data-show={barVisibility === 'narrow' ? 'narrow' : undefined}
+        >
+          {!atEnd && toggle}
+          {bar}
+          {atEnd && toggle}
+        </div>
+      )}
+      <div {...parts?.body} data-part="body">
+        {children}
+      </div>
+    </div>
+  );
   return (
     <div
       {...props}
       {...styleOptions({
         variant,
+        placement,
         size,
         appearance,
         breakpoint,
@@ -322,80 +441,14 @@ export function Sidebar({
       data-fui="sidebar"
       ref={root}
     >
-      <div {...parts?.panel} data-part="panel" id={panelId}>
-        <nav {...parts?.nav} aria-label={label}>
-          {header != null && (
-            <div {...parts?.header} data-part="header">
-              {header}
-            </div>
-          )}
-          <Button
-            {...parts?.close}
-            variant="ghost"
-            size="sm"
-            iconOnly
-            data-part="close"
-            data-sidebar-toggle=""
-            aria-label={closeLabel ?? word('closeLabel')}
-          >
-            {parts?.close?.children ?? <Icon name="x" />}
-          </Button>
-          {search != null && (
-            <div {...parts?.search} data-part="search">
-              {search}
-            </div>
-          )}
-          <Groups
-            groups={groups}
-            prefix={prefix + '-group'}
-            current={current}
-            as={linkAs}
-            parts={parts}
-          />
-          {!!endGroups?.length && (
-            <Groups
-              groups={endGroups}
-              pin="end"
-              prefix={prefix + '-end-group'}
-              current={current}
-              as={linkAs}
-              parts={parts}
-            />
-          )}
-          {footer != null && (
-            <div {...parts?.footer} data-part="footer">
-              {footer}
-            </div>
-          )}
-        </nav>
-      </div>
-      <div {...parts?.content} data-part="content">
-        {bar != null && (
-          <div
-            {...parts?.bar}
-            data-part="bar"
-            data-show={barVisibility === 'narrow' ? 'narrow' : undefined}
-          >
-            <SidebarTrigger
-              {...parts?.toggle}
-              aria-label={toggleLabel ?? word('toggleLabel')}
-              aria-expanded={!isCollapsed}
-              aria-controls={panelId}
-            />
-            {bar}
-          </div>
-        )}
-        <div {...parts?.body} data-part="body">
-          {children}
-        </div>
-      </div>
+      {atEnd ? [content, panel] : [panel, content]}
     </div>
   );
 }
 
 export type SidebarTriggerProps = Omit<ButtonProps, 'type'>;
 
-/** Toggles the sidebar around it. `Sidebar` already places one at the start of its `bar`. */
+/** Toggles the sidebar around it. `Sidebar` already places one in its `bar`. */
 export function SidebarTrigger({
   variant = 'ghost',
   size = 'sm',

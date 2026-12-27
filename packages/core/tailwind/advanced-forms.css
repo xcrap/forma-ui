@@ -887,7 +887,7 @@
     padding: 0;
     border-radius: min(var(--_radius), calc(var(--fui-control-md) / 2));
     &[open] {
-      --_frame: var(--fui-focus);
+      --_field-ring-offset: calc(-1 * var(--_field-ring-width));
       @apply relative z-fui-sticky;
       /* What the script measured lies over the page. Without it the list pushes the page down. */
       margin-block-end: calc(-1 * var(--_beyond));
@@ -1418,6 +1418,27 @@
       font: var(--fui-weight-medium) var(--fui-type-sm) / 1 sans-serif;
       @apply font-fui;
     }
+    > [data-part='first'] {
+      @apply inline-auto px-fui-2 font-fui text-fui-xs;
+      font-weight: var(--fui-weight-medium);
+      max-inline-size: 40%;
+      > span {
+        @apply overflow-hidden text-ellipsis whitespace-nowrap;
+        max-inline-size: 100%;
+      }
+      &[aria-disabled] {
+        @apply cursor-default;
+      }
+    }
+    > [data-part='duration'] {
+      --_control-icon: 0.75rem;
+      @apply inline-flex items-center gap-fui-1 text-fui-xs font-fui-numeric;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    &[data-state='error'] > [data-part='first'] {
+      @apply hidden;
+    }
     > [data-part='handle'] {
       @apply cursor-grab touch-none;
     }
@@ -1497,6 +1518,9 @@
   /* Tiles: the pictures lead, and the zone for more is the tile after them. */
   [data-fui='file-upload'][data-layout='grid'] {
     --_tile: var(--fui-file-upload-tile-width, 7.5rem);
+    @media (pointer: coarse) {
+      --_tile: max(8.5rem, var(--fui-file-upload-tile-width, 8.5rem));
+    }
     grid-template-columns: repeat(auto-fill, minmax(min(var(--_tile), 100%), 1fr));
     gap: var(--fui-file-upload-gap, var(--fui-space-2));
     > :not([data-part='files']) {
@@ -1534,6 +1558,24 @@
     }
     > [data-part='files'] {
       > li {
+        container-type: inline-size;
+        > [data-part],
+        &::after {
+          --_inset: var(--fui-space-3);
+          --_room: calc(100% - 2 * var(--_inset));
+        }
+        @container (inline-size < 7rem) {
+          > [data-part],
+          &::after {
+            --_inset: var(--fui-space-2);
+          }
+        }
+        @container (inline-size >= 14rem) {
+          > [data-part],
+          &::after {
+            --_inset: var(--fui-space-4);
+          }
+        }
         --_over: color-mix(in srgb, #000 62%, transparent);
         @apply grid;
         aspect-ratio: 1;
@@ -1627,6 +1669,9 @@
         /* Buttons on a picture bring their own ground, whatever the picture is. */
         > :is([data-part='remove'], [data-part='handle'], [data-part='pause']),
         > [data-part='actions'] > button {
+          inline-size: 1.5rem;
+          block-size: 1.5rem;
+          @apply rounded-fui-full;
           background: var(--_over);
           color: #fff;
           @media (hover: hover) {
@@ -1640,14 +1685,15 @@
           }
         }
         > :is([data-part='remove'], [data-part='handle'], [data-part='actions']) {
-          @apply absolute inset-bs-fui-1;
+          @apply absolute;
+          inset-block-start: var(--_inset);
           z-index: 1;
         }
         > :is([data-part='remove'], [data-part='actions']) {
-          @apply inset-e-fui-1;
+          inset-inline-end: var(--_inset);
         }
         > [data-part='handle'] {
-          @apply inset-s-fui-1;
+          inset-inline-start: var(--_inset);
         }
         > [data-part='actions'] {
           @apply flex gap-fui-1;
@@ -1668,6 +1714,7 @@
             [data-part='remove'],
             [data-part='handle'],
             [data-part='actions'],
+            [data-part='first']:not([aria-disabled]),
             [data-part='pause']
           ) {
             opacity: 0;
@@ -1678,6 +1725,7 @@
               [data-part='remove'],
               [data-part='handle'],
               [data-part='actions'],
+              [data-part='first']:not([aria-disabled]),
               [data-part='pause']
             ),
           &[data-state='paused'] > [data-part='pause'],
@@ -1686,31 +1734,220 @@
             opacity: 1;
           }
         }
+        > :is([data-part='first'], [data-part='duration']),
         &[data-badge]::after {
-          content: attr(data-badge);
-          @apply absolute;
-          inset: auto auto var(--fui-space-2) var(--fui-space-2);
-          padding: 0 var(--fui-space-2);
-          /* The same label as over a picture of a gallery. */
-          border-radius: var(--fui-badge-radius, var(--fui-radius-full));
+          position: absolute;
+          inset-block-end: var(--_inset);
+          box-sizing: border-box;
+          min-block-size: 1.5rem;
+          block-size: auto;
+          padding: 0.25rem 0.5rem;
+          border-radius: 0.75rem;
           background: var(--_over);
           color: #fff;
-          font: var(--fui-weight-medium) var(--fui-type-xs) / 1.375rem sans-serif;
-          @apply font-fui;
-          @apply pointer-events-none;
-          @media (forced-colors: active) {
-            background: Canvas;
+          line-height: 1rem;
+        }
+        > [data-part='first'],
+        &[data-badge]::after {
+          inset-inline-start: var(--_inset);
+          inline-size: auto;
+          max-inline-size: var(--_room);
+          text-align: start;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          hyphens: auto;
+        }
+        > [data-part='first'] {
+          z-index: 1;
+          > span {
+            overflow: visible;
+            white-space: inherit;
+            text-overflow: clip;
+          }
+          @media (hover: hover) {
+            &:enabled:not([aria-disabled]):hover {
+              color: #fff;
+              background: color-mix(in srgb, #000 78%, transparent);
+            }
+          }
+          &:enabled:not([aria-disabled]):active {
+            color: #fff;
+            background: #000;
           }
         }
-        /* Above the line that says how far the file is. A sentence about a fault needs the room. */
+        > [data-part='duration'] {
+          inset-inline-end: var(--_inset);
+          > span:not([data-fui]) {
+            direction: ltr;
+          }
+          pointer-events: none;
+          > [data-fui='icon']:has(+ span:not(:empty)) {
+            display: none;
+          }
+          &:not(:has(> span:not([data-fui]):not(:empty))) {
+            justify-content: center;
+            inline-size: 1.5rem;
+            padding: 0;
+          }
+        }
+
+        /* A label and the time in one row */
+        &:has(> [data-part='duration']) {
+          > [data-part='first'],
+          &[data-badge]::after {
+            max-inline-size: calc(var(--_room) - 4rem);
+          }
+          @container (inline-size < 10.75rem) {
+            > [data-part='first'],
+            &[data-badge]::after {
+              max-inline-size: calc(var(--_room) - 1.5rem - var(--fui-space-1));
+            }
+            &:is([data-badge], :has(> [data-part='first'])) > [data-part='duration'] {
+              justify-content: center;
+              inline-size: 1.5rem;
+              padding: 0;
+              > [data-fui='icon'] {
+                display: block;
+              }
+              > span:not([data-fui]) {
+                display: none;
+              }
+            }
+            /* Mouse: the time at rest, then the button has the row to itself */
+            @media (hover: hover) and (pointer: fine) {
+              &:has(> [data-part='first']:not([aria-disabled])) {
+                > [data-part='first'] {
+                  max-inline-size: var(--_room);
+                }
+                > [data-part='duration']:has(> span:not([data-fui]):not(:empty)) {
+                  inline-size: auto;
+                  padding: 0.25rem 0.5rem;
+                  transition: opacity var(--fui-duration-fast) var(--fui-ease);
+                  > [data-fui='icon']:has(+ span:not(:empty)) {
+                    display: none;
+                  }
+                  > span:not([data-fui]) {
+                    display: block;
+                  }
+                }
+                &:is(:hover, :focus-within) > [data-part='duration'] {
+                  opacity: 0;
+                }
+              }
+            }
+          }
+        }
+        @media (pointer: coarse) {
+          /* A column can be narrower than the requested tile when the field itself is. */
+          inline-size: 100%;
+          min-block-size: 8.5rem;
+          @container (inline-size < 8.5rem) {
+            &:has(> [data-part='duration']) {
+              > [data-part='first'],
+              &[data-badge]::after {
+                max-inline-size: var(--_room);
+              }
+              &:is([data-badge], :has(> [data-part='first'])) > [data-part='duration'] {
+                opacity: 0;
+              }
+            }
+          }
+          > :is(
+              [data-part='first']:not([aria-disabled]),
+              [data-part='handle'],
+              [data-part='remove']
+            )::after {
+            --_near: calc(var(--_inset) * -1);
+            --_far: calc(-1 * (var(--fui-touch-target) - 1.5rem - var(--_inset)));
+            content: '';
+            position: absolute;
+            inline-size: auto;
+            block-size: auto;
+          }
+          > [data-part='handle']::after {
+            inset-block: var(--_near) var(--_far);
+            inset-inline: var(--_near) var(--_far);
+          }
+          > [data-part='remove']::after {
+            inset-block: var(--_near) var(--_far);
+            inset-inline: var(--_far) var(--_near);
+          }
+          > [data-part='first']:not([aria-disabled])::after {
+            inset-block: auto var(--_near);
+            block-size: max(var(--fui-touch-target), calc(100% + var(--_inset)));
+            inset-inline: var(--_near) var(--_far);
+          }
+          > [data-part='actions'] {
+            gap: 1.25rem; /* 24 + 20 = 44 */
+          }
+        }
+        &[data-badge]::after {
+          content: attr(data-badge);
+          @apply font-fui text-fui-xs pointer-events-none;
+          font-weight: var(--fui-weight-medium);
+          line-height: 1rem;
+        }
+        /* Leave the name and progress line clear. */
+        &:not(:has(> img)) > [data-part='first'],
+        &[data-state]:not([data-state='done']) > [data-part='first'],
         &[data-badge][data-state]:not([data-state='done'])::after {
           inset-block-end: calc(1.875rem + var(--fui-space-1));
+        }
+        &[data-state]:not([data-state='done']) {
+          > [data-part='duration'],
+          > [data-part='first']:not([aria-disabled]) {
+            @apply hidden;
+          }
         }
         &[data-badge][data-state='error']::after {
           content: none;
         }
+        @container (inline-size < 8.5rem) {
+          &:has(> [data-part='first']) > [data-fui='icon'] {
+            opacity: 0;
+          }
+        }
         &[data-dragging] {
           box-shadow: var(--fui-shadow);
+          > [data-part='handle'] {
+            opacity: 1;
+          }
+          > :is(
+            [data-part='first'],
+            [data-part='remove'],
+            [data-part='actions'],
+            [data-part='duration']
+          ),
+          &[data-badge]::after {
+            opacity: 0;
+          }
+        }
+        @media (forced-colors: active) {
+          > :is(
+            [data-part='first'],
+            [data-part='duration'],
+            [data-part='remove'],
+            [data-part='handle'],
+            [data-part='pause']
+          ),
+          > [data-part='actions'] > button,
+          &[data-badge]::after {
+            background: Canvas;
+            color: CanvasText;
+            border: 1px solid CanvasText;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          > :is(
+            [data-part='first'],
+            [data-part='duration'],
+            [data-part='remove'],
+            [data-part='handle'],
+            [data-part='pause'],
+            [data-part='actions']
+          ) {
+            transition: none;
+          }
         }
       }
     }
@@ -2468,10 +2705,8 @@
     background: var(--fui-control-edge);
   }
   :where([data-fui='otp-input']) [data-part='slots'] > [data-current] {
-    --_frame: var(--fui-focus);
-    outline: var(--fui-line-width) solid var(--_field-ring, var(--_frame));
-    outline-offset: calc(-1 * var(--fui-line-width));
-    box-shadow: var(--_field-halo, var(--fui-focus-halo));
+    outline: var(--_field-outline);
+    outline-offset: var(--_field-ring-offset, var(--fui-ring-offset));
   }
   /* The real input is transparent, so the slot draws the caret. */
   :where([data-fui='otp-input']) [data-part='slots'] > [data-current]:empty::before {
@@ -2487,8 +2722,6 @@
       background: CanvasText;
     }
     :where([data-fui='otp-input']) [data-part='slots'] > [data-current] {
-      outline: 2px solid Highlight;
-      outline-offset: 2px;
       &:empty::before {
         @apply forced-color-adjust-none;
         background: CanvasText;
@@ -3237,24 +3470,6 @@
     [data-fui='tags-input'][data-clearable]:not([data-clearable='false']) > [data-part='pills'] {
       padding-inline-end: 2.75rem;
     }
-    /* On a picture they are drawn small, and an invisible margin makes up the 44px. */
-    [data-fui='file-upload'][data-layout='grid']
-      [data-part='files']
-      > li
-      > :is([data-part='handle'], [data-part='remove'])::after {
-      --_out: calc(var(--fui-space-1) * -1);
-      content: '';
-      @apply absolute inline-fui-touch-target block-fui-touch-target;
-      /* From the corner of the picture, which cuts off what is outside. */
-      inset: var(--_out) auto auto;
-      inset-inline-start: var(--_out);
-    }
-    [data-fui='file-upload'][data-layout='grid']
-      [data-part='files']
-      > li
-      > [data-part='remove']::after {
-      inset-inline: auto var(--_out);
-    }
     /* Small marks keep their size; an invisible margin around them takes the finger. */
     :where([data-fui='color-picker']) [data-part='swatches']:not([data-labels]) [data-color]::after,
     :where([data-fui='pillbox']) [data-part='pills'] button::after {
@@ -3300,7 +3515,6 @@
       > :is([data-part='symbol'], [data-part='name']) {
       color: ButtonText;
     }
-    [data-fui='tags-input'] > [data-part='pills']:has(> input:focus-visible),
     [data-fui='tags-input'] [data-part='pill']:has(> [data-part='remove']:focus),
     [data-fui='tags-input'] [data-part='pill'][data-twice] {
       outline: 2px solid Highlight;

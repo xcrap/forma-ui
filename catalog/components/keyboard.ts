@@ -108,6 +108,7 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['ArrowDown', 'Open the menu for the style of a paragraph, or the one with more tools.'],
   ],
   'file-upload': [
+    ['Enter Space', 'On Make cover, move the file to the front.'],
     ['ArrowLeft ArrowRight', 'On the handle of a picture, move it one place.'],
     ['ArrowUp ArrowDown', 'Move it one row.'],
     ['Home End', 'Move it to the start or the end.'],

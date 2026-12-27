@@ -126,6 +126,8 @@ fui check -i "./templates/**/*.html"
 fui build -i "./templates/**/*.html" -o ./public/
 ```
 
+With an MCP client, use `fui` as the command and `mcp` as its only argument. It serves the bundled version, search results and examples offline through `forma_info`, `forma_search` and `forma_docs`.
+
 In a project that has this package, `bunx fui` works without the install.
 
 ## Imports

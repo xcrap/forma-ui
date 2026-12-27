@@ -30,12 +30,14 @@ export const workspaceLabs = {
       choice('Extras', ['Count and badge', 'None']),
       choice('Links at the end', ['None', 'Settings and help']),
       choice('Footer', ['Profile', 'None']),
+      choice('Placement', ['Start', 'End']),
     ],
-    ([content, sidebar, look, size, extras, end, footer]) => (
+    ([content, sidebar, look, size, extras, end, footer, placement]) => (
       <Sidebar
         id="lab-sidebar"
         label="Island Journal"
         variant={unless('Flush', content)}
+        placement={unless('Start', placement)}
         appearance={unless('Soft', look)}
         size={sizes(size)}
         collapseMode={sidebar === 'Hidden' ? 'hide' : undefined}

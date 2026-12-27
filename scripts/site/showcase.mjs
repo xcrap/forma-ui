@@ -1,5 +1,5 @@
 /*
-  What the four sites of the showcase do with the work of a visitor. Nothing that somebody made,
+  What the sites of the showcase do with the work of a visitor. Nothing that somebody made,
   typed or saved goes away or moves to another thing. `check-site` runs these.
 */
 import assert from 'node:assert/strict';

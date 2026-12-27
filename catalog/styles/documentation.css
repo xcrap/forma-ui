@@ -18,6 +18,18 @@
   line-height: 1.5;
   @apply text-pretty;
 }
+/* The installation title also appears before the guide loads. */
+.install-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  column-gap: var(--fui-space-4);
+  margin-block-end: 2rem;
+}
+.install-heading .doc-heading {
+  margin-block-end: 0;
+}
 /* The page of the themes. Its title is there before the rest of its styles. */
 .workshop-heading {
   @apply flex flex-wrap;
@@ -554,6 +566,12 @@
 .code-block[data-collapsed] .code-source {
   max-block-size: 19rem;
   mask-image: linear-gradient(#000 calc(100% - 6rem), transparent calc(100% - 1rem));
+}
+/* A collapsed listing always fills these 19rem or the grid track beside its sample.
+   Leave its text in the document, but only lay out its colored spans near the reader. */
+.doc-example .code-block[data-collapsed] .code-source {
+  content-visibility: auto;
+  contain-intrinsic-block-size: 19rem;
 }
 .code-block .expand-source {
   @apply absolute;

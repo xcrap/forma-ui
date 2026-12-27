@@ -5,13 +5,15 @@
 import assert from 'node:assert/strict';
 import { share, withCatalog, workers } from './catalog-browser.mjs';
 import { patience } from './patience.mjs';
+import { cms } from './site/cms.mjs';
 import { code } from './site/code.mjs';
+import { downloads } from './site/downloads.mjs';
 import { documents } from './site/documents.mjs';
 import { pages } from './site/pages.mjs';
 import { showcase } from './site/showcase.mjs';
 import { texts } from './site/texts.mjs';
 
-const groups = [texts, code, documents, pages, showcase];
+const groups = [texts, code, documents, pages, showcase, cms, downloads];
 const checks = Object.assign({}, ...groups);
 const all = Object.keys(checks);
 assert.equal(all.length, groups.flatMap(Object.keys).length, 'Every check has a name of its own');

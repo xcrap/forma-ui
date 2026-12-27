@@ -47,11 +47,11 @@ async function checkSteps({ page, example }) {
   await expect(heard).toHaveText('3 of 6, After the last boat');
   await page.keyboard.press('End');
   await expect(count).toHaveText('6 of 6');
-  await expect(dialog.getByRole('button', { name: 'Next picture' })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
   await page.keyboard.press('Home');
   await expect(count).toHaveText('1 of 6');
-  await expect(dialog.getByRole('button', { name: 'Previous picture' })).toBeDisabled();
-  await dialog.getByRole('button', { name: 'Next picture' }).click();
+  await expect(dialog.getByRole('button', { name: 'Previous' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Next' }).click();
   await expect(count).toHaveText('2 of 6');
   const save = dialog.getByRole('link', { name: 'Download' });
   await expect(save).toHaveAttribute('href', /dawn\.webp$/);
@@ -178,6 +178,26 @@ async function checkTouch({ page, example }) {
   await fingers('touchEnd');
   await expect(dialog).toBeHidden();
   await expect(links.nth(2)).toBeFocused();
+  await showExample(page, 'photographs-and-video');
+  const mixed = partsOf(example('photographs-and-video').locator('[data-fui="gallery"]'));
+  const clip = mixed.links.nth(1);
+  await clip.scrollIntoViewIfNeeded();
+  // This example can open in a new iframe. Chromium clamps earlier timestamps to zero
+  // in that frame, making even a quick swipe look stationary.
+  time = Math.max(time, Date.now() / 1000);
+  await tap(await middleOf(clip));
+  const play = mixed.dialog.getByRole('button', { name: 'Play', exact: true });
+  await expect(play).toBeVisible();
+  await tap(await middleOf(play));
+  const video = mixed.dialog.locator('video');
+  await expect(video).toHaveJSProperty('paused', false);
+  const started = await video.elementHandle();
+  await pull(await middleOf(video), [-160, 0]);
+  await fingers('touchEnd');
+  await expect(mixed.count).toHaveText('3 of 3');
+  expect(await started.evaluate((el) => el.paused && !el.hasAttribute('src'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(mixed.dialog).toBeHidden();
   await client.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 }
 
@@ -230,6 +250,70 @@ async function checkFailure({ page, example }) {
   await link.evaluate((element, href) => element.setAttribute('href', href), right);
 }
 
+async function checkVideo({ page, example }) {
+  await showExample(page, 'photographs-and-video');
+  const { root, links, dialog, count, heard } = partsOf(
+    example('photographs-and-video').locator('[data-fui="gallery"]'),
+  );
+  const clip = links.nth(1);
+  await expect(clip).toHaveAttribute('href', /crossing\.webm$/);
+  await expect(clip.getByRole('img', { name: 'Video, 6 seconds' })).toHaveText('0:06');
+  await links.first().click();
+  await expect(count).toHaveText('1 of 3');
+  await expect(root.locator('video')).toHaveCount(0);
+  const zoom = dialog.getByRole('button', { name: 'Zoom in' });
+  await zoom.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog).toBeFocused();
+  await expect(zoom).toBeHidden();
+  const video = dialog.locator('video');
+  await expect(video).toHaveAttribute('poster', /sunset\.webp$/);
+  await expect(video).toHaveJSProperty('paused', true);
+  await expect(dialog.getByRole('link', { name: 'Download' })).toHaveAttribute(
+    'href',
+    /crossing\.webm$/,
+  );
+  const seek = dialog.getByRole('slider', { name: 'Seek' });
+  await expect(seek).toBeEnabled();
+  const captions = dialog.getByRole('button', { name: 'Captions' });
+  await captions.click();
+  await expect(captions).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => video.evaluate((el) => el.textTracks[0].cues?.length)).toBe(3);
+  await captions.click();
+  await expect(captions).toHaveAttribute('aria-pressed', 'false');
+  await seek.press('ArrowRight');
+  await expect(seek).toHaveAttribute('aria-valuetext', '0:01 of 0:06');
+  await expect(count).toHaveText('2 of 3');
+  await dialog.focus();
+  await page.keyboard.press('m');
+  await expect(video).toHaveJSProperty('muted', true);
+  await page.keyboard.press('Space');
+  await expect(dialog.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect.poll(() => video.evaluate((el) => el.currentTime)).toBeGreaterThan(1);
+  const first = await video.elementHandle();
+  await page.keyboard.press('ArrowRight');
+  await expect(zoom).toBeVisible();
+  expect(await first.evaluate((el) => el.paused && !el.hasAttribute('src'))).toBe(true);
+  await page.keyboard.press('ArrowLeft');
+  await expect(video).toHaveJSProperty('paused', true);
+  await expect.poll(() => video.evaluate((el) => el.currentTime)).toBeGreaterThan(0);
+  await dialog.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(video).toHaveJSProperty('paused', false);
+  const last = await video.elementHandle();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(await last.evaluate((el) => el.paused && !el.hasAttribute('src'))).toBe(true);
+  await expect(clip).toBeFocused();
+  // An unplayable clip keeps its poster and file link.
+  await clip.evaluate((el) => (el.href = 'data:video/webm;base64,AAAA'));
+  await clip.click();
+  await expect(heard).toHaveText(/This video could not be played/);
+  await expect(pictureOf(dialog).locator('img')).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Download' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+}
+
 /** Without a grid, around the figures of an article. */
 async function checkArticle({ page, example }) {
   await showExample(page, 'pictures-of-an-article');
@@ -244,6 +328,18 @@ async function checkArticle({ page, example }) {
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(root.getByRole('link').first()).toBeFocused();
+  const clip = root.getByRole('link').last();
+  await clip.evaluate((el) => (el.href = '/examples/html/art/crossing.webm?article'));
+  await clip.click();
+  const video = dialog.locator('video');
+  await expect(video).toHaveJSProperty('paused', true);
+  await video.click();
+  await expect(video).toHaveJSProperty('paused', false);
+  const started = await video.elementHandle();
+  await dialog.evaluate((el) => el.close());
+  await expect
+    .poll(() => started.evaluate((el) => el.paused && !el.hasAttribute('src')))
+    .toBe(true);
 }
 
 /** The address names the open picture, and the Back button closes it. */
@@ -280,6 +376,16 @@ async function checkAddress({ page }) {
   await page.locator('[data-viewer]').evaluate((group) => group.removeAttribute('data-viewer'));
   await page.locator('#dawn').click();
   await expect(page).toHaveURL(/dawn\.webp$/);
+  // A page replacement can take away the whole focus trail, including the original body.
+  await plain(
+    page,
+    '<div data-viewer><a href="/examples/html/art/crossing.webm">Crossing</a></div>',
+  );
+  await page.getByText('Crossing', { exact: true }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const clip = await page.locator('video').elementHandle();
+  await page.evaluate(() => document.body.replaceWith(document.createElement('body')));
+  await expect.poll(() => clip.evaluate((el) => el.paused && !el.hasAttribute('src'))).toBe(true);
 }
 
 /** The state is the app's. It does not want the last picture, and it hears only what it does not know. */
@@ -323,6 +429,7 @@ export default {
     await checkTouch(tools);
     await checkFlight(tools);
     await checkFailure(tools);
+    await checkVideo(tools);
     await checkArticle(tools);
     await (tools.mode === 'React' ? checkHeld : checkAddress)(tools);
   },

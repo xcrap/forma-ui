@@ -202,6 +202,28 @@ export default {
     assert.deepEqual(names, ['one.png', 'two.png', 'three.png', 'four.png', 'five.png']);
     // The page hears of each choice once, with all the files, and not of the one that was too many.
     assert.deepEqual(await input.evaluate((node) => node.heard), [2, 5]);
+    // A stored video can become the cover without opening the menu or dragging it.
+    const media = await variant(tools, 'media-cover', 'file-upload');
+    const chosen = media.locator('[data-kind="video"]');
+    await expect(chosen.getByRole('img', { name: 'Video, 0:06' })).toBeVisible();
+    const make = chosen.getByRole('button', { name: 'Make cover Crossing.webm' });
+    await make.focus();
+    await expect(make).toHaveCSS('opacity', '1');
+    await page.keyboard.press('Enter');
+    const cover = chosen.getByRole('button', { name: 'Cover Crossing.webm' });
+    await expect(cover).toBeFocused();
+    await expect(cover).toHaveAttribute('aria-disabled', 'true');
+    await expect(cover).toHaveAttribute('tabindex', '-1');
+    await expect(part(media, 'status')).toContainText('Crossing.webm is now 1 of 3.');
+    await expect(part(media, 'files').locator('li').first()).toHaveAttribute(
+      'data-value',
+      'crossing',
+    );
+    await expect(media.locator('input[name="order"]').first()).toHaveValue('crossing');
+    // Ordinary sorting gives the same badge to the new first item.
+    await part(chosen, 'handle').press('End');
+    await expect(part(media, 'first')).toHaveText(['Cover', 'Make cover', 'Make cover']);
+    await expect(chosen.getByRole('button', { name: 'Make cover Crossing.webm' })).toBeEnabled();
   },
 
   composer: async (tools) => {

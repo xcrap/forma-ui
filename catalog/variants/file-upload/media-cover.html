@@ -1,0 +1,37 @@
+<div
+  data-fui="file-upload"
+  data-layout="grid"
+  data-fit="cover"
+  data-sortable=""
+  data-order-name="order"
+  data-first-label="Cover"
+  data-make-first-label="Make cover"
+>
+  <label for="media-files">Attachments</label>
+  <div data-part="dropzone">
+    <span data-part="upload-icon" aria-hidden="true">
+      <span data-fui="icon" data-icon="upload"></span>
+    </span>
+    <strong>Add media</strong>
+    <input multiple="" accept="image/*,video/*" id="media-files" type="file" name="media" />
+  </div>
+  <ul role="list" data-part="files">
+    <li data-part="file" data-value="horizon">
+      <img src="/examples/html/art/horizon.webp" alt="" />
+      <span data-part="name"><span>First light</span></span>
+    </li>
+    <li data-part="file" data-value="crossing" data-kind="video">
+      <img src="/examples/html/art/sunset.webp" alt="" />
+      <span data-part="duration" role="img" aria-label="Video, 0:06">
+        <span data-fui="icon" data-icon="play" aria-hidden="true"></span>
+        <span>0:06</span>
+      </span>
+      <span data-part="name"><span>Crossing.webm</span></span>
+    </li>
+    <li data-part="file" data-value="dusk">
+      <img src="/examples/html/art/dusk.webp" alt="" />
+      <span data-part="name"><span>Dusk</span></span>
+    </li>
+  </ul>
+  <div data-part="status" role="status"></div>
+</div>

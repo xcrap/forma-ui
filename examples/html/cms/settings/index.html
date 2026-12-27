@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en-GB" data-fui="page" data-look="graphite">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- The first paint waits for the whole page, so nothing grows while it arrives. -->
+    <link rel="expect" href="#main" blocking="render" />
+    <title>Settings · Folio</title>
+    <meta name="description" content="Name your publication and choose rules for new stories." />
+    <meta name="color-scheme" content="light" />
+    <script>
+      // Shows the saved mode before the first paint.
+      try {
+        const root = document.documentElement;
+        // What the page starts with. It also lets syncTheme() change the mode.
+        root.dataset.themeStart = root.dataset.theme ?? 'light';
+        const saved = localStorage.getItem('forma-theme');
+        if (saved) {
+          root.dataset.theme = saved;
+          // The empty page has it as well, before the styles arrive.
+          document.querySelector('[name=color-scheme]').content =
+            saved === 'system' ? 'light dark' : saved;
+        }
+      } catch {
+        // Without storage the page stays as it is written.
+      }
+    </script>
+    <style>
+      /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
+      @layer reset, fui.tokens, fui.looks, fui.components;
+      /* From page to page they fade into each other. */
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
+    <!-- What the first picture of the page needs, so that nothing changes after it. -->
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-figures.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../../packages/core/src/essentials/assets/icons.svg"
+      as="image"
+      type="image/svg+xml"
+      crossorigin
+    />
+    <link rel="stylesheet" href="../../../../catalog/styles/forma.css" />
+    <link rel="stylesheet" href="../folio.css" />
+    <script type="module" src="./settings.js"></script>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
+  </head>
+  <body>
+    <script>
+      // Wait for styles before parsing controls so they start in the chosen theme.
+    </script>
+    <a class="skip" data-fui="button" href="#main">Skip to content</a>
+    <header class="masthead">
+      <nav data-fui="navbar" data-appearance="frameless" data-breakpoint="lg" aria-label="Folio">
+        <a data-fui="brand" href="../"
+          ><span data-part="mark" aria-hidden="true"
+            ><span data-fui="icon" data-icon="layers" aria-hidden="true"></span></span
+          >Folio</a
+        >
+        <p data-fui="text" data-tone="muted" data-size="sm" id="publication">Atlantic Journal</p>
+        <button data-part="trigger" type="button" aria-expanded="false" aria-controls="sections">
+          Menu
+        </button>
+        <div data-part="links" id="sections">
+          <a href="../">Articles</a>
+          <a href="../media/">Media</a>
+          <a href="../team/">Team</a>
+          <a href="../analytics/">Analytics</a>
+          <a href="../settings/" aria-current="page">Settings</a>
+        </div>
+        <div data-part="actions" data-interactive>
+          <div data-fui="dropdown">
+            <button
+              type="button"
+              data-fui="button"
+              data-variant="ghost"
+              data-icon-only
+              aria-label="Appearance"
+              popovertarget="mode"
+            >
+              <span data-fui="icon" data-icon="sun" aria-hidden="true"></span>
+            </button>
+            <div id="mode" data-part="panel" role="menu" aria-label="Appearance" popover="auto">
+              <button type="button" role="menuitemradio" aria-checked="true" data-value="light">
+                Light
+              </button>
+              <button type="button" role="menuitemradio" aria-checked="false" data-value="dark">
+                Dark
+              </button>
+              <button type="button" role="menuitemradio" aria-checked="false" data-value="system">
+                System
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <noscript
+        ><h1 data-fui="heading">Settings</h1>
+        <p data-fui="text">
+          Name your publication and choose rules for new stories. This example stores edits in your
+          browser. Enable JavaScript to work with the local copy.
+        </p>
+      </noscript>
+      <div id="workspace" data-interactive>
+        <header data-fui="page-header">
+          <div data-part="heading">
+            <h1 data-part="title">Settings</h1>
+          </div>
+        </header>
+        <form
+          id="settings"
+          class="sheet"
+          data-fui="card"
+          method="post"
+          aria-label="Publication settings"
+          novalidate
+        >
+          <section class="setting">
+            <div class="about" data-fui="stack">
+              <h2 data-fui="heading" data-size="sm">Publication</h2>
+              <p data-fui="text" data-tone="muted">The name at the top of every page in Folio.</p>
+            </div>
+            <div data-fui="field">
+              <label for="publication-name">Publication name</label
+              ><input
+                data-fui="input"
+                id="publication-name"
+                name="publication-name"
+                required
+                maxlength="64"
+              />
+            </div>
+          </section>
+          <hr data-fui="separator" />
+          <section class="setting">
+            <div class="about" data-fui="stack">
+              <h2 data-fui="heading" data-size="sm">Editorial workflow</h2>
+              <p data-fui="text" data-tone="muted">
+                Choose how an article starts and what it needs to go live.
+              </p>
+            </div>
+            <div class="choices" data-fui="stack">
+              <fieldset data-fui="segmented">
+                <legend>Starting status</legend>
+                <div data-part="track">
+                  <label
+                    ><input name="stage" type="radio" value="Draft" checked /><span
+                      >Draft</span
+                    ></label
+                  ><label
+                    ><input name="stage" type="radio" value="Review" /><span>Review</span></label
+                  >
+                </div>
+              </fieldset>
+              <label data-fui="settings-row">
+                <span
+                  ><strong>Require a cover</strong
+                  ><small>Check for an image before publishing.</small></span
+                >
+                <input type="checkbox" switch role="switch" data-fui="switch" name="cover" />
+              </label>
+            </div>
+          </section>
+          <hr data-fui="separator" />
+          <p role="alert" data-fui="text" data-size="sm"></p>
+          <div data-fui="cluster" data-align="between">
+            <p data-fui="text" data-size="sm" data-tone="muted">Changes stay in this browser.</p>
+            <button type="submit" data-fui="button">Save changes</button>
+          </div>
+        </form>
+      </div>
+      <div id="messages" data-fui="toast-region" role="status" aria-atomic="true"></div>
+      <p role="alert" id="storage" data-fui="text" data-size="sm"></p>
+    </main>
+  </body>
+</html>

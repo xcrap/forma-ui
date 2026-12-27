@@ -16,10 +16,28 @@ export const workspace = [
           'The shell fills the window and scrolls its panel and its content apart. Wrap your page in a <main> inside the content. The examples leave it out, because the page around them has one. On paper only the content prints.',
       },
       {
+        html: 'data-placement="start | end"',
+        react: 'placement',
+        detail:
+          'The panel starts on the left in LTR and the right in RTL. Choose end to put it on the other side. In HTML, put the content before the panel and the toggle last in the bar so Tab follows the layout.',
+      },
+      {
         html: '[data-part="group"] with <ul>, <a> and <details>',
         react: 'groups',
         detail:
           'Each group has an optional label and a list of items. An item is a link with an icon, a count or a badge, or a section with links one level down.',
+      },
+      {
+        html: '[data-part="action"]',
+        react: 'groups[].action, groups[].items[].action',
+        detail:
+          'Place an icon button after the group heading or beside the link in its list item. Give it a name such as Edit Photography. The row action takes the place of the count on hover or focus. Touch screens keep both visible.',
+      },
+      {
+        html: '[data-part="chips"] > ul',
+        react: 'groups[].layout',
+        detail:
+          'Use chips for a group of short links that wrap onto more lines. In HTML wrap the list and give its links data-fui="badge". The icon rail hides chip groups and actions.',
       },
       {
         html: 'aria-current="page"',
@@ -54,7 +72,7 @@ export const workspace = [
         html: 'button[data-sidebar-toggle]',
         react: 'bar, SidebarTrigger',
         detail:
-          'Any button with this attribute inside the shell toggles the panel. The bar over the content starts with one. Without a bar, place SidebarTrigger yourself. In the header it stays on the rail when no bar shows one. With collapseMode="hide" it has to be in the content.',
+          'Any button with this attribute inside the shell toggles the panel. The bar has one beside the panel. Without a bar, place SidebarTrigger yourself. In the header it stays on the rail when no bar shows one. With collapseMode="hide" it has to be in the content.',
       },
       {
         html: 'aria-label on the buttons that toggle and close',

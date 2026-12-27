@@ -1209,7 +1209,7 @@
     inline-size: 1rem;
     block-size: 1rem;
     background: var(--fui-muted);
-    mask: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 33.333333% / 900% 1300%;
+    mask: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 30.769231% / 900% 1400%;
   }
   [data-fui='command'] [data-part='search'] > input,
   [data-fui='command'] [data-part='search'] > input:focus-visible {
@@ -1606,7 +1606,7 @@
       box-shadow var(--fui-duration-fast) var(--fui-ease);
   }
   @media (hover: hover) {
-    :where([data-fui='composer'], [data-fui='editor']):hover {
+    :where([data-fui='composer'], [data-fui='editor']):hover:where(:not(:focus-within)) {
       @apply border-fui-control-edge;
     }
   }
@@ -1615,10 +1615,8 @@
   :where([data-fui='editor']:not([data-appearance='frameless'])):has(
     :is([data-part='document'], textarea[data-part='value']):focus-visible
   ) {
-    @apply border-fui-focus;
-    outline: 1px solid var(--fui-focus);
-    outline-offset: -1px;
-    box-shadow: var(--fui-focus-halo);
+    outline: var(--_field-outline);
+    outline-offset: var(--_field-ring-offset, var(--fui-ring-offset));
   }
 
   :where([data-fui='composer'], [data-fui='editor'])[data-appearance='soft'] {
@@ -2034,10 +2032,6 @@
   :where([data-fui='composer']):has(> [data-part='message'][aria-invalid='true']) {
     @apply border-fui-danger;
   }
-  :where([data-fui='composer']):has(> [data-part='message'][aria-invalid='true']:focus-visible) {
-    @apply outline-fui-danger;
-    box-shadow: var(--fui-danger-halo);
-  }
   :where([data-fui='composer']) [data-part='leading'] label {
     font-weight: var(--fui-weight-medium);
   }
@@ -2107,10 +2101,6 @@
     > [data-part='value'][aria-invalid='true']
   ) {
     @apply border-fui-danger;
-    &:has(> :is([data-part='document'], [data-part='value']):focus-visible) {
-      @apply outline-fui-danger;
-      box-shadow: var(--fui-danger-halo);
-    }
   }
   /* Without a field around it, the message shows under the text. */
   [data-fui='editor'] > [data-part='error'] {

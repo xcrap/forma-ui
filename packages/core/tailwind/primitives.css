@@ -1142,6 +1142,26 @@
     scroll-margin-block: 4.5rem;
   }
 
+  /* Air leaves a gap between the field and the focus line. A compound field hands
+     the same line to the part that draws its frame. */
+  :where([data-fui]) {
+    --_field-ring-width: max(1px, var(--fui-line-width));
+    --_field-outline: var(--_field-ring-width) solid
+      var(--_field-ring, var(--fui-field-focus, var(--_field-focus)));
+    @media (prefers-contrast: more) {
+      --_field-ring-width: var(--fui-ring-width);
+      --_field-outline: var(--_field-ring-width) solid var(--_field-ring, var(--fui-text));
+    }
+    @media (forced-colors: active) {
+      --_field-ring-width: var(--fui-ring-width);
+      --_field-outline: var(--_field-ring-width) solid Highlight;
+    }
+  }
+  /* A field that reaches the edge of a cell keeps the line inside the row. */
+  :where(td, th) [data-fui] {
+    --_field-ring-offset: calc(-1 * var(--_field-ring-width));
+  }
+
   /*
     Every control that holds text is one box, drawn here and nowhere else. Its look comes from
     --fui-field-*, which can be set on the control, on its field or on anything around them. A size,
@@ -1227,8 +1247,9 @@
       --_field-pad: initial;
       --_field-locked: initial;
       --_field-ring: initial;
-      --_field-halo: initial;
-      --_field-danger-halo: initial;
+      --_field-edge-focus: initial;
+      --_field-underline: initial;
+      --_field-underline-error: initial;
       --_field-part: initial;
     }
     &:is([data-appearance='soft'], [data-appearance='ghost']) {
@@ -1246,7 +1267,7 @@
     &[data-appearance='ghost'] {
       --_field-bg: transparent;
       --_field-bg-hover: var(--fui-subtle);
-      --_field-bg-focus: var(--fui-field);
+      --_field-bg-focus: var(--fui-subtle);
       --_field-locked: transparent;
     }
     /* The line is the only sign of the control, so it takes the ink of an empty checkbox. */
@@ -1264,8 +1285,9 @@
       --_field-pad: 0px;
       --_field-locked: transparent;
       --_field-ring: transparent;
-      --_field-halo: inset 0 -1px var(--fui-focus);
-      --_field-danger-halo: inset 0 -1px var(--fui-danger);
+      --_field-edge-focus: var(--fui-focus);
+      --_field-underline: inset 0 -1px var(--fui-focus);
+      --_field-underline-error: inset 0 -1px var(--fui-danger);
     }
     &[data-tone] {
       --_field-tone: var(--_tint);
@@ -1302,10 +1324,12 @@
       0px,
       calc((var(--_height) - var(--_control-icon)) / 2 - var(--fui-line-width) - var(--_pad))
     );
-    --_frame: var(
+    --_field-rest: var(
       --fui-field-border,
       var(--_field-tone, var(--_field-edge, var(--fui-control-border)))
     );
+    --_frame: var(--_field-rest);
+    --_field-elevation: var(--fui-field-shadow, var(--_field-shadow, var(--fui-shadow-field)));
     @apply box-border;
     min-inline-size: 0;
     min-block-size: var(--_height);
@@ -1315,7 +1339,7 @@
     border-block-end-color: var(--_frame);
     border-radius: var(--_radius);
     background-color: var(--fui-field-bg, var(--_field-bg, var(--fui-field)));
-    box-shadow: var(--fui-field-shadow, var(--_field-shadow, var(--fui-shadow-field)));
+    box-shadow: var(--_field-elevation);
     color: var(--fui-field-text, var(--fui-text));
     font: var(--fui-weight-regular)
       var(--fui-field-font-size, var(--_field-size, var(--fui-type-base))) /
@@ -1337,6 +1361,30 @@
         );
       }
     }
+    /* Safari focuses a date or time part without matching :focus-visible. */
+    &:where(
+      :focus-visible,
+      :has(> :is(input, summary):focus-visible),
+      [data-fui='input']:is(
+          [type='date'],
+          [type='time'],
+          [type='datetime-local'],
+          [type='month']
+        ):focus,
+      select:open,
+      [data-fui='select'][aria-expanded='true'],
+      [data-fui='pillbox'] > details[open]
+    ) {
+      --_frame: var(--_field-edge-focus, var(--_field-rest));
+      outline: var(--_field-outline);
+      outline-offset: var(--_field-ring-offset, var(--fui-ring-offset));
+      background-color: var(
+        --fui-field-bg,
+        var(--_field-bg-focus, var(--_field-bg, var(--fui-field)))
+      );
+      --_field-focus-shadow: var(--_field-underline);
+      box-shadow: var(--_field-focus-shadow, var(--_field-elevation));
+    }
     &:where([readonly], :has(> input[readonly])) {
       background-color: var(--_field-locked, var(--fui-inset));
       box-shadow: none;
@@ -1346,33 +1394,13 @@
       --_frame: var(--fui-info-line);
       @apply bg-fui-autofill;
     }
-    /* One firm line in the place of the outline, then a soft halo. */
-    &:where(:focus-visible, :has(> :is(input, summary):focus-visible)) {
-      --_frame: var(--fui-focus);
-      outline: var(--fui-line-width) solid var(--_field-ring, var(--_frame));
-      outline-offset: calc(var(--fui-line-width) * -1);
-      background-color: var(
-        --fui-field-bg,
-        var(--_field-bg-focus, var(--_field-bg, var(--fui-field)))
-      );
-      box-shadow: var(--_field-halo, var(--fui-focus-halo));
-    }
-    /* The focus does not make it look as if it could be changed. */
-    &:where([readonly], :has(> input[readonly])):where(
-        :focus-visible,
-        :has(> input:focus-visible)
-      ) {
-      background-color: var(--_field-locked, var(--fui-inset));
-    }
     &:where(
       [aria-invalid='true'],
       :user-invalid,
       :has(> input:is([aria-invalid='true'], :user-invalid))
     ) {
       --_frame: var(--fui-danger);
-      &:where(:focus-visible, :has(> input:focus-visible)) {
-        box-shadow: var(--_field-danger-halo, var(--fui-danger-halo));
-      }
+      --_field-focus-shadow: var(--_field-underline-error);
     }
     /* A finger needs 48px, and a text of 16px keeps a phone from zooming the page on focus. */
     @media (pointer: coarse) {
@@ -1417,6 +1445,9 @@
     @apply text-fui-faint;
     opacity: 1;
   }
+  [data-fui='input']:placeholder-shown {
+    text-overflow: ellipsis;
+  }
   /* The arrow keys still step the value. A number input with buttons has its own component. */
   [data-fui='input'][type='number'] {
     appearance: textfield;
@@ -1455,9 +1486,6 @@
     --_fill: inset 0 0 0 100vmax var(--fui-autofill);
     box-shadow: var(--_fill);
     -webkit-text-fill-color: var(--fui-text);
-  }
-  :where([data-fui='input'], [data-fui='select'], [data-fui='textarea']):autofill:focus-visible {
-    box-shadow: var(--_field-halo, var(--fui-focus-halo)), var(--_fill);
   }
   /* The key and the card that Safari offers at the end of a field. */
   [data-fui='input']::-webkit-credentials-auto-fill-button {
@@ -1544,17 +1572,6 @@
     }
     &::-webkit-calendar-picker-indicator {
       margin-inline-start: var(--_before);
-    }
-    /* Safari does not count a focused part as :focus-visible, and would show no ring at all. */
-    &:focus {
-      --_frame: var(--fui-focus);
-      outline: var(--fui-line-width) solid var(--_field-ring, var(--_frame));
-      outline-offset: calc(var(--fui-line-width) * -1);
-      box-shadow: var(--_field-halo, var(--fui-focus-halo));
-      &:is([aria-invalid='true'], :user-invalid) {
-        --_frame: var(--fui-danger);
-        box-shadow: var(--_field-danger-halo, var(--fui-danger-halo));
-      }
     }
     /* Without this the parts make the control a fraction taller than its neighbors. */
     &::-webkit-datetime-edit {
@@ -1946,9 +1963,6 @@
             --_far: left;
           }
         }
-      }
-      select[data-fui='select']:open {
-        --_frame: var(--fui-focus);
       }
       /* In Safari a select has the part too. Chrome cuts it off together with a long option, so
          the strokes stay, but for a select that it filled in: there it drops them. */
@@ -3175,7 +3189,7 @@
   [data-fui='table'][data-fields='quiet'] > tbody > tr > * {
     --_field-bg: transparent;
     --_field-bg-hover: var(--fui-subtle);
-    --_field-bg-focus: var(--fui-field);
+    --_field-bg-focus: var(--fui-subtle);
     --_field-locked: transparent;
     --_field-edge: transparent;
     --_field-edge-hover: transparent;

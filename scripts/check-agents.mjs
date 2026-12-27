@@ -19,6 +19,7 @@ import { guideIds } from '../catalog/addresses.ts';
 import { catalogData } from './catalog-data.mjs';
 import { releaseBinary } from './cli-environment.mjs';
 import { guidePages } from './guide-pages.mjs';
+import { checkMcp } from './check-mcp.mjs';
 import { patience } from './patience.mjs';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
@@ -95,12 +96,13 @@ async function checkNames() {
 }
 
 try {
+  checkMcp(bin, catalog);
   await checkNames();
   const info = json(['info']);
   assert.equal(info.schemaVersion, 1);
   assert.equal(info.buildId, catalog.buildId);
   assert.equal(info.version, catalog.version);
-  for (const command of ['', 'check', 'skill', 'docs', 'search', 'info', 'build']) {
+  for (const command of ['', 'check', 'skill', 'docs', 'search', 'info', 'build', 'mcp']) {
     const prefix = command ? [command] : [];
     const help = run([...prefix, '--help']).trimEnd();
     for (const args of [

@@ -80,6 +80,10 @@ export default {
     await clear.click();
     await expect(input).toHaveValue('');
     await expect(input).toBeFocused();
+    // One focus line surrounds the group, including the space left by the clear button.
+    await expect(group).toHaveCSS('outline-offset', '2px');
+    await expect(group).toHaveCSS('outline-style', 'solid');
+    await expect(input).toHaveCSS('outline-width', '0px');
     await expect(root.locator('[data-part="clear"]')).toBeHidden();
     await expect(root).toContainText('Letters and hyphens.');
 
@@ -95,6 +99,39 @@ export default {
     await expect(group).toHaveAttribute('data-tone', 'warning');
     await expect(input).toBeFocused();
     assert.equal((await input.boundingBox()).width, width, 'The signs do not move the text');
+
+    // The line stays outside the field and keeps its color when an error appears.
+    const fields = await variant(tools, 'appearances');
+    const soft = fields.locator('input[name="soft"]');
+    await soft.focus();
+    await expect(soft).toHaveCSS('outline-width', '1px');
+    await expect(soft).toHaveCSS('outline-offset', '2px');
+    await expect(soft).toHaveCSS('box-shadow', 'none');
+    await soft.evaluate((node) => node.style.setProperty('--fui-field-focus', '#0f766e'));
+    await expect(soft).toHaveCSS('outline-color', 'rgb(15, 118, 110)');
+    await soft.evaluate((node) => node.setAttribute('aria-invalid', 'true'));
+    await expect(soft).toHaveCSS('outline-color', 'rgb(15, 118, 110)');
+    await expect(soft).toHaveCSS('box-shadow', 'none');
+    await soft.evaluate((node) => {
+      node.removeAttribute('aria-invalid');
+      node.style.removeProperty('--fui-field-focus');
+    });
+    await soft.press('Tab');
+    const underline = fields.locator('input[name="underline"]');
+    await expect(underline).toBeFocused();
+    await expect(underline).toHaveCSS('box-shadow', /inset/);
+    const line = await underline.evaluate((node) => getComputedStyle(node).boxShadow);
+    await underline.evaluate((node) => node.setAttribute('aria-invalid', 'true'));
+    await expect(underline).not.toHaveCSS('box-shadow', line);
+    await expect
+      .poll(() =>
+        underline.evaluate((node) => {
+          const style = getComputedStyle(node);
+          return style.boxShadow.includes(style.borderBottomColor);
+        }),
+      )
+      .toBe(true);
+    await underline.evaluate((node) => node.removeAttribute('aria-invalid'));
   },
 
   textarea: async (tools) => {
@@ -260,8 +297,12 @@ export default {
     });
     // The characters are drawn a second time, for the eyes only.
     await expect(root.locator('[data-part="slots"]')).toHaveAttribute('aria-hidden', 'true');
-    // Codes are often copied as they are printed.
     await input.focus();
+    await expect(root.locator('[data-part="slots"] > [data-current]')).toHaveCSS(
+      'outline-offset',
+      '2px',
+    );
+    // Codes are often copied as they are printed.
     await input.evaluate((node) => {
       const data = new DataTransfer();
       data.setData('text/plain', '123-456');

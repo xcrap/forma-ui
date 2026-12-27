@@ -125,6 +125,15 @@ async function checkForcedMarks(page, draw, css) {
     },
     'forced colors',
   );
+  // Even an underlined field needs a visible outline when the system removes shadows.
+  for (const id of ['#look-soft', '#look-underline']) {
+    await page.locator(id).focus();
+    assert.deepEqual(
+      await css(id, 'outlineStyle', 'outlineWidth', 'outlineOffset'),
+      ['solid', '2px', '2px'],
+      id + ' focus in forced colors',
+    );
+  }
   await page.emulateMedia({ forcedColors: 'none' });
 }
 

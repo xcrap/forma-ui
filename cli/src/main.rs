@@ -3,6 +3,7 @@ mod catalog;
 mod check;
 mod ignore;
 mod javascript;
+mod mcp;
 mod modules;
 mod output;
 mod scan;
@@ -28,6 +29,7 @@ const HELP: &str = r#"Forma UI
   fui search <query> [--json]
   fui docs <component|pattern|guide> [--format html|tailwind|react] [--example name] [--code | --json]
   fui info [--json]
+  fui mcp                     Serve the offline catalog over standard input and output.
   fui skill [install [--claude]] [--json]
 
   -i, --input     Tailwind CSS entry, template, directory or quoted glob. Repeat to combine.
@@ -522,6 +524,16 @@ fn run(command: &str, args: &[OsString]) -> Result<ExitCode, String> {
         }
         "-h" | "--help" | "help" => {
             print(help_text(HELP, args.iter().any(|arg| arg == "--json")))?;
+            return Ok(ExitCode::SUCCESS);
+        }
+        "mcp" => {
+            if args.iter().any(|a| a == "-h" || a == "--help") {
+                print(help_text(mcp::HELP, args.iter().any(|a| a == "--json")))?;
+            } else if args.is_empty() {
+                mcp::serve()?;
+            } else {
+                return Err("Invalid arguments. Run fui mcp --help.".into());
+            }
             return Ok(ExitCode::SUCCESS);
         }
         "search" | "docs" | "info" | "skill" => {

@@ -807,11 +807,18 @@ fn detect(
     if text.contains("formafui/react") {
         unknown.extend(imports(&text, names, aliases));
     }
-    // The one script that brings a component of its own, from the package or from a copy.
-    if pattern!(r"[{,.]\s*(?:notify|toastBehaviors)\b").is_match(&text)
+    // These scripts create their own markup, even when imported apart from a component.
+    let toast = pattern!(r"[{,.]\s*(?:notify|toastBehaviors)\b").is_match(&text);
+    let hints = pattern!(r"[{,.]\s*(?:copyText|copyBehaviors|tipsBehaviors)\b").is_match(&text);
+    if (toast || hints)
         && pattern!(r#"["'`](?:[^"'`\n]*/)?forma(?:fui)?(?:[@./-][^"'`\n]*)?["'`]"#).is_match(&text)
     {
-        names.insert("toast".into());
+        if toast {
+            names.insert("toast".into());
+        }
+        if hints {
+            names.insert("tooltip".into());
+        }
     }
     if (names.contains("cluster") && pattern!(r"\btips\b").is_match(&text))
         || (names.contains("button") && pattern!(r"\bcopy(?:From)?\s*=").is_match(&text))

@@ -21,6 +21,7 @@ import { delimiter, dirname, join, matchesGlob, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { checkDownloads } from './check-downloads.mjs';
 import { programSources, releaseBinary } from './cli-environment.mjs';
 import { patience } from './patience.mjs';
 import { Script } from 'node:vm';
@@ -628,6 +629,11 @@ try {
   assert.match(run(['--version']), /^fui \d+\./);
   assert.match(run(['--help']), /fui build -i/);
   assert.match(run(['build', '-i', '-o', './public'], false), /Missing value/);
+  write('component-downloads/page.html', '<main></main>');
+  checkDownloads((names) => {
+    run([...command('component-downloads/page.html', 'downloads'), '--include', names.join(',')]);
+    return { css: read('downloads/forma.min.css'), js: read('downloads/forma.min.js') };
+  });
   write('public/index.php', dialog);
   write('public/admin/index.php', tabs);
   write('sources/styles.css', '@import "tailwindcss" source(none); @source "../public/*.php";');
@@ -653,6 +659,10 @@ try {
   new Script(js);
   assert.match(js, /dialogBehaviors/);
   assert.doesNotMatch(js, /tabsBehaviors|editorBehaviors|import\(/);
+  assert.doesNotMatch(
+    js,
+    /Object\.getOwnPropertyNames|performance\.getEntriesByType\("resource"\)/,
+  );
   assert.match(read('public/admin/forma.min.js'), /tabsBehaviors/);
   assert.doesNotMatch(read('public/admin/forma.min.js'), /dialogBehaviors/);
   const mtime = statSync(file('public/forma.min.js')).mtimeMs;
@@ -669,7 +679,10 @@ try {
     /@keyframes fui-(?:caret|sidebar-line|table-busy)|data-part=submenu/,
   );
   assert.match(css('out'), /\[data-fui=button\]/);
-  assert.ok(css('out').includes(':dir(rtl)'));
+  assert.doesNotMatch(
+    css('out'),
+    /data-part=tip\]|data-tick|data-placement=floating|data-typed|data-hide-below|--_bar-radius|--_none|--_frame-display|--_dropdown-wide/,
+  );
   const baseline = [css('out'), read('out/forma.min.js')];
   write('views/a.html', plain + '\n<!-- <div data-fui="editor">old</div> -->');
   run(command('views/**/*.html', 'out'));
@@ -678,6 +691,19 @@ try {
   run([...command('views', 'out'), '-i', 'public/admin/index.php', '--include', 'dialog']);
   assert.match(read('out/forma.min.js'), /tabsBehaviors/);
   assert.match(read('out/forma.min.js'), /dialogBehaviors/);
+  // The host can create these parts after the page arrives, without a template naming them.
+  for (const host of ['composer', 'editor', 'input-group', 'segmented', 'sidebar', 'tooltip']) {
+    run([...command('views', 'out'), '--include', host]);
+    assert.match(css('out'), /\[data-part=tip\]/, host);
+  }
+  run([...command('views', 'out'), '--include', 'date-picker,chart,table-frame,gallery']);
+  const generated = css('out');
+  // The sticky column, unlike a bare button, needs an RTL rule.
+  assert.ok(generated.includes(':dir(rtl)'));
+  for (const selector of ['data-typed', 'data-placement=floating', 'data-hide-below', 'data-away'])
+    assert.ok(generated.includes(selector), selector);
+  for (const property of ['--_bar-radius', '--_stroke', '--_frame-bar', '--_none'])
+    assert.ok(generated.includes('@property ' + property), property);
   write('cms.php', '<div data-fui="<?= $kind ?>"></div>');
   assert.match(run(command('cms.php', 'out')), /cms\.php:1.*--include/);
   write(
@@ -693,6 +719,8 @@ try {
   assert.match(inline, /unknown component 'fui-dailog'/);
   assert.match(css('out'), /\[data-fui=button\]/);
   assert.match(read('out/forma.min.js'), /copyBehaviors/);
+  assert.match(css('out'), /\[data-tick\]/);
+  assert.match(css('out'), /\[data-part=tip\]/);
   assert.doesNotMatch(read('out/forma.min.js'), /dialogBehaviors/);
   write('partials/avatar.html', '<span data-fui="avatar">CC</span>');
   write('partials/callout.html', '<aside data-fui="callout">Saved</aside>');

@@ -3,11 +3,13 @@ import { followDialog } from '../dialog.js';
 import { made } from '../enhance.js';
 import { answersEscape, askOpen } from '../overlay-state.js';
 import { fill, wordFor } from '../words.js';
+import { playback } from './playback.js';
 import { springs } from './springs.js';
 import type { OpenReason } from '../events.js';
 
 interface ViewerOptions {
   onChange: (...change: [index: null] | [index: number, link: HTMLAnchorElement]) => void;
+  isVideo: (link: HTMLAnchorElement) => boolean;
   linksOf: (root: HTMLElement) => HTMLAnchorElement[];
   valueOf: (link: HTMLAnchorElement, index: number) => string;
 }
@@ -25,6 +27,7 @@ interface Slide {
   frame: HTMLElement;
   picture: HTMLImageElement;
   caption?: HTMLElement;
+  video: boolean;
   size?: Pick<Box, 'width' | 'height'> & { known?: boolean };
   at?: Box;
   crop?: Point & { round: number };
@@ -69,7 +72,10 @@ const captionOf = (link: HTMLAnchorElement) =>
  * `<dialog data-part="viewer">` with its own buttons in `data-part="actions"`. What is missing in
  * it is added here.
  */
-export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }: ViewerOptions) {
+export function createLightbox(
+  root: HTMLElement,
+  { onChange, linksOf, valueOf, isVideo }: ViewerOptions,
+) {
   const doc = root.ownerDocument;
   const win = doc.defaultView!;
   const life = new AbortController();
@@ -130,6 +136,8 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
 
   let links: HTMLAnchorElement[] = [];
   let index = -1;
+  let player: ReturnType<typeof playback> | undefined;
+  const times = new Map<HTMLAnchorElement, number>();
   let leaving = false;
   let slides = new Map<number, Slide>();
   let room = { width: 0, height: 0, left: 0, top: 0 };
@@ -170,7 +178,7 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
     draw,
     settle,
   });
-  const zoomed = () => state.scale > 1.01 && !state.cut;
+  const zoomed = () => !here()?.video && state.scale > 1.01 && !state.cut;
   const still = { slide: 0, x: 0, y: 0, scale: 1, cut: 0, shade: 1 };
 
   /** At rest only the picture and its two neighbors stay. */
@@ -200,7 +208,10 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
     );
     const words = caption?.offsetHeight ?? 0;
     const width = room.width - left - right;
-    const height = room.height - top - Math.max(bottom, words);
+    const foot = Math.max(bottom, words);
+    const bar = slide === here() && player?.bar;
+    if (bar) bar.style.bottom = foot + 'px';
+    const height = Math.max(1, room.height - top - foot - (bar ? bar.offsetHeight : 0));
     const fit = Math.min(width / size!.width, height / size!.height, size!.known ? 1 : Infinity);
     const box = { width: size!.width * fit, height: size!.height * fit } as Box;
     box.left = left + (width - box.width) / 2;
@@ -224,20 +235,24 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
     picture.alt = small?.alt || captionOf(link) || valueOf(link, at);
     picture.draggable = false;
     const { width, height } = link.dataset;
-    const slide: Slide = { link, box, frame, picture };
+    const slide: Slide = { link, box, frame, picture, video: isVideo(link) };
     slide.size =
       Number(width) && Number(height)
         ? { width: Number(width), height: Number(height), known: true }
         : { width: small?.naturalWidth || 3, height: small?.naturalHeight || 2 };
     // The small picture stands in until the large one has come.
     const { currentSrc } = small ?? {};
-    if (currentSrc && currentSrc !== link.href) {
+    if (slide.video) {
+      const poster = link.dataset.poster || currentSrc || small?.src;
+      if (poster) picture.src = poster;
+      box.dataset.kind = 'video';
+    } else if (currentSrc && currentSrc !== link.href) {
       const stand = doc.createElement('img');
       Object.assign(stand, { src: currentSrc, alt: '', draggable: false });
       stand.dataset.part = 'stand-in';
       frame.append(stand);
     } else if (currentSrc) slide.size.known = true;
-    frame.append(picture);
+    if (!slide.video || picture.src) frame.append(picture);
     box.append(frame);
     const words = captionOf(link);
     if (words) {
@@ -245,7 +260,7 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
       slide.caption.textContent = words;
       box.append(slide.caption);
     }
-    box.dataset.loading = '';
+    if (!slide.video) box.dataset.loading = '';
     stage.append(box);
     slides.set(at, slide);
     measure(slide);
@@ -253,6 +268,25 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
   }
 
   async function load(slide: Slide, eager?: boolean) {
+    if (slide.video) {
+      if (!eager || player || slide.failed || !slide.link.isConnected) return;
+      player = playback({
+        dialog,
+        frame: slide.frame,
+        link: slide.link,
+        name: slide.picture.alt,
+        time: times.get(slide.link) ?? 0,
+        say,
+        control,
+        measure(width, height) {
+          slide.size = { width, height, known: true };
+          if (dialog.open) resize(slide);
+        },
+        fail: () => fail(slide),
+      });
+      measure(slide);
+      return;
+    }
     slide.coming ??= (async () => {
       const { picture, link, box, size } = slide;
       picture.fetchPriority = eager ? 'high' : 'low';
@@ -288,11 +322,19 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
     draw();
     motion.run(still);
   }
+  function unload() {
+    if (!player) return;
+    times.set(here().link, player.destroy());
+    player = undefined;
+  }
+  const problem = (slide: Slide) => say(slide.video ? 'videoFailedLabel' : 'failedLabel');
   function fail(slide: Slide) {
+    if (slide.failed) return;
+    if (slide === here()) unload();
     slide.failed = true;
     slide.box.dataset.failed = '';
     const words = part('error');
-    words.append(glyph(doc, 'image'), say('failedLabel'));
+    words.append(glyph(doc, slide.video ? 'video' : 'image'), problem(slide));
     slide.box.append(words);
     if (slide === here()) tell();
   }
@@ -320,7 +362,7 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
     const single = links.length < 2;
     count.textContent = place;
     count.hidden = previous.hidden = next.hidden = single;
-    const words = failed ? say('failedLabel') : captionOf(link) || picture.alt;
+    const words = failed ? problem(here()) : captionOf(link) || picture.alt;
     const said = (single ? [words] : [place, words]).filter(Boolean).join(', ');
     if (status.textContent !== said) status.textContent = said;
     dialog.dataset.value = valueOf(link, index);
@@ -329,13 +371,14 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
     download.href = file || link.href;
     download.download = '';
     // A button that is switched off cannot keep the focus, and the keys would go nowhere.
-    const held = [previous, next].find(
+    const held = [previous, next, zoom].find(
       (button) => button === (dialog.getRootNode() as Document | ShadowRoot).activeElement,
     );
+    zoom.hidden = here().video;
     zoom.disabled = Boolean(failed);
     previous.disabled = !index;
     next.disabled = index === links.length - 1;
-    if (held?.disabled) dialog.focus({ preventScroll: true });
+    if (held?.disabled || held?.hidden) dialog.focus({ preventScroll: true });
     showZoom();
   }
   function showZoom() {
@@ -428,7 +471,10 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
       return links.findIndex((one, at) => one.href === link.href && valueOf(one, at) === value);
     };
     // One that has left the page stays until somebody goes on to the next.
-    if (find(shown, index) < 0) links = links.toSpliced(index, 0, shown.link);
+    if (find(shown, index) < 0) {
+      unload();
+      links = links.toSpliced(index, 0, shown.link);
+    }
     const before = slides;
     slides = new Map<number, Slide>();
     const place = find(shown, index);
@@ -462,6 +508,7 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
   /** Another picture. It slides in when it is beside this one and somebody pushed it there. */
   function go(to: number, { instant = true, speed }: ShowOptions = {}) {
     if (to === index || !links[to] || leaving) return;
+    unload();
     const step = to - index;
     index = to;
     const sliding = !instant && Math.abs(step) === 1;
@@ -483,6 +530,7 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
       dialog.setAttribute('data-shown', '');
       return motion.run(still, { from });
     }
+    player?.pause();
     leaving = true;
     reveal();
     dialog.removeAttribute('data-shown');
@@ -504,6 +552,8 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
   function end() {
     if (index < 0) return;
     const { link } = here();
+    unload();
+    times.clear();
     motion.stop();
     changes.disconnect();
     hold = undefined;
@@ -572,7 +622,7 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
   }
   const centerOf = () => ({ x: room.left + room.width / 2, y: room.top + room.height / 2 });
   function zoomTo(scale: number, point: Point = centerOf(), instant: boolean = false) {
-    if (here().failed || leaving) return;
+    if (here().video || here().failed || leaving) return;
     const wanted = clamp(scale, 1, largest());
     const to = { ...still, scale: wanted, ...inside(around(point, wanted), wanted) };
     if (!instant) return motion.run(to);
@@ -622,6 +672,7 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
       if (caption && event.pointerType !== 'touch') return;
       const type = event.pointerType === 'touch' ? 'touch' : 'mouse';
       const second = points.size > 0;
+      if (second && here().video) return;
       // What it was on its way to, for a press that only stops it. A picture that was leaving stays.
       const goal = second ? hold!.goal : leaving ? still : motion.goal;
       if (leaving) {
@@ -749,6 +800,7 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
         point.x >= box.left && point.x <= box.right && point.y >= box.top && point.y <= box.bottom;
       if (!on) return leave('outside');
       if (goal) return;
+      if (player) return player.toggle(type === 'touch');
       const again =
         tapped &&
         event.timeStamp - tapped.time < AGAIN.time &&
@@ -874,6 +926,11 @@ export function createLightbox(root: HTMLElement, { onChange, linksOf, valueOf }
         ArrowDown: [0, -1],
       }[key];
       if (key === ' ' && target.closest<HTMLElement>('button, a')) return;
+      if (player && !leaving && (key === ' ' || key.toLowerCase() === 'm')) {
+        event.preventDefault();
+        if (!event.repeat) key === ' ' ? player.toggle() : player.mute();
+        return;
+      }
       if (push && zoomed() && !leaving) {
         const { x, y } = { ...state, ...motion.goal };
         const far = 0.2 * Math.min(room.width, room.height);

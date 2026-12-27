@@ -92,6 +92,28 @@ const checks = {
     },
   },
   table: {
+    'card labels follow columns across merged headings and cells': async ({ page, expect }) => {
+      await page.setViewportSize({ width: 375, height: 700 });
+      await plain(
+        page,
+        `<table data-fui="table" data-narrow="cards" aria-label="Articles">
+          <thead><tr><th colspan="2">Article</th><th>Status</th><th>Author</th><th>Reads</th></tr></thead>
+          <tbody>
+            <tr><td>Cover</td><th scope="row">Tides</th><td>Live</td><td>Rui</td><td>132</td></tr>
+            <tr><td colspan="2">Harbor</td><td>Draft</td><td>Leonor</td><td>0</td></tr>
+          </tbody>
+        </table>`,
+      );
+      const labels = await page
+        .locator('tbody tr')
+        .evaluateAll((rows) =>
+          rows.map((row) => Array.from(row.cells, (cell) => cell.getAttribute('data-label'))),
+        );
+      expect(labels).toEqual([
+        ['Article', null, 'Status', 'Author', 'Reads'],
+        [null, 'Status', 'Author', 'Reads'],
+      ]);
+    },
     'dates in a column are as wide as each other': async ({ page, expect }) => {
       const day = (date) =>
         `<tr><td>${date}</td><td><time datetime="${date}">${date}</time></td></tr>`;

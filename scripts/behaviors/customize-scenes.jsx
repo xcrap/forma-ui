@@ -343,6 +343,14 @@ export const scenes = {
           actions: <Button>~Edit</Button>,
         },
         { value: 'b', title: '~Pico', href: '#pico' },
+        {
+          value: 'c',
+          kind: 'video',
+          src: picture.props.src,
+          full: '/examples/html/art/crossing.webm',
+          duration: 6,
+          title: '~Crossing',
+        },
       ]}
       empty="~Nothing"
       selection={
@@ -492,10 +500,18 @@ export const scenes = {
         {
           label: '~Work',
           items: [
-            { label: '~Inbox', href: '#i', icon, count: 3, badge: '~2' },
+            {
+              label: '~Inbox',
+              href: '#i',
+              icon,
+              count: 3,
+              badge: '~2',
+              action: <F.Button>~Edit</F.Button>,
+            },
             { label: '~Review', icon, defaultOpen: true, items: [{ label: '~Facts', href: '#f' }] },
           ],
         },
+        { label: '~Labels', layout: 'chips', items: [{ label: '~Travel', href: '#t' }] },
       ]}
     >
       ~Page

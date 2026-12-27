@@ -23,7 +23,7 @@ const text: Record<Name | 'font-size', Knob> = {
   border: {
     name: '--fui-field-border',
     label: 'Border',
-    detail: 'The line at rest. Focus and errors keep their own color.',
+    detail: 'The border stays in place on focus. Errors keep their own color.',
     kind: 'color',
     initial: 'var(--fui-control-border)',
     sample: '#0f766e',

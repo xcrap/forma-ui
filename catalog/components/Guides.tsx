@@ -6,6 +6,7 @@ import { ButtonLink, Dialog, DialogClose, SettingsRow, Switch, Tabs } from 'form
 import { guideSections } from '../guide-sections';
 import { isReturning } from '../place';
 import { currentRoute, onAddress, sectionInAddress } from '../navigate';
+import { ComponentDownload } from './ComponentDownload';
 import { CodeBlock } from './CodeBlock';
 import { GuideList } from './GuideList';
 import { Dark, Result } from './GuidePage';
@@ -334,9 +335,12 @@ function Install() {
   }, []);
   return (
     <article className="install">
-      <header className="doc-heading">
-        <Title of="installation" />
-      </header>
+      <div className="install-heading">
+        <header className="doc-heading">
+          <Title of="installation" />
+        </header>
+        <ComponentDownload />
+      </div>
       <Tabs
         label="Installation method"
         value={language}

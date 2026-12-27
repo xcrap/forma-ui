@@ -179,11 +179,15 @@ export const firstControl = (part: ParentNode, after?: Element | null) =>
 
 /** Nodes with their neighbors and place, which are out of reach once a node has left the page. */
 const withNeighbors = (path: EventTarget[]): Trail =>
-  (path as Element[]).map((node) => {
-    const { nextElementSibling: next, previousElementSibling: previous, parentElement } = node;
-    const at = parentElement ? Array.prototype.indexOf.call(parentElement.children, node) : 0;
-    return [node, next, previous, parentElement, at];
-  });
+  // The composed path also contains shadow roots, the document and its window. When a
+  // whole body has been replaced, the search can reach all the way to those last entries.
+  path
+    .filter((node): node is Element => (node as Node).nodeType === Node.ELEMENT_NODE)
+    .map((node) => {
+      const { nextElementSibling: next, previousElementSibling: previous, parentElement } = node;
+      const at = parentElement ? Array.prototype.indexOf.call(parentElement.children, node) : 0;
+      return [node, next, previous, parentElement, at];
+    });
 
 const nameOf = (node: Element) => node.getAttribute('aria-label') ?? node.textContent.trim();
 /** What the page has drawn anew in place of a node: it says the same of itself, and alone does so. */

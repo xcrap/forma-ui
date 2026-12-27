@@ -82,9 +82,9 @@ export function attachTips(
   function place() {
     if (!outside) return placeHint(tip!, anchor!, side ?? root.dataset.tipSide ?? 'top');
     const [row, edge] = [anchor!, root].map((element) => element.getBoundingClientRect());
-    const rtl = tip!.dir === 'rtl';
-    const gap = 6 + (rtl ? row.left - edge.left : edge.right - row.right);
-    placeHint(tip!, anchor!, rtl ? 'left' : 'right', { gap });
+    const left = (tip!.dir === 'rtl') !== (root.parentElement?.dataset.placement === 'end');
+    const gap = 6 + (left ? row.left - edge.left : edge.right - row.right);
+    placeHint(tip!, anchor!, left ? 'left' : 'right', { gap });
   }
   const follow = followPlace(root, place);
   function ownerOf(target: EventTarget | null) {

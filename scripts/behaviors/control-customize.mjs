@@ -233,6 +233,8 @@ const checks = {
     const made = new Set();
     const seen = new Set();
     const reached = new Set();
+    const homes = [id, ...(parts[id] ?? []).flatMap(({ inside }) => inside ?? [])];
+    const known = (parts[id] ?? []).flatMap(({ element }) => element || []);
     for (const { name, markup } of versions) {
       await openScene(page, origin, 'HTML', id, markup);
       await page.evaluate(() => window.start({ words: true }));
@@ -245,53 +247,45 @@ const checks = {
 
       // An element that a script makes has no markup to put a class in. It needs a name, or a selector
       // that the docs give for it.
-      const unnamed = await page.evaluate(
-        (listed) => {
+      // Take one snapshot of the live parts before applying the author's styles.
+      const { unnamed, there, own } = await page.evaluate(
+        ({ known, listed, homes }) => {
           const main = document.querySelector('main');
-          const reached = [
+          const named = [
             // The options of a hidden select only feed the list that people see.
             '[data-part], [data-fui], [role], [contenteditable] *, svg *, summary, option, optgroup',
-            ...listed,
+            ...known,
           ].join();
           const nameless = [...main.querySelectorAll('*')].filter(
             (element) =>
               !element.fromAuthor &&
-              !element.matches(reached) &&
+              !element.matches(named) &&
               // The color picker asks the browser about a color with it. Nobody sees it.
               !element.matches('i[hidden]:empty'),
           );
           const where = ({ localName, parentElement }) =>
             localName + ' in ' + (parentElement.dataset.part ?? parentElement.localName);
-          return [...new Set(nameless.map(where))];
-        },
-        (parts[id] ?? []).flatMap(({ element }) => element || []),
-      );
-      assert.deepEqual(unnamed, [], 'Elements of a script without a name, in ' + name);
-
-      const there = await page.evaluate(
-        (wanted) => ({
-          // Another component in the example can have a part of the same name.
-          seen: wanted.filter(({ bare, script }) =>
-            [...document.querySelectorAll('main ' + bare)].some(
-              (element) => !script || !element.fromAuthor,
+          const there = {
+            // Another component in the example can have a part of the same name.
+            seen: listed.filter(({ bare, script }) =>
+              [...document.querySelectorAll('main ' + bare)].some(
+                (element) => !script || !element.fromAuthor,
+              ),
             ),
-          ),
-          reached: wanted.filter(({ selector }) => document.querySelector(selector)),
-        }),
-        listed,
-      );
-      const homes = [id, ...(parts[id] ?? []).flatMap(({ inside }) => inside ?? [])];
-      const own = await page.evaluate(
-        (homes) =>
-          [...document.querySelectorAll('main [data-part]')]
+            reached: listed.filter(({ selector }) => document.querySelector(selector)),
+          };
+          const own = [...document.querySelectorAll('main [data-part]')]
             .filter(
               (element) =>
                 !element.fromAuthor &&
                 homes.includes(element.parentElement.closest('[data-fui]')?.dataset.fui),
             )
-            .map((element) => element.dataset.part),
-        homes,
+            .map((element) => element.dataset.part);
+          return { unnamed: [...new Set(nameless.map(where))], there, own };
+        },
+        { known, listed, homes },
       );
+      assert.deepEqual(unnamed, [], 'Elements of a script without a name, in ' + name);
       for (const part of own) made.add(part);
       for (const { name } of there.seen) seen.add(name);
       for (const { name } of there.reached) reached.add(name);
@@ -427,21 +421,21 @@ const checks = {
     );
     // The docs print a selector for each part. It finds the same element as the props do.
     const selectors = listed.map((part) => ({ ...part, selector: selectorOf(id, part) }));
-    const elsewhere = await page.evaluate(
-      (wanted) =>
-        wanted.filter(({ name, selector }) =>
+    const { elsewhere, absent } = await page.evaluate(
+      (wanted) => ({
+        elsewhere: wanted.filter(({ name, selector }) =>
           [...document.querySelectorAll('main [data-mine-part="' + name + '"]')].some(
             (element) => !element.matches(selector),
           ),
         ),
+        absent: wanted.filter(
+          ({ script, selector }) => !script && !document.querySelector(selector),
+        ),
+      }),
       selectors,
     );
     const print = ({ name, selector }) => name + ' ' + selector;
     assert.deepEqual(elsewhere.map(print), [], 'Printed selectors that miss the part');
-    const absent = await page.evaluate(
-      (wanted) => wanted.filter(({ selector }) => !document.querySelector(selector)),
-      selectors.filter(({ script }) => !script),
-    );
     assert.deepEqual(
       // One that this scene has no room for is still known to a style or a script.
       absent

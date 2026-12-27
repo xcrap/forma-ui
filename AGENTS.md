@@ -12,6 +12,12 @@ This is the first rule, and it has no exceptions.
 - If a component is missing, or not good enough, fix it in the library first and use it from there. Do not build a second version for one page.
 - CSS for a page is for its layout. Colors, sizes, radius and type come from the `--fui-` variables.
 
+## Design and implementation
+
+Claude owns the visual design of Forma UI, including components, examples, the docs and the showcase. Use Claude Code with Opus 5.6 at xhigh for design decisions. Give Claude the relevant screenshots and the existing Forma components. If a design decision is missing, take it back to Claude.
+
+Codex coordinates the work, implements the design and verifies the result. Show the owner real before and after screenshots for visual changes.
+
 ## Look
 
 - Premium, calm and airy: small controls with much room around them, hairlines that are barely seen, one soft shadow, no boxes inside boxes.

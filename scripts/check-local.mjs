@@ -12,6 +12,13 @@ const cores = availableParallelism();
 const budget = Math.max(1, Math.floor(cores * 0.75));
 const lanes = Math.max(1, Math.min(3, Math.floor(budget / 3)));
 const pages = Math.min(4, Math.floor(budget / lanes));
+// A behavior worker spends part of its time waiting for real timers and network
+// responses. Give this queue the remainder of the page budget first.
+const behaviorPages = Math.min(4, budget - (lanes - 1) * pages);
+const initialPages = (lanes - 1) * pages + behaviorPages;
+// Reclaim capacity once both packaging jobs and their browsers have finished.
+// Keep a core for the Node processes and the preview servers.
+const laterPages = Math.min(pages, cores - initialPages - 1);
 const release = queueFullCheck();
 const root = await mkdtemp(join(tmpdir(), 'forma-check-'));
 const site = join(root, 'dist');
@@ -19,7 +26,7 @@ const site = join(root, 'dist');
 const env = {
   ...rustEnv,
   // A fresh Rust build shouldn't occupy every core while the browsers start.
-  CARGO_BUILD_JOBS: rustEnv.CARGO_BUILD_JOBS || String(Math.max(1, cores - lanes * pages)),
+  CARGO_BUILD_JOBS: rustEnv.CARGO_BUILD_JOBS || String(Math.max(1, cores - initialPages)),
   // Share compiled modules between Node processes in this run only. Every check still executes.
   NODE_COMPILE_CACHE: join(root, 'node'),
   PLAYWRIGHT_BROWSER: 'chromium',
@@ -95,8 +102,8 @@ async function collect(task) {
   }
 }
 
-async function browsers() {
-  console.log('Running ' + lanes + ' browser suites with up to ' + pages + ' workers each');
+async function browsers(packaging) {
+  console.log(`Starting ${lanes} browser suites with up to ${initialPages} workers in total`);
   await run('production site', node, [...vite, '--outDir', site]);
   const pending = [
     'behaviors',
@@ -110,33 +117,34 @@ async function browsers() {
     'advanced-forms',
     'theme',
   ];
-  async function lane() {
+  async function lane(count = pages) {
     while (pending.length) {
       const name = pending.shift();
-      const suite = collect(() =>
+      await collect(() =>
         check(name, {
+          FUI_CHECK_WORKERS: String(name === 'behaviors' ? behaviorPages : count),
           FUI_CHECK_SITE: site,
           FUI_CHECK_SUITE: name,
           FUI_CHECK_CACHE: join(root, 'vite-' + name),
         }),
       );
-      // Only single-worker checks remain after the site starts. Give them the
-      // spare core, if there is one, while the other suites finish their pages.
-      if (name === 'site' && lanes * pages < budget) await Promise.all([suite, lane()]);
-      else await suite;
     }
   }
-  await Promise.all(Array.from({ length: lanes }, lane));
+  const active = Array.from({ length: lanes }, () => lane());
+  if (laterPages >= 2) active.push(packaging.then(() => lane(laterPages)));
+  await Promise.all(active);
 }
 
 try {
   // A clean emit is essential. TypeScript never removes obsolete components.
   await bun('build:library');
-  await Promise.all(
-    [() => bun('format:check'), () => bun('typecheck:catalog'), native, consumers, browsers].map(
-      collect,
-    ),
-  );
+  const packaging = Promise.all([native, consumers].map(collect));
+  await Promise.all([
+    packaging,
+    collect(() => bun('format:check')),
+    collect(() => bun('typecheck:catalog')),
+    collect(() => browsers(packaging)),
+  ]);
   console.log('\nFull local check in ' + seconds(start) + 's. Times overlap.');
   for (const { label, duration } of durations.sort((a, b) => b.duration - a.duration))
     console.log(duration.padStart(7) + 's  ' + label);

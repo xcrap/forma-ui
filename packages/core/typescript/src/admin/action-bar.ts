@@ -35,7 +35,9 @@ export function enhanceActionBar(bar: HTMLElement) {
     if (shown === isShown()) return;
     shown = !shown;
     const message =
-      bar.querySelector<HTMLElement>('[data-part="message"]')?.textContent.trim() ?? '';
+      bar
+        .querySelector<HTMLElement>('[data-part="message"]:not([hidden], [aria-hidden="true"])')
+        ?.textContent.trim() ?? '';
     status.textContent = shown ? message.replace(/\s+/g, ' ') : '';
     if (!shown && bar.contains(tree.activeElement) && last?.isConnected)
       last.focus({ preventScroll: true });

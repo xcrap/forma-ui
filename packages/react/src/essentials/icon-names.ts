@@ -116,5 +116,10 @@ export const iconNames = [
   'text-align-justify',
   'pause',
   'play',
+  'video',
+  'volume-2',
+  'volume-x',
+  'captions',
+  'palette',
 ] as const;
 export type IconName = (typeof iconNames)[number];

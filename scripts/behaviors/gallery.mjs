@@ -40,6 +40,16 @@ async function checkSelection(tools) {
   });
   await expect(count).toHaveText('2');
   await expect(bar).toBeVisible();
+  // The floating bar must leave the entire first row of targets available as the gallery enters.
+  const clearance = await root.evaluate((element) => {
+    const top = window.scrollY;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const first = element.querySelector('[data-part="select"]').getBoundingClientRect();
+    const bar = element.querySelector('[data-part="selection"]').getBoundingClientRect();
+    window.scrollTo({ top, behavior: 'instant' });
+    return bar.top - first.bottom;
+  });
+  expect(clearance).toBeGreaterThanOrEqual(0);
   // A press beside the box, in the room around it, does not open the picture.
   await root
     .locator('[data-part="select"]')

@@ -8,6 +8,8 @@
     go first when it closes, and come last when it opens, once there is room for them.
   */
   [data-fui='sidebar'] {
+    --_edge: -1;
+    --_toggle-pad: calc(var(--fui-space-6) - (var(--fui-control-sm) - 1rem) / 2);
     --_row: calc(var(--fui-control-md) - var(--fui-space-1));
     --_item: max(1.5rem, var(--fui-sidebar-item-height, var(--_row)));
     --_head: var(--_row);
@@ -79,6 +81,20 @@
     outline: 0;
     background: var(--_bg);
   }
+  [data-fui='sidebar'][data-placement='end'] {
+    --_edge: 1;
+    > [data-part='panel'] {
+      order: 1;
+      border-inline-end: 0;
+      border-inline-start: 1px solid var(--_float-line, transparent);
+    }
+    > [data-part='content'] > [data-part='bar'] {
+      padding-inline: var(--fui-space-6) var(--_toggle-pad);
+      > :first-child {
+        margin-inline-end: auto;
+      }
+    }
+  }
   [data-fui='sidebar'] > [data-part='panel'] > nav {
     @apply box-border flex flex-col block-full;
     > [data-part='close'] {
@@ -92,7 +108,9 @@
       /* Without a header the first row stands at the height of the bar beside it. */
       &:not(:is([data-part='header'], [data-part='search']) ~ *, [data-pin]) {
         padding-block-start: var(--_pad);
-        > [data-part='group']:first-child > [data-part='group-label'] {
+        /* An action already centers the first heading in its grid row. */
+        > [data-part='group']:first-child:not(:has(> [data-part='action']))
+          > [data-part='group-label'] {
           margin-block-start: calc((var(--_head) - 1.75rem) / 2);
         }
       }
@@ -154,6 +172,66 @@
       font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem sans-serif;
       @apply font-fui;
       @apply whitespace-nowrap;
+    }
+    /* A button beside the title has its own place, even when the name is long. */
+    &:has(> [data-part='action']) {
+      @apply grid items-center;
+      grid-template-columns: minmax(0, 1fr) auto;
+      > [data-part='group-label'] {
+        @apply overflow-hidden;
+      }
+      > [data-part='action'] {
+        @apply grid items-center;
+        grid-column: 2;
+      }
+      > :is(ul, [data-part='chips']) {
+        grid-column: 1 / -1;
+      }
+    }
+    > [data-part='action'],
+    > ul > li > [data-part='action'],
+    > ul > li > details > ul > li > [data-part='action'] {
+      > [data-fui='button'],
+      > :is([data-fui='dialog-group'], [data-fui='dropdown'], [data-fui='popover'])
+        > [data-fui='button'] {
+        color: var(--fui-muted);
+        &:is(:hover, :focus-visible, [aria-expanded='true']) {
+          color: var(--fui-text);
+        }
+      }
+    }
+    > [data-part='chips'] > ul {
+      @apply flex flex-wrap;
+      gap: 0.375rem;
+      margin: 0;
+      padding: var(--fui-space-1) calc((var(--_item) - var(--_icon)) / 2);
+      list-style: none;
+      > li {
+        @apply flex max-inline-full;
+        min-inline-size: 0;
+        > a {
+          --_badge-fg: var(--fui-badge-text, var(--fui-text));
+          border-radius: var(--fui-badge-radius, var(--fui-radius-full));
+          > [data-part='label'] {
+            @apply overflow-hidden text-ellipsis whitespace-nowrap;
+          }
+          &[aria-current='page'] {
+            --_badge-bg: var(--_current);
+            --_badge-fg: var(--_current-ink);
+            --_badge-line: currentColor;
+          }
+        }
+      }
+      @media (pointer: coarse) {
+        row-gap: var(--fui-space-2);
+        > li > a {
+          min-block-size: 2.25rem;
+          min-inline-size: var(--fui-touch-target);
+          &::after {
+            inset-block: calc(var(--fui-space-1) * -1);
+          }
+        }
+      }
     }
     > ul,
     > ul > li > details > ul {
@@ -237,6 +315,53 @@
       padding-inline-start: calc(
         (var(--_item) + var(--_icon)) / 2 + (var(--_mark) - var(--_icon)) / 2 + 0.4375rem
       );
+    }
+    /* The link and its button are consecutive stops. A mouse can share the count's space. */
+    > ul > li,
+    > ul > li > details > ul > li {
+      @apply relative;
+      > [data-part='action'] {
+        @apply absolute grid items-center;
+        inset-block: 0;
+        inset-inline-end: 0;
+      }
+      > a:has(+ [data-part='action']) {
+        padding-inline-end: var(--_item);
+      }
+      > a[aria-current='page'] + [data-part='action'] {
+        > [data-fui='button'],
+        > :is([data-fui='dialog-group'], [data-fui='dropdown'], [data-fui='popover'])
+          > [data-fui='button'] {
+          color: var(--_current-ink);
+        }
+      }
+      @media (hover: hover) and (pointer: fine) {
+        > a:has(+ [data-part='action']):has(> [data-part='count']):not(
+            :has(> [data-part='badge'])
+          ) {
+          padding-inline-end: calc((var(--_item) - var(--_icon)) / 2);
+          > [data-part='count'] {
+            min-inline-size: var(--_icon);
+            text-align: end;
+          }
+        }
+        > [data-part='action'] {
+          opacity: 0;
+          transition: opacity var(--_words);
+        }
+        &:hover > a:has(+ [data-part='action']):not([aria-current='page']) {
+          background: var(--_hover);
+          color: var(--fui-sidebar-text, var(--fui-text));
+        }
+        &:is(:hover, :focus-within) {
+          > [data-part='action'] {
+            opacity: 1;
+          }
+          > a:has(+ [data-part='action']):not(:has(> [data-part='badge'])) > [data-part='count'] {
+            opacity: 0;
+          }
+        }
+      }
     }
     > ul > li > details {
       /* The section of the current page is only darker. One row has a ground. */
@@ -449,8 +574,7 @@
       /* What the line takes below, so the bar keeps to the middle of the header beside it. */
       @apply pbs-px;
       /* The icon of the button stands over the start of the text below. */
-      padding-inline: calc(var(--fui-space-6) - (var(--fui-control-sm) - 1rem) / 2)
-        var(--fui-space-6);
+      padding-inline: var(--_toggle-pad) var(--fui-space-6);
       border-block-end: 1px solid var(--fui-border);
       background: var(--fui-sidebar-bg, none);
       > strong {
@@ -490,7 +614,9 @@
   [data-fui='sidebar'] [data-sidebar-toggle][data-variant='ghost'] {
     @apply text-fui-muted;
   }
-  [data-fui='sidebar'] [data-sidebar-toggle] > [data-icon='panel-left']:dir(rtl) {
+  [data-fui='sidebar']
+    [data-sidebar-toggle]
+    > :is([data-icon='panel-left'], [data-icon='panel-right']):dir(rtl) {
     scale: -1 1;
   }
 
@@ -509,6 +635,9 @@
       @apply rounded-fui-lg;
       box-shadow: var(--fui-shadow-sm);
       @apply overflow-clip;
+    }
+    &:where([data-placement='end']) > [data-part='content'] {
+      margin-inline: var(--fui-space-2) 0;
     }
   }
 
@@ -579,6 +708,10 @@
       }
     }
     @container fui-sidebar (inline-size < 40em) {
+      [data-fui='sidebar'][data-placement='end'] > [data-part='panel'] {
+        order: -1;
+        border: 0;
+      }
       [data-fui='sidebar'] > :is([data-part='panel'], [data-part='content']) {
         flex: 1 0 100%;
         margin: 0;
@@ -722,6 +855,20 @@
           transition-delay: 0s;
         }
         > nav > [data-part='groups'] > [data-part='group'] {
+          &:has(> [data-part='chips']) {
+            --_leaves: 1;
+            @apply hidden;
+          }
+          > [data-part='action'],
+          > ul > li > [data-part='action'] {
+            --_leaves: 1;
+            @apply invisible;
+            /* The panel may fold while a button has a menu or dialog open above it. */
+            :is(:popover-open, dialog[open]) {
+              --_leaves: 0;
+              @apply visible;
+            }
+          }
           > [data-part='group-label'],
           > ul > li > a > :is([data-part='label'], [data-part='count'], [data-part='badge']),
           > ul > li > details > summary > [data-part='label'],
@@ -784,16 +931,21 @@
       [data-fui='sidebar'][data-collapse-mode='hide'] > [data-part='panel'] {
         transition:
           margin-inline-start var(--_fold),
+          margin-inline-end var(--_fold),
           visibility 0s;
       }
       [data-fui='sidebar'][data-collapse-mode='hide'][data-collapsed] > [data-part='panel'] {
         margin-inline-start: calc(-1px - var(--_width));
         @apply invisible;
-        transition-delay: 0s, var(--fui-duration-slow);
+        transition-delay: 0s, 0s, var(--fui-duration-slow);
+      }
+      [data-fui='sidebar'][data-placement='end'][data-collapse-mode='hide'][data-collapsed]
+        > [data-part='panel'] {
+        margin-inline: 0 calc(-1px - var(--_width));
       }
       [data-fui='sidebar'][data-variant='inset'][data-collapse-mode='hide'][data-collapsed]
         > [data-part='content'] {
-        @apply ms-fui-2;
+        margin-inline: var(--fui-space-2);
       }
     }
 
@@ -810,7 +962,14 @@
         background: var(--fui-overlay);
         box-shadow: var(--fui-shadow-lg);
         @apply invisible;
-        transform: translateX(-102%);
+        --_flow: 1;
+        &:dir(rtl) {
+          --_flow: -1;
+        }
+        transform: translateX(calc(102% * var(--_edge) * var(--_flow)));
+      }
+      [data-fui='sidebar'][data-placement='end'] > [data-part='panel'] {
+        inset-inline: auto 0;
       }
       /*
         Only a sheet that was open slides away. The page is sometimes laid out in two steps while
@@ -826,8 +985,8 @@
         @apply sticky inset-be-auto;
         margin-inline-end: calc(var(--_sheet-width) * -1);
       }
-      [data-fui='sidebar'] > [data-part='panel']:dir(rtl) {
-        transform: translateX(102%);
+      [data-fui='sidebar'][data-placement='end'][data-scroll='page'] > [data-part='panel'] {
+        margin-inline: calc(var(--_sheet-width) * -1) 0;
       }
       [data-fui='sidebar'][data-open] > [data-part='panel'] {
         @apply visible transform-none;
@@ -838,7 +997,7 @@
       }
       /* The sheet slides. With less motion it stays in place and fades. */
       @media (prefers-reduced-motion: reduce) {
-        [data-fui='sidebar']:not([data-open]) > [data-part='panel']:is(*, :dir(rtl)) {
+        [data-fui='sidebar']:not([data-open]) > [data-part='panel'] {
           @apply transform-none;
           opacity: 0;
         }
@@ -892,7 +1051,7 @@
 
   /* A hint that slides out of the rail. The bridge over the gap lets the pointer go on to it. */
   [data-fui='sidebar'] > [data-part='rail-tip'] {
-    --_from: -3px;
+    --_from: calc(3px * var(--_edge));
     @apply max-inline-none;
     border: 0;
     box-shadow: none;
@@ -900,7 +1059,7 @@
     @apply overflow-visible;
     transform: translateX(var(--_from));
     &:dir(rtl) {
-      --_from: 3px;
+      --_from: calc(-3px * var(--_edge));
     }
     @media (prefers-reduced-motion: reduce) {
       --_from: 0px;

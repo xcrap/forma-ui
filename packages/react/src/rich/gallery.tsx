@@ -1,6 +1,7 @@
 'use client';
 import { galleryBehaviors } from 'formafui/behaviors';
 import { isLate } from 'formafui/hydrated';
+import { mediaTime } from 'formafui/words';
 import {
   createContext,
   use,
@@ -17,7 +18,7 @@ import {
   type RefObject,
 } from 'react';
 import { atOnce } from '../at-once.js';
-import { Skeleton } from '../essentials.js';
+import { Icon, Skeleton } from '../essentials.js';
 import { styleOptions } from '../essentials/options.js';
 import { join, type PartProps, type Parts } from '../parts.js';
 import { Checkbox, type ComponentSize } from '../primitives.js';
@@ -55,7 +56,22 @@ export interface ViewerOptions {
 export interface GalleryEntry {
   /** What a form sends for this item, and what events and the address call it. */
   value: string;
-  /** The picture in the grid. */
+  /** Set this for video URLs that do not end in a recognizable file extension. */
+  kind?: 'image' | 'video' | undefined;
+  /** The length of the clip in seconds, for the badge over the poster. */
+  duration?: number | undefined;
+  /** A larger poster to show when the viewer opens. */
+  poster?: string | undefined;
+  /** Text tracks for the video player. */
+  tracks?:
+    | readonly {
+        src: string;
+        srcLang: string;
+        label: string;
+        kind?: 'captions' | 'subtitles' | undefined;
+      }[]
+    | undefined;
+  /** The picture or video poster in the grid. */
   src?: string | undefined;
   srcSet?: string | undefined;
   sizes?: string | undefined;
@@ -66,7 +82,7 @@ export interface GalleryEntry {
   height?: number | undefined;
   /** In place of the picture that `src` makes, such as the image component of a framework. */
   picture?: ReactNode;
-  /** The picture at full size, which the viewer opens. */
+  /** The picture at full size or the video file, which the viewer opens. */
   full?: string | undefined;
   /** The size of that file. A small one is then not drawn larger than it is while it loads. */
   fullWidth?: number | undefined;
@@ -92,6 +108,8 @@ export interface GalleryEntry {
 
 type ItemParts = Parts<{
   picture: 'a';
+  play: 'span';
+  duration: 'span';
   over: 'div';
   actions: 'div';
   select: 'label';
@@ -124,7 +142,7 @@ const GalleryContext = createContext<Shared>({});
 const given = (node: ReactNode) => node != null && node !== false && node !== '';
 
 const fields = (
-  'value src srcSet sizes alt width height picture full fullWidth fullHeight caption download ' +
+  'value kind duration poster tracks src srcSet sizes alt width height picture full fullWidth fullHeight caption download ' +
   'over actions title description status href locked'
 ).split(' ') as (keyof GalleryEntry)[];
 /** What an item shows of a record. All else in it must not end up in the page. */
@@ -134,6 +152,10 @@ const entryOf = (item: GalleryEntry) =>
 /** One item. `Gallery` makes them from its `items`, or they are its children. */
 export function GalleryItem({
   value,
+  kind,
+  duration,
+  poster,
+  tracks,
   src,
   srcSet,
   sizes,
@@ -164,6 +186,10 @@ export function GalleryItem({
   const part = <Name extends keyof ItemParts>(name: Name) =>
     join<object>(all?.[name], own?.[name]) as object;
   const name = alt || (typeof title === 'string' ? title : value);
+  const video = kind
+    ? kind === 'video'
+    : /\.(?:mp4|m4v|mov|webm|ogv)$/i.test(full?.split(/[?#]/, 1)[0] ?? '');
+  const timed = duration !== undefined && Number.isFinite(duration) && duration >= 0;
   const image =
     picture ??
     (src !== undefined && (
@@ -207,12 +233,53 @@ export function GalleryItem({
     >
       {full ? (
         <a
+          aria-label={video && (!image || !timed) ? name + ', ' + say('videoLabel') : undefined}
           {...part('picture')}
           href={full}
           data-part="picture"
-          {...styleOptions({ caption, download, width: fullWidth, height: fullHeight })}
+          {...styleOptions({
+            caption,
+            download,
+            width: fullWidth,
+            height: fullHeight,
+            kind: video ? 'video' : kind,
+            poster,
+          })}
         >
           {image}
+          {video && (
+            <>
+              <span {...part('play')} data-part="play" aria-hidden="true">
+                <Icon name={image ? 'play' : 'video'} />
+              </span>
+              {timed && (
+                <span
+                  {...part('duration')}
+                  data-part="duration"
+                  role="img"
+                  aria-label={say('durationLabel', { count: Math.floor(duration) })}
+                >
+                  {mediaTime(duration)}
+                </span>
+              )}
+              {tracks?.length ? (
+                <template
+                  data-part="media"
+                  // Template children live in a separate fragment. React cannot hydrate them.
+                  ref={(template) => {
+                    if (!template) return;
+                    template.content.replaceChildren(
+                      ...tracks.map(({ src, srcLang, label, kind = 'captions' }) => {
+                        const track = template.ownerDocument.createElement('track');
+                        track.setAttribute('src', src);
+                        return Object.assign(track, { srclang: srcLang, label, kind });
+                      }),
+                    );
+                  }}
+                />
+              ) : null}
+            </>
+          )}
         </a>
       ) : (
         <div {...part('picture')} data-part="picture">

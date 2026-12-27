@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en-GB" data-fui="page" data-look="graphite">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- The first paint waits for the whole page, so nothing grows while it arrives. -->
+    <link rel="expect" href="#main" blocking="render" />
+    <title>Analytics · Folio</title>
+    <meta name="description" content="Compare article reads across the past week or month." />
+    <meta name="color-scheme" content="light" />
+    <script>
+      // Shows the saved mode before the first paint.
+      try {
+        const root = document.documentElement;
+        // What the page starts with. It also lets syncTheme() change the mode.
+        root.dataset.themeStart = root.dataset.theme ?? 'light';
+        const saved = localStorage.getItem('forma-theme');
+        if (saved) {
+          root.dataset.theme = saved;
+          // The empty page has it as well, before the styles arrive.
+          document.querySelector('[name=color-scheme]').content =
+            saved === 'system' ? 'light dark' : saved;
+        }
+      } catch {
+        // Without storage the page stays as it is written.
+      }
+    </script>
+    <style>
+      /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
+      @layer reset, fui.tokens, fui.looks, fui.components;
+      /* From page to page they fade into each other. */
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
+    <!-- What the first picture of the page needs, so that nothing changes after it. -->
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-figures.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../../packages/core/src/essentials/assets/icons.svg"
+      as="image"
+      type="image/svg+xml"
+      crossorigin
+    />
+    <link rel="stylesheet" href="../../../../catalog/styles/forma.css" />
+    <link rel="stylesheet" href="../folio.css" />
+    <script type="module" src="./analytics.js"></script>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
+  </head>
+  <body>
+    <script>
+      // Wait for styles before parsing controls so they start in the chosen theme.
+    </script>
+    <a class="skip" data-fui="button" href="#main">Skip to content</a>
+    <header class="masthead">
+      <nav data-fui="navbar" data-appearance="frameless" data-breakpoint="lg" aria-label="Folio">
+        <a data-fui="brand" href="../"
+          ><span data-part="mark" aria-hidden="true"
+            ><span data-fui="icon" data-icon="layers" aria-hidden="true"></span></span
+          >Folio</a
+        >
+        <p data-fui="text" data-tone="muted" data-size="sm" id="publication">Atlantic Journal</p>
+        <button data-part="trigger" type="button" aria-expanded="false" aria-controls="sections">
+          Menu
+        </button>
+        <div data-part="links" id="sections">
+          <a href="../">Articles</a>
+          <a href="../media/">Media</a>
+          <a href="../team/">Team</a>
+          <a href="../analytics/" aria-current="page">Analytics</a>
+          <a href="../settings/">Settings</a>
+        </div>
+        <div data-part="actions" data-interactive>
+          <div data-fui="dropdown">
+            <button
+              type="button"
+              data-fui="button"
+              data-variant="ghost"
+              data-icon-only
+              aria-label="Appearance"
+              popovertarget="mode"
+            >
+              <span data-fui="icon" data-icon="sun" aria-hidden="true"></span>
+            </button>
+            <div id="mode" data-part="panel" role="menu" aria-label="Appearance" popover="auto">
+              <button type="button" role="menuitemradio" aria-checked="true" data-value="light">
+                Light
+              </button>
+              <button type="button" role="menuitemradio" aria-checked="false" data-value="dark">
+                Dark
+              </button>
+              <button type="button" role="menuitemradio" aria-checked="false" data-value="system">
+                System
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <noscript
+        ><h1 data-fui="heading">Analytics</h1>
+        <p data-fui="text">
+          Compare article reads across the past week or month. This example stores edits in your
+          browser. Enable JavaScript to work with the local copy.
+        </p>
+      </noscript>
+      <div id="workspace" data-interactive>
+        <header data-fui="page-header">
+          <div data-part="heading">
+            <h1 data-part="title">Analytics</h1>
+          </div>
+          <div data-part="actions">
+            <fieldset data-fui="segmented">
+              <legend data-part="sr-label">Period</legend>
+              <div data-part="track">
+                <label
+                  ><input name="period" type="radio" value="7 days" checked /><span
+                    >7 days</span
+                  ></label
+                ><label
+                  ><input name="period" type="radio" value="30 days" /><span>30 days</span></label
+                >
+              </div>
+            </fieldset>
+          </div>
+        </header>
+        <div class="sheet report" data-fui="card">
+          <div data-fui="stat-group" role="group" aria-label="Edition totals">
+            <dl data-fui="stat">
+              <dt>Article reads</dt>
+              <dd data-part="value" id="reads"></dd>
+            </dl>
+            <dl data-fui="stat">
+              <dt>Published articles</dt>
+              <dd data-part="value" id="published"></dd>
+            </dl>
+            <dl data-fui="stat">
+              <dt>Waiting for review</dt>
+              <dd data-part="value" id="waiting"></dd>
+            </dl>
+          </div>
+          <div id="chart"></div>
+        </div>
+        <template id="series">
+          <figure data-fui="chart" data-variant="area">
+            <figcaption>Reads by day</figcaption>
+            <div data-part="plot" aria-hidden="true"></div>
+            <details>
+              <summary>View data</summary>
+              <table data-fui="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col" data-numeric>Reads</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </details>
+          </figure>
+        </template>
+        <section class="sheet" data-fui="table-frame" aria-labelledby="best-title">
+          <div data-part="header">
+            <div data-part="heading">
+              <h2 data-part="title" id="best-title">Most read</h2>
+              <p data-part="description">Sample traffic for articles currently published.</p>
+            </div>
+          </div>
+          <div data-fui="table-scroll">
+            <table id="best" data-fui="table" data-narrow="cards" aria-label="Most read articles">
+              <thead>
+                <tr>
+                  <th scope="col">Article</th>
+                  <th scope="col">Author</th>
+                  <th scope="col" data-numeric>Reads</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <div id="messages" data-fui="toast-region" role="status" aria-atomic="true"></div>
+      <p role="alert" id="storage" data-fui="text" data-size="sm"></p>
+    </main>
+  </body>
+</html>

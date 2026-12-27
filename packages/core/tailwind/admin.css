@@ -172,7 +172,9 @@
     }
   }
   @media (hover: hover) {
-    :where([data-fui='file-picker']) > input:enabled:hover + [data-part='face'] {
+    :where([data-fui='file-picker'])
+      > input:enabled:hover:where(:not(:focus-visible))
+      + [data-part='face'] {
       --_frame: var(
         --fui-field-border,
         var(--_field-tone, var(--_field-edge-hover, var(--fui-control-edge)))
@@ -190,17 +192,15 @@
     transform: scale(var(--fui-press-scale));
   }
   :where([data-fui='file-picker']) > input:focus-visible + [data-part='face'] {
-    --_frame: var(--fui-focus);
-    outline: var(--fui-line-width) solid var(--_field-ring, var(--_frame));
-    outline-offset: calc(-1 * var(--fui-line-width));
-    box-shadow: var(--_field-halo, var(--fui-focus-halo));
+    outline: var(--_field-outline);
+    outline-offset: var(--_field-ring-offset, var(--fui-ring-offset));
   }
   :where([data-fui='file-picker'])
     > input:is([aria-invalid='true'], :user-invalid)
     + [data-part='face']:is(*, :hover) {
     --_frame: var(--fui-danger);
   }
-  :where([data-fui='file-picker'][data-dragging]) > [data-part='face'] {
+  [data-fui='file-picker'][data-dragging] > [data-part='face'] {
     --_frame: var(--fui-accent);
     outline: var(--fui-line-width) solid var(--fui-accent);
     outline-offset: calc(-1 * var(--fui-line-width));
@@ -329,13 +329,12 @@
     }
     /* The input is transparent, and so is the dashed frame that marks one with a problem. */
     :where([data-fui='file-picker'])
-      > input:is([aria-invalid='true'], :user-invalid)
+      > input:is([aria-invalid='true'], :user-invalid):not(:focus-visible)
       + [data-part='face'] {
       outline: 2px dashed CanvasText;
       outline-offset: 2px;
     }
-    :where([data-fui='file-picker'][data-dragging]) > [data-part='face'],
-    :where([data-fui='file-picker']) > input:focus-visible + [data-part='face'] {
+    [data-fui='file-picker'][data-dragging] > [data-part='face'] {
       outline: 2px solid Highlight;
     }
   }

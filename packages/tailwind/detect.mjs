@@ -29,7 +29,7 @@ export const dependencies = {
   'empty-state': ['icon'],
   'file-picker': ['icon'],
   'file-upload': ['dropdown', 'icon'],
-  gallery: ['dialog', 'button', 'checkbox', 'dropdown', 'icon', 'skeleton'],
+  gallery: ['dialog', 'button', 'checkbox', 'dropdown', 'icon', 'skeleton', 'slider'],
   input: ['input-group'],
   'input-group': ['icon'],
   'item-list': ['item'],
@@ -49,7 +49,7 @@ export const dependencies = {
   resizable: ['button', 'icon'],
   'select-menu': ['select', 'input', 'avatar', 'flag', 'icon'],
   'settings-group': ['settings-row'],
-  sidebar: ['button', 'icon', 'tooltip'],
+  sidebar: ['badge', 'button', 'icon', 'tooltip'],
   stat: ['icon', 'progress'],
   'stat-group': ['stat'],
   table: ['button', 'icon'],
@@ -564,14 +564,18 @@ export function scan(source, file = '') {
       names.add(/copy|tips/.test(kind) ? 'tooltip' : kind === 'viewer' ? 'gallery' : kind);
   }
   if (text.includes('formafui/react')) unknown = unknown.concat(imports(text, names));
-  // The one script that brings a component of its own, from the package or from a copy.
+  // These scripts create their own markup, even when imported apart from a component.
+  const toast = /[{,.]\s*(?:notify|toastBehaviors)\b/.test(text);
+  const hints = /[{,.]\s*(?:copyText|copyBehaviors|tipsBehaviors)\b/.test(text);
   if (
-    /[{,.]\s*(?:notify|toastBehaviors)\b/.test(text) &&
+    (toast || hints) &&
     text
       .matchAll(/["'`]([^"'`\n]*)(?=["'`])/g)
       .some(([, path]) => /(?:^|\/)forma(?:fui)?(?:[@./-]|$)/.test(path))
-  )
-    names.add('toast');
+  ) {
+    if (toast) names.add('toast');
+    if (hints) names.add('tooltip');
+  }
   if (
     (names.has('cluster') && /\btips\b/.test(text)) ||
     (names.has('button') && /\bcopy(?:From)?\s*=/.test(text))

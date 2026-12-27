@@ -54,7 +54,7 @@ const texts: Record<string, ReactNode> = {
 const frames: Record<string, string[]> = {
   components: ['section.gallery', 'header.doc-heading'],
   guides: ['section.gallery', 'header.doc-heading'],
-  installation: ['article.install', 'header.doc-heading'],
+  installation: ['article.install', 'div.install-heading', 'header.doc-heading'],
   themes: ['article.component-doc workshop-page', 'header.workshop-heading', 'div.doc-heading'],
   tokens: ['article.component-doc tokens', 'header.doc-heading'],
   patterns: ['div.patterns', 'header.doc-heading'],

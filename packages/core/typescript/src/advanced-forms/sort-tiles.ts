@@ -14,6 +14,7 @@ interface SortOptions {
   signal: AbortSignal;
   onSort: (tile: HTMLElement, byKeys: boolean, from: number) => boolean | void;
   keeps?: string;
+  drag?: boolean;
 }
 
 /** How long a finger rests on a tile to pick it up, and how far a mouse moves to do so. */
@@ -103,7 +104,7 @@ function moveMenu(
  */
 export function sortTiles(
   list: HTMLElement,
-  { root, signal, onSort, keeps = controls }: SortOptions,
+  { root, signal, onSort, keeps = controls, drag = true }: SortOptions,
 ) {
   const doc = list.ownerDocument;
   const win = doc.defaultView!;
@@ -207,6 +208,7 @@ export function sortTiles(
     handle.focus();
     queueMicrotask(() => handle.focus());
   }
+  if (!drag) return moveTo;
   const placeOf = (handle: HTMLElement) => tiles().findIndex((item) => item.contains(handle))!;
   const menu = moveMenu(root, signal, (handle, value) => {
     const from = placeOf(handle);
@@ -346,4 +348,5 @@ export function sortTiles(
     moveTo(handle, from + step);
   });
   signal.addEventListener('abort', () => release(true));
+  return moveTo;
 }

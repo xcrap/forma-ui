@@ -44,6 +44,14 @@ export const sites = [
     paper: 'light-dark(#f1f4f8, #0c1118)',
     ink: 'light-dark(#141b26, #eaf0f8)',
   },
+  {
+    id: 'cms',
+    name: 'Folio',
+    short: 'An editorial desk for an independent magazine.',
+    text: 'Edit articles, review photographs, manage who can publish and see what readers have opened. Changes stay in this browser.',
+    paper: 'light-dark(#f6f6f8, #0f0f12)',
+    ink: 'light-dark(#17171c, #f1f1f4)',
+  },
 ] as const satisfies readonly Site[];
 
 export const siteAddress = ({ id }: Pick<Site, 'id'>) => '/examples/html/' + id + '/';

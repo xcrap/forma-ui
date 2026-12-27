@@ -31,9 +31,6 @@
     min-inline-size: 0;
     @apply text-start;
   }
-  [data-fui='select-menu'] [data-part='trigger'][aria-expanded='true'] {
-    --_frame: var(--fui-focus);
-  }
   [data-fui='select-menu']
     [data-part='trigger']:has(+ [data-part='clear']:not([hidden])):not([multiple]) {
     padding-inline-end: calc(var(--_inset) + var(--fui-chevron-size) + 2rem);
