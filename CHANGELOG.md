@@ -1,6 +1,8 @@
 # Forma UI changelog
 
-## Next
+## 0.7.0 (2026-12-27)
+
+Five new components: Knob, Timer, Dial, Rolling number and Hold button. A donut in a Chart moves with its amounts, and a fine line runs to the part you point at.
 
 ### Look at these when you update
 
@@ -27,6 +29,7 @@
 2. A **Chart** that was out of sight, such as in a dialog that closed or behind another tab, reads its values again when it comes back, and shows the data that came in the meantime.
 3. When rows come, go or change places while a part of a donut in a **Chart** is read, that same row stays on show, and a screen reader hears it too. Before, it could be the one beside it.
 4. `data-done-tick` on a **Button** also works when `data-busy` is on its form.
+5. In Safari and Firefox, a **Popover** that is a sheet on a phone leaves as fast as in other browsers. Before, it took as long as it does to open.
 
 ### Fixed in React
 
