@@ -464,9 +464,8 @@
   }
 
   /*
-    In the hand a picture rises, and it comes down on its way home. What puts it above its neighbors
-    goes only once it is there. The script reads the first duration for everything that slides, so a
-    browser without allow-discrete keeps the first line.
+    In the hand a picture rises, and it comes down on its way home. The script reads the first
+    duration for everything that slides.
   */
   [data-fui='gallery'][data-sortable] > [data-part='items'] > * {
     user-select: none;
@@ -475,10 +474,6 @@
     transition:
       opacity var(--fui-duration-slow) var(--fui-ease),
       box-shadow var(--fui-duration-fast) var(--fui-ease);
-    transition:
-      opacity var(--fui-duration-slow) var(--fui-ease),
-      box-shadow var(--fui-duration-fast) var(--fui-ease),
-      z-index 0s linear var(--fui-duration-slow) allow-discrete;
     /* The shadow lies ready under the picture. Only its opacity moves, so nothing is painted. */
     &::before {
       content: '';
@@ -508,10 +503,13 @@
       --_lift: 1;
     }
   }
-  [data-fui='gallery'] > [data-part='items'] > [data-dragging] {
+  /* On its way down it still passes over its neighbors, and over what lies on them. */
+  [data-fui='gallery'] > [data-part='items'] > [data-settling] {
     z-index: 3;
+  }
+  [data-fui='gallery'] > [data-part='items'] > [data-dragging] {
+    z-index: 4;
     cursor: grabbing;
-    transition-delay: 0s;
     &::before {
       opacity: 1;
       scale: var(--_lift, 1.05);

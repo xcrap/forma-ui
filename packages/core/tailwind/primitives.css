@@ -951,6 +951,10 @@
         --_line: var(--fui-control-edge);
         --_lift: none;
       }
+      /* Without a box there is nothing to lift. The line under the link says it. */
+      &[data-appearance='frameless']:hover {
+        --_lift: none;
+      }
     }
   }
   @media (hover: hover) {
@@ -2813,7 +2817,8 @@
       --_fill: none;
       background: color-mix(in srgb, var(--_bar) 55%, var(--_track));
     }
-    [data-fui='progress']:not([value]) {
+    [data-fui='progress']:not([value]),
+    [data-fui='progress'][data-layout='ring']:not([value]) {
       animation: fui-progress-pulse 2.4s ease-in-out infinite;
     }
   }

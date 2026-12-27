@@ -1,4 +1,6 @@
 import { isStill } from './motion.js';
+import { exits } from './on-swipe.js';
+
 interface Side {
   vertical: boolean;
   sign: number;
@@ -17,7 +19,11 @@ interface Drag extends Side {
 export interface SwipeOptions {
   signal?: AbortSignal;
   edge: (event: TouchEvent) => Side | false | undefined | null;
-  dismiss: (time: number, release: (inPlace?: boolean) => void) => boolean | Promise<boolean>;
+  dismiss: (
+    time: number,
+    release: (inPlace?: boolean) => void,
+    leave: (isOpen: () => boolean, close: () => void) => Promise<boolean>,
+  ) => boolean | Promise<boolean>;
   progress?: (share: number) => void;
   stay?: () => void;
 }
@@ -53,14 +59,16 @@ function claims(node: Element, vertical: boolean, toward: number) {
 
 /**
  * `edge` returns the side to leave by, as { vertical, sign }, or nothing to leave the finger to the
- * browser. `dismiss` gets the time the exit should take, zero when motion is off, and a function that
- * lets go of the surface. It returns whether the surface left, or a promise of that. `progress` hears
- * how far out it is, from 0 to 1, and `stay` that it goes back.
+ * browser. `dismiss` gets the time the exit should take, zero when motion is off, a function that lets
+ * go of the surface, and one that waits until what was asked to close has done so. It returns whether
+ * the surface left, or a promise of that. `progress` hears how far out it is, from 0 to 1, and `stay`
+ * that it goes back.
  */
 export function enableSwipe(
   surface: HTMLElement,
   { signal, edge, dismiss, progress, stay }: SwipeOptions,
 ) {
+  const win = surface.ownerDocument.defaultView!;
   let drag: Drag | undefined;
 
   const write = (out: number) => {
@@ -74,12 +82,45 @@ export function enableSwipe(
     delete surface.dataset.dragging;
     if (!inPlace) surface.style.translate = '';
   }
+  /** Waits for the answer of the page, and moves the surface out if it is gone once it closes. */
+  async function leave(
+    { vertical, sign }: Side,
+    time: number,
+    isOpen: () => boolean,
+    close: () => void,
+  ) {
+    // React closes it with its next render.
+    for (let frame = 0; isOpen() && !exits.get(surface) && frame < 3; frame++)
+      await new Promise((done) => win.requestAnimationFrame(done));
+    if (!exits.get(surface)) return !isOpen();
+    const { style } = surface;
+    const far = `calc((100% + var(--_sheet-gap, 0px)) * ${sign})`;
+    style.transitionDuration = time + 'ms';
+    style.translate = vertical ? '0 ' + far : far;
+    const dim = surface.animate?.([{ opacity: 0 }], {
+      pseudoElement: '::backdrop',
+      duration: time,
+      fill: 'forwards',
+    });
+    await Promise.allSettled(travels().map(({ finished }) => finished));
+    style.transitionDuration = '';
+    if (exits.delete(surface)) {
+      close();
+      dim?.cancel();
+      return true;
+    }
+    // The page has opened it again on its way, so the backdrop comes back with it.
+    dim?.reverse();
+    dim?.finished.finally(() => dim.cancel()).catch(() => {});
+    return false;
+  }
+  const travels = () =>
+    (surface.getAnimations?.() ?? []).filter(
+      (run) => (run as CSSTransition).transitionProperty === 'translate',
+    );
   /** How far out a surface is that has not arrived yet, so a finger can catch it there. */
   function outBy({ vertical, sign }: Side, box: DOMRect) {
-    const moving = surface
-      .getAnimations?.()
-      .some((run) => (run as CSSTransition).transitionProperty === 'translate');
-    if (!moving) return 0;
+    if (!travels().length) return 0;
     const parent = surface.offsetParent?.getBoundingClientRect() ?? { top: 0, left: 0 };
     const rest = vertical ? parent.top + surface.offsetTop : parent.left + surface.offsetLeft;
     return ((vertical ? box.top : box.left) - rest) * sign;
@@ -88,7 +129,7 @@ export function enableSwipe(
   surface.addEventListener(
     'touchstart',
     (event) => {
-      if (drag || event.touches.length > 1) return;
+      if (drag || exits.has(surface) || event.touches.length > 1) return;
       const side = edge(event);
       if (!side) return;
       const [touch] = event.changedTouches;
@@ -155,7 +196,8 @@ export function enableSwipe(
       !Array.from(event.changedTouches).some(({ identifier }) => identifier === drag!.id)
     )
       return;
-    const { held, trail, out, size } = drag!;
+    const side = drag!;
+    const { held, trail, out, size } = side;
     drag = undefined;
     follows.abort();
     if (!held) return;
@@ -170,9 +212,15 @@ export function enableSwipe(
       out! > 0 &&
       (speed > FLICK || (out! > size * 0.4 && speed > -0.1));
     if (leaves) {
-      const time = Math.round(Math.max(120, Math.min((size - out!) / Math.max(speed, 1.4), 260)));
+      const time = isStill(surface)
+        ? 0
+        : Math.round(Math.max(120, Math.min((size - out!) / Math.max(speed, 1.4), 260)));
+      // Only `overlay` keeps a surface that has closed in sight. Safari and Firefox are without it.
+      if (time && !win.CSS.supports('overlay', 'auto')) exits.set(surface, false);
       // The owner may need a moment to agree, so it waits under the finger's last place.
-      if (await dismiss(isStill(surface) ? 0 : time, release)) return;
+      const left = await dismiss(time, release, (...how) => leave(side, time, ...how));
+      exits.delete(surface);
+      if (left) return;
     }
     release();
     stay?.();

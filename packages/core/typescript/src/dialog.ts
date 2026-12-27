@@ -10,7 +10,7 @@ import {
   openLayers,
   trackOpen,
 } from './overlay-state.js';
-import { onSwipe } from './on-swipe.js';
+import { exits, movesFirst, onSwipe } from './on-swipe.js';
 
 // The value of the button that asked to close, kept for a close that is confirmed later.
 const answers = new WeakMap<HTMLDialogElement, string | undefined>();
@@ -32,7 +32,8 @@ export function openDialog(dialog: HTMLDialogElement) {
 
 function askToClose(dialog: HTMLDialogElement, reason: OpenReason, value?: string) {
   answers.set(dialog, value);
-  return askOpen(dialog, false, reason);
+  // One on its way out has asked already.
+  return exits.get(dialog) || askOpen(dialog, false, reason);
 }
 
 export function closeDialog(
@@ -40,7 +41,7 @@ export function closeDialog(
   value?: string,
   reason: OpenReason = 'close',
 ) {
-  if (dialog.open && askToClose(dialog, reason, value)) dialog.close(value);
+  if (dialog.open && askToClose(dialog, reason, value) && !movesFirst(dialog)) dialog.close(value);
 }
 
 export function isOutside(
@@ -112,13 +113,19 @@ function enableSheetDrag(dialog: HTMLDialogElement, signal: AbortSignal) {
       dim.play();
       dim.onfinish = reset;
     },
-    async dismiss(time: number, release: (inPlace?: boolean) => void) {
-      closeDialog(dialog, undefined, 'swipe');
-      // React closes it with its next render.
-      for (let frame = 0; dialog.open && frame < 3; frame++)
-        await new Promise((done) => win.requestAnimationFrame(done));
-      if (dialog.open) return false;
+    async dismiss(time, release, leave) {
+      // A dialog that closes reads its styles at once, and by then they have to move the sheet.
       if (time) dialog.style.transitionDuration = time + 'ms';
+      release(true);
+      closeDialog(dialog, undefined, 'swipe');
+      const left = await leave(
+        () => dialog.open,
+        () => dialog.close(),
+      );
+      if (!left) {
+        dialog.style.transitionDuration = '';
+        return false;
+      }
       release(!time);
       await Promise.allSettled(dialog.getAnimations().map(({ finished }) => finished));
       if (!dialog.open) reset();
@@ -162,16 +169,18 @@ function enhanceDialog(dialog: HTMLDialogElement) {
   let refused = false;
   let pressedOutside = false;
   const report = trackOpen(dialog, {
-    isOpen: () => dialog.open,
+    isOpen: () => dialog.open && !exits.get(dialog),
+    floats: () => dialog.open,
     show() {
-      if (!dialog.isConnected) return;
+      // Asked for again on its way out.
+      if (!dialog.isConnected || (exits.delete(dialog) && dialog.open)) return;
       focus.remember();
       dialog.returnValue = '';
       dialog.showModal();
       waiting.get(dialog)?.focus({ preventScroll: true });
       waiting.delete(dialog);
     },
-    hide: () => dialog.close(answers.get(dialog)),
+    hide: () => movesFirst(dialog) || dialog.close(answers.get(dialog)),
     signal,
   });
   // The sheets and the full window have a height of their own.

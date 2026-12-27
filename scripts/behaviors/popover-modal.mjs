@@ -1,5 +1,7 @@
+import { only } from '../catalog-browser.mjs';
 import { patience } from '../patience.mjs';
 import { mount as mountMarkup } from './pickers.mjs';
+import { exitOf, glide, noteExit, swipe } from './control-surfaces.mjs';
 import { mount, said } from './react.mjs';
 
 const scene = `
@@ -51,6 +53,46 @@ async function pressOutside(page, expect, touch) {
     .toEqual(['button', 'trigger', 'outside', 'outside', 'behind']);
 }
 
+/** A page of its own on a small screen that can be touched. */
+async function onPhone(page, run) {
+  const phone = await page
+    .context()
+    .browser()
+    .newPage({
+      hasTouch: true,
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+    });
+  try {
+    phone.setDefaultTimeout(patience);
+    // WebKit has no touch points here, and the script for a finger asks for them.
+    await phone.addInitScript(() =>
+      Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 }),
+    );
+    await phone.goto(page.url());
+    await run(phone);
+  } finally {
+    await phone.close();
+  }
+}
+
+/** A finger pushes the sheet down, and it goes on from there to its edge. */
+async function swipeAway(phone, expect) {
+  await phone.emulateMedia({ reducedMotion: 'no-preference' });
+  const sheet = phone.locator('dialog');
+  await noteExit(sheet);
+  await phone.locator('#invoker').tap();
+  await expect(sheet).toBeVisible();
+  await sheet.evaluate((element) =>
+    Promise.all(element.getAnimations().map(({ finished }) => finished)),
+  );
+  const { height } = await sheet.boundingBox();
+  await swipe(sheet, { y: height * 0.6, rest: 150 });
+  await expect(sheet).toBeHidden();
+  expect(await exitOf(sheet)).toEqual(expect.arrayContaining(glide));
+  await expect(sheet).toHaveJSProperty('style.translate', '');
+}
+
 async function keptOpen(page, expect) {
   const root = await mount(
     { page },
@@ -91,6 +133,23 @@ async function keptOpen(page, expect) {
 
 export const fixture = true;
 export default {
+  /** The page closes this sheet itself, so its answer comes with the next render. */
+  dialog: only('React', ({ page, expect }) =>
+    onPhone(page, async (phone) => {
+      const root = await mount(
+        { page: phone },
+        `const [open, setOpen] = useState(false);
+         return <Dialog title="Reports" layout="sheet" side="bottom" open={open}
+           trigger="Reports" triggerProps={{ id: 'invoker' }}
+           onOpenChange={(next, { reason }) => { said.push(reason); setOpen(next); }}>
+           <p>Everything that was sent this week.</p>
+         </Dialog>;`,
+      );
+      await swipeAway(phone, expect);
+      expect(await said(phone)).toEqual(['trigger', 'swipe']);
+      await expect(root.locator('#invoker')).toBeFocused();
+    }),
+  ),
   async popover({ page, mode, expect }) {
     if (mode === 'HTML') {
       await mountMarkup(
@@ -119,7 +178,15 @@ export default {
       await page.keyboard.press('Escape');
       await expect(panel).toBeHidden();
       await expect(trigger).toBeFocused();
-      return;
+      return onPhone(page, async (phone) => {
+        const sheet = `<div data-fui="popover" data-narrow="sheet">
+          <button id="invoker" data-fui="button" type="button" command="show-modal" commandfor="sheet">Reports</button>
+          <dialog id="sheet" data-part="surface" closedby="any" aria-label="Reports">
+            <p>Everything that was sent this week.</p><button data-fui="button" type="button">Done</button>
+          </dialog></div>`;
+        await mountMarkup({ page: phone, mode }, sheet);
+        await swipeAway(phone, expect);
+      });
     }
     const root = await mount({ page }, scene);
     await expect(root.locator('button button')).toHaveCount(0);
@@ -153,21 +220,11 @@ export default {
     expect(await said(page)).toEqual(['escape', 'escape', 'close']);
 
     await keptOpen(page, expect);
-    const phone = await page
-      .context()
-      .browser()
-      .newPage({
-        hasTouch: true,
-        viewport: { width: 390, height: 844 },
-        reducedMotion: 'reduce',
-      });
-    try {
-      phone.setDefaultTimeout(patience);
-      await phone.goto(page.url());
+    await onPhone(page, async (phone) => {
       await mount({ page: phone }, scene);
       await pressOutside(phone, expect, true);
-    } finally {
-      await phone.close();
-    }
+      await swipeAway(phone, expect);
+      expect((await said(phone)).at(-1)).toBe('swipe');
+    });
   },
 };

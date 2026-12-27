@@ -1324,9 +1324,9 @@
   [data-fui='tree'] [data-part='item'] > [data-fui='icon'] {
     @apply text-fui-muted;
   }
-  /* A folder opens with its branch. */
+  /* A folder opens with its branch. The place of `folder-open` in icons.css. */
   [data-fui='tree'] li[data-expanded] > [data-part='item'] > [data-icon='folder'] {
-    --_glyph: 75% 66.666667%;
+    --_glyph: 75% 61.538462%;
   }
   [data-fui='tree'] [data-part='label'] {
     flex: 1 1 min(4em, 40%);

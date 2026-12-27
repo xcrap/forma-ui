@@ -24,7 +24,7 @@
 9. Going from light to dark, the whole page fades as one picture. Another look changes all its colors in the same frame.
 10. A **Toast** that you update takes its new size in one movement. Its spinner keeps turning and ends as a tick.
 11. The thumb of a **Slider** glides to where you press, and is under your finger as soon as you drag.
-12. A picture that you move in a **Gallery** stays on top until it lands.
+12. A picture that you pick up in a **Gallery** rises a little, and comes down as it lands.
 13. A **Button** can show a tick when its work went well. Set `doneTick` in React, or `data-done-tick` beside `data-busy="auto"` in HTML, and let the promise fail when the work did.
 14. An **Accordion**, a **Tree**, a **Sidebar** and the options below a **Switch** open in one movement and close a little faster.
 15. When somebody dismisses a **Callout** or a **Banner**, the page closes over it in one movement.
@@ -48,6 +48,12 @@
 3. A **Toast** does not arrive a second time when a dialog opens.
 4. From one submenu to the next, the two lists no longer show through each other.
 5. The color of a **Meter** changes together with its length.
+6. A sheet of **Dialog** or **Popover** that you push away with a finger glides out over its edge, in Safari too. Before, it vanished under the finger.
+7. With reduced motion, a **Progress** ring without a value fades slowly instead of turning, and a **Skeleton** with `data-animation="pulse"` stays still.
+8. In a **Gallery** or **File upload** that people can arrange, a tile stays above the others until it has landed. You can catch it again on its way, and it follows your pointer.
+9. Open folders in a **Tree** show the open folder icon again.
+10. The stop button of **Composer** shows its square in forced colors.
+11. A frameless **Card** with a link no longer gets the shadow of a full card under the mouse.
 
 ## 0.5.0 (2026-12-27)
 

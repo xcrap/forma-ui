@@ -1832,10 +1832,9 @@
     block-size: 0.625rem;
     border-radius: 2px;
     background: currentColor;
-    @media (forced-colors: active) {
-      @apply forced-color-adjust-none;
-      background: ButtonText;
-    }
+    /* Forced colors take away every background. This one is the drawing, so it stays. */
+    @apply forced-color-adjust-none;
+    forced-color-adjust: preserve-parent-color;
   }
   [data-fui='composer'] [data-part='stop'] {
     font-size: 0;

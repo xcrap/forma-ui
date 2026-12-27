@@ -15,7 +15,7 @@ import {
   wrapTab,
 } from '../overlay-state.js';
 import { createSubmenus, menuOf } from '../submenu.js';
-import { onSwipe } from '../on-swipe.js';
+import { exits, movesFirst, onSwipe } from '../on-swipe.js';
 
 interface FloatingOptions {
   onOpen?: () => void;
@@ -50,7 +50,7 @@ function floating(
   // Leave the page usable, remembering the requested state until the parent returns.
   let suspended = false;
   const report = trackOpen(root, {
-    isOpen: () => suspended || isOpen(),
+    isOpen: () => suspended || (isOpen() && !exits.get(panel)),
     floats: isOpen,
     show,
     hide,
@@ -121,7 +121,7 @@ function floating(
       suspended = false;
       return sync();
     }
-    if (!isOpen()) return;
+    if (!isOpen() || movesFirst(panel)) return;
     returning = true;
     // Nothing outside a modal can take focus until the browser releases it.
     if (dialog) dialog.close();
@@ -133,7 +133,8 @@ function floating(
     sync();
   }
   function show() {
-    if (!root.isConnected) return;
+    // Asked for again on its way out.
+    if (!root.isConnected || (exits.delete(panel) && isOpen())) return;
     if (dialog) {
       suspended = hidden();
       if (suspended) return sync();
@@ -153,7 +154,8 @@ function floating(
   function close(reason?: OpenReason, returnFocus: boolean = false) {
     if (!isOpen()) return;
     refocus = returnFocus;
-    if (askOpen(root, false, reason, about?.())) hide();
+    // One on its way out has asked already.
+    if (exits.get(panel) || askOpen(root, false, reason, about?.())) hide();
   }
   panel.addEventListener(
     'beforetoggle',
@@ -238,6 +240,7 @@ function floating(
   return {
     open,
     close,
+    hide,
     isOpen,
     isReturning: () => returning,
     dispose() {
@@ -285,11 +288,13 @@ export function enhancePopover(root: HTMLElement) {
       edge: ({ target, changedTouches: [{ clientX, clientY }] }) =>
         (!modal || !isOutside(panel, { target, clientX, clientY })) &&
         doc.defaultView!.matchMedia('(width < 30rem)').matches && { vertical: true, sign: 1 },
-      dismiss(_time, release) {
+      async dismiss(_time, release, leave) {
+        // A dialog that closes reads its styles at once, and by then they have to move the sheet.
+        release(true);
         popup.close('swipe');
-        if (popup.isOpen()) return false;
-        release();
-        return true;
+        const left = await leave(popup.isOpen, popup.hide);
+        if (left) release();
+        return left;
       },
     });
   function invoke(event: Event) {

@@ -3,6 +3,7 @@ import { addressOf } from '../catalog/addresses.ts';
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { expect, patience } from './patience.mjs';
+import { restless } from './restless.mjs';
 import {
   catalogEntries,
   previewRoot,
@@ -157,7 +158,12 @@ async function audit(page, name, rules = null, opened = null, preview = null) {
   if (preview) {
     const handle = await page.waitForFunction(scan, options, { timeout: patience });
     found = await handle.jsonValue().finally(() => handle.dispose());
-  } else found = await page.evaluate(scan, options);
+  } else {
+    found = await page.evaluate(scan, options);
+    // By now every example of the page is there, and all of this runs with reduced motion.
+    const moving = await page.evaluate(restless);
+    found.push(...moving.map((target) => ({ rule: 'reduced motion', target })));
+  }
   violations.push(...found.map((issue) => ({ page: name, ...issue })));
   scans++;
 }

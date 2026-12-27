@@ -405,12 +405,14 @@ async function checkTogether(page, draw, css) {
   });
   assert.deepEqual(sheet, { gap: 6, over: true }, 'the list of a pillbox');
 
-  // A link of its own makes the whole card a target. The links of what is in the card do not.
-  for (const holds of [null, 'gallery', 'item', 'stat']) {
+  // A link of its own makes the whole card a target. The links of what is in the card do not. A card
+  // without a box stays without one.
+  for (const holds of [null, 'gallery', 'item', 'stat', 'nothing around it']) {
     const target = '<a href="#lisbon" data-part="link">Lisbon</a>';
+    const bare = holds === 'nothing around it';
     await draw(
-      `<article data-fui="card" style="--fui-duration-fast: 0s; --fui-motion-duration: 0s">
-        <h3>Places</h3>${holds ? `<div data-fui="${holds}">${target}</div>` : target}
+      `<article data-fui="card"${bare ? ' data-appearance="frameless"' : ''} style="--fui-duration-fast: 0s; --fui-motion-duration: 0s">
+        <h3>Places</h3>${holds && !bare ? `<div data-fui="${holds}">${target}</div>` : target}
       </article>`,
     );
     const look = () => css('[data-fui="card"]', 'boxShadow', 'outlineStyle');
@@ -423,8 +425,8 @@ async function checkTogether(page, draw, css) {
     const focused = await look();
     assert.deepEqual(
       [hovered[0] !== rest[0], focused[1]],
-      holds ? [false, 'none'] : [true, 'solid'],
-      `a card with a link ${holds ? 'in a ' + holds : 'of its own'}`,
+      bare ? [false, 'solid'] : holds ? [false, 'none'] : [true, 'solid'],
+      `a card with a link ${bare ? 'and ' + holds : holds ? 'in a ' + holds : 'of its own'}`,
     );
   }
 }

@@ -1569,8 +1569,12 @@
     > [data-part='handle'] {
       @apply cursor-grab touch-none;
     }
-    &[data-dragging] {
+    /* On its way down it still passes over its neighbors, and over what lies on them. */
+    &[data-settling] {
       z-index: 2;
+    }
+    &[data-dragging] {
+      z-index: 3;
       @apply cursor-grabbing;
     }
   }
@@ -1710,14 +1714,9 @@
         padding: 0;
         border-radius: var(--fui-file-upload-radius, var(--fui-radius));
         background: var(--fui-subtle);
-        /* It lands above its neighbors: what puts it there goes only once it is home. */
         transition:
           opacity var(--fui-duration-slow) var(--fui-ease),
           box-shadow var(--fui-duration-slow) var(--fui-ease);
-        transition:
-          opacity var(--fui-duration-slow) var(--fui-ease),
-          box-shadow var(--fui-duration-slow) var(--fui-ease),
-          z-index 0s linear var(--fui-duration-slow) allow-discrete;
         user-select: none;
         -webkit-touch-callout: none;
         img {
