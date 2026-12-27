@@ -32,6 +32,26 @@ export function rest(element: HTMLElement) {
   running.delete(element);
 }
 
+/** Hold a slide where it is, for as long as somebody presses on what slides, or let it go on. */
+export function hold(element: Element, held: boolean) {
+  const trip = running.get(element);
+  if (!trip) return;
+  if (held) return trip.pause();
+  // play() would start one over that has just arrived.
+  const { endTime } = trip.effect!.getComputedTiming();
+  if (Number(trip.currentTime) < Number(endTime)) trip.play();
+  else trip.finish();
+}
+
+/** Mark what slides until it has landed or is caught. Nothing slides where motion is off. */
+export function land(element: HTMLElement) {
+  const trip = running.get(element);
+  if (!trip) return;
+  const { dataset } = element;
+  dataset.settling = '';
+  trip.finished.catch(() => {}).then(() => delete dataset.settling);
+}
+
 /**
  * Slide every element from its old place to the one it has now. An entry can name the box that
  * carries it, whose own slide is then not counted twice.

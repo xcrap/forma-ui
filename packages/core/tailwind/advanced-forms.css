@@ -1442,8 +1442,12 @@
     > [data-part='handle'] {
       @apply cursor-grab touch-none;
     }
-    &[data-dragging] {
+    /* On its way down it still passes over its neighbors, and over what lies on them. */
+    &[data-settling] {
       z-index: 2;
+    }
+    &[data-dragging] {
+      z-index: 3;
       @apply cursor-grabbing;
     }
   }

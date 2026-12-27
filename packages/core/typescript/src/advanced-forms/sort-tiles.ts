@@ -4,7 +4,7 @@ import { enhanceDropdown } from '../dropdown.js';
 import { made, share } from '../enhance.js';
 import { moveNode } from '../move.js';
 import { scrollStep } from '../rich/edge-scroll.js';
-import { placesOf, shiftOf, slide } from '../rich/flip.js';
+import { hold, land, placesOf, rest, shiftOf, slide } from '../rich/flip.js';
 import { word } from '../words.js';
 import { partId } from './flyout.js';
 import { part } from './shared.js';
@@ -130,13 +130,14 @@ export function sortTiles(
   // A tile was in the air until just now.
   let landed = false;
 
+  const timeOf = (style: CSSStyleDeclaration) => parseFloat(style.transitionDuration) * 1000 || 0;
   /** Put a tile in another place. What moves aside slides, and so does the tile if it is not held. */
   function put(tile: HTMLElement, index: number, held?: boolean) {
     const all = tiles();
     const others = all.filter((other) => other !== tile);
     const style = win.getComputedStyle(tile);
     const timing = {
-      duration: parseFloat(style.transitionDuration) * 1000 || 0,
+      duration: timeOf(style),
       easing: style.getPropertyValue('--fui-ease').trim() || 'ease-out',
     };
     // Only those between the two places move, and only what is seen has to slide.
@@ -180,8 +181,11 @@ export function sortTiles(
     const { left, top } = tile.getBoundingClientRect();
     press!.grip = { x: x - left, y: y - top };
     press!.home = tiles().indexOf(tile);
-    tile.setAttribute('data-dragging', '');
-    if (press!.id !== undefined) tile.setPointerCapture(press!.id);
+    tile.dataset.dragging = '';
+    // It can still be on its way from the last time, and a slide is stronger than the hand.
+    rest(tile);
+    follow();
+    tile.setPointerCapture(press!.id);
     win.requestAnimationFrame(scroll);
   }
   /** Near an edge of the window, or of a box that scrolls, the list goes on under the tile. */
@@ -226,24 +230,25 @@ export function sortTiles(
     win.clearTimeout(timer);
     life.abort();
     press = undefined;
-    if (!grip) return;
+    if (!grip) return hold(tile, false);
     const from = placesOf([[tile, tile]]);
     tile.style.translate = '';
-    tile.removeAttribute('data-dragging');
+    delete tile.dataset.dragging;
     landed = true;
-    const rest = () => win.setTimeout(() => (landed = false));
-    if (stillDown) listen(doc, 'pointerup', rest, { capture: true, once: true });
-    else rest();
+    const forget = () => win.setTimeout(() => (landed = false));
+    if (stillDown) listen(doc, 'pointerup', forget, { capture: true, once: true });
+    else forget();
     const at = tiles().indexOf(tile);
     if (at < 0) return;
     if (at !== home && (cancelled || onSort(tile, false, home!) === false)) put(tile, home!);
     // React puts it in its new place after this.
-    queueMicrotask(() =>
+    queueMicrotask(() => {
       slide([[tile, tile]], from, {
-        duration: parseFloat(win.getComputedStyle(tile).transitionDuration) * 1000 || 0,
+        duration: timeOf(win.getComputedStyle(tile)),
         easing: 'ease-out',
-      }),
-    );
+      });
+      land(tile);
+    });
   }
   const listen: Listen = (node, type, handler, options) =>
     node.addEventListener(type, handler as EventListener, { signal, ...options });
@@ -257,6 +262,8 @@ export function sortTiles(
     const byTouch = event.pointerType === 'touch';
     const life = new AbortController();
     press = { tile, life, id: event.pointerId, x: event.clientX, y: event.clientY };
+    // One that is still on its way waits under the pointer, to be picked up or to go on.
+    hold(tile, true);
     if (byTouch) press.timer = win.setTimeout(lift, handle ? 0 : HOLD);
     const mine = (
       type: 'pointermove' | 'pointerup' | 'pointercancel',

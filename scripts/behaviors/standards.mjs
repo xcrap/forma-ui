@@ -312,6 +312,22 @@ const checks = {
     // With a hint already showing, the next name is checked at once.
     await short.hover();
     await expect(page.locator('[data-part="tip"]:popover-open')).toHaveCount(0);
+
+    // The square of the stop button is a background, which forced colors take away.
+    await plain(
+      page,
+      '<form data-fui="composer"><textarea data-part="message" aria-label="Note"></textarea>' +
+        '<div data-part="actions"><button type="button" data-fui="button" data-part="stop" aria-label="Stop"></button></div></form>',
+    );
+    const stop = page.getByRole('button', { name: 'Stop' });
+    for (const forcedColors of ['none', 'active']) {
+      await page.emulateMedia({ forcedColors });
+      const { x, y, width, height } = await stop.boundingBox();
+      // Only the middle, without the edge of the button.
+      const clip = { x: x + width / 2 - 8, y: y + height / 2 - 8, width: 16, height: 16 };
+      const seen = await painted(page, await page.screenshot({ clip }));
+      assert.ok(seen.length, 'the square shows with forced colors ' + forcedColors);
+    }
   },
 
   'file-upload': async ({ page, expect }) => {

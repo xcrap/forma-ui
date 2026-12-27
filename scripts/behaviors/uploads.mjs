@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { patience } from '../patience.mjs';
 import { openForm } from './details.mjs';
+import { checkLanding } from './gallery.mjs';
 
 const store = await mkdtemp(join(tmpdir(), 'forma-uploads-'));
 process.on('exit', () => rmSync(store, { recursive: true, force: true }));
@@ -743,6 +744,11 @@ async function photographs(tools, server) {
   expect(await order()).toEqual([before[3], ...before.slice(0, 3)]);
   await expect(rows.first()).toHaveAttribute('data-badge', 'Cover');
   await expect(rows.first().locator('img')).toHaveJSProperty('complete', true);
+  await checkLanding(tools, rows);
+  expect(await order()).toEqual([before[2], before[3], ...before.slice(0, 2)]);
+  await rows.first().locator('[data-part="handle"]').focus();
+  await page.keyboard.press('End');
+  expect(await order()).toEqual([before[3], ...before.slice(0, 3)]);
   // One that was sent from here goes when somebody removes it, in React as well.
   await rows.first().locator('[data-part="remove"]').click({ force: true });
   await expect(rows).toHaveCount(3);

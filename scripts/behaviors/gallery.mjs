@@ -160,6 +160,68 @@ async function checkOrder(tools) {
   await holds(['dawn', 'sunset', 'horizon', 'dusk', 'violet', 'night']);
 }
 
+/**
+ * A tile that is let go stays over its neighbors until it has landed, and one that is caught on the
+ * way stays in the hand. A minute for each slide, so a busy machine is never too late for one.
+ */
+export async function checkLanding({ page }, tiles) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const list = tiles.first().locator('xpath=..');
+  const slowly = (time) =>
+    list.evaluate(({ style }, time) => {
+      for (const name of ['--fui-motion-duration', '--fui-duration-fast'])
+        style.setProperty(name, time);
+    }, time);
+  await slowly('60s');
+  await list.scrollIntoViewIfNeeded();
+  const [start, first] = [await middleOf(tiles.last()), await middleOf(tiles.first())];
+  // A little beside its new place, so there is a way left to go.
+  const end = first.map((at) => at + 16);
+  await page.mouse.move(...start);
+  await page.mouse.down();
+  for (const point of steps(start, end)) await page.mouse.move(...point);
+  const held = list.locator('[data-dragging]');
+  await expect(held).toHaveCount(1);
+  await held.evaluate((tile) => (tile.id = 'landing'));
+  const tile = list.locator('#landing');
+  const look = () =>
+    tile.evaluate((node) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      const over = node.ownerDocument.elementFromPoint(left + width / 2, top + height / 2);
+      const slides = node.getAnimations().filter(({ transitionProperty }) => !transitionProperty);
+      return { left, top, over: node.contains(over), slides: slides.map((run) => run.playState) };
+    });
+  await page.mouse.up();
+  // The first tile, which makes room for it, has hardly left and would cover it.
+  expect(await look()).toMatchObject({ over: true, slides: ['running'] });
+  await expect(tile).toHaveAttribute('data-settling');
+
+  // A press holds it where it is. Without a move it then goes on.
+  await page.mouse.down();
+  expect((await look()).slides).toEqual(['paused']);
+  await page.mouse.up();
+  expect((await look()).slides).toEqual(['running']);
+
+  await page.mouse.down();
+  const before = await look();
+  for (const point of steps(end, [end[0] + 30, end[1] + 20])) await page.mouse.move(...point);
+  await expect(tile).toHaveAttribute('data-dragging');
+  const after = await look();
+  expect(after).toMatchObject({ over: true, slides: [] });
+  expect(Math.abs(after.left - before.left - 30), 'it follows the pointer').toBeLessThan(1.5);
+  expect(Math.abs(after.top - before.top - 20), 'it follows the pointer').toBeLessThan(1.5);
+  await page.mouse.up();
+  await expect(tile).toHaveAttribute('data-settling');
+  await list.evaluate((element) => {
+    for (const run of element.getAnimations({ subtree: true })) run.finish();
+  });
+  await expect(tile).not.toHaveAttribute('data-settling');
+  await expect(tile).toHaveJSProperty('style.translate', '');
+  await slowly('');
+  await tile.evaluate((node) => node.removeAttribute('id'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+}
+
 /** A finger that rests picks an item up. One that moves at once scrolls the page. */
 async function checkOrderByTouch(tools) {
   if (!inChromium) return;
@@ -296,6 +358,8 @@ export default {
     await checkRecords(tools);
     await checkStates(tools);
     await checkOrder(tools);
+    const sheet = await reach(tools, 'arrange-a-contact-sheet');
+    await checkLanding(tools, sheet.locator('[data-part="item"]'));
     await checkOrderByTouch(tools);
     if (tools.mode === 'React') await checkInReact(tools);
   },
