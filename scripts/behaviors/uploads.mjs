@@ -885,7 +885,11 @@ async function drawnAgain(tools, server) {
     jsx: `const [items, setItems] = useState([]);
       const [, render] = useState(0);
       window.render = () => render((times) => times + 1);
-      return <form><Forma.FileUpload id="files" name="papers" label="Files" multiple items={items}
+      const read = (form) => {
+        if (form && items.length)
+          window.atCommit ??= form.querySelectorAll('[data-part="files"] > li').length;
+      };
+      return <form ref={read}><Forma.FileUpload id="files" name="papers" label="Files" multiple items={items}
         uploadUrl="/uploads" resumable partSize={1000}
         transform={async (file) => new File([file], 'my-' + file.name, { type: file.type })}
         onUploaded={(value, { name }) => setItems((all) => [...all, { value, name }])}
@@ -893,6 +897,10 @@ async function drawnAgain(tools, server) {
         />${saveIn}</form>;`,
   });
   const rows = form.locator('[data-part="files"] > li');
+  const ids = () =>
+    page.evaluate(() => new FormData(document.querySelector('form')).getAll('uploaded-papers'));
+  await expect(rows).toHaveCount(0);
+  expect(await ids()).toEqual([]);
   await page.locator('#files').setInputFiles([paper('one.pdf')]);
   await page.evaluate(() => window.render());
   await progress(expect, () => server.count('PATCH')).toBe(2);
@@ -900,16 +908,21 @@ async function drawnAgain(tools, server) {
   await expect(rows).toHaveAttribute('data-state', 'uploading');
   await expect(rows.locator('progress')).toHaveCount(1);
   free.resolve();
-  await expect(rows, 'the page draws it now').not.toHaveAttribute('data-state');
+  await expect(form.locator('[data-part="files"] > li[data-part="file"]')).toHaveCount(1);
+  expect(await page.evaluate(() => window.atCommit), 'one row when the page reads it').toBe(1);
+  await expect(rows, 'the page draws it now').toHaveCount(1);
+  await expect(rows).not.toHaveAttribute('data-state');
+  expect(await ids()).toEqual([await rows.getAttribute('data-value')]);
   await page.locator('#files').setInputFiles([paper('two.pdf')]);
   await expect(rows.locator('[data-part="name"]')).toHaveText(['my-one.pdf', 'my-two.pdf']);
-  const ids = () =>
-    page.evaluate(() => new FormData(document.querySelector('form')).getAll('uploaded-papers'));
   await expect.poll(ids).toHaveLength(2);
   expect((await server.files()).sort()).toEqual((await ids()).sort());
   await page.getByRole('button', { name: 'Remove my-one.pdf' }).click();
   await expect(rows.locator('[data-part="name"]')).toHaveText(['my-two.pdf']);
   await expect.poll(ids).toHaveLength(1);
+  await page.getByRole('button', { name: 'Remove my-two.pdf' }).click();
+  await expect(rows).toHaveCount(0);
+  await expect.poll(ids).toEqual([]);
 }
 
 /** The server is on another origin, with cookies of its own. */

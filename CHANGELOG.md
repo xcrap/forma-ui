@@ -30,6 +30,10 @@
 5. A **Gallery** selection bar leaves the first row of checkboxes clear as you scroll.
 6. **Action bar** no longer announces a message marked `hidden` or `aria-hidden="true"`.
 
+### Fixed in React
+
+1. **File upload** no longer shows a completed file twice when you add it to the saved list.
+
 ## 0.3.0 (2026-12-26)
 
 The components use your page’s font by default. The `fui` command finds examples faster and reuses unchanged files in watch mode.

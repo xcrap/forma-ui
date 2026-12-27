@@ -266,7 +266,7 @@ const interactive = new Set([
   'hover-card',
 ]);
 
-async function probe(root, live, family, group) {
+async function probe(root, live, family, group, value) {
   if (family === 'accordion' && group === 'Opening') {
     for (const summary of await root.locator('summary').all()) await summary.click();
     return await root.locator('details[open]').count();
@@ -303,13 +303,19 @@ async function probe(root, live, family, group) {
   }
   if (family === 'file-upload' && group === 'Image previews') {
     const content = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nm0kAAAAASUVORK5CYII=',
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
       'base64',
     );
     await root
       .locator('input[type=file]')
       .setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: content });
-    return await root.locator('img').count();
+    // The row appears first. Its icon becomes a thumbnail only after the file decodes.
+    const row = root.locator('[data-part="files"] > li');
+    await expect(row).toContainText('proof.png');
+    const thumbnail = row.locator('img');
+    if (value === 'Visible') await expect(thumbnail).toBeVisible();
+    else await expect(thumbnail).toHaveCount(0);
+    return await thumbnail.count();
   }
   if (family === 'file-upload' && group === 'Sending') {
     const file = { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(9) };
@@ -376,7 +382,7 @@ async function probe(root, live, family, group) {
   return null;
 }
 
-async function readSample(page, lab, mode, renders, values, family, group, label) {
+async function readSample(page, lab, mode, renders, values, { family, group, label, value }) {
   const disclosure = lab.locator('.lab-code details').first();
   // Read the displayed source while clearing the previous click. Keep the strict
   // locator for a closed fold, an unfinished render or an ambiguous source.
@@ -436,7 +442,7 @@ async function readSample(page, lab, mode, renders, values, family, group, label
       live.evaluate(publicControls),
       live.evaluate(observableState),
     ]);
-    const behavior = await probe(root, live, family, group);
+    const behavior = await probe(root, live, family, group, value);
     if (descending) {
       assert.equal(behavior, null, family + ' needs to be listed as interactive');
       await fit(741);
@@ -741,16 +747,12 @@ try {
                 );
             await control.choose(current, value);
             current = value;
-            const sample = await readSample(
-              page,
-              lab,
-              mode,
-              renders,
-              expected,
-              id,
-              field.label,
+            const sample = await readSample(page, lab, mode, renders, expected, {
+              family: id,
+              group: field.label,
               label,
-            );
+              value,
+            });
             if (value === field.initial) baseline = sample;
             const configuration = JSON.stringify([field.label, value]);
             if (mode === 'HTML') nativeControls.set(configuration, sample.controls);

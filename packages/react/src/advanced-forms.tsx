@@ -1457,7 +1457,7 @@ export function FileUpload({
   ...props
 }: FileUploadProps) {
   const say = useWords('file-upload');
-  const root = useBehavior<HTMLDivElement>(fileUploadBehaviors, { refresh: true });
+  const root = useBehavior<HTMLDivElement>(fileUploadBehaviors);
   // An attribute goes before the words of the language, as on the rows that the behavior draws.
   const removal =
     parts?.root?.['data-remove-label'] ??
@@ -1497,6 +1497,10 @@ export function FileUpload({
       if (items?.some((item) => item.value === value)) event.preventDefault();
       onItemRemove?.(value);
     },
+  });
+  // When the page draws an uploaded file, retire its temporary row before a parent reads the list.
+  useLayoutEffect(() => {
+    root.current?.dispatchEvent(new Event('fui:refresh'));
   });
   const generated = useId();
   const control = id ?? generated;

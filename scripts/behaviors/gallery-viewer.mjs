@@ -1,4 +1,4 @@
-import { openComponent, previewRoot, showExample } from '../catalog-browser.mjs';
+import { previewRoot, showExample } from '../catalog-browser.mjs';
 import { inChromium, isHarmless } from '../engine.mjs';
 import { expect, patience } from '../patience.mjs';
 import { mount, said } from './react.mjs';
@@ -119,8 +119,8 @@ async function checkDrag({ page, example }) {
   await expect(dialog).toBeHidden();
 }
 
-/** A touch context lets Playwright wait for the real tap target while the examples settle. */
-async function checkTouch({ page, mode, origin }) {
+/** Each gallery gets a fresh touch context. A simulated swipe can end ahead of the browser clock. */
+async function checkTouch({ page, mode, origin }, slug, run) {
   if (!inChromium) return;
   const touch = await page.context().browser().newPage({
     viewport: page.viewportSize(),
@@ -137,23 +137,22 @@ async function checkTouch({ page, mode, origin }) {
     await touch.addInitScript((name) => {
       if (window === window.top) localStorage.setItem('forma-docs-language', name);
     }, mode.toLowerCase());
-    await openComponent(touch, origin, 'gallery');
-    await gestures(touch, mode);
+    const section = slug === 'overview' ? 'introduction' : slug;
+    await touch.goto(origin + '/components/gallery/#' + section);
+    await showExample(touch, slug, mode);
+    const selector = '[data-doc-example="' + slug + '"]';
+    const root = previewRoot(touch.locator(selector), mode).locator('[data-fui="gallery"]');
+    // React draws the links before its effect attaches the viewer.
+    await expect(root).toHaveAttribute('data-mounted', '');
+    const client = await touch.context().newCDPSession(touch);
+    await run(touch, partsOf(root), client);
     expect(errors).toEqual([]);
   } finally {
     await touch.close();
   }
 }
 
-/** Two fingers, two taps, and a finger that pulls the picture away. */
-async function gestures(page, mode) {
-  const gallery = async (slug) => {
-    await showExample(page, slug, mode);
-    const section = page.locator('[data-doc-example="' + slug + '"]');
-    return partsOf(previewRoot(section, mode).locator('[data-fui="gallery"]'));
-  };
-  const { links, dialog, count } = await gallery('overview');
-  const client = await page.context().newCDPSession(page);
+function gestures(client) {
   let time = Date.now() / 1000;
   // With times of its own, however long a busy machine takes to send them.
   const fingers = (type, ...points) =>
@@ -174,8 +173,14 @@ async function gestures(page, mode) {
         from[1] + (by[1] * step) / count,
       ]);
   };
+  return { fingers, tap, pull, pause: () => (time += 1) };
+}
+
+/** Two fingers, two taps, and a finger that pulls the picture away. */
+async function touchPictures(page, { links, dialog, count }, client) {
   await links.nth(1).tap();
   await expect(count).toHaveText('2 of 6');
+  const { tap, pull, fingers, pause } = gestures(client);
   const box = () => pictureOf(dialog).boundingBox();
   const whole = (await box()).width;
   const middle = await middleOf(pictureOf(dialog));
@@ -183,7 +188,7 @@ async function gestures(page, mode) {
   await tap(middle);
   await tap(middle);
   await expect.poll(async () => (await box()).width).toBeGreaterThan(whole * 1.5);
-  time += 1;
+  pause();
   await tap(middle);
   await tap(middle);
   await expect.poll(async () => (await box()).width).toBeCloseTo(whole, 0);
@@ -207,7 +212,9 @@ async function gestures(page, mode) {
   await fingers('touchEnd');
   await expect(dialog).toBeHidden();
   await expect(links.nth(2)).toBeFocused();
-  const mixed = await gallery('photographs-and-video');
+}
+
+async function touchVideo(page, mixed, client) {
   await mixed.links.nth(1).tap();
   await expect(mixed.count).toHaveText('2 of 3');
   const play = mixed.dialog.getByRole('button', { name: 'Play', exact: true });
@@ -216,8 +223,7 @@ async function gestures(page, mode) {
   const video = mixed.dialog.locator('video');
   await expect(video).toHaveJSProperty('paused', false);
   const started = await video.elementHandle();
-  // The new iframe and the real taps have their own clock. Start the timed swipe after both.
-  time = Math.max(time, Date.now() / 1000);
+  const { fingers, pull } = gestures(client);
   await pull(await middleOf(video), [-160, 0]);
   await fingers('touchEnd');
   await expect(mixed.count).toHaveText('3 of 3');
@@ -451,7 +457,8 @@ export default {
   async gallery(tools) {
     await checkSteps(tools);
     await checkDrag(tools);
-    await checkTouch(tools);
+    await checkTouch(tools, 'overview', touchPictures);
+    await checkTouch(tools, 'photographs-and-video', touchVideo);
     await checkFlight(tools);
     await checkFailure(tools);
     await checkVideo(tools);
