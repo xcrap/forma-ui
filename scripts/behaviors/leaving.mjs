@@ -93,6 +93,8 @@ async function changesItsMind(page, expect) {
   await open();
   await press(page, 'Close');
   await expect(surface).toHaveAttribute('data-leaving');
+  // Not with the time that it takes to open, which would be over by now on a busy computer.
+  await expect(surface, 'the time to leave').toHaveCSS('transition-duration', /^60s/);
   await expect(surface, 'still on its way').toBeVisible();
   await page.keyboard.press('Escape');
   await expect(surface).toBeHidden();

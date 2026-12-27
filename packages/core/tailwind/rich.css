@@ -1651,8 +1651,9 @@
     [data-fui='popover'][data-narrow='sheet'] > [data-part='surface'][data-leaving] dialog:modal {
       @apply pointer-events-auto;
     }
+    /* Where the browser takes it away as it closes, it leaves while it is still open. */
     [data-fui='popover'][data-narrow='sheet']
-      > [data-part='surface']:is(:popover-open, dialog[open]) {
+      > [data-part='surface']:is(:popover-open, dialog[open]):not([data-leaving]) {
       transition-duration: var(--fui-duration-slow);
     }
     [data-fui='popover'][data-narrow='sheet']
