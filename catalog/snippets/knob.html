@@ -1,0 +1,13 @@
+<div data-fui="knob" data-size="lg" data-unit="°" data-now="20">
+  <label for="room-goal">Room temperature</label>
+  <output for="room-goal" aria-live="off">22.0°</output>
+  <input id="room-goal" type="range" name="goal" min="15" max="27" step="0.5" value="22" />
+  <p
+    data-part="line"
+    data-above="Heating to {value}"
+    data-same="Holding {value}"
+    data-below="Cooling to {value}"
+  >
+    Heating to 22°
+  </p>
+</div>

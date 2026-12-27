@@ -1,6 +1,7 @@
 import {
   Bold,
   CircleDot,
+  CircleGauge,
   ContactRound,
   Flag,
   GitCommitHorizontal,
@@ -785,6 +786,83 @@ export const essentials = [
         react: 'showValue={false}',
         html: 'no output',
         detail: 'Leave the value out where something else shows it.',
+      },
+    ],
+  },
+  {
+    id: 'knob',
+    name: 'Knob',
+    category: 'Forms',
+    icon: CircleGauge,
+    description: 'Turn a dial to set an amount that is worth its space.',
+    api: [
+      {
+        html: 'min, max, step',
+        react: 'min, max, step',
+        detail:
+          'Set limits and increments on the native range input. Where the range goes below zero, the ring is lit from zero.',
+      },
+      {
+        html: 'label[for], output[for]',
+        react: 'label, id',
+        detail:
+          'The label names the input and stands under the number. With a line in its place it is only read out.',
+      },
+      {
+        html: 'value',
+        react: 'value or defaultValue, onValueChange',
+        detail:
+          'Listen to input while it turns and to change when it is let go. After changing .value from a script, dispatch input or fui:refresh, and the needle glides there.',
+      },
+      {
+        html: 'data-unit',
+        react: 'unit',
+        detail: 'What follows the number, such as °, % or a word with a space before it.',
+      },
+      {
+        html: 'data-now',
+        react: 'now',
+        detail:
+          'How it is now, where the value is what it shall become. The ring is lit between the two. A small knob has no room for the figure.',
+      },
+      {
+        html: '<p data-part="line">',
+        react: 'line',
+        detail:
+          'Words under the number: data-above, data-same, data-below and data-off, for the value beside how it is now. {value} and {now} stand for the numbers. In React it can be a function too. A small knob shows the label instead.',
+      },
+      {
+        html: 'fui:format',
+        react: 'format',
+        detail:
+          'Say the value in other words, like a time or a price. In HTML, listen to the event and set event.detail.text from event.detail.value, and event.detail.line for the words under it. It also asks for both ends, to find the size of the number, so only write words in it.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail:
+          'Choose sm, md (default) or lg. --fui-knob-size sets any other width. It never gets wider than its container.',
+      },
+      {
+        html: 'data-face',
+        react: 'face',
+        detail: 'What the ring is made of: ticks (default), dots or a line.',
+      },
+      {
+        html: 'data-detent',
+        react: 'detent',
+        detail:
+          'How far the long marks are apart. The needle rests on them while it is turned, and Page Up and Page Down go from one to the next. Without it you get round numbers.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail: 'The color of the needle, for what the value means.',
+      },
+      {
+        html: 'disabled',
+        react: 'disabled',
+        detail: 'It cannot be turned and is not sent. The value stays to be read.',
       },
     ],
   },

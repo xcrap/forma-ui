@@ -17,6 +17,7 @@ export { iconNames, type IconName } from './essentials/icon-names.js';
 export { Breadcrumbs } from './essentials/breadcrumbs.js';
 export { HoldButton, type HoldButtonProps } from './essentials/hold-button.js';
 export { ItemList } from './essentials/item-list.js';
+export { Knob, type KnobProps, type KnobState } from './essentials/knob.js';
 export { Link, type LinkProps } from './essentials/link.js';
 export { Navbar, Pagination, RadioGroup, Slider, Toggle } from './essentials/controls.js';
 export type {

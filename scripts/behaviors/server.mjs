@@ -82,6 +82,7 @@ const components = {
   gallery: '[data-part="items"]',
   heatmap: 'table',
   'hold-button': undefined,
+  knob: 'input',
   'otp-input': 'input',
   'password-input': 'input',
   pillbox: '[data-part="choices"]',

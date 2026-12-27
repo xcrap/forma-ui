@@ -70,6 +70,7 @@ export const searchWords: Partial<
   item: 'list row',
   kanban: 'board columns drag sortable',
   kbd: 'hotkey shortcut',
+  knob: 'dial circular radial rotary slider thermostat volume wheel',
   link: 'anchor hyperlink url external new tab back',
   meter: 'gauge quota ring usage',
   navbar: 'header menu top bar',

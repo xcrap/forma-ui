@@ -27,5 +27,7 @@ export const busyBehaviors: BehaviorList;
 export const copyBehaviors: BehaviorList;
 /** A button that has to be held, or pressed twice. */
 export const holdButtonBehaviors: BehaviorList;
+/** A dial around a range. */
+export const knobBehaviors: BehaviorList;
 export const toastBehaviors: BehaviorList;
 export const dialogBehaviors: BehaviorList;

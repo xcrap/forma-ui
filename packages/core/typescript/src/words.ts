@@ -321,6 +321,7 @@ export const english: WordList = {
     overLabel: 'over its limit of {limit}',
     movedLabel: '{name} is now {place} of {count} in {lane}',
   },
+  knob: { nowLabel: 'Now {value}' },
   kbd: {
     command: 'Command',
     control: 'Control',

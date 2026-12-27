@@ -30,6 +30,7 @@ const lines: Partial<Record<EntryId, string>> = {
   icon: 'Use a named icon at any size.',
   item: 'Link to something, with a description.',
   kanban: 'Organize work by stage and move it on.',
+  knob: 'Turn a dial to set an amount.',
   link: 'Lead to another page or site.',
   meter: 'Show an amount within a known range.',
   navbar: 'Link the main sections of a site.',

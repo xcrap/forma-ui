@@ -159,6 +159,13 @@ const scenes = {
       draw: (own) => <F.Slider label="Price" name="f" endName="g" {...byValue(own)} />,
     },
   },
+  knob: {
+    one: {
+      first: 20,
+      change: type('60'),
+      draw: (own) => <F.Knob label="Volume" name="f" {...byValue(own)} />,
+    },
+  },
   select: {
     native: {
       first: 'two',
@@ -610,7 +617,8 @@ window.look = async () => {
       form.innerText.replace(/\s+/g, ' ').trim(),
       ...all('input, select, textarea, output').map(valueOf),
       ...all('[aria-pressed]').map((one) => one.ariaPressed),
-      ...all('[style]').map((one) => one.getAttribute('style')),
+      // Digits that are still on their way are no state.
+      ...all('[style]:not([data-part="roll"] *)').map((one) => one.getAttribute('style')),
     ].join(' | '),
     sent: Array.from(
       new FormData(form),

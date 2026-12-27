@@ -1,0 +1,22 @@
+<div
+  data-fui="cluster"
+  role="group"
+  aria-label="Sound"
+  style="gap: var(--fui-space-8); justify-content: center"
+>
+  <div data-fui="knob" data-size="sm">
+    <label for="sound-volume">Volume</label>
+    <output for="sound-volume" aria-live="off">64</output>
+    <input id="sound-volume" type="range" name="volume" value="64" />
+  </div>
+  <div data-fui="knob" data-size="sm">
+    <label for="sound-bass">Bass</label>
+    <output for="sound-bass" aria-live="off">3</output>
+    <input id="sound-bass" type="range" name="bass" min="-12" max="12" value="3" />
+  </div>
+  <div data-fui="knob" data-size="sm">
+    <label for="sound-treble">Treble</label>
+    <output for="sound-treble" aria-live="off">−4</output>
+    <input id="sound-treble" type="range" name="treble" min="-12" max="12" value="-4" />
+  </div>
+</div>

@@ -486,6 +486,7 @@ async function checkLargeText(page, draw) {
     'variants/filter-bar/over-a-list',
     'variants/datetime-picker/overnight-window',
     'variants/kanban/limits-and-actions',
+    'variants/knob/form-with-reset',
     'variants/calendar/crossing-prices',
     'snippets/tree',
   ]);
@@ -502,6 +503,7 @@ async function checkSmallPhone(page, draw) {
     'variants/composer/annotated-proof',
     'variants/heatmap/full-year',
     'variants/icon/sizes',
+    'variants/knob/small-ones-in-a-row',
     'variants/meter/rings',
     'variants/navbar/bottom-of-a-phone',
     'variants/pagination/large-result-list',

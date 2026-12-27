@@ -118,6 +118,7 @@ const late = Object.fromEntries(
     'heatmap',
     'hold-button',
     'kanban',
+    'knob',
     'time-picker',
     'tree',
   ].map((id) => [id, only('HTML', comesLate)]),

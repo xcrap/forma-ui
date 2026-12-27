@@ -75,8 +75,19 @@ export interface FormaEventMap {
   'fui:editor-error': CustomEvent<null>;
   'fui:file-remove': CustomEvent<Value>;
   'fui:filter-change': CustomEvent<{ params: URLSearchParams; count: number }>;
-  /** Write other words for the value into `text`. */
-  'fui:format': CustomEvent<{ value: number; text: string; index?: number }>;
+  /**
+   * Write other words for the value into `text`. The `index` says which end of a range it is. A knob
+   * also asks for its ends and for how it is now. When it asks for its value it has a `state`, and the
+   * words for the `line` below can change too.
+   */
+  'fui:format': CustomEvent<{
+    value: number;
+    text: string;
+    index?: number;
+    now?: number | undefined;
+    state?: 'above' | 'same' | 'below' | 'off';
+    line?: string | undefined;
+  }>;
   'fui:gallery-select': CustomEvent<{ values: string[] }>;
   'fui:kanban-move': CustomEvent<{ card: string; from: string; to: string; before: string | null }>;
   'fui:month-change': CustomEvent<{ month: string }>;

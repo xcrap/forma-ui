@@ -474,6 +474,17 @@ export const scenes = {
       marks={[0, 50, 100]}
     />
   ),
+  knob: (own, parts) => (
+    <F.Knob
+      {...own}
+      parts={parts}
+      label="~Warmth"
+      defaultValue={60}
+      now={20}
+      unit="%"
+      line={{ above: '~Up to {value}' }}
+    />
+  ),
   text: (own) => <F.Text {...own}>~Text</F.Text>,
   timeline: (own, parts) => (
     <F.Timeline {...own}>

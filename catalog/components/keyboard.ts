@@ -175,6 +175,11 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
   ],
   sidebar: [['Escape', 'Close the sidebar when it covers the page on a small screen.']],
   slider: range,
+  knob: [
+    ['ArrowLeft ArrowRight', 'Turn it by one step. Right is always more.'],
+    ['PageUp PageDown', 'Turn it to the next long mark.'],
+    ['Home End', 'Go to the lowest or highest value.'],
+  ],
   switch: [['Space', 'Turn it on or off.']],
   table: [
     ['Space', 'Check the row whose box has focus.'],

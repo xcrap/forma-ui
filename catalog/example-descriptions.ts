@@ -44,6 +44,7 @@ export const overviewNames: Record<string, string> = {
   'hold-button': 'Deleting something',
   icon: 'Interface icons',
   item: 'Linked item',
+  knob: 'How it is now, and how it will be',
   link: 'By itself with an arrow',
   navbar: 'Workspace navigation',
   'otp-input': 'Verification code',
@@ -101,6 +102,14 @@ export const notes: Record<string, string> = {
     'The tick stays, because there is nothing left to do here. The message says what comes next.',
   'hold-button/round-with-words': 'For one large action by itself. This one takes a little longer.',
   'input/copy-a-key': 'The button copies the value, and selects it where copying is not allowed.',
+  'knob/': 'Turn the ring, or press anywhere on it. It is lit from how it is now to what you want.',
+  'knob/temperature-by-mode':
+    'A value that the page sets glides to its place. Dots are one of three faces.',
+  'knob/small-ones-in-a-row': 'From below zero, the ring is lit from the zero at the top.',
+  'knob/in-a-settings-card': 'A plain amount needs only a label and a unit.',
+  'knob/form-with-reset': 'It is a native range, so the form sends it and takes it back.',
+  'knob/in-other-words':
+    'A time says more than 75. The needle rests on every full hour as it goes past.',
   'tabs/': 'The default tabs share one track, so they sit comfortably inside a card.',
   'tabs/pill-tabs': 'Pills carry the accent tint and suit filters above a list.',
   'tabs/underline-tabs':

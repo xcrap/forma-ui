@@ -12,6 +12,7 @@ import {
   HoldButton,
   Icon,
   Item,
+  Knob,
   Link,
   Navbar,
   PageHeader,
@@ -572,6 +573,39 @@ export const essentialLabs = {
         marks={marks === 'Shown' ? [0, 25, 50] : undefined}
         orientation={unless<'vertical'>('Horizontal', direction)}
         size={sizes(size)}
+        disabled={state === 'Disabled'}
+      />
+    ),
+  ),
+  knob: defineLab(
+    [
+      choice('Now', ['Hidden', 'Shown'], 'Shown'),
+      choice('Words', ['Name', 'What it does'], 'What it does'),
+      choice('Face', ['Ticks', 'Dots', 'Line']),
+      choice('Increment', ['0.5', '1'], '0.5'),
+      scale,
+      choice('Tone', ['Neutral', 'Info', 'Success', 'Warning', 'Danger']),
+      choice('State', ['Enabled', 'Disabled']),
+    ],
+    ([now, words, face, step, size, tone, state]) => (
+      <Knob
+        label="Bedroom"
+        id="bedroom"
+        name="goal"
+        min={15}
+        max={27}
+        step={Number(step)}
+        unit="°"
+        defaultValue={22}
+        now={now === 'Shown' ? 20 : undefined}
+        line={
+          words === 'Name'
+            ? undefined
+            : { above: 'Up to {value}', same: 'At {value}', below: 'Down to {value}', off: 'Off' }
+        }
+        face={face === 'Dots' ? 'dots' : face === 'Line' ? 'line' : undefined}
+        size={sizes(size)}
+        tone={unless<Tone>('Neutral', tone)}
         disabled={state === 'Disabled'}
       />
     ),

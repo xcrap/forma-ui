@@ -1,0 +1,31 @@
+<form
+  id="pour-over"
+  data-fui="stack"
+  style="inline-size: 22rem; max-inline-size: 100%; gap: var(--fui-space-6)"
+>
+  <div data-fui="knob" data-unit=" g" style="justify-self: center">
+    <label for="coffee">Coffee</label>
+    <output for="coffee" aria-live="off">18 g</output>
+    <input id="coffee" type="range" name="coffee" min="10" max="40" value="18" />
+  </div>
+  <div data-fui="slider" data-unit=" g" style="--fui-slider-width: 100%">
+    <label for="water">Water</label>
+    <output for="water" aria-live="off">300 g</output>
+    <input id="water" type="range" name="water" min="150" max="600" step="10" value="300" />
+  </div>
+  <div data-fui="cluster" data-align="between">
+    <span data-fui="text" data-size="sm" data-tone="muted" role="status">Not saved yet.</span>
+    <div data-fui="cluster">
+      <button type="reset" data-fui="button" data-appearance="ghost">Reset</button>
+      <button type="submit" data-fui="button">Save recipe</button>
+    </div>
+  </div>
+</form>
+<script type="module">
+  const form = document.getElementById('pour-over');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const { coffee, water } = Object.fromEntries(new FormData(form));
+    form.querySelector('[role="status"]').textContent = `Saved: ${coffee} g to ${water} g.`;
+  });
+</script>

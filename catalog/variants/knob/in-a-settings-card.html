@@ -1,0 +1,13 @@
+<div data-layout="panel" data-fui="card" style="inline-size: 22rem; max-inline-size: 100%">
+  <div data-part="body" data-fui="stack" style="gap: var(--fui-space-8)">
+    <div>
+      <h3 data-part="title">Reading goal</h3>
+      <p data-part="description">We remind you in the evening when there is some left.</p>
+    </div>
+    <div data-fui="knob" data-unit=" min" style="justify-self: center">
+      <label for="reading-goal">Every day</label>
+      <output for="reading-goal" aria-live="off">45 min</output>
+      <input id="reading-goal" type="range" name="minutes" min="0" max="120" step="5" value="45" />
+    </div>
+  </div>
+</div>

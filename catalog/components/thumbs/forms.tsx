@@ -10,6 +10,7 @@ import {
   FormField,
   Icon,
   Input,
+  Knob,
   NumberInput,
   OtpInput,
   PasswordInput,
@@ -151,6 +152,7 @@ export const forms = {
       />
     </form>
   ),
+  knob: <Knob label="Brightness" unit="%" defaultValue={64} />,
   slider: <Slider label="Image quality" unit="%" defaultValue={70} />,
   'number-input': (
     <FormField label="Copies">

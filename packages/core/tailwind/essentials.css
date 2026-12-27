@@ -16,6 +16,27 @@
   inherits: true;
   initial-value: 0px;
 }
+/* Where the needle of a knob goes, what is left of its way, and how the thing is now. */
+@property --_knob-set {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --_knob-lag {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --_knob-now {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --_knob-at {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
 
 @layer fui.components {
   [data-fui='brand'] {
@@ -2218,6 +2239,319 @@
           inline-size: 0.25rem;
           @apply block-px;
         }
+      }
+    }
+  }
+
+  /*
+    A dial around a native range. The text stands in it as the page has it, so nothing jumps when the
+    script draws the ring. Lengths on the ring are counted in marks, and one mark has a piece of
+    length 1. See knob.ts.
+  */
+  [data-fui='knob'] {
+    --_knob-sweep: clamp(60, var(--fui-knob-sweep, 270), 340);
+    --_knob-accent: var(--fui-knob-needle, var(--_field-tone, var(--fui-accent)));
+    --_knob-ink: var(--fui-knob-mark, var(--fui-text));
+    --_knob-rest: var(--fui-knob-mark-off, color-mix(in srgb, var(--_knob-ink) 20%, transparent));
+    /* An open ring leaves what is below it to the page. */
+    --_knob-tall: calc(0.51 - 0.48 * cos(var(--_knob-sweep) * 0.5deg));
+    position: relative;
+    @apply grid justify-items-center content-start box-border;
+    /* Not min(100%, …), because a parent that is as wide as its content would then be empty. */
+    inline-size: var(--fui-knob-size, var(--_knob-size, 13rem));
+    min-inline-size: 0;
+    @apply max-inline-full;
+    aspect-ratio: 1 / max(0.72, var(--_knob-tall));
+    container-type: inline-size;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    @apply text-fui-text;
+    font: var(--fui-type-sm) / 1.25rem sans-serif;
+    @apply font-fui;
+    > output {
+      /* As large as it can be, and no wider than the ring leaves room for. */
+      --_type: var(--fui-knob-font-size, min(23cqi, var(--_knob-room, 58cqi) / var(--_wide, 2.5)));
+      @apply block;
+      margin-block-start: calc(44.5cqi - 0.5 * var(--_type));
+      font-size: var(--_type);
+      font-weight: var(--fui-knob-weight, 300);
+      line-height: 1;
+      /* Digits that roll stand alone, and large ones need a little air. */
+      letter-spacing: 0.015em;
+      font-kerning: none;
+      white-space: nowrap;
+    }
+    /* The sign hangs, so the figures stand in the middle. */
+    &[data-unit='°'] > output {
+      transform: translateX(0.17em);
+    }
+    &[data-unit] > output {
+      &::highlight(fui-quiet) {
+        color: var(--fui-faint);
+      }
+      > [data-part='roll'] > [data-at='t'] {
+        color: var(--fui-faint);
+      }
+    }
+    > :is(label, [data-part='line']) {
+      order: 1;
+      max-inline-size: 60cqi;
+      margin: 3cqi 0 0;
+      @apply overflow-hidden text-center text-fui-muted text-ellipsis whitespace-nowrap;
+    }
+    > input {
+      order: 2;
+      inline-size: 60cqi;
+      margin-block-start: var(--fui-space-2);
+      accent-color: var(--_knob-accent);
+      /* More is always clockwise. */
+      direction: ltr;
+    }
+    /* There is room for one of the two. In a small dial it is the short one. */
+    > [data-part='note'] {
+      @apply absolute inline-px block-px overflow-hidden whitespace-nowrap;
+      margin: 0;
+      clip-path: inset(50%);
+    }
+    &:has(> [data-part='line']) > label {
+      @container (inline-size >= 11rem) {
+        @apply absolute inline-px block-px;
+        margin: 0;
+        clip-path: inset(50%);
+      }
+    }
+    > [data-part='line'] {
+      @container (inline-size < 11rem) {
+        @apply absolute inline-px block-px;
+        margin: 0;
+        clip-path: inset(50%);
+      }
+    }
+    /* The range stays there for forms, keys and screen readers. */
+    &[data-ready] > input {
+      @apply absolute inline-full block-full;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      @apply pointer-events-none;
+    }
+    @media not (scripting: none) {
+      &:not([data-ready]) > input {
+        opacity: 0;
+      }
+    }
+  }
+  [data-fui='knob'][data-size='sm'] {
+    --_knob-size: 7.5rem;
+  }
+  [data-fui='knob'][data-size='lg'] {
+    --_knob-size: 19rem;
+  }
+  [data-fui='knob'][data-now] > output {
+    --_knob-room: 55cqi;
+    @container (inline-size < 17rem) {
+      --_knob-room: 42cqi;
+    }
+  }
+  /* A small one has its name in the opening of the ring. */
+  [data-fui='knob'][data-size='sm'] {
+    > output {
+      margin-block-start: calc(48.5cqi - 0.5 * var(--_type));
+    }
+    > :is(label, [data-part='line']) {
+      font-size: var(--fui-type-xs);
+      line-height: 1rem;
+    }
+  }
+
+  /* 44 pixels of ring to touch, cut out by the script. What lies inside it scrolls the page. */
+  [data-fui='knob'] > [data-part='ring'] {
+    @apply absolute aspect-square cursor-grab touch-none select-none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    inset: -0.375rem -0.375rem auto;
+  }
+  [data-fui='knob'] > [data-part='dial'] {
+    @apply absolute pointer-events-none overflow-visible;
+    inset: 0 0 auto;
+    inline-size: 100%;
+    /* The script draws again when this changes, so also for another opening. */
+    block-size: calc(100cqi * var(--_knob-tall));
+    fill: none;
+    /* The script reads these: a short way, a long one, and a fade. */
+    transition-property: none;
+    transition-duration:
+      var(--fui-duration-slow), var(--fui-duration-settle), var(--fui-duration-fade);
+    [data-part='hand'] {
+      /* Where the needle goes, and what is left of the way. */
+      --_knob-at: calc(var(--_knob-set) + var(--_knob-lag));
+      /* The ring is whole up to `low` and from `high` on. In between is the air of the needle. */
+      --_low: calc(var(--_knob-at) - var(--_air) + var(--_past));
+      --_high: calc(var(--_knob-at) + var(--_air) + var(--_past));
+      /* It is lit from here on, or up to here where the needle stands before it. */
+      --_start: calc(var(--_knob-now) + var(--_past));
+      --_end: var(--_start);
+      --_lit: max(0, var(--_low) - var(--_start), var(--_end) - var(--_high));
+      transition: --_knob-now var(--fui-duration-settle) var(--fui-ease-settle);
+    }
+    [data-part='rail'],
+    [data-part='way'] {
+      stroke: var(--_knob-ink);
+      stroke-width: calc(var(--_long) * 3.4);
+    }
+    [data-part='rail'] {
+      --_to: max(0, var(--_low));
+      stroke: var(--_knob-rest);
+      stroke-dasharray: calc(var(--_to) * 1px) calc((var(--_high) - var(--_to)) * 1px) 9999px;
+    }
+    [data-part='way'] {
+      stroke-dasharray: calc(var(--_lit) * 1px) 9999px;
+      stroke-dashoffset: calc(min(var(--_start), var(--_high)) * -1px);
+    }
+    /* The marks are a stencil before the two arcs. So two dashes change, and not eighty marks. */
+    [data-part='mark'] {
+      stroke: #fff;
+      stroke-width: calc(1.25px + var(--_grow, 0) * 0.5px);
+      transform: rotate(var(--_turn)) translateY(calc(-1 * var(--_inner)))
+        scaleY(calc(1 + var(--_grow, 0) * 0.95));
+      transition: var(--fui-duration-settle) var(--fui-ease-spring);
+      transition-property: transform, stroke-width;
+    }
+    [data-part='needle'] {
+      transform: rotate(calc((var(--_knob-at) * var(--_each) - var(--_knob-sweep) / 2) * 1deg))
+        translateY(calc(-1 * var(--_middle)));
+    }
+    [data-part='grip'] {
+      fill: var(--_knob-accent);
+      transition: transform var(--fui-duration-slow) var(--fui-ease-spring);
+    }
+    [data-part='focus'] {
+      stroke: var(--fui-focus);
+      stroke-width: var(--fui-ring-width);
+      @apply invisible;
+    }
+    [data-part='here'] {
+      fill: var(--fui-muted);
+    }
+  }
+  /* Only whole marks are lit, or one beside the needle would be a sliver. */
+  @supports (width: round(1px, 1px)) {
+    [data-fui='knob']:not([data-face='line']) > [data-part='dial'] > [data-part='hand'] {
+      --_low: calc(round(down, var(--_knob-at) - var(--_air), 1) + 1);
+      --_high: round(up, var(--_knob-at) + var(--_air), 1);
+      --_start: round(up, var(--_knob-now), 1);
+      --_end: calc(round(down, var(--_knob-now), 1) + 1);
+    }
+  }
+  [data-fui='knob']:has(> [data-part='ring']:hover, > [data-part='ring']:active)
+    [data-part='mark'] {
+    transition-duration: var(--fui-duration-fast);
+    transition-timing-function: var(--fui-ease);
+  }
+
+  /* How it is now: a dot inside the ring, with its figure until the needle stands on it. */
+  [data-fui='knob'] {
+    [data-part='here'],
+    > [data-part='now'] {
+      --_turn: calc((var(--_knob-now) * var(--_each) - var(--_knob-sweep) / 2) * 1deg);
+      transform: rotate(var(--_turn)) translateY(calc(1.09 * var(--_long) - var(--_inner)));
+    }
+    &:not([data-now]) :is([data-part='here'], [data-part='now']) {
+      @apply hidden;
+    }
+    [data-part='here'] {
+      @container (inline-size < 11rem) {
+        @apply hidden;
+      }
+    }
+    > [data-part='now'] {
+      @apply absolute pointer-events-none text-fui-muted;
+      left: 50%;
+      top: 50cqi;
+      font: var(--fui-weight-medium) var(--fui-type-2xs) / 1 sans-serif;
+      font-family: var(--fui-font-numeric);
+      /* Its edge, and not its middle, stands off the dot, on whatever side that is. */
+      transform: translate(-50%, -50%) rotate(var(--_turn))
+        translateY(calc(1.25 * var(--_long) + 0.3em - var(--_inner)))
+        rotate(calc(-1 * var(--_turn)))
+        translate(calc(sin(var(--_turn)) * -50%), calc(cos(var(--_turn)) * 50%));
+      transition:
+        --_knob-now var(--fui-duration-settle) var(--fui-ease-settle),
+        opacity var(--fui-duration-fade) var(--fui-ease);
+    }
+    > [data-part='now'] {
+      /* Beside the words there is no room for it, and none at all in a small one. */
+      @container (inline-size < 17rem) {
+        --_side: calc(var(--_knob-now) * var(--_each) - var(--_knob-sweep) / 2);
+        opacity: calc((100 - max(var(--_side), -1 * var(--_side))) / 8);
+      }
+      @container (inline-size < 11rem) {
+        opacity: 0;
+      }
+    }
+    &:is([data-state='same'], [data-state='off']) > [data-part='now'] {
+      opacity: 0;
+    }
+    &[data-instant] :is([data-part='hand'], [data-part='now']) {
+      @apply transition-none;
+    }
+  }
+
+  [data-fui='knob'][data-face='dots'] [data-part='mark'] {
+    fill: #fff;
+    stroke: none;
+    transform: rotate(var(--_turn)) translateY(calc(-1 * var(--_middle)))
+      scale(calc(1 + var(--_grow, 0) * 0.9));
+  }
+  /* Open on both sides of the needle, like the track of a slider. */
+  [data-fui='knob'][data-face='line'] :is([data-part='rail'], [data-part='way']) {
+    stroke-width: 2.75px;
+    stroke-linecap: round;
+  }
+
+  [data-fui='knob'][data-held] {
+    > [data-part='ring'] {
+      @apply cursor-grabbing;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      [data-part='grip'] {
+        transform: scale(1.1, 1.18);
+      }
+    }
+  }
+  [data-fui='knob']:not([data-pressed]):has(> input:focus-visible) [data-part='focus'] {
+    @apply visible;
+  }
+  [data-fui='knob']:has(> input:disabled) {
+    --_knob-accent: var(--fui-muted);
+    --_knob-ink: var(--fui-faint);
+    > output {
+      @apply text-fui-muted;
+    }
+    > [data-part='ring'] {
+      @apply cursor-not-allowed touch-auto;
+    }
+  }
+  @media (prefers-contrast: more) {
+    [data-fui='knob'] {
+      --_knob-rest: color-mix(in srgb, var(--_knob-ink) 55%, transparent);
+    }
+  }
+  @media (forced-colors: active) {
+    [data-fui='knob'] {
+      --_knob-ink: CanvasText;
+      --_knob-rest: GrayText;
+      --_knob-accent: CanvasText;
+      [data-part='here'] {
+        fill: CanvasText;
+      }
+      [data-part='focus'] {
+        stroke: Highlight;
+      }
+      &:has(> input:disabled) {
+        --_knob-ink: GrayText;
+        --_knob-accent: GrayText;
       }
     }
   }

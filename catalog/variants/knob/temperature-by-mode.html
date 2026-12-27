@@ -1,0 +1,43 @@
+<div data-fui="stack" id="climate" style="justify-items: center; gap: var(--fui-space-6)">
+  <div data-fui="knob" data-size="lg" data-face="dots" data-unit="°" data-now="20">
+    <label for="climate-goal">Living room</label>
+    <output for="climate-goal" aria-live="off">21.0°</output>
+    <input id="climate-goal" type="range" min="15" max="27" step="0.5" value="21" />
+    <p
+      data-part="line"
+      data-above="Heating to {value}"
+      data-same="Holding {value}"
+      data-below="Cooling to {value}"
+      data-off="Off, {now} inside"
+    >
+      Heating to 21°
+    </p>
+  </div>
+  <fieldset data-fui="segmented">
+    <legend data-part="sr-label">Mode</legend>
+    <div data-part="track">
+      <label>
+        <input type="radio" name="climate-mode" value="off" />
+        <span>Off</span>
+      </label>
+      <label>
+        <input type="radio" name="climate-mode" value="17.5" />
+        <span>Eco</span>
+      </label>
+      <label>
+        <input type="radio" name="climate-mode" value="21" checked />
+        <span>Comfort</span>
+      </label>
+    </div>
+  </fieldset>
+</div>
+<script type="module">
+  const example = document.getElementById('climate');
+  const goal = document.getElementById('climate-goal');
+  example.querySelector('fieldset').addEventListener('change', ({ target }) => {
+    goal.disabled = target.value === 'off';
+    if (goal.disabled) return;
+    goal.value = target.value;
+    goal.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+</script>

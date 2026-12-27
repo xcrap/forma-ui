@@ -344,3 +344,39 @@ export function roll(element: HTMLElement, text: string, options: RollOptions = 
   }
   return stop;
 }
+
+// A highlight, so the text stays one for whoever reads or copies it.
+const highlights = globalThis.CSS?.highlights;
+const quiet = highlights && new Highlight();
+// Where the system has its own colors, every highlight looks like selected text.
+const forced = highlights && matchMedia('(forced-colors: active)');
+const name = () =>
+  forced.matches ? highlights.delete('fui-quiet') : highlights.set('fui-quiet', quiet);
+if (highlights) {
+  name();
+  forced.addEventListener('change', name);
+}
+
+/**
+ * Lets some parts of a rolling text step back, such as its currency or its unit. `kinds` finds them
+ * by the names that partsOf() gives. Call what comes back again after each change of the text, and
+ * with `false` to end it.
+ */
+export function quietParts(element: HTMLElement, kinds: RegExp) {
+  let ranges: Range[] = [];
+  return (isOn: boolean) => {
+    for (const range of ranges.splice(0)) quiet.delete(range);
+    const node = element.firstChild as Text;
+    // On its way the stage shows them. When that has left, this is asked again.
+    if (!quiet || !isOn || 'rolling' in element.dataset) return;
+    if (!node || node.data !== element.textContent) return;
+    for (const { key, text, at } of partsOf(node.data, localeOf(element))) {
+      if (!kinds.test(key)) continue;
+      const range = element.ownerDocument.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + text.length);
+      quiet.add(range);
+      ranges.push(range);
+    }
+  };
+}

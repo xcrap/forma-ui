@@ -23,6 +23,7 @@ const behaviors = [
   ['[data-fui="hold-button"]', guardHold] as const,
   onDemand('[data-fui="hold-button"]', () => import('./on-demand/hold-button.js')),
   onDemand('[data-fui="kanban"]', () => import('./on-demand/kanban.js')),
+  onDemand('[data-fui="knob"]', () => import('./on-demand/knob.js')),
   onDemand(
     '[data-fui="rolling-number"], [data-fui="rolling-text"]',
     () => import('./on-demand/rolling-number.js'),
