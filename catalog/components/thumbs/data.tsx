@@ -17,8 +17,11 @@ import {
   Kbd,
   Meter,
   Profile,
+  RollingNumber,
+  RollingText,
   Stat,
   Table,
+  Text,
   Timeline,
   TimelineItem,
   Tree,
@@ -63,6 +66,19 @@ export const data = {
       trend={[31, 32, 34, 35, 35, 37, 40, 42, 45, 48]}
       layout="split"
     />
+  ),
+  'rolling-number': (
+    <div>
+      <RollingNumber
+        size="md"
+        emphasis="whole"
+        value={1023.7}
+        format={{ style: 'currency', currency: 'EUR' }}
+      />
+      <Text size="sm" tone="muted">
+        <RollingText>€37.20 received</RollingText>
+      </Text>
+    </div>
   ),
   meter: (
     <Meter variant="ring" label="Pages sold" value={27} max={36} valueText="75%" help="27 of 36" />

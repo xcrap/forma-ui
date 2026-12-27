@@ -1,4 +1,4 @@
-import { CalendarDays, ChartNoAxesColumn, Gauge, ListTree } from 'lucide-react';
+import { CalendarDays, ChartNoAxesColumn, Gauge, Hash, ListTree } from 'lucide-react';
 import type { ComponentDoc } from './types';
 
 export const insights = [
@@ -93,6 +93,97 @@ export const insights = [
         react: 'appearance',
         detail:
           'A stat stands on the page without a box. Outline gives one a sheet of its own, and framed puts one frame around a group, with lines between the stats.',
+      },
+    ],
+  },
+  {
+    id: 'rolling-number',
+    name: 'Rolling number',
+    category: 'Data display',
+    icon: Hash,
+    description: 'Let the digits of a number roll to its next value, or a line to its next text.',
+    api: [
+      {
+        html: '<data data-fui="rolling-number" value>',
+        react: 'value',
+        detail:
+          'The number. When it changes, only the digits that differ roll: up when it grows and down when it falls. In HTML set the value from a script and the text follows, or write the text yourself. On any other element than <data> there is no value, and the text is all it takes.',
+      },
+      {
+        html: 'data-currency, data-style, data-unit, data-notation, data-digits, data-sign',
+        react: 'format',
+        detail:
+          'How the number is written. React takes the options of Intl.NumberFormat. In HTML name a currency such as EUR, a style such as percent, a unit such as kilogram, compact as the notation, the number of decimals, and always or exceptZero for the sign.',
+      },
+      {
+        html: 'lang, data-locale',
+        react: 'locale',
+        detail:
+          'The language of the number. It comes from the closest lang of the page, unless you name one.',
+      },
+      {
+        html: '<time data-fui="rolling-number" datetime>',
+        react: 'children, dateTime',
+        detail:
+          'A text of your own, such as a time or a score, in place of a value. Write the next one into the element. Digits belong together by their place, counted from the end.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail:
+          'Choose sm, md or lg. Without a size it is as large as the text around it, as in a sentence, a button or a Stat.',
+      },
+      {
+        html: 'data-emphasis="whole"',
+        react: 'emphasis',
+        detail:
+          'The whole part leads, and the currency, the decimals and the unit step back. It stays one text, so it is read and copied whole.',
+      },
+      {
+        html: 'data-tabular',
+        react: 'tabular',
+        detail:
+          'All digits get one width, so nothing beside them moves. For a number that changes all the time, or numbers in a column.',
+      },
+      {
+        html: 'data-direction',
+        react: 'direction',
+        detail:
+          'Choose up or down for every change, as for time that is left. Without it the value decides.',
+      },
+      {
+        html: 'data-motion="fade"',
+        react: 'motion',
+        detail:
+          'Changes in place, where movement would be too much. Whoever asks the system for less motion always gets this.',
+      },
+      {
+        html: '<span data-fui="rolling-text">',
+        react: '<RollingText direction motion>',
+        detail:
+          'A line that rolls to its next text as a whole, such as a status or the label of a button. It stays on one line, and dots end one that is too long.',
+      },
+      {
+        html: 'role="status" around it',
+        react: 'role="status" around it',
+        detail:
+          'A screen reader reads the text as it is, never a digit at a time, and says nothing when it changes. Put a status around a value that somebody waits for, and not around one that changes all the time.',
+      },
+      {
+        html: 'A key, or a number out of view',
+        react: 'A key, or a number out of view',
+        detail:
+          'The next text is there at once after a key, when the number is not on the screen, and with forced colors. Many changes in a row are one movement, which turns round when the value does.',
+      },
+      {
+        html: '--fui-rolling-number-duration',
+        react: 'style',
+        detail: 'How long a digit is on its way: 240 ms, and 360 ms in the two large sizes.',
+      },
+      {
+        html: '--fui-rolling-text-duration',
+        react: 'style',
+        detail: 'How long the line is on its way, 240 ms by itself.',
       },
     ],
   },

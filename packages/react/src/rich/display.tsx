@@ -6,7 +6,6 @@ import {
   useMemo,
   useReducer,
   useRef,
-  useState,
   type ComponentPropsWithRef,
   type CSSProperties,
   type ReactNode,
@@ -14,7 +13,7 @@ import {
 import { styleOptions } from '../essentials/options.js';
 import { join, type PartProps, type Parts } from '../parts.js';
 import { Button, type ComponentSize, type Tone } from '../primitives.js';
-import { useBehavior } from '../use-behavior.js';
+import { useBehavior, usePageLanguage } from '../use-behavior.js';
 import { useWords } from '../words.js';
 
 export interface CarouselSlide {
@@ -336,18 +335,7 @@ export function Chart({
     event: 'fui:point-change',
     onEvent: ({ detail: { index } }) => onPointChange?.(data[index], index),
   });
-  // The page is asked for its language once it is there, so the server can write the same text.
-  const own = locale?.replaceAll('_', '-');
-  const [page, setPage] = useState<string | undefined>('en');
-  useEffect(() => {
-    const tag = root.current?.closest<HTMLElement>('[lang]')?.lang.replaceAll('_', '-');
-    try {
-      setPage(Intl.getCanonicalLocales(tag)[0]);
-    } catch {
-      setPage(undefined);
-    }
-  }, [root]);
-  const language = own ?? page;
+  const language = usePageLanguage(root, locale);
   const numbers = useMemo(() => new Intl.NumberFormat(language, format), [language, format]);
   const stated = (value: number | null | undefined) => ({
     'data-value': value ?? undefined,

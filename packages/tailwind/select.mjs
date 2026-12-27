@@ -39,6 +39,8 @@ export const groups = {
   ],
   $tips: ['tooltip', 'hold-button', 'input-group', 'composer', 'segmented', 'editor', 'sidebar'],
   $menus: ['dropdown', 'context'],
+  // Whatever rolls its text to the next one, with roll.ts.
+  $rolls: ['rolling-number', 'rolling-text'],
   $steps: ['table', 'resizable'],
   $uploads: ['composer', 'file-upload'],
   $surfaces: ['popover', 'hover-card', 'context', 'composer'],
@@ -47,6 +49,7 @@ const owners = new Map(
   Object.entries({
     submenu: '$menus',
     'direction-icon': '$directions',
+    roll: '$rolls',
     steps: '$steps',
     'count-words': 'field',
     reveal: 'password-input',
@@ -64,6 +67,7 @@ export function requiredComponent(node) {
   if (node.attribute === 'data-chart-value') return 'chart';
   if (node.attribute === 'data-file-list') return 'file-picker';
   if (node.attribute === 'data-clear-files') return 'composer';
+  if (node.attribute === 'data-rolling') return '$rolls';
   if (node.attribute === 'data-hide-below') return 'table';
   if (node.attribute === 'data-sticky') return 'table';
   if (node.attribute === 'data-tick') return '$copy';

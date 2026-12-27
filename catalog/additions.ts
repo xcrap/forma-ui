@@ -6,6 +6,7 @@ export const added: Partial<Record<EntryId, `${number}-${number}-${number}`>> = 
   'hold-button': '2026-12-27',
   link: '2026-12-26',
   'page-header': '2026-12-26',
+  'rolling-number': '2026-12-27',
   'tags-input': '2026-12-26',
 };
 

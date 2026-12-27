@@ -262,6 +262,7 @@ const interactive = new Set([
   'progress',
   'meter',
   'autocomplete',
+  'rolling-number',
   'tags-input',
   'otp-input',
   'pillbox',
@@ -282,6 +283,37 @@ async function probe(root, live, family, group, value) {
     // The bar is a part of the browser's own, and the browser does not tell how that looks.
     const bar = root.locator('progress, [data-fui="meter"]').first();
     return hash((await bar.screenshot({ animations: 'disabled' })).toString('base64'));
+  }
+  if (family === 'rolling-number') {
+    const number = root.locator('[data-fui="rolling-number"]');
+    // The currency is only painted lighter, and the rest shows when the value changes.
+    if (group === 'Emphasis')
+      return hash((await number.screenshot({ animations: 'disabled' })).toString('base64'));
+    if (group !== 'Direction' && group !== 'Motion') return null;
+    const page = number.page();
+    await expect(number).toHaveAttribute('data-mounted', '');
+    await number.scrollIntoViewIfNeeded();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const ways = await number.evaluate(async (node) => {
+      const { value } = node;
+      const seen = [];
+      for (const next of [value * 2, value / 2, value]) {
+        node.value = next;
+        await new Promise((done) => setTimeout(done));
+        const moves = node.getAnimations({ subtree: true });
+        const turns = moves.flatMap(({ effect }) => {
+          const ends = effect
+            .getKeyframes()
+            .map(({ transform }) => transform?.match(/Y\((.*)px/)?.[1]);
+          return ends[0] && effect.getTiming().duration ? Math.sign(ends[1] - ends[0]) : [];
+        });
+        seen.push([...new Set(turns)]);
+        for (const move of moves) move.finish();
+      }
+      return seen;
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    return ways;
   }
   if (family === 'autocomplete') {
     const input = root.getByRole('combobox');

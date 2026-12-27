@@ -624,6 +624,12 @@ export const scenes = {
       trend={[3, 5, 4]}
     />
   ),
+  'rolling-number': (own) => (
+    <p>
+      <F.RollingNumber {...own} value={1204.5} format={{ style: 'currency', currency: 'EUR' }} />
+      <F.RollingText>~Counted daily</F.RollingText>
+    </p>
+  ),
   meter: (own) => (
     <F.Meter {...own} label="~Space" value={40} max={100} valueText="~40 GB" help="~Of 100" />
   ),

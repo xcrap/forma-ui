@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { BehaviorList } from 'formafui/behaviors';
 import { enhanceHydrated } from 'formafui/hydrated';
 import { useLanguage } from './language.js';
@@ -23,6 +23,24 @@ export function useSpoken() {
   const [spoken, speak] = useState(language);
   useEffect(() => speak(language), [language]);
   return spoken;
+}
+
+/**
+ * The language to write numbers in: its own, or that of the page. The page is asked once it is
+ * there, so the server can write the same text: in the language of `<Words>`, or else in English.
+ */
+export function usePageLanguage(root: RefObject<HTMLElement | null>, own?: string) {
+  const spoken = useSpoken();
+  const [page, setPage] = useState<string | undefined>(spoken.lang ?? 'en');
+  // Before the page is painted, so nobody sees it in the other language first.
+  useLayoutEffect(() => {
+    setPage(root.current?.closest<HTMLElement>('[lang]')?.lang);
+  }, [root, spoken]);
+  try {
+    return Intl.getCanonicalLocales((own ?? page)?.replaceAll('_', '-'))[0];
+  } catch {
+    return undefined;
+  }
 }
 
 /** Attach a component's own behaviors to its root. Pass a list from `formafui/behaviors`. */

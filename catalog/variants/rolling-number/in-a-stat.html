@@ -1,0 +1,60 @@
+<div data-fui="stack" id="shop-figures" style="--fui-stack-gap: 1.5rem">
+  <fieldset data-fui="segmented" data-size="sm">
+    <legend data-part="sr-label">Period</legend>
+    <div data-part="track">
+      <label>
+        <input type="radio" name="shop-period" value="today" checked />
+        <span>Today</span>
+      </label>
+      <label>
+        <input type="radio" name="shop-period" value="week" />
+        <span>Week</span>
+      </label>
+      <label>
+        <input type="radio" name="shop-period" value="month" />
+        <span>Month</span>
+      </label>
+    </div>
+  </fieldset>
+  <div data-fui="stat-group" data-columns="3" role="group" aria-label="The shop">
+    <dl data-fui="stat">
+      <dt>Sales</dt>
+      <dd data-part="value">
+        <bdi>
+          <data data-fui="rolling-number" data-currency="EUR" data-digits="0" value="987">
+            €987
+          </data>
+        </bdi>
+      </dd>
+      <dd data-part="help">Without tax</dd>
+    </dl>
+    <dl data-fui="stat">
+      <dt>Orders</dt>
+      <dd data-part="value">
+        <bdi><data data-fui="rolling-number" value="24">24</data></bdi>
+      </dd>
+      <dd data-part="help">Paid ones only</dd>
+    </dl>
+    <dl data-fui="stat">
+      <dt>Sent the same day</dt>
+      <dd data-part="value">
+        <bdi>
+          <data data-fui="rolling-number" data-style="percent" value="0.93">93%</data>
+        </bdi>
+      </dd>
+      <dd data-part="help">Ordered before noon</dd>
+    </dl>
+  </div>
+</div>
+<script type="module">
+  const example = document.getElementById('shop-figures');
+  const figures = example.querySelectorAll('data');
+  const periods = {
+    today: [987, 24, 0.93],
+    week: [6480, 96, 0.88],
+    month: [24210, 371, 0.91],
+  };
+  example.addEventListener('change', ({ target }) => {
+    periods[target.value].forEach((value, index) => (figures[index].value = value));
+  });
+</script>

@@ -465,6 +465,151 @@
   }
 
   /*
+    What roll.ts lays over a text on its way to the next one: a column for each digit, and in it a
+    reel that turns. It holds no text of its own, and at rest nothing of it is left.
+  */
+  [data-rolling]:has(> [data-part='roll']) {
+    position: relative;
+    white-space: nowrap;
+    /* The text stays, for selecting and for screen readers. Only its ink waits. */
+    -webkit-text-fill-color: transparent;
+    @media print {
+      -webkit-text-fill-color: currentcolor;
+    }
+  }
+  [data-part='roll'] {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    block-size: 1lh;
+    unicode-bidi: inherit;
+    pointer-events: none;
+    @apply select-none;
+    text-fit: none;
+    -webkit-text-fill-color: currentcolor;
+    /* Nothing here has a transition. The script reads the times: a move, a fade, a farewell. */
+    transition-property: none;
+    transition-duration:
+      var(--_roll, var(--fui-duration-slow)), var(--fui-duration-fade), var(--fui-duration-exit);
+    @media print {
+      display: none;
+    }
+    > [data-part='lane'] {
+      position: absolute;
+      inset-inline: 0;
+      visibility: hidden;
+      unicode-bidi: inherit;
+    }
+    > [data-at] {
+      position: absolute;
+      inset-block: 0;
+      unicode-bidi: inherit;
+    }
+    /* The window that a digit is seen through, with soft edges and room for what hangs over. */
+    > [data-rolls] {
+      --_over: 0.4em;
+      --_under: 0.42em;
+      box-sizing: content-box;
+      margin: -0.4em -0.5em;
+      padding: 0.4em 0.5em;
+      overflow: clip;
+      mask: linear-gradient(
+        transparent calc(50% - var(--_over) - 0.16em),
+        #000 calc(50% - var(--_over)) calc(50% + var(--_under)),
+        transparent calc(50% + var(--_under) + 0.16em)
+      );
+    }
+    /* Words reach further up and down than digits do. */
+    > [data-rolls][data-at='w'] {
+      --_over: 0.6em;
+      --_under: 0.66em;
+    }
+    > [data-at] > span {
+      @apply block relative block-full;
+      unicode-bidi: inherit;
+    }
+    > [data-at] > span > span {
+      position: absolute;
+      inset-inline: 0;
+      unicode-bidi: inherit;
+      &::before {
+        content: attr(data-text);
+      }
+    }
+    > [data-at='w'] > span > span {
+      overflow-x: clip;
+      text-overflow: ellipsis;
+    }
+  }
+
+  /* Rolling number, and the line that rolls to its next text. Both look like the text around them. */
+  :where([data-fui='rolling-number'], span[data-fui='rolling-text']) {
+    @apply inline-block max-inline-full;
+  }
+  :is([data-fui='rolling-number'], [data-fui='rolling-text']) {
+    white-space: nowrap;
+  }
+  [data-fui='rolling-number'] {
+    --_roll: var(--fui-rolling-number-duration);
+    color: var(--fui-rolling-number-text, inherit);
+    /* A digit on its way stands alone, so it could not keep a distance made for its neighbor. */
+    font-kerning: none;
+    /* The sign and the currency stand where the language of the number wants them. */
+    unicode-bidi: plaintext;
+  }
+  /* Otherwise a digit is as wide as it is drawn, like in the text around it. */
+  [data-fui='rolling-number'][data-tabular] {
+    @apply font-fui-numeric;
+    font-variant-numeric: tabular-nums;
+  }
+  [data-fui='rolling-number'][data-size] {
+    --_roll: var(--fui-rolling-number-duration, var(--fui-duration-settle));
+    /* Text that somebody made larger still fits on a phone. */
+    font-size: var(--fui-rolling-number-font-size, min(var(--_figure), 20 * var(--_vw, 1vw)));
+    font-weight: var(--fui-rolling-number-weight, 300);
+    /* A whole pixel, or what stands below would start on a half one. */
+    line-height: 1.2;
+    line-height: round(1.2em, 1px);
+    /* The font sets large text tight by itself, which is too tight for a 1 beside a 1. */
+    letter-spacing: 0.02em;
+    /* A longer amount gets smaller, where the browser can do that. */
+    text-fit: shrink per-line-all 50%;
+  }
+  [data-fui='rolling-number'][data-size='sm'] {
+    --_roll: var(--fui-rolling-number-duration);
+    --_figure: var(--fui-type-xl);
+    font-weight: var(--fui-rolling-number-weight, var(--fui-weight-regular));
+  }
+  [data-fui='rolling-number'][data-size='md'] {
+    --_figure: calc(2.5rem * var(--fui-type-scale));
+  }
+  [data-fui='rolling-number'][data-size='lg'] {
+    --_figure: calc(clamp(3.5rem, 1.5rem + 7 * var(--_vw, 1vw), 5.5rem) * var(--fui-type-scale));
+    letter-spacing: 0;
+  }
+  /* A highlight, so the amount stays one text for whoever reads or copies it. */
+  [data-fui='rolling-number'][data-emphasis='whole']::highlight(fui-quiet) {
+    color: var(--fui-rolling-number-quiet-text, var(--fui-faint));
+  }
+  [data-fui='rolling-number'][data-emphasis='whole']
+    > [data-part='roll']
+    > :is([data-at='h'], [data-at='p'], [data-at='f'], [data-at='t']) {
+    color: var(--fui-rolling-number-quiet-text, var(--fui-faint));
+  }
+  [data-fui='rolling-text'] {
+    --_roll: var(--fui-rolling-text-duration);
+    overflow-x: clip;
+    text-overflow: ellipsis;
+    /* A label is as wide as its next text at once, and a longer one before it still has to leave. */
+    &:is(span)[data-rolling] {
+      overflow-x: visible;
+    }
+  }
+  :is([data-fui='rolling-number'], [data-fui='rolling-text'])[data-motion='fade'] {
+    --_roll: 0s;
+  }
+
+  /*
     Meter. The native element carries the amount, the range and its thresholds, and browsers
     color the bar by them. One selector per engine: an unknown one would drop the whole rule.
   */

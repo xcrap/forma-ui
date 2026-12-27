@@ -1,0 +1,30 @@
+<div data-fui="stack" id="next-ferry">
+  <div>
+    <p data-fui="text" data-size="sm" data-tone="muted">Next ferry</p>
+    <time data-fui="rolling-number" data-size="md" datetime="08:45">08:45</time>
+  </div>
+  <fieldset data-fui="segmented">
+    <legend data-part="sr-label">Harbor</legend>
+    <div data-part="track">
+      <label>
+        <input type="radio" name="harbor" value="08:45" checked />
+        <span>Horta</span>
+      </label>
+      <label>
+        <input type="radio" name="harbor" value="09:30" />
+        <span>Madalena</span>
+      </label>
+      <label>
+        <input type="radio" name="harbor" value="17:45" />
+        <span>Velas</span>
+      </label>
+    </div>
+  </fieldset>
+</div>
+<script type="module">
+  const example = document.getElementById('next-ferry');
+  const time = example.querySelector('time');
+  example.addEventListener('change', ({ target }) => {
+    time.textContent = time.dateTime = target.value;
+  });
+</script>

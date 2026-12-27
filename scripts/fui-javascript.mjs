@@ -167,6 +167,7 @@ export async function javascript() {
   for (const name of ['settings-row', 'radio-group', 'checkbox-group'])
     entries[name] = entries.field;
   entries['table-scroll'] = entries.table;
+  entries['rolling-text'] = entries['rolling-number'];
   const start = id('enhanceWith.js');
   for (const key of [
     start,

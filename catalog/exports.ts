@@ -18,6 +18,7 @@ const exportNames: Partial<Record<EntryId, readonly string[]>> = {
   kbd: ['Kbd', 'KbdList', 'KbdItem'],
   radio: ['RadioGroup', 'Radio'],
   rating: ['Rating', 'RatingValue'],
+  'rolling-number': ['RollingNumber', 'RollingText'],
   select: ['Select', 'SelectMenu'],
   sidebar: ['Sidebar', 'SidebarTrigger'],
   stat: ['Stat', 'StatGroup'],

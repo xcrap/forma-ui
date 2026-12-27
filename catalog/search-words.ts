@@ -92,6 +92,8 @@ export const searchWords: Partial<
   radio: 'button radiobutton option single choice',
   rating: 'review score stars',
   resizable: 'pane split splitter',
+  'rolling-number':
+    'animated counter count up ticker odometer digits price balance currency text swap status rollingtext',
   segmented: 'switcher toggle group view',
   select: 'searchable combobox dropdown listbox picker full width',
   separator: 'divider line rule',

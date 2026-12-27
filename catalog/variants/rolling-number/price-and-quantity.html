@@ -1,0 +1,37 @@
+<div data-fui="stack" id="order-prints" style="inline-size: 15rem; max-inline-size: 100%">
+  <div data-fui="field">
+    <label for="print-copies">Signed prints</label>
+    <div data-fui="number-input" data-layout="split">
+      <input
+        id="print-copies"
+        name="copies"
+        type="number"
+        min="1"
+        max="24"
+        value="2"
+        aria-describedby="print-copies-hint"
+      />
+      <button type="button" data-part="decrement" tabindex="-1" aria-label="One print fewer">
+        <span data-fui="icon" data-icon="minus" aria-hidden="true"></span>
+      </button>
+      <button type="button" data-part="increment" tabindex="-1" aria-label="One more print">
+        <span data-fui="icon" data-icon="plus" aria-hidden="true"></span>
+      </button>
+    </div>
+    <small data-part="hint" id="print-copies-hint">€48.00 each, rolled in a tube.</small>
+  </div>
+  <div data-fui="cluster">
+    <button type="button" data-fui="button">
+      Add to basket
+      <data data-fui="rolling-number" data-currency="EUR" value="96">€96.00</data>
+    </button>
+  </div>
+</div>
+<script type="module">
+  const example = document.getElementById('order-prints');
+  const copies = example.querySelector('input');
+  copies.addEventListener('input', () => {
+    if (copies.checkValidity() && copies.value)
+      example.querySelector('data').value = copies.valueAsNumber * 48;
+  });
+</script>

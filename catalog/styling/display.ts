@@ -253,6 +253,39 @@ export const display = {
       },
     ),
   ],
+  'rolling-number': [
+    length(
+      '--fui-rolling-number-font-size',
+      'Figure size',
+      'The size of a number with a size of its own. One without is as large as the text around it.',
+      '5.5rem',
+      '48px',
+      { min: 16, max: 120, when: { 'data-size': 'lg' } },
+    ),
+    make('number', { min: 200, max: 700, step: 10 })(
+      '--fui-rolling-number-weight',
+      'Figure weight',
+      'The weight of a number with a size of its own.',
+      '300',
+      '600',
+      { when: { 'data-size': 'lg' } },
+    ),
+    color(
+      '--fui-rolling-number-text',
+      'Figure color',
+      'The color of the number. By itself it takes that of the text around it.',
+      'currentcolor',
+      '#0f766e',
+    ),
+    color(
+      '--fui-rolling-number-quiet-text',
+      'Quiet part',
+      'The currency, the decimals and the unit where the whole part leads.',
+      'var(--fui-faint)',
+      '#b45309',
+      { when: { 'data-emphasis': 'whole' } },
+    ),
+  ],
   meter: [
     length('--fui-meter-height', 'Height', 'How thick the bar is.', '0.5rem', '16px', {
       min: 2,

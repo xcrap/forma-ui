@@ -1,0 +1,29 @@
+<div
+  data-fui="cluster"
+  id="follow-series"
+  style="--fui-cluster-gap: 1rem; inline-size: 15rem; max-inline-size: 100%"
+>
+  <button
+    type="button"
+    data-fui="button"
+    data-variant="secondary"
+    aria-pressed="false"
+    style="min-inline-size: 6rem"
+  >
+    <span data-fui="rolling-text">Follow</span>
+  </button>
+  <span data-fui="text" data-size="sm" data-tone="muted">
+    <data data-fui="rolling-number" value="1204">1,204</data>
+    readers
+  </span>
+</div>
+<script type="module">
+  const example = document.getElementById('follow-series');
+  const button = example.querySelector('button');
+  button.addEventListener('click', () => {
+    const follows = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', follows);
+    button.firstElementChild.textContent = follows ? 'Following' : 'Follow';
+    example.querySelector('data').value = follows ? 1205 : 1204;
+  });
+</script>

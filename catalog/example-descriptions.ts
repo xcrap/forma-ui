@@ -59,6 +59,7 @@ export const overviewNames: Record<string, string> = {
   timeline: 'Publication history',
   toggle: 'Bookmark',
   gallery: 'Photo album',
+  'rolling-number': 'A balance that changes',
 };
 
 export const titleFor = (id: string) =>
@@ -150,6 +151,18 @@ export const notes: Record<string, string> = {
     'Each figure is a button that shows its rows. Only one is pressed at a time, and nothing moves.',
   'stat/links-to-the-lists':
     'As links, the figures lead to pages of their own, and aria-current marks the one on screen.',
+  'rolling-number/':
+    'The digits that stay do not move. The line under the figure rolls as a whole.',
+  'rolling-number/in-a-stat':
+    'The number is the value of the stat and takes its size, weight and color.',
+  'rolling-number/price-and-quantity':
+    'Press the buttons and the price rolls. Type, or use the arrow keys, and it is there at once.',
+  'rolling-number/status-line':
+    'A status around the line, so a screen reader hears each step as it comes.',
+  'rolling-number/beside-a-button':
+    'Without a size the number is a part of the sentence, and the label is a part of the button.',
+  'rolling-number/time-of-departure':
+    'A text of your own instead of a value. A later time rolls up, and an earlier one down.',
   'table/with-a-title':
     'The title starts where the first column does, and names the table for a screen reader.',
   'editor/in-a-form-field':

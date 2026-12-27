@@ -1,0 +1,36 @@
+<div data-fui="stack" id="balance" style="inline-size: 24rem; max-inline-size: 100%">
+  <div>
+    <p data-fui="text" data-size="sm" data-tone="muted">Balance</p>
+    <data
+      data-fui="rolling-number"
+      data-size="lg"
+      data-emphasis="whole"
+      data-currency="EUR"
+      value="986.5"
+    >
+      €986.50
+    </data>
+    <p data-fui="text" data-size="sm" data-tone="muted" role="status">
+      <span data-fui="rolling-text">24 orders today</span>
+    </p>
+  </div>
+  <div data-fui="cluster">
+    <button type="button" data-fui="button" value="1">Take a payment</button>
+    <button type="button" data-fui="button" data-variant="secondary" value="-1">Undo</button>
+  </div>
+</div>
+<script type="module">
+  const example = document.getElementById('balance');
+  const balance = example.querySelector('data');
+  const line = example.querySelector('[data-fui="rolling-text"]');
+  const totals = [986.5, 1023.7, 1149.7, 1161.4];
+  const lines = ['24 orders today', '€37.20 received', '€126.00 received', '€11.70 received'];
+  let count = 0;
+  example.addEventListener('click', ({ target }) => {
+    const step = Number(target.closest('button')?.value ?? 0);
+    count = Math.min(Math.max(count + step, 0), totals.length - 1);
+    // A new value is all that it takes. The text follows by itself.
+    balance.value = totals[count];
+    line.textContent = lines[count];
+  });
+</script>

@@ -23,6 +23,10 @@ const behaviors = [
   ['[data-fui="hold-button"]', guardHold] as const,
   onDemand('[data-fui="hold-button"]', () => import('./on-demand/hold-button.js')),
   onDemand('[data-fui="kanban"]', () => import('./on-demand/kanban.js')),
+  onDemand(
+    '[data-fui="rolling-number"], [data-fui="rolling-text"]',
+    () => import('./on-demand/rolling-number.js'),
+  ),
   onDemand('[data-fui="tags-input"]', () => import('./on-demand/tags-input.js')),
   onDemand('[data-fui="tree"]', () => import('./on-demand/tree.js')),
   onDemand(dates.map((id) => `[data-fui="${id}"]`).join(), () => import('./on-demand/dates.js')),

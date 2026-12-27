@@ -1,0 +1,27 @@
+<div
+  data-fui="cluster"
+  id="send-issue"
+  style="--fui-cluster-gap: 1rem; inline-size: 19rem; max-inline-size: 100%"
+>
+  <button type="button" data-fui="button" data-busy="auto">Publish issue</button>
+  <span data-fui="text" data-size="sm" data-tone="muted" role="status">
+    <span data-fui="rolling-text">Draft saved at 14:02</span>
+  </span>
+</div>
+<script type="module">
+  const example = document.getElementById('send-issue');
+  const line = example.querySelector('[data-fui="rolling-text"]');
+  // Stands in for the work on your server.
+  const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
+
+  async function publish() {
+    for (const step of ['Checking 12 links', 'Preparing 48 photos', 'Telling the readers']) {
+      line.textContent = step;
+      await wait(1100);
+    }
+    line.textContent = 'Published at 14:05';
+  }
+  example
+    .querySelector('button')
+    .addEventListener('fui:action', (event) => event.detail.waitUntil(publish()));
+</script>

@@ -130,6 +130,40 @@ export default {
     await expect.poll(fill).toBe('0');
   },
 
+  'rolling-number': async ({ page, example, expect }) => {
+    const balance = example().locator('[data-fui="rolling-number"]');
+    const press = (name) => example().getByRole('button', { name });
+    await press('Take a payment').click();
+    await expect(balance).toHaveText('€1,023.70');
+    await expect(balance).toHaveJSProperty('value', '1023.7');
+    await expect(example().getByRole('status')).toHaveText('€37.20 received');
+    await press('Undo').click();
+    await expect(balance).toHaveText('€986.50');
+
+    const stats = await reach(page, example, 'in-a-stat');
+    await stats.getByRole('radio', { name: 'Month' }).click();
+    await expect(stats.locator('[data-part="value"]')).toHaveText(['€24,210', '371', '91%']);
+
+    const prints = await reach(page, example, 'price-and-quantity');
+    await prints.getByRole('button', { name: 'One more print' }).click();
+    await expect(prints.getByRole('button', { name: 'Add to basket €144.00' })).toBeVisible();
+
+    const follow = await reach(page, example, 'beside-a-button');
+    await follow.getByRole('button').click();
+    await expect(follow.getByRole('button', { name: 'Following', pressed: true })).toBeVisible();
+    await expect(follow.locator('data')).toHaveText('1,205');
+
+    const issue = await reach(page, example, 'status-line');
+    await issue.getByRole('button').click();
+    await expect(issue.getByRole('status')).toHaveText('Checking 12 links');
+    await expect(issue.getByRole('status')).toHaveText('Published at 14:05');
+
+    const ferry = await reach(page, example, 'time-of-departure');
+    await ferry.getByRole('radio', { name: 'Velas' }).click();
+    await expect(ferry.locator('time')).toHaveText('17:45');
+    await expect(ferry.locator('time')).toHaveAttribute('datetime', '17:45');
+  },
+
   heatmap: async ({ page, example, expect, assert }) => {
     const root = example();
     // Asked for its name each time, the Firefox of Playwright crashes further down.

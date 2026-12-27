@@ -7,6 +7,7 @@ import {
   DescriptionList,
   Heatmap,
   Meter,
+  RollingNumber,
   Stat,
   type StatChange,
 } from 'formafui/react';
@@ -26,6 +27,14 @@ const orders = [
   4, 9, 7, 11, 5, 2, 1, 6, 8, 12, 10, 7, 3, 0, 5, 11, 9, 14, 8, 2, 2, 7, 10, 13, 16, 9, 4, 1,
   3, 8, 6, 12, 7, 0, 2, 9, 12, 15, 18, 11, 5, 3, 6, 10, 8, 13, 9, 3, 1, 4, 7, 11, 9, 6, 2, 0,
 ];
+
+/** The same three amounts, as what they can be. */
+const kinds: Record<string, [Intl.NumberFormatOptions, readonly number[]]> = {
+  Currency: [{ style: 'currency', currency: 'EUR' }, [986.5, 1023.7, 12480]],
+  Percent: [{ style: 'percent' }, [0.64, 0.85, 1.2]],
+  Weight: [{ style: 'unit', unit: 'kilogram' }, [5.4, 6.9, 18]],
+  Compact: [{ notation: 'compact' }, [980, 1300, 2400000]],
+};
 
 export const insightsLabs = {
   stat: defineLab(
@@ -58,6 +67,31 @@ export const insightsLabs = {
         size={sizes(size)}
       />
     ),
+  ),
+  'rolling-number': defineLab(
+    [
+      choice('Value', ['Low', 'Middle', 'High']),
+      choice('Written as', Object.keys(kinds)),
+      choice('Size', ['As the text', 'Small', 'Medium', 'Large'], 'Large'),
+      choice('Digits', ['As drawn', 'One width']),
+      choice('Emphasis', ['All of it', 'Whole part'], 'Whole part'),
+      choice('Direction', ['By the value', 'Up', 'Down']),
+      choice('Motion', ['Roll', 'Fade']),
+    ],
+    ([which, kind, size, digits, emphasis, direction, motion]) => {
+      const [format, values] = kinds[kind];
+      return (
+        <RollingNumber
+          value={values[['Low', 'Middle', 'High'].indexOf(which)]}
+          format={format}
+          size={size === 'Medium' ? 'md' : sizes(size)}
+          tabular={digits === 'One width'}
+          emphasis={emphasis === 'Whole part' ? 'whole' : undefined}
+          direction={direction === 'Up' ? 'up' : direction === 'Down' ? 'down' : undefined}
+          motion={motion === 'Fade' ? 'fade' : undefined}
+        />
+      );
+    },
   ),
   meter: defineLab(
     [
