@@ -22,7 +22,7 @@ const months = [
 
 export default function Example() {
   const [month, setMonth] = useState(1);
-  const { name, amounts, days } = months[month];
+  const { name, amounts, days } = months[month]!;
   // Only marked at the end, because a button that is really disabled loses the focus.
   const step = (way: -1 | 1) => ({
     variant: 'ghost' as const,
@@ -59,7 +59,7 @@ export default function Example() {
       format={{ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }}
       labelHeading="Bill"
       valueHeading="Amount"
-      data={names.map((label, index) => ({ label, value: amounts[index], note: days[index] }))}
+      data={names.map((label, index) => ({ label, value: amounts[index]!, note: days[index] }))}
     />
   );
 }

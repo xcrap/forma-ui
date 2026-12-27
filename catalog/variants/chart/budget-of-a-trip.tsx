@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { Chart, Segmented } from 'formafui/react';
 
-const categories = ['Travel', 'Hotel', 'Food', 'Museums', 'Left over'];
-const amounts = {
-  planned: [420, 560, 300, 120, 100],
-  spent: [396, 560, 84, 36, 424],
-};
+const budget = [
+  { label: 'Travel', planned: 420, spent: 396 },
+  { label: 'Hotel', planned: 560, spent: 560 },
+  { label: 'Food', planned: 300, spent: 84 },
+  { label: 'Museums', planned: 120, spent: 36 },
+  // This is not one of the categories, so it is gray.
+  { label: 'Left over', planned: 100, spent: 424, color: 'var(--fui-control-edge)' },
+];
 
 export default function Example() {
-  const [shown, setShown] = useState<keyof typeof amounts>('planned');
+  const [shown, setShown] = useState<'planned' | 'spent'>('planned');
   return (
     <Chart
       title="Trip to Porto"
@@ -33,12 +36,7 @@ export default function Example() {
       format={{ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }}
       labelHeading="Category"
       valueHeading="Amount"
-      data={categories.map((label, index) => ({
-        label,
-        value: amounts[shown][index],
-        // What is left is not one of the categories, so it is gray.
-        color: label === 'Left over' ? 'var(--fui-control-edge)' : undefined,
-      }))}
+      data={budget.map(({ label, color, ...amounts }) => ({ label, color, value: amounts[shown] }))}
     />
   );
 }
