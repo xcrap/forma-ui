@@ -517,8 +517,10 @@ async function checkWords(page, draw, paths) {
       `<main data-preview-content>${await example(path)}</main>${script}`,
       link +
         samples +
-        // A margin that does not grow with the text, so what goes wrong is up to the component.
-        '<style>html { font-size: 200% } body { margin: 16px; font-family: var(--fui-font) }</style>',
+        // A margin that does not grow with the text, so what goes wrong is up to the component. The
+        // letters are the widest that a system falls back to: Linux has DejaVu Sans, as wide as Verdana.
+        '<style>:root { --fui-font: Verdana, "DejaVu Sans", sans-serif !important }' +
+        'html { font-size: 200% } body { margin: 16px; font-family: var(--fui-font) }</style>',
     );
     await page.locator('html[data-done]').waitFor({ state: 'attached', timeout: patience });
     const { wide, thin, broken, hidden, over, out } = await page.evaluate(() => {

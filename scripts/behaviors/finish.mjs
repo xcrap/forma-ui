@@ -161,7 +161,12 @@ async function checkWithoutReset({ page, expect }) {
             'section :is([data-fui], [data-fui] :is([data-part], [data-card], [data-lane], li, label))',
           ),
           (element) => {
-            const { width, height } = element.getBoundingClientRect();
+            // One list that opens can close another, and what is closed has another size.
+            const closed = element.closest('details:not([open])');
+            const { width, height } =
+              closed && element.localName !== 'summary'
+                ? new DOMRect()
+                : element.getBoundingClientRect();
             const { dataset, localName } = element;
             const example = element.closest('section[title]').title;
             const kind = ['fui', 'part', 'card', 'lane'].find((key) => key in dataset);
