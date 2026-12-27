@@ -77,6 +77,7 @@ const components = {
   command: '[data-part="actions"]',
   'date-picker': 'input',
   'datetime-picker': 'input',
+  dial: 'meter',
   'file-picker': 'input',
   'file-upload': 'input',
   gallery: '[data-part="items"]',

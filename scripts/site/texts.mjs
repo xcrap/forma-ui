@@ -22,7 +22,7 @@ async function checkTexts() {
   for (const part of [
     ...['edition-list', 'facts', 'icon-samples', 'icon-size-list', 'locale-list', 'photo-proof'],
     ...['photograph', 'proof', 'sample', 'sent-messages', 'skeleton-article', 'skeleton-profile'],
-    'slider-fields',
+    ...['slider-fields', 'speeds'],
   ])
     assert.ok(!ours.has(part), part + ' belongs to the docs');
 

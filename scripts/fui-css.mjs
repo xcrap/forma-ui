@@ -51,6 +51,11 @@ const registrations = new Map(
     '--_knob-lag': 'knob',
     '--_knob-now': 'knob',
     '--_knob-at': 'knob',
+    '--_dial-at': 'dial',
+    '--_dial-was': 'dial',
+    '--_dial-lit': 'dial',
+    '--_dial-rest': 'dial',
+    '--_dial-glow': 'dial',
   }),
 );
 

@@ -113,6 +113,7 @@ const late = Object.fromEntries(
     'color-picker',
     'date-picker',
     'datetime-picker',
+    'dial',
     'file-upload',
     'gallery',
     'heatmap',

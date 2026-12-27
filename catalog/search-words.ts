@@ -39,6 +39,7 @@ export const searchWords: Partial<
     'daterange range period day month year first iso format data-format natural language yesterday',
   'datetime-picker': '24 hours clock am pm iso format data-format',
   'description-list': 'details key value properties',
+  dial: 'gauge speedometer speed tachometer needle knob live value monitor',
   dialog: 'drawer modal overlay sheet popup lightbox bottomsheet',
   dropdown: 'menu actions',
   editor:

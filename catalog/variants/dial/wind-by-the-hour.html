@@ -1,0 +1,35 @@
+<div
+  data-fui="stack"
+  id="wind-forecast"
+  style="--fui-stack-gap: 1.5rem; inline-size: 15rem; max-inline-size: 100%"
+>
+  <div
+    data-fui="dial"
+    data-size="lg"
+    data-sweep="half"
+    data-face="line"
+    data-scale="4"
+    style="justify-self: center"
+  >
+    <label for="pier-wind">Wind at the pier</label>
+    <span data-part="value">
+      <b>18</b>
+      knots
+    </span>
+    <meter id="pier-wind" min="0" max="40" value="18" aria-valuetext="18 knots"></meter>
+  </div>
+  <div data-fui="slider" data-unit=":00">
+    <label for="wind-hour">Today at</label>
+    <output for="wind-hour" aria-live="off">14:00</output>
+    <input type="range" id="wind-hour" min="6" max="21" value="14" />
+  </div>
+</div>
+<script type="module">
+  const example = document.getElementById('wind-forecast');
+  const wind = example.querySelector('meter');
+  // Knots for every hour from 6 to 21.
+  const forecast = [6, 7, 7, 9, 12, 14, 15, 17, 18, 22, 27, 31, 29, 24, 16, 11];
+  example.querySelector('input').addEventListener('input', ({ target }) => {
+    wind.value = forecast[target.value - target.min];
+  });
+</script>

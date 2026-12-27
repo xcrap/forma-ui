@@ -1,32 +1,10 @@
-import { localeOf } from '../locale.js';
+import { numberLooks, numbersOf, textOf } from '../number-text.js';
 import { quietParts, roll } from '../roll.js';
-
-/** What says how a value is written. A change of one of them writes it again. */
-const looks = ['style', 'currency', 'unit', 'notation', 'digits', 'sign', 'format', 'locale'];
 
 /** The text of a value, in the language of the page. */
 function written(root: HTMLDataElement) {
-  const { style, currency, unit, notation, digits, sign, format = '{}' } = root.dataset;
   const value = Number(root.value);
-  if (Number.isNaN(value)) return root.value;
-  const decimals = digits ? Number(digits) : undefined;
-  let numbers: Intl.NumberFormat;
-  try {
-    numbers = new Intl.NumberFormat(localeOf(root), {
-      style: style ?? (currency ? 'currency' : unit && 'unit'),
-      currency,
-      unit,
-      notation,
-      signDisplay: sign,
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-      ...JSON.parse(format),
-    } as Intl.NumberFormatOptions);
-  } catch (error) {
-    reportError(error);
-    numbers = new Intl.NumberFormat(localeOf(root));
-  }
-  return numbers.format(value).replace('-', '\u2212');
+  return Number.isNaN(value) ? root.value : textOf(numbersOf(root), value);
 }
 
 const emphasis = 'data-emphasis';
@@ -71,12 +49,12 @@ export function enhanceRolling(root: HTMLElement) {
     childList: true,
     characterData: true,
     subtree: true,
-    attributeFilter: ['value', emphasis, ...looks.map((name) => 'data-' + name)],
+    attributeFilter: ['value', emphasis, ...numberLooks],
   });
   // A page that was saved on the way brings the mark, and no stage.
   delete root.dataset.rolling;
   // The page can have changed the value before this script was there.
-  if (value !== null && (!text || looks.some((name) => name in root.dataset))) {
+  if (value !== null && (!text || numberLooks.some((name) => root.hasAttribute(name)))) {
     text = written(root as HTMLDataElement);
     if (text !== root.textContent) root.textContent = text;
   }

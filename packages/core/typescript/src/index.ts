@@ -17,6 +17,7 @@ const behaviors = [
   onDemand('[data-fui="chart"]', () => import('./on-demand/chart.js')),
   onDemand('[data-fui="color-picker"]', () => import('./on-demand/color-picker.js')),
   onDemand('[data-fui="command"]', () => import('./on-demand/command.js')),
+  onDemand('[data-fui="dial"]', () => import('./on-demand/dial.js')),
   onDemand('[data-fui="file-upload"]', () => import('./on-demand/file-upload.js')),
   onDemand('[data-fui="gallery"], [data-viewer]:not(a)', () => import('./on-demand/gallery.js')),
   onDemand('[data-fui="heatmap"]', () => import('./on-demand/heatmap.js')),

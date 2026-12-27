@@ -19,6 +19,7 @@ const lines: Partial<Record<EntryId, string>> = {
   'date-picker': 'Choose a day, or a first and a last one.',
   'datetime-picker': 'Choose a day and a time in one panel.',
   'description-list': 'Pair each term with its detail.',
+  dial: 'Read a live value on a round gauge.',
   editor: 'Write with headings, lists and emphasis.',
   'empty-state': 'Explain an empty place, offer a next step.',
   'file-upload': 'Drop files and check them before they go.',

@@ -647,6 +647,17 @@ export const scenes = {
   timer: (own, parts) => (
     <F.Timer {...own} parts={parts} label="~Focus" duration={600} note="~Ten minutes" />
   ),
+  dial: (own, parts) => (
+    <F.Dial
+      {...own}
+      parts={parts}
+      label="~Load"
+      value={81}
+      scale={4}
+      unit="~percent"
+      help="~Of 100"
+    />
+  ),
   heatmap: (own, parts) => (
     <F.Heatmap
       {...own}

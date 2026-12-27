@@ -1,0 +1,53 @@
+<div
+  data-fui="stack"
+  id="museum-guests"
+  style="--fui-stack-gap: 1.25rem; justify-items: center; inline-size: 18rem; max-inline-size: 100%"
+>
+  <div data-fui="dial">
+    <label for="guests-inside">Guests inside</label>
+    <span data-part="value">
+      <b>84</b>
+      of 120
+    </span>
+    <meter
+      id="guests-inside"
+      min="0"
+      max="120"
+      low="90"
+      high="110"
+      optimum="0"
+      value="84"
+      aria-valuetext="84 of 120"
+      aria-describedby="guests-help"
+    ></meter>
+    <small data-part="help" id="guests-help" role="status">Room for more</small>
+  </div>
+  <div data-fui="cluster">
+    <button type="button" data-fui="button" data-variant="secondary" data-size="sm" value="-12">
+      Group of 12 out
+    </button>
+    <button type="button" data-fui="button" data-variant="secondary" data-size="sm" value="12">
+      Group of 12 in
+    </button>
+  </div>
+</div>
+<script type="module">
+  const example = document.getElementById('museum-guests');
+  const inside = example.querySelector('meter');
+  const help = example.querySelector('small');
+  const [out, enter] = example.querySelectorAll('button');
+  example.addEventListener('click', ({ target }) => {
+    const group = target.closest('button');
+    if (!group || group.getAttribute('aria-disabled') === 'true') return;
+    inside.value += Number(group.value);
+    // Color alone does not say it, so the line does too.
+    help.textContent =
+      inside.value > inside.high
+        ? 'Full: hold the next group'
+        : inside.value > inside.low
+          ? 'Nearly full'
+          : 'Room for more';
+    out.setAttribute('aria-disabled', String(inside.value === 0));
+    enter.setAttribute('aria-disabled', String(inside.value === inside.max));
+  });
+</script>

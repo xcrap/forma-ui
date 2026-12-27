@@ -1,0 +1,106 @@
+<div data-fui="stack" id="server-load" style="--fui-stack-gap: 1.5rem">
+  <fieldset data-fui="segmented" data-size="sm">
+    <legend data-part="sr-label">Period</legend>
+    <div data-part="track">
+      <label>
+        <input type="radio" name="server-period" value="now" checked />
+        <span>Now</span>
+      </label>
+      <label>
+        <input type="radio" name="server-period" value="hour" />
+        <span>Last hour</span>
+      </label>
+      <label>
+        <input type="radio" name="server-period" value="week" />
+        <span>Last week</span>
+      </label>
+    </div>
+  </fieldset>
+  <div data-fui="cluster" role="group" aria-label="Load" style="--fui-cluster-gap: 1.5rem 2rem">
+    <div data-fui="dial" data-size="sm">
+      <label for="website-load">Website</label>
+      <span data-part="value">
+        <b>38</b>
+        %
+      </span>
+      <meter
+        id="website-load"
+        min="0"
+        max="100"
+        low="70"
+        high="90"
+        optimum="0"
+        value="38"
+        aria-valuetext="38 %"
+      ></meter>
+    </div>
+    <div data-fui="dial" data-size="sm">
+      <label for="search-load">Search</label>
+      <span data-part="value">
+        <b>81</b>
+        %
+      </span>
+      <meter
+        id="search-load"
+        min="0"
+        max="100"
+        low="70"
+        high="90"
+        optimum="0"
+        value="81"
+        aria-valuetext="81 %"
+      ></meter>
+    </div>
+    <div data-fui="dial" data-size="sm">
+      <label for="pictures-load">Pictures</label>
+      <span data-part="value">
+        <b>52</b>
+        %
+      </span>
+      <meter
+        id="pictures-load"
+        min="0"
+        max="100"
+        low="70"
+        high="90"
+        optimum="0"
+        value="52"
+        aria-valuetext="52 %"
+      ></meter>
+    </div>
+    <div data-fui="dial" data-size="sm">
+      <label for="mail-load">Mail</label>
+      <span data-part="value">
+        <b>24</b>
+        %
+      </span>
+      <meter
+        id="mail-load"
+        min="0"
+        max="100"
+        low="70"
+        high="90"
+        optimum="0"
+        value="24"
+        aria-valuetext="24 %"
+      ></meter>
+    </div>
+  </div>
+  <p data-fui="text" data-size="sm" data-tone="muted" role="status">
+    Search is busy. The others have room.
+  </p>
+</div>
+<script type="module">
+  const example = document.getElementById('server-load');
+  const meters = example.querySelectorAll('meter');
+  const periods = {
+    now: { load: [38, 81, 52, 24], text: 'Search is busy. The others have room.' },
+    hour: { load: [44, 93, 61, 22], text: 'Search was full for ten minutes.' },
+    week: { load: [35, 58, 47, 27], text: 'All four had room.' },
+  };
+  example.addEventListener('change', ({ target }) => {
+    const { load, text } = periods[target.value];
+    load.forEach((value, index) => (meters[index].value = value));
+    example.querySelector('p').textContent = text;
+  });
+</script>

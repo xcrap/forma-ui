@@ -35,6 +35,7 @@ const wide = new Set<string>([
   'action-bar',
   'banner',
   'chart',
+  'dial',
   'editor',
   'filter-bar',
   'gallery',

@@ -1,5 +1,7 @@
 import type { BehaviorList } from '../enhance.js';
 
+/** A meter as a round gauge, whose needle goes to the next value. */
+export const dialBehaviors: BehaviorList;
 export const heatmapBehaviors: BehaviorList;
 export const meterBehaviors: BehaviorList;
 /** A number whose digits roll to its next value, and a line that rolls to its next text. */

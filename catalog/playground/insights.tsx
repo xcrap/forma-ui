@@ -5,6 +5,7 @@ import {
   Card,
   DescriptionItem,
   DescriptionList,
+  Dial,
   Heatmap,
   Meter,
   RollingNumber,
@@ -156,6 +157,31 @@ export const insightsLabs = {
         />
       );
     },
+  ),
+  dial: defineLab(
+    [
+      choice('Value', ['Comfortable', 'High', 'Too high'], 'High'),
+      choice('Thresholds', ['None', '70 and 90']),
+      choice('Sweep', ['Three-quarters', 'Full', 'Half']),
+      choice('Face', ['Ticks', 'Fine', 'Line']),
+      choice('Scale', ['None', '4 parts', '5 parts'], '4 parts', ['Size', 'Small']),
+      choice('Tone', ['Neutral', 'Success', 'Info']),
+      choice('Size', ['Small', 'Medium', 'Large'], 'Large'),
+    ],
+    ([amount, thresholds, sweep, face, scale, tone, size]) => (
+      <Dial
+        id="server"
+        label="Server load"
+        value={{ Comfortable: 42, High: 78, 'Too high': 94 }[amount]!}
+        unit="%"
+        {...(thresholds !== 'None' && { low: 70, high: 90, optimum: 0 })}
+        sweep={unless('Three-quarters', sweep)}
+        face={unless('Ticks', face)}
+        scale={scale === 'None' || size === 'Small' ? undefined : parseInt(scale)}
+        tone={unless('Neutral', tone)}
+        size={sizes(size)}
+      />
+    ),
   ),
   heatmap: defineLab(
     [

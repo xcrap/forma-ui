@@ -8,6 +8,7 @@ import {
   Compare,
   DescriptionItem,
   DescriptionList,
+  Dial,
   Flag,
   Gallery,
   Heatmap,
@@ -83,6 +84,7 @@ export const data = {
   meter: (
     <Meter variant="ring" label="Pages sold" value={27} max={36} valueText="75%" help="27 of 36" />
   ),
+  dial: <Dial label="Upload" value={64} unit="Mbps" scale={4} />,
   table: (
     <Table>
       <thead>

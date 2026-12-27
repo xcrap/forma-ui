@@ -76,11 +76,11 @@ export async function buildForma(folder) {
           minify: true,
           comments: { legal: true, annotation: false, jsdoc: false },
           codeSplitting: {
-            // All that index.js imports, and three tiny files that only parts share. One request a part.
+            // All that index.js imports, and four tiny files that only parts share. One request a part.
             groups: [
               {
                 name: 'shared',
-                test: /[\\/](common|enhance|command-open|direction-icon|edge-scroll|flip)\.js$/,
+                test: /[\\/](common|enhance|command-open|direction-icon|edge-scroll|flip|number-text)\.js$/,
               },
             ],
           },

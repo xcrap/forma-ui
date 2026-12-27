@@ -62,6 +62,7 @@ export const overviewNames: Record<string, string> = {
   gallery: 'Photo album',
   'rolling-number': 'A balance that changes',
   timer: 'A focus session',
+  dial: 'Upload speed',
 };
 
 export const titleFor = (id: string) =>
@@ -161,6 +162,14 @@ export const notes: Record<string, string> = {
     'Each figure is a button that shows its rows. Only one is pressed at a time, and nothing moves.',
   'stat/links-to-the-lists':
     'As links, the figures lead to pages of their own, and aria-current marks the one on screen.',
+  'dial/':
+    'A script sets the value of each meter. The needle and the number follow by themselves, and turn round when the next value comes on the way.',
+  'dial/load-of-four-servers':
+    'Small dials beside each other. The one that is out of its range takes a color.',
+  'dial/wind-by-the-hour':
+    'Half a circle with a scale, drawn as a line. While you drag, the needle keeps up. After an arrow key it is there at once.',
+  'dial/warns-when-full':
+    'The thresholds of the native meter pick the color, and the line under it says what is wrong.',
   'rolling-number/':
     'The digits that stay do not move. The line under the figure rolls as a whole.',
   'rolling-number/in-a-stat':

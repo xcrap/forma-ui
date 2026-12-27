@@ -1,5 +1,5 @@
 /** The browser colors a native bar by these rules. A ring is drawn in CSS and has to be told. */
-function levelOf({ value, low, high, optimum }: HTMLMeterElement) {
+export function levelOf({ value, low, high, optimum }: HTMLMeterElement) {
   if (optimum < low) return value <= low ? '' : value <= high ? 'warning' : 'danger';
   if (optimum > high) return value >= high ? '' : value >= low ? 'warning' : 'danger';
   return value < low || value > high ? 'warning' : '';

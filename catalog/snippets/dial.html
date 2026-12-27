@@ -1,0 +1,84 @@
+<div data-fui="card" data-layout="panel" data-full-width="" id="speed-test">
+  <div data-part="header">
+    <h3 data-part="title">Upload speed</h3>
+    <div data-part="actions">
+      <button
+        type="button"
+        data-fui="button"
+        data-variant="secondary"
+        data-size="sm"
+        data-busy="auto"
+      >
+        Measure again
+      </button>
+    </div>
+  </div>
+  <div data-part="body">
+    <div data-part="speeds">
+      <div data-fui="dial" data-size="lg" data-scale="4">
+        <label data-part="sr-label" for="upload-speed">Upload</label>
+        <span data-part="value">
+          <b>64</b>
+          Mbps
+        </span>
+        <meter
+          id="upload-speed"
+          min="0"
+          max="100"
+          value="64"
+          aria-valuetext="64 Mbps"
+          aria-describedby="upload-speed-help"
+        ></meter>
+        <small data-part="help" id="upload-speed-help" role="status">
+          <span data-fui="rolling-text">About as usual</span>
+        </small>
+      </div>
+      <div data-fui="dial" data-size="sm">
+        <label for="download-speed">Download</label>
+        <span data-part="value">
+          <b>312</b>
+          Mbps
+        </span>
+        <meter id="download-speed" min="0" max="500" value="312" aria-valuetext="312 Mbps"></meter>
+      </div>
+      <div data-fui="dial" data-size="sm">
+        <label for="response-time">Response</label>
+        <span data-part="value">
+          <b>14</b>
+          ms
+        </span>
+        <meter id="response-time" min="0" max="60" value="14" aria-valuetext="14 ms"></meter>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module">
+  const example = document.getElementById('speed-test');
+  const [upload, download, response] = example.querySelectorAll('meter');
+  const line = example.querySelector('[data-fui="rolling-text"]');
+  const button = example.querySelector('button');
+  const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
+  const results = [
+    { up: 92, down: 438, delay: 9, text: 'Faster than usual' },
+    { up: 64, down: 312, delay: 14, text: 'About as usual' },
+  ];
+  let round = 0;
+
+  // Stands in for a server that says how fast it is while it measures.
+  button.addEventListener('fui:action', (event) => event.detail.waitUntil(measure()));
+  async function measure() {
+    const { up, down, delay, text } = results[round++ % 2];
+    line.textContent = 'Connecting';
+    upload.value = download.value = response.value = 0;
+    await wait(700);
+    line.textContent = 'Measuring';
+    response.value = delay;
+    for (const share of [0.42, 0.7, 0.62, 0.86, 1]) {
+      // A new value is all that it takes. The needle and the number follow by themselves.
+      upload.value = Math.round(up * share);
+      download.value = Math.round(down * share);
+      await wait(300);
+    }
+    line.textContent = text;
+  }
+</script>

@@ -1,4 +1,12 @@
-import { CalendarDays, ChartNoAxesColumn, Gauge, Hash, ListTree, Timer } from 'lucide-react';
+import {
+  CalendarDays,
+  ChartNoAxesColumn,
+  CircleGauge,
+  Gauge,
+  Hash,
+  ListTree,
+  Timer,
+} from 'lucide-react';
 import type { ComponentDoc } from './types';
 
 export const insights = [
@@ -337,6 +345,104 @@ export const insights = [
         react: 'target',
         detail:
           'A line on the bar where the amount should be, as a share from 0 to 100 in HTML. Say in the help text what it stands for.',
+      },
+    ],
+  },
+  {
+    id: 'dial',
+    name: 'Dial',
+    category: 'Data display',
+    icon: CircleGauge,
+    description: 'Read a value that keeps changing on a round gauge, such as a speed.',
+    api: [
+      {
+        html: '<meter min max value>',
+        react: 'min, max, value',
+        detail:
+          'Set the value of the native meter and all of the dial follows. The needle goes there, and the number in the middle counts along. For an amount that rarely changes, use Meter.',
+      },
+      {
+        html: 'low, high, optimum',
+        react: 'low, high, optimum',
+        detail:
+          'Native thresholds pick the color, as in Meter. Set optimum to the lowest value where little is good, such as the load of a server. Say in the help text what is wrong, because color alone does not.',
+      },
+      {
+        html: 'label[for], [data-part="sr-label"]',
+        react: 'label, hideLabel',
+        detail:
+          'Every dial has a name, under the number. Where the page shows it already, hide the label and it is still read out.',
+      },
+      {
+        html: '[data-part="value"] > b',
+        react: 'unit',
+        detail:
+          'The number, and its unit after it. The number is as large as the longest one of the range lets it be, and keeps that size.',
+      },
+      {
+        html: 'data-digits, data-notation, data-format, lang',
+        react: 'format, locale',
+        detail:
+          'How the numbers are written: with a fixed count of decimals, short as in 1.2K, or with other options of Intl.NumberFormat. The language is that of the page, unless you name one.',
+      },
+      {
+        html: 'data-scale',
+        react: 'scale',
+        detail:
+          'Into how many parts the ring is divided, such as 4. Each end of a part has its number, which lights up when the needle is near. For the medium and the large size.',
+      },
+      {
+        html: 'data-sweep',
+        react: 'sweep',
+        detail: 'Three quarters of a circle by itself. Choose full or half for another share.',
+      },
+      {
+        html: 'data-face',
+        react: 'face',
+        detail:
+          'Ticks by itself. Choose fine for more and thinner ones, or line for one line that opens where the needle is.',
+      },
+      {
+        html: 'data-size, --fui-dial-size',
+        react: 'size, style',
+        detail:
+          'Choose sm, md or lg: 96, 160 and 240 pixels wide. The variable sets a width of your own.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail:
+          'Choose success, warning, danger or info for a range without thresholds. It wins over them.',
+      },
+      {
+        html: '[data-part="help"]',
+        react: 'help',
+        detail:
+          'A line under the label that describes the meter to assistive technology. Give it role="status" when a change in it must be heard.',
+      },
+      {
+        html: 'aria-valuetext',
+        react: 'valueText',
+        detail:
+          'What a screen reader says: the number and its unit, written with every change. It always hears the new value, never the numbers on the way, and only when somebody asks for it.',
+      },
+      {
+        html: 'A key, or a dial out of view',
+        react: 'A key, or a dial out of view',
+        detail:
+          'The new value is there at once after a key and when the dial is not on the screen. With reduced motion nothing travels, and the ring fades in. Nothing runs while the value stays.',
+      },
+      {
+        html: 'Without JavaScript',
+        react: 'Without JavaScript',
+        detail:
+          'The number, its unit and the label are there, with a plain bar in place of the ring. The dial of React has its ring from the server.',
+      },
+      {
+        html: '--fui-dial-duration',
+        react: 'style',
+        detail:
+          'How long the needle takes to its value, 320 ms by itself. It then goes a little past it and comes to rest.',
       },
     ],
   },

@@ -130,6 +130,46 @@ export default {
     await expect.poll(fill).toBe('0');
   },
 
+  dial: async ({ page, example, expect }) => {
+    const speeds = example().getByRole('meter');
+    const numbers = example().locator('[data-part="value"] > b');
+    await expect(speeds.first()).toHaveAccessibleName('Upload');
+    await expect(speeds.first()).toHaveAccessibleDescription('About as usual');
+    await example().getByRole('button', { name: 'Measure again' }).click();
+    await expect(example().getByRole('status')).toHaveText('Connecting');
+    await expect(numbers).toHaveText(['0', '0', '0']);
+    await expect(example().getByRole('status')).toHaveText('Faster than usual');
+    await expect(numbers).toHaveText(['92', '438', '9']);
+    await expect(speeds.nth(1)).toHaveAttribute('aria-valuetext', '438 Mbps');
+
+    const servers = await reach(page, example, 'load-of-four-servers');
+    const search = servers.locator('[data-fui="dial"]').nth(1);
+    await expect(search).toHaveAttribute('data-level', 'warning');
+    await servers.getByRole('radio', { name: 'Last hour' }).click();
+    await expect(search).toHaveAttribute('data-level', 'danger');
+    await servers.getByRole('radio', { name: 'Last week' }).click();
+    await expect(search).not.toHaveAttribute('data-level');
+    await expect(servers.locator('b')).toHaveText(['35', '58', '47', '27']);
+
+    const wind = await reach(page, example, 'wind-by-the-hour');
+    const hour = wind.getByRole('slider');
+    await hour.press('ArrowRight');
+    await expect(wind.locator('b')).toHaveText('22');
+    await hour.press('End');
+    await expect(wind.getByRole('meter')).toHaveAttribute('aria-valuetext', '11 knots');
+
+    const guests = await reach(page, example, 'warns-when-full');
+    const enter = guests.getByRole('button', { name: 'Group of 12 in' });
+    await enter.click();
+    await expect(guests.getByRole('status')).toHaveText('Nearly full');
+    await enter.click();
+    await enter.click();
+    await expect(guests.locator('[data-fui="dial"]')).toHaveAttribute('data-level', 'danger');
+    await expect(guests.getByRole('status')).toHaveText(/^Full/);
+    await expect(guests.getByRole('meter')).toHaveAttribute('aria-valuetext', '120 of 120');
+    await expect(enter).toHaveAttribute('aria-disabled', 'true');
+  },
+
   'rolling-number': async ({ page, example, expect }) => {
     const balance = example().locator('[data-fui="rolling-number"]');
     const press = (name) => example().getByRole('button', { name });

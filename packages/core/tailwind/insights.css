@@ -12,12 +12,40 @@
   inherits: true;
   initial-value: 0;
 }
+/*
+  Where the needle of a dial is, from 0 to 1, and where its light is, which follows a moment later. The
+  last tick before it and the first one after it come from that. None of them is inherited, so a frame
+  costs the style of the few parts that move, and not of all that is in them.
+*/
+@property --_dial-at {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --_dial-was {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --_dial-lit {
+  syntax: '*';
+  inherits: false;
+}
+@property --_dial-rest {
+  syntax: '*';
+  inherits: false;
+}
+@property --_dial-glow {
+  syntax: '*';
+  inherits: false;
+}
 
 @layer fui.components {
   :where(
     [data-fui='stat'],
     [data-fui='stat-group'],
     [data-fui='meter'],
+    [data-fui='dial'],
     [data-fui='heatmap'],
     [data-fui='description-list']
   ) {
@@ -1305,6 +1333,339 @@
     }
   }
 
+  /*
+    Dial. A meter as a round gauge. The face comes from the script or from React, and without it the
+    native bar is the picture. While the needle moves the script sets where it is on the parts of the
+    face, and everything else is worked out here. At rest they follow --_place, from 0 to 1.
+  */
+  [data-fui='dial'] {
+    --_d: var(--fui-dial-size, min(10rem, 70 * var(--_vw, 1vw)));
+    --_figure: 0.27;
+    --_needle: var(--fui-dial-needle-bg, var(--fui-accent));
+    --_ink: var(--fui-dial-bg, var(--fui-text));
+    --_track: var(--fui-dial-track-bg, var(--fui-control-edge));
+    /* The sweep: its share of a turn, where it starts, and how much of the circle takes room. */
+    --_turn: 0.75;
+    --_from: 225deg;
+    --_ticks: 100;
+    --_tall: calc(var(--_d) * 0.83);
+    /* The face. The needle reaches out over the ring by --_out. */
+    --_width: 1px;
+    --_length: calc(var(--_d) * 0.045);
+    --_long: calc(var(--_d) * 0.065);
+    --_out: calc(var(--_d) * 0.02);
+    --_needle-length: calc(var(--_d) * 0.115);
+    --_needle-width: 2.5px;
+    --_n: var(--_ticks);
+    /* How many ticks make room for the needle, on each side. */
+    --_clear: 1.2;
+    @apply relative inline-grid;
+    grid-template-rows: var(--_tall);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    inline-size: var(--_d);
+    @apply text-fui-sm;
+    line-height: var(--fui-leading-note);
+  }
+  [data-fui='dial'][data-size='sm'] {
+    --_d: var(--fui-dial-size, 6rem);
+    --_figure: 0.24;
+    --_length: calc(var(--_d) * 0.06);
+    --_out: calc(var(--_d) * 0.025);
+    --_needle-length: calc(var(--_d) * 0.14);
+    --_needle-width: 2px;
+    --_n: calc(var(--_ticks) / 2);
+    @apply text-fui-xs;
+  }
+  [data-fui='dial'][data-size='lg'] {
+    --_d: var(--fui-dial-size, min(15rem, 70 * var(--_vw, 1vw)));
+  }
+  [data-fui='dial'][data-sweep='full'] {
+    --_turn: 1;
+    --_from: 0deg;
+    --_ticks: 120;
+    --_tall: calc(var(--_d) * 1.03);
+  }
+  [data-fui='dial'][data-sweep='half'] {
+    --_turn: 0.5;
+    --_from: 270deg;
+    --_ticks: 60;
+    --_tall: calc(var(--_d) * (0.5 + var(--_figure) * 0.16) + 1lh);
+  }
+  /* In its comfortable range the ring has the color of the text. A color says something, as in Meter. */
+  [data-fui='dial'][data-level='warning'] {
+    --_ink: var(--fui-warning-solid);
+    --_needle: var(--fui-warning-solid);
+  }
+  [data-fui='dial'][data-level='danger'] {
+    --_ink: var(--fui-danger-solid);
+    --_needle: var(--fui-danger-solid);
+  }
+  /* A tone chosen by the author wins over the thresholds. */
+  [data-fui='dial'][data-tone]:where(:not([data-tone='neutral'])) {
+    --_ink: var(--_tint-solid);
+    --_needle: var(--_tint-solid);
+  }
+
+  /* All on the face is placed from its middle, and goes clockwise in every language, like a clock. */
+  [data-fui='dial'] > [data-part='face'] {
+    --_step: calc(var(--_turn) * 360deg / var(--_n));
+    --_every: var(--_n);
+    --_half: calc(var(--_step) / 2);
+    --_start: calc(var(--_step) / 4);
+    --_end: calc((var(--_n) + 1) * var(--_step));
+    @apply absolute pointer-events-none;
+    top: 0;
+    left: 0;
+    inline-size: var(--_d);
+    block-size: var(--_d);
+    /*
+      Nothing here has a transition. The script reads the times: how long the needle takes, how long a
+      tick needs to light up after it has passed, and a fade.
+    */
+    transition-property: none;
+    transition-duration:
+      var(--fui-dial-duration, var(--fui-duration-settle)), var(--fui-duration-exit),
+      var(--fui-duration-fade);
+    > * {
+      --_dial-at: var(--_place, 0);
+      --_dial-was: var(--_place, 0);
+      @apply absolute;
+    }
+  }
+  [data-fui='dial'] > [data-part='face'] > svg {
+    --_dial-lit: calc((max(-1, var(--_dial-at) * var(--_n) - var(--_clear)) + 1) * var(--_step));
+    --_dial-rest: calc(max(0, var(--_dial-at) * var(--_n) + var(--_clear)) * var(--_step));
+    /* Ticks change one by one: both ends are always halfway between two of them. */
+    @supports (rotate: round(1deg, 1deg)) {
+      --_dial-lit: calc(
+        (round(down, max(-1, var(--_dial-at) * var(--_n) - var(--_clear)), 1) + 1) * var(--_step)
+      );
+      --_dial-rest: calc(
+        round(up, max(0, var(--_dial-at) * var(--_n) + var(--_clear)), 1) * var(--_step)
+      );
+    }
+    @apply block inline-full block-full fill-none;
+    inset: 0;
+    rotate: calc(var(--_from) - 90deg - var(--_half));
+    stroke: var(--_track);
+    mask: conic-gradient(from 90deg, #0000 var(--_dial-rest), #000 0 var(--_end), #0000 0);
+  }
+  [data-fui='dial'] > [data-part='face'] > svg + svg {
+    --_dial-glow: calc((max(0, var(--_dial-was) * var(--_n)) + 0.5) * var(--_step));
+    stroke: var(--_ink);
+    mask: conic-gradient(
+      from 90deg,
+      #0000 var(--_start),
+      #000 0 min(var(--_dial-lit), var(--_dial-glow)),
+      rgb(0 0 0 / 20%) var(--_dial-lit),
+      #0000 0 var(--_dial-rest),
+      rgb(0 0 0 / 80%) 0,
+      #0000 max(var(--_dial-rest), var(--_dial-glow))
+    );
+  }
+  /* One circle draws all ticks. Its line is as wide as a tick is long, and its dashes are the ticks. */
+  [data-fui='dial'] > [data-part='face'] circle {
+    --_r: calc(var(--_d) / 2 - var(--_out) - var(--_length) / 2);
+    --_pitch: calc(2 * pi * var(--_r) * var(--_turn) / var(--_n));
+    cx: 50%;
+    cy: 50%;
+    r: var(--_r);
+    stroke-width: var(--_length);
+    stroke-dasharray: var(--_width) calc(var(--_pitch) - var(--_width));
+    /* It starts half a step before the first tick, so its two ends never meet in one. */
+    stroke-dashoffset: calc(
+      var(--_pitch) + var(--_width) / 2 - var(--_r) * pi * var(--_turn) / var(--_every)
+    );
+    transition: stroke var(--fui-motion-duration) var(--fui-ease);
+  }
+  /* The longer ones, where the numbers of the scale are. */
+  [data-fui='dial'] > [data-part='face'] circle + circle {
+    --_length: var(--_long);
+    --_n: var(--_parts);
+  }
+  [data-fui='dial']:not([data-scale]) > [data-part='face'] circle + circle {
+    @apply hidden;
+  }
+  [data-fui='dial'] > [data-part='face'] > i {
+    top: 0;
+    left: calc(50% - var(--_needle-width) / 2);
+    inline-size: var(--_needle-width);
+    block-size: var(--_needle-length);
+    @apply rounded-fui-full;
+    background: var(--_needle);
+    transform-origin: 50% calc(var(--_d) / 2);
+    rotate: calc(var(--_from) + var(--_dial-at) * var(--_turn) * 360deg);
+    transition: background-color var(--fui-motion-duration) var(--fui-ease);
+  }
+  /* A number of the scale has its full ink when the needle is near. */
+  [data-fui='dial'] > [data-part='face'] > span {
+    --_away: calc(var(--_dial-at) - var(--_p));
+    --_angle: calc(var(--_from) + var(--_p) * var(--_turn) * 360deg);
+    --_reach: calc(var(--_d) * 0.345);
+    top: 50%;
+    left: 50%;
+    translate: calc(-50% + sin(var(--_angle)) * var(--_reach))
+      calc(-50% - cos(var(--_angle)) * var(--_reach));
+    color: color-mix(
+      in srgb,
+      var(--fui-text) clamp(0%, 160% - max(var(--_away), -1 * var(--_away)) * 1200%, 100%),
+      var(--fui-faint)
+    );
+    /* Long ones keep off the ring, also where the text is twice as large. */
+    font-size: min(var(--fui-type-2xs), var(--_d) * 0.34 / var(--_chars, 3));
+    line-height: 1;
+  }
+  /* The two ends of a full circle are one place. */
+  [data-fui='dial'][data-sweep='full'] > [data-part='face'] > span:last-child {
+    @apply hidden;
+  }
+
+  /* More and finer ticks, or one line that opens where the needle is. */
+  [data-fui='dial'][data-face='fine'] {
+    --_width: 0.75px;
+    --_length: calc(var(--_d) * 0.06);
+    --_long: calc(var(--_d) * 0.075);
+    --_needle-length: calc(var(--_d) * 0.125);
+    --_n: calc(var(--_ticks) * 1.6);
+    --_clear: 1.7;
+  }
+  [data-fui='dial'][data-face='fine'][data-size='sm'] {
+    --_length: calc(var(--_d) * 0.08);
+    --_needle-length: calc(var(--_d) * 0.15);
+    --_n: calc(var(--_ticks) * 0.8);
+  }
+  [data-fui='dial'][data-face='line'] {
+    --_length: 1.5px;
+    --_out: calc(var(--_d) * 0.04);
+    --_needle-length: calc(var(--_d) * 0.05 + 0.5rem);
+    > [data-part='face'] {
+      --_gap: calc((4px + var(--_d) * 0.007) / (var(--_d) / 2) * 1rad);
+      --_half: 0deg;
+      --_start: 0deg;
+      --_end: calc(var(--_turn) * 360deg);
+    }
+    svg {
+      --_dial-lit: max(0deg, var(--_dial-at) * var(--_turn) * 360deg - var(--_gap));
+      --_dial-rest: calc(var(--_dial-at) * var(--_turn) * 360deg + var(--_gap));
+    }
+    svg + svg {
+      --_dial-glow: calc(var(--_dial-was) * var(--_turn) * 360deg);
+    }
+    circle {
+      stroke-dasharray: none;
+    }
+    circle + circle {
+      @apply hidden;
+    }
+  }
+
+  /* The number stands in the middle of the circle, and its unit under it. */
+  [data-fui='dial'] > :is([data-part='value'], meter) {
+    grid-area: 1 / 1;
+  }
+  [data-fui='dial'] > label {
+    grid-row: 2;
+  }
+  [data-fui='dial'] > [data-part='help'] {
+    grid-row: 3;
+    @apply text-fui-muted;
+    font-size: inherit;
+  }
+  [data-fui='dial'] > :is(label, [data-part='help']) {
+    @apply max-inline-full text-center wrap-anywhere;
+    text-wrap: balance;
+  }
+  [data-fui='dial'] > [data-part='value'] {
+    @apply grid self-start justify-items-center text-fui-muted whitespace-nowrap;
+    grid-template-rows: auto 1lh;
+    margin-block-start: calc(var(--_d) / 2);
+    translate: 0 -50%;
+  }
+  /* In half a circle it stands on the line between the two ends, and their numbers are beside it. */
+  [data-fui='dial'][data-sweep='half'] {
+    &[data-scale] {
+      --_beside: 1;
+    }
+    > [data-part='value'] {
+      @apply self-end;
+      margin: 0;
+      translate: none;
+    }
+    > :is(label, [data-part='help']) {
+      @apply mbs-fui-1;
+    }
+  }
+  [data-fui='dial'] > [data-part='value'] > b {
+    color: var(--fui-dial-value-text, var(--fui-text));
+    /* A digit is as wide as it is drawn, like in Stat, and a 1 keeps off the next one. */
+    letter-spacing: 0.02em;
+    font-weight: var(--fui-dial-value-weight, 300);
+    line-height: 1;
+    /* As large as the longest number of the scale lets it be, so it never changes its size. */
+    font-size: var(
+      --fui-dial-value-font-size,
+      calc(var(--_d) * min(var(--_figure), 1 / (var(--_chars, 3) + var(--_beside, 0))))
+    );
+  }
+  [data-fui='dial'][data-size='sm'] > [data-part='value'] {
+    @apply text-fui-2xs;
+    > b {
+      font-weight: var(--fui-dial-value-weight, var(--fui-weight-regular));
+    }
+  }
+  /* The next number is there at once, to read and to hear. What counts along is only drawn over it. */
+  [data-fui='dial'] > [data-part='value'] > b[data-count] {
+    @apply relative forced-color-adjust-none;
+    -webkit-text-fill-color: transparent;
+    &::after {
+      content: attr(data-count);
+      content: attr(data-count) / '';
+      @apply absolute text-center;
+      inset: 0 -1em;
+      -webkit-text-fill-color: currentcolor;
+    }
+  }
+
+  /* Without a face there is the bar, in the room of the ring, so nothing moves when that comes. */
+  [data-fui='dial'] > meter {
+    @apply appearance-none self-end mbe-fui-1 overflow-hidden rounded-fui-full;
+    inline-size: 50%;
+    block-size: 0.25rem;
+    border: 0;
+    background: var(--fui-rail-bg);
+    &::-webkit-meter-inner-element {
+      @apply block block-full;
+    }
+    &::-webkit-meter-bar {
+      @apply static block-full;
+      border: 0;
+      background: none;
+    }
+    &::-webkit-meter-optimum-value {
+      background: var(--_needle);
+    }
+    &::-webkit-meter-suboptimum-value {
+      background: var(--fui-warning-solid);
+    }
+    &::-webkit-meter-even-less-good-value {
+      background: var(--fui-danger-solid);
+    }
+    &::-moz-meter-bar {
+      background: var(--_needle);
+    }
+  }
+  [data-fui='dial'][data-sweep='half'] > meter {
+    @apply self-start;
+    margin-block-start: calc(var(--_d) * 0.12);
+  }
+  [data-fui='dial'] > :is([data-part='face'] ~ meter, label[data-part='sr-label']) {
+    @apply absolute overflow-hidden inline-px block-px;
+    margin: 0;
+    clip-path: inset(50%);
+  }
+
   /* Heatmap. A real table: a row per weekday, a column per week, a number in every day. */
   [data-fui='heatmap'] {
     --_ink: var(--fui-heatmap-color, var(--fui-chart-series-1));
@@ -1785,6 +2146,20 @@
       --_danger: Highlight;
     }
     [data-fui='meter'] > meter {
+      border: 1px solid CanvasText;
+    }
+    [data-fui='dial'] {
+      --_ink: CanvasText !important;
+      --_track: color-mix(in srgb, CanvasText 35%, Canvas);
+      --_needle: Highlight !important;
+    }
+    [data-fui='dial'] > [data-part='face'] {
+      @apply forced-color-adjust-none;
+    }
+    [data-fui='dial'] > :is([data-part='face'], [data-part='value']) > :is(span, b) {
+      color: CanvasText;
+    }
+    [data-fui='dial'] > meter {
       border: 1px solid CanvasText;
     }
     [data-fui='heatmap'] [data-level='0'] {

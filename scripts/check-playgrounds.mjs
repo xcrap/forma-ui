@@ -54,6 +54,11 @@ async function compareMarkup(page, generated, expected, description) {
           const icons = button.querySelectorAll('[data-part="plate"] > *');
           if (ready) button.replaceChildren(...icons, ...ready.childNodes);
         }
+        // The HTML of a dial goes without what its script draws and React brings along.
+        for (const dial of template.content.querySelectorAll('[data-fui="dial"]')) {
+          dial.querySelector('[data-part="face"]')?.remove();
+          for (const name of ['data-level', 'style']) dial.removeAttribute(name);
+        }
         function visit(node) {
           if (node.nodeType === Node.TEXT_NODE) return node.textContent.trim() || null;
           if (node.nodeType !== Node.ELEMENT_NODE || node.localName === 'script') return null;

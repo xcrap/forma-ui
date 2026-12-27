@@ -304,6 +304,17 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     native('more', 'The button with the dots', 'button'),
     { name: 'panel', detail: 'The steps behind the dots' },
   ],
+  dial: [
+    native('label', 'The name of it'),
+    { name: 'value', detail: 'The number and its unit' },
+    native('number', 'The number', '[data-part="value"] > b'),
+    native('meter', 'The native meter, a bar where no script runs'),
+    { name: 'help', detail: 'The line under it' },
+    made('face', 'The ring, its scale and the needle'),
+    made('ring', 'All ticks, and over them those that are lit', '[data-part="face"] > svg'),
+    made('needle', 'The needle', '[data-part="face"] > i'),
+    made('mark', 'A number of the scale', '[data-part="face"] > span'),
+  ],
   dialog: [
     ...within('dialog-group', [
       group,
