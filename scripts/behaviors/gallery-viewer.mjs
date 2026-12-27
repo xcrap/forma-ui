@@ -1,6 +1,6 @@
-import { showExample } from '../catalog-browser.mjs';
-import { inChromium } from '../engine.mjs';
-import { expect } from '../patience.mjs';
+import { openComponent, previewRoot, showExample } from '../catalog-browser.mjs';
+import { inChromium, isHarmless } from '../engine.mjs';
+import { expect, patience } from '../patience.mjs';
 import { mount, said } from './react.mjs';
 import { plain } from './standards.mjs';
 
@@ -119,12 +119,41 @@ async function checkDrag({ page, example }) {
   await expect(dialog).toBeHidden();
 }
 
-/** Two fingers, two taps, and a finger that pulls the picture away. */
-async function checkTouch({ page, example }) {
+/** A touch context lets Playwright wait for the real tap target while the examples settle. */
+async function checkTouch({ page, mode, origin }) {
   if (!inChromium) return;
-  const { links, dialog, count } = partsOf(example().locator('[data-fui="gallery"]'));
+  const touch = await page.context().browser().newPage({
+    viewport: page.viewportSize(),
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  const errors = [];
+  touch.on('pageerror', ({ message }) => isHarmless(message) || errors.push(message));
+  touch.on('console', (item) => {
+    if (item.type() === 'error' && !isHarmless(item.text())) errors.push(item.text());
+  });
+  try {
+    touch.setDefaultTimeout(patience);
+    await touch.addInitScript((name) => {
+      if (window === window.top) localStorage.setItem('forma-docs-language', name);
+    }, mode.toLowerCase());
+    await openComponent(touch, origin, 'gallery');
+    await gestures(touch, mode);
+    expect(errors).toEqual([]);
+  } finally {
+    await touch.close();
+  }
+}
+
+/** Two fingers, two taps, and a finger that pulls the picture away. */
+async function gestures(page, mode) {
+  const gallery = async (slug) => {
+    await showExample(page, slug, mode);
+    const section = page.locator('[data-doc-example="' + slug + '"]');
+    return partsOf(previewRoot(section, mode).locator('[data-fui="gallery"]'));
+  };
+  const { links, dialog, count } = await gallery('overview');
   const client = await page.context().newCDPSession(page);
-  await client.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   let time = Date.now() / 1000;
   // With times of its own, however long a busy machine takes to send them.
   const fingers = (type, ...points) =>
@@ -145,7 +174,7 @@ async function checkTouch({ page, example }) {
         from[1] + (by[1] * step) / count,
       ]);
   };
-  await links.nth(1).click();
+  await links.nth(1).tap();
   await expect(count).toHaveText('2 of 6');
   const box = () => pictureOf(dialog).boundingBox();
   const whole = (await box()).width;
@@ -178,27 +207,23 @@ async function checkTouch({ page, example }) {
   await fingers('touchEnd');
   await expect(dialog).toBeHidden();
   await expect(links.nth(2)).toBeFocused();
-  await showExample(page, 'photographs-and-video');
-  const mixed = partsOf(example('photographs-and-video').locator('[data-fui="gallery"]'));
-  const clip = mixed.links.nth(1);
-  await clip.scrollIntoViewIfNeeded();
-  // This example can open in a new iframe. Chromium clamps earlier timestamps to zero
-  // in that frame, making even a quick swipe look stationary.
-  time = Math.max(time, Date.now() / 1000);
-  await tap(await middleOf(clip));
+  const mixed = await gallery('photographs-and-video');
+  await mixed.links.nth(1).tap();
+  await expect(mixed.count).toHaveText('2 of 3');
   const play = mixed.dialog.getByRole('button', { name: 'Play', exact: true });
   await expect(play).toBeVisible();
-  await tap(await middleOf(play));
+  await play.tap();
   const video = mixed.dialog.locator('video');
   await expect(video).toHaveJSProperty('paused', false);
   const started = await video.elementHandle();
+  // The new iframe and the real taps have their own clock. Start the timed swipe after both.
+  time = Math.max(time, Date.now() / 1000);
   await pull(await middleOf(video), [-160, 0]);
   await fingers('touchEnd');
   await expect(mixed.count).toHaveText('3 of 3');
   expect(await started.evaluate((el) => el.paused && !el.hasAttribute('src'))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(mixed.dialog).toBeHidden();
-  await client.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 }
 
 /** The picture comes out of its place, and can be stopped and turned back on its way. */

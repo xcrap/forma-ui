@@ -7,32 +7,32 @@ import { GuidePage, Snippet } from './GuidePage';
 const requests: readonly (readonly [string, string, string])[] = [
   [
     'POST',
-    'Starts an upload at your address. Upload-Length has the bytes of the file, Upload-Metadata its name and type in Base64. A file that fits into one part comes along at once.',
-    '201 with Location, the address of this upload, and Upload-Offset, the bytes that are there.',
+    'Starts the upload. Upload-Length gives the file size in bytes. Upload-Metadata carries the name and type in Base64. A file that fits in one part goes with this request.',
+    '201 with Location (upload URL) and Upload-Offset (bytes received).',
   ],
   [
     'HEAD',
-    'Asks that address how far the file is.',
-    '200 with Upload-Offset and Upload-Length. 404 for an upload that is unknown, or of somebody else.',
+    'Checks progress at the upload URL.',
+    '200 with Upload-Offset and Upload-Length. 404 for unknown uploads or files owned by someone else.',
   ],
   [
     'PATCH',
-    'Brings the next bytes, and in Upload-Offset where they begin.',
-    '200 with the new Upload-Offset. 409 when the file does not end there.',
+    'Sends the next part at Upload-Offset.',
+    '200 with the new Upload-Offset. 409 if the offset differs from the stored size.',
   ],
-  ['DELETE', 'Somebody has removed a file that was not finished.', '204.'],
+  ['DELETE', 'Removes an unfinished upload.', '204.'],
 ];
 
 const failures: readonly (readonly [string, string])[] = [
   [
     'No answer, 408, 409, 423, 425, 429, 5xx',
-    'It asks with HEAD how far the file is and goes on, after 1, 2, 4 and up to 30 seconds, or after Retry-After. Without any progress for about a minute, the row says so and has a Retry button. While the browser is offline, it waits.',
+    'Checks progress with HEAD and retries after 1, 2, 4 and up to 30 seconds, or as Retry-After directs. After about a minute without progress the row offers Retry. Retries pause offline.',
   ],
-  ['404, 410', 'The upload is gone, so the file starts anew.'],
-  ['413', 'Smaller parts, down to 256 kB. A web server in front can have a limit of its own.'],
+  ['404, 410', 'Restarts the upload.'],
+  ['413', 'Reduces part size down to 256 kB. Check your proxy limit too.'],
   [
     'Everything else',
-    'The file has failed. A short answer in text/plain stands in its row as the reason.',
+    'Marks the upload as failed and shows a short text/plain response in the row.',
   ],
 ];
 
@@ -107,10 +107,9 @@ export function Uploads() {
           children: (
             <>
               <p>
-                Give the <a href="/components/file-upload/#sends-in-parts">file upload</a> an
-                address, and let it send in parts. Each file goes as soon as it is chosen. What your
-                server calls it goes into the form, under <code>uploaded-</code> and the name of the
-                field, in the order of the list.
+                Set the <a href="/components/file-upload/#sends-in-parts">upload URL</a> to send
+                files in parts as soon as people choose them. The form submits the server IDs in
+                list order under the field name prefixed with <code>uploaded-</code>.
               </p>
               <Snippet
                 html={[
@@ -131,16 +130,14 @@ export function Uploads() {
                 ]}
               />
               <p>
-                Nobody has to wait for the files to send the form. It waits for them itself, says so
-                under the list, and goes when they are there. A file that has failed or is paused
-                stops it, and the focus goes to the button that helps. While files are on their way
-                the browser asks before the page is left.
+                Submit at any time. The form shows a message below the list and waits for uploads to
+                finish. A paused or failed upload stops submission and moves focus to Continue or
+                Retry. The browser asks before leaving during an upload.
               </p>
               <p>
-                After a lost connection, a pause or a reload, a file goes on where it was. For that
-                the browser remembers for a week where each unfinished file is, and after a reload
-                the person chooses it once more. Without JavaScript the form sends the files
-                themselves, under the name of the field.
+                The browser remembers progress for a week. Uploads resume after a pause or lost
+                connection. After a reload, choose the file again to resume. Without JavaScript, the
+                form sends files under the original field name.
               </p>
             </>
           ),
@@ -150,29 +147,26 @@ export function Uploads() {
           children: (
             <>
               <p>
-                A new picture stays in the list of the upload until the form is saved. The upload
-                and the <a href="/components/gallery/">gallery</a> do not know of each other. Save
-                the values that come as <code>uploaded-photos</code>, and write one item for each
-                stored picture into the next page.
+                New photos stay in the upload list until you save the form. Save the IDs from{' '}
+                <code>uploaded-photos</code> and render each stored photo in the{' '}
+                <a href="/components/gallery/">gallery</a> on the next page.
               </p>
               <Snippet
                 html={['story.html', storedPhotos]}
                 react={['Photographs.tsx', photographs]}
               />
               <p>
-                Where people only edit the pictures, you do not need a gallery. With{' '}
-                <code>data-layout="grid"</code> (<code>layout="grid"</code>) the upload shows the
-                stored pictures and the new ones in{' '}
-                <a href="/components/file-upload/#photo-grid">one grid</a>, where they can also be
-                put in order. A button with <code>data-part="remove"</code> (
-                <code>onItemRemove</code>) takes one off the list.
+                To reorder saved and new photos in{' '}
+                <a href="/components/file-upload/#photo-grid">one grid</a>, use{' '}
+                <code>data-layout="grid"</code> (<code>layout="grid"</code> in React). To remove a
+                photo, use <code>data-part="remove"</code> (<code>onItemRemove</code> in React).
               </p>
               <p>
-                A grid shows a still from each video that the browser can read. For saved clips,
-                supply a poster. To let people{' '}
-                <a href="/components/file-upload/#media-cover">choose a cover</a> in one step, set{' '}
-                <code>firstLabel="Cover"</code> and <code>makeFirstLabel="Make cover"</code> on a
-                multiple upload. The cover comes first in the order sent with the form.
+                The grid previews supported videos. Supply posters for saved clips. On a multiple
+                upload, set <code>firstLabel="Cover"</code> and{' '}
+                <code>makeFirstLabel="Make cover"</code> to let people{' '}
+                <a href="/components/file-upload/#media-cover">choose a cover</a>. The form sends
+                the cover first.
               </p>
             </>
           ),
@@ -182,11 +176,10 @@ export function Uploads() {
           children: (
             <>
               <p>
-                This is <a href="https://tus.io/protocols/resumable-upload">tus 1.0.0</a>, an open
-                protocol of four plain requests, so a server that speaks it already works as it is.
-                Of its extensions the component uses creation, creation with upload, and
-                termination. Each request has the header <code>Tus-Resumable: 1.0.0</code>, and the
-                bytes have the type <code>application/offset+octet-stream</code>.
+                Use a <a href="https://tus.io/protocols/resumable-upload">tus 1.0.0</a> server with
+                the creation, creation with upload and termination extensions. Each request includes{' '}
+                <code>Tus-Resumable: 1.0.0</code>. File data uses{' '}
+                <code>application/offset+octet-stream</code>.
               </p>
               <table className="guide-table">
                 <thead>
@@ -209,15 +202,13 @@ export function Uploads() {
                 </tbody>
               </table>
               <p>
-                When the last byte has come, the text of that answer is what the form sends for the
-                file. Without a text it is the address of the upload. An empty PATCH at the end of a
-                file asks for that answer once more, in case it was lost.
+                The form sends the final response text or, if empty, the upload URL. An empty PATCH
+                at the final offset recovers a lost response.
               </p>
               <p>
-                The parts of one file go one after the other, so one number says how far it is.
-                Three files go at the same time. Change both with <code>data-part-size</code> and{' '}
-                <code>data-parallel</code>, or <code>partSize</code> and <code>parallel</code> in
-                React.
+                Three files upload at once, each in sequential parts. Set part size and concurrency
+                with <code>data-part-size</code> and <code>data-parallel</code> (
+                <code>partSize</code> and <code>parallel</code> in React).
               </p>
               <table className="guide-table">
                 <thead>
@@ -297,21 +288,16 @@ export function Uploads() {
                 ]}
               />
               <p>
-                Pass a function, as here, and only two files are open at the same time. A promise
-                works as well, but then a hundred photographs begin at once. The limit in{' '}
-                <code>data-max-size</code> counts for what comes out. A picture from a canvas has
-                none of the notes of the camera, such as the place and the date, so read them from
-                the first file. The{' '}
-                <a href="/components/file-upload/#smaller-photographs">example with WebP</a> has the
-                whole function.
+                Pass a function to process two files at a time. Passing promises starts them all at
+                once. <code>data-max-size</code> applies to the result. Canvas drops camera
+                metadata, so read dates and locations from the original. See the{' '}
+                <a href="/components/file-upload/#smaller-photographs">WebP example</a>.
               </p>
               <p>
-                When your code needs more than half a minute for a file, its row says so and the
-                next files go on. The file is never sent unchanged, because your code may be there
-                to take something out of it, and there is no limit after which it fails. A form
-                waits for it, and says that the file can be removed to go on without it. Then{' '}
-                <code>signal</code> is aborted, so pass it on to whatever takes long. If you want a
-                limit, throw an <code>Error</code> with your own sentence.
+                After 30 seconds the row warns that processing is slow. Other files continue. The
+                form waits for the result or removal and never falls back to the original. Pass{' '}
+                <code>signal</code> to long tasks so removal cancels them. To set a timeout, throw
+                an <code>Error</code> with a message.
               </p>
             </>
           ),
