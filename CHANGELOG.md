@@ -1,6 +1,8 @@
 # Forma UI changelog
 
-## Next
+## 0.6.0 (2026-12-27)
+
+Components now share one calm way to move: rows, menus, sheets and marks go to their new place instead of jumping there. What somebody does with a key happens at once, and with reduced motion only soft fades are left.
 
 ### Look at these when you update
 
