@@ -1,5 +1,5 @@
-import { desk, authorOf } from '../data.js';
-import { find, copy, count, start } from '../folio.js';
+import { desk, authorOf, photoOf } from '../data.js';
+import { find, copy, picture, count, start } from '../folio.js';
 
 // Split each article’s sample traffic over the past month, preserving its total.
 const traffic = [
@@ -34,18 +34,14 @@ function draw() {
       })
       .slice(-period);
     readings.forEach((value, i) => (totals[i] += value));
-    const row = body.insertRow();
-    const title = row.appendChild(document.createElement('th'));
-    title.scope = 'row';
-    title.textContent = article.title;
-    const author = row.insertCell();
-    author.className = 'author';
-    author.textContent = authorOf(article).name;
-    const views = row.insertCell();
-    views.className = 'amount';
-    views.dataset.label = 'Reads';
-    views.dataset.numeric = '';
-    views.textContent = count(sum(readings));
+    const row = copy('#article').rows[0];
+    const photo = photoOf(article);
+    if (photo) picture(find('img', row), photo);
+    else find('img', row).remove();
+    find('th', row).textContent = article.title;
+    find('.author', row).textContent = authorOf(article).name;
+    find('.amount', row).textContent = count(sum(readings));
+    body.append(row);
   }
   totals.forEach((value, i) => {
     const row = find('tbody', chart).insertRow();

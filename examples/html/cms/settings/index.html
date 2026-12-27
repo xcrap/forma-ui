@@ -129,67 +129,91 @@
             <h1 data-part="title">Settings</h1>
           </div>
         </header>
-        <form
-          id="settings"
-          class="sheet"
-          data-fui="card"
-          method="post"
-          aria-label="Publication settings"
-          novalidate
-        >
-          <section class="setting">
-            <div class="about" data-fui="stack">
-              <h2 data-fui="heading" data-size="sm">Publication</h2>
-              <p data-fui="text" data-tone="muted">The name at the top of every page in Folio.</p>
-            </div>
-            <div data-fui="field">
-              <label for="publication-name">Publication name</label
-              ><input
-                data-fui="input"
-                id="publication-name"
-                name="publication-name"
-                required
-                maxlength="64"
-              />
-            </div>
-          </section>
-          <hr data-fui="separator" />
-          <section class="setting">
-            <div class="about" data-fui="stack">
-              <h2 data-fui="heading" data-size="sm">Editorial workflow</h2>
-              <p data-fui="text" data-tone="muted">
-                Choose how an article starts and what it needs to go live.
-              </p>
-            </div>
-            <div class="choices" data-fui="stack">
-              <fieldset data-fui="segmented">
-                <legend>Starting status</legend>
-                <div data-part="track">
-                  <label
-                    ><input name="stage" type="radio" value="Draft" checked /><span
-                      >Draft</span
-                    ></label
-                  ><label
-                    ><input name="stage" type="radio" value="Review" /><span>Review</span></label
+        <div class="split">
+          <form
+            id="settings"
+            class="sheet"
+            data-fui="card"
+            method="post"
+            aria-label="Publication settings"
+            novalidate
+          >
+            <section class="setting">
+              <div class="about" data-fui="stack">
+                <h2 data-fui="heading" data-size="sm">Publication</h2>
+                <p data-fui="text" data-size="sm" data-tone="muted">
+                  The name at the top of every page in Folio.
+                </p>
+              </div>
+              <div data-fui="field">
+                <label for="publication-name">Publication name</label
+                ><input
+                  data-fui="input"
+                  id="publication-name"
+                  name="publication-name"
+                  required
+                  maxlength="64"
+                />
+              </div>
+            </section>
+            <hr data-fui="separator" />
+            <section class="setting">
+              <div class="about" data-fui="stack">
+                <h2 data-fui="heading" data-size="sm">Editorial workflow</h2>
+                <p data-fui="text" data-size="sm" data-tone="muted">
+                  Choose how an article starts and what it needs to go live.
+                </p>
+              </div>
+              <div class="choices" data-fui="stack">
+                <fieldset data-fui="segmented">
+                  <legend>Starting status</legend>
+                  <div data-part="track">
+                    <label
+                      ><input name="stage" type="radio" value="Draft" checked /><span
+                        >Draft</span
+                      ></label
+                    ><label
+                      ><input name="stage" type="radio" value="Review" /><span>Review</span></label
+                    >
+                  </div>
+                </fieldset>
+                <label data-fui="settings-row">
+                  <span
+                    ><strong>Require a cover</strong
+                    ><small>Check for an image before publishing.</small></span
                   >
-                </div>
-              </fieldset>
-              <label data-fui="settings-row">
-                <span
-                  ><strong>Require a cover</strong
-                  ><small>Check for an image before publishing.</small></span
-                >
-                <input type="checkbox" switch role="switch" data-fui="switch" name="cover" />
-              </label>
+                  <input type="checkbox" switch role="switch" data-fui="switch" name="cover" />
+                </label>
+              </div>
+            </section>
+            <hr data-fui="separator" />
+            <p role="alert" data-fui="text" data-size="sm"></p>
+            <div data-fui="cluster" data-align="between">
+              <p data-fui="text" data-size="sm" data-tone="muted">Changes stay in this browser.</p>
+              <button type="submit" data-fui="button">Save changes</button>
             </div>
+          </form>
+          <section class="sheet note" data-fui="card" aria-labelledby="checks-title">
+            <div>
+              <h2 data-part="title" id="checks-title">Before publishing</h2>
+              <p data-part="description">What Folio checks when an article goes live.</p>
+            </div>
+            <dl data-fui="description-list" data-layout="stacked" data-dividers>
+              <div>
+                <dt>Author</dt>
+                <dd>An editor. Writers send their articles to review.</dd>
+              </div>
+              <div>
+                <dt>Cover</dt>
+                <dd id="cover-check">An image from Media.</dd>
+              </div>
+              <div>
+                <dt>Text</dt>
+                <dd>The article itself. A title alone is not enough.</dd>
+              </div>
+            </dl>
           </section>
-          <hr data-fui="separator" />
-          <p role="alert" data-fui="text" data-size="sm"></p>
-          <div data-fui="cluster" data-align="between">
-            <p data-fui="text" data-size="sm" data-tone="muted">Changes stay in this browser.</p>
-            <button type="submit" data-fui="button">Save changes</button>
-          </div>
-        </form>
+        </div>
       </div>
       <div id="messages" data-fui="toast-region" role="status" aria-atomic="true"></div>
       <p role="alert" id="storage" data-fui="text" data-size="sm"></p>

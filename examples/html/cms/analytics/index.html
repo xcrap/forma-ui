@@ -143,23 +143,56 @@
             </fieldset>
           </div>
         </header>
-        <div class="sheet report" data-fui="card">
-          <div data-fui="stat-group" role="group" aria-label="Edition totals">
-            <dl data-fui="stat">
-              <dt>Article reads</dt>
-              <dd data-part="value" id="reads"></dd>
-            </dl>
-            <dl data-fui="stat">
-              <dt>Published articles</dt>
-              <dd data-part="value" id="published"></dd>
-            </dl>
-            <dl data-fui="stat">
-              <dt>Waiting for review</dt>
-              <dd data-part="value" id="waiting"></dd>
-            </dl>
+        <div class="split">
+          <div class="sheet report" data-fui="card">
+            <div data-fui="stat-group" role="group" aria-label="Edition totals">
+              <dl data-fui="stat">
+                <dt>Article reads</dt>
+                <dd data-part="value" id="reads"></dd>
+              </dl>
+              <dl data-fui="stat">
+                <dt>Published articles</dt>
+                <dd data-part="value" id="published"></dd>
+              </dl>
+              <dl data-fui="stat">
+                <dt>Waiting for review</dt>
+                <dd data-part="value" id="waiting"></dd>
+              </dl>
+            </div>
+            <div id="chart"></div>
           </div>
-          <div id="chart"></div>
+          <section class="sheet" data-fui="table-frame" aria-labelledby="best-title">
+            <div data-part="header">
+              <div data-part="heading">
+                <h2 data-part="title" id="best-title">Most read</h2>
+                <p data-part="description">Sample traffic for articles currently published.</p>
+              </div>
+            </div>
+            <div data-fui="table-scroll">
+              <table id="best" data-fui="table" data-narrow="cards" aria-label="Most read articles">
+                <thead>
+                  <tr>
+                    <th scope="col" colspan="2">Article</th>
+                    <th scope="col">Author</th>
+                    <th scope="col" data-numeric>Reads</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
         </div>
+        <template id="article"
+          ><table>
+            <tbody>
+              <tr>
+                <td class="cover"><img alt="" width="72" height="48" /></td>
+                <th scope="row"></th>
+                <td class="author"></td>
+                <td class="amount" data-label="Reads" data-numeric></td>
+              </tr>
+            </tbody></table
+        ></template>
         <template id="series">
           <figure data-fui="chart" data-variant="area">
             <figcaption>Reads by day</figcaption>
@@ -178,26 +211,6 @@
             </details>
           </figure>
         </template>
-        <section class="sheet" data-fui="table-frame" aria-labelledby="best-title">
-          <div data-part="header">
-            <div data-part="heading">
-              <h2 data-part="title" id="best-title">Most read</h2>
-              <p data-part="description">Sample traffic for articles currently published.</p>
-            </div>
-          </div>
-          <div data-fui="table-scroll">
-            <table id="best" data-fui="table" data-narrow="cards" aria-label="Most read articles">
-              <thead>
-                <tr>
-                  <th scope="col">Article</th>
-                  <th scope="col">Author</th>
-                  <th scope="col" data-numeric>Reads</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </section>
       </div>
       <div id="messages" data-fui="toast-region" role="status" aria-atomic="true"></div>
       <p role="alert" id="storage" data-fui="text" data-size="sm"></p>

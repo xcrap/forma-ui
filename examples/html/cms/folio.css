@@ -64,20 +64,42 @@
   white-space: nowrap;
 }
 
-/* The page: one column, and one edge that every sheet and every title keeps to. */
+/*
+  A larger window gets a larger Folio, and not only more room around it. Every size of the library
+  is in rem, so type, controls, rows and space grow together and keep their proportions. These are
+  shares of the size that the reader has chosen. Below a laptop nothing changes.
+*/
+@media (width >= 80rem) {
+  html {
+    font-size: 106.25%;
+  }
+}
+@media (width >= 100rem) {
+  html {
+    font-size: 112.5%;
+  }
+}
+@media (width >= 140rem) {
+  html {
+    font-size: 125%;
+  }
+}
+
+/* The page: one frame, and one edge that the masthead, every sheet and every title keep to. */
 body {
-  --page-edge: clamp(1rem, 5vw, 4rem);
+  --page-edge: clamp(1rem, 5vw, 3rem);
 }
 .masthead {
   border-block-end: var(--fui-line-width) solid var(--fui-border);
 }
 .masthead nav,
 main {
-  inline-size: min(100% - var(--page-edge) * 2, 66rem);
+  inline-size: min(100% - var(--page-edge) * 2, 90rem);
   margin-inline: auto;
 }
 .masthead nav {
   --fui-navbar-height: 4rem;
+  --fui-navbar-current-bg: var(--fui-hover);
   --fui-brand-font-size: var(--fui-type-lg);
 }
 /* The publication belongs to the product name. A long one gives way before the links do. */
@@ -94,6 +116,17 @@ main {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/*
+  Where the links are in the bar the icon comes last. It ends with the sheets, not its ground. Forced
+  colors draw a line around that ground, and then it is the line that ends there.
+*/
+@media (forced-colors: none) {
+  @container fui-navbar (width > 24em) {
+    .masthead [data-part='actions'] {
+      margin-inline-end: calc((1rem - var(--fui-control-md)) / 2);
+    }
+  }
+}
 main {
   padding-block: clamp(1.5rem, 4vw, 2.5rem) clamp(2.5rem, 6vw, 4rem);
   overflow-wrap: anywhere;
@@ -102,9 +135,6 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--fui-space-6);
-}
-#workspace > [data-fui='page-header'] {
-  --fui-page-header-gap: var(--fui-space-2);
 }
 /* A short title and its button share a line on the smallest phone too. */
 #workspace > [data-fui='page-header'] > [data-part='heading'] {
@@ -118,14 +148,105 @@ main {
 }
 
 /*
+  The work, and what helps with it: beside each other where there is room, and else in that order.
+  Both sheets end on one line. From four rows on a table shares the difference between them. Fewer
+  would each be far too high, so they keep their own height.
+*/
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: inherit;
+}
+.note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--fui-space-5);
+}
+.note [data-part='description'] {
+  margin-block-start: var(--fui-space-half);
+  font-size: var(--fui-type-sm);
+}
+@media (width >= 80rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) clamp(22rem, 30%, 28rem);
+  }
+  /* The data of the chart is a long list. Nothing beside it has to be as long. */
+  .split:has(details[open]) {
+    align-items: start;
+  }
+  .split > [data-fui='table-frame']:has(> [data-part='header']) {
+    grid-template-rows: auto 1fr;
+  }
+  .split > [data-fui='table-frame'] > [data-part='header'] {
+    padding-block-start: var(--fui-space-6);
+  }
+  .split > [data-fui='table-frame'] > [data-fui='table-scroll'] {
+    overflow-y: hidden;
+  }
+  .split > [data-fui='table-frame']:has(tbody > :nth-child(4)) [data-fui='table'] {
+    block-size: 100%;
+  }
+}
+
+/* The picture of an article, wherever a list shows one: the crop of the media page. */
+.cover {
+  inline-size: 1px;
+  padding-inline-end: 0;
+}
+/* An article without a picture keeps its place in the column. */
+.cover img,
+.cover:not(:has(img))::before {
+  content: '';
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 3.75rem;
+  block-size: auto;
+  aspect-ratio: 3/2;
+  object-fit: cover;
+  border-radius: var(--fui-radius-sm);
+}
+/* A pale sky still ends somewhere on a white sheet, and a dark one on a black sheet. */
+.cover img,
+#photos img {
+  outline: var(--fui-line-width) solid color-mix(in srgb, var(--fui-text) 8%, transparent);
+  outline-offset: calc(var(--fui-line-width) * -1);
+}
+.cover:not(:has(img))::before {
+  /* In the first cell of a row the table has laid this box under the whole row. */
+  position: static;
+  z-index: auto;
+  border: var(--fui-line-width) solid transparent;
+  background: var(--fui-subtle);
+}
+@container fui-table (min-width: 48rem) {
+  .cover img,
+  .cover:not(:has(img))::before {
+    inline-size: 4.5rem;
+  }
+}
+tbody .author {
+  color: var(--fui-muted);
+}
+
+/*
   Articles: the filters, the list and its pages on one sheet. The title is the one strong thing in
   a row. What is known about it is quiet, and every tool ends or starts on the edge of a column.
 */
-#articles {
+#articles,
+#best {
   --fui-table-row-padding: var(--fui-space-3);
 }
-#articles tbody > tr > * {
+:is(#articles, #best) tbody > tr > * {
   vertical-align: middle;
+}
+/*
+  In a line of text this box stands on the middle of the capitals beside it. A row has no words next
+  to it, so here it is a block of its own, and the middle of the cell is the middle of the box.
+*/
+#articles tbody > tr > * > [data-fui='checkbox'] {
+  display: grid;
 }
 /* As far from the top of the sheet as from its sides. */
 #articles > [data-part='toolbar'] {
@@ -156,32 +277,6 @@ main {
 #articles [data-fui='pagination'] > ol {
   gap: var(--fui-space-2);
 }
-#articles .cover {
-  inline-size: 1px;
-  padding-inline-end: 0;
-}
-/* The crop of the media page. An article without a picture keeps its place in the column. */
-#articles .cover img,
-#articles .cover:not(:has(img))::before {
-  content: '';
-  display: block;
-  flex: none;
-  box-sizing: border-box;
-  inline-size: 3.75rem;
-  block-size: auto;
-  aspect-ratio: 3/2;
-  object-fit: cover;
-  border-radius: var(--fui-radius-sm);
-}
-/* A pale sky still ends somewhere on a white sheet, and a dark one on a black sheet. */
-#articles .cover img {
-  outline: var(--fui-line-width) solid color-mix(in srgb, var(--fui-text) 8%, transparent);
-  outline-offset: calc(var(--fui-line-width) * -1);
-}
-#articles .cover:not(:has(img))::before {
-  border: var(--fui-line-width) solid transparent;
-  background: var(--fui-subtle);
-}
 #articles .headline button {
   /* Its target is measured from the row, so the whole row opens the article. */
   position: static;
@@ -205,15 +300,10 @@ main {
   white-space: nowrap;
   margin-block-start: var(--fui-space-half);
 }
-#articles tbody .author,
 #articles .reads[data-none] {
   color: var(--fui-muted);
 }
 @container fui-table (min-width: 48rem) {
-  #articles .cover img,
-  #articles .cover:not(:has(img))::before {
-    inline-size: 4.5rem;
-  }
   #articles thead > tr > :nth-child(3) {
     inline-size: 7rem;
   }
@@ -233,6 +323,21 @@ main {
 @media (width >= 54rem) {
   #articles > [data-part='toolbar'] > [data-fui='input-group'] {
     max-inline-size: 16rem; /* 9 + 5 + the 2 between them */
+  }
+}
+/* On a wide sheet the columns share the room, so what is known stays near the title it is about. */
+@media (width >= 84rem) {
+  #articles thead > tr > :nth-child(3) {
+    inline-size: 9rem;
+  }
+  #articles thead > tr > :nth-child(4) {
+    inline-size: 13rem;
+  }
+  #articles thead > tr > :nth-child(5) {
+    inline-size: 6rem;
+  }
+  #articles > [data-part='toolbar'] > [data-fui='input-group'] {
+    max-inline-size: 21rem; /* 13 + 6 + the 2 between them */
   }
 }
 
@@ -258,7 +363,24 @@ main {
 #team [data-part='actions'] > button {
   margin-inline-end: 0;
 }
-@container fui-table (min-width: 48rem) {
+@container fui-table (min-width: 40rem) {
+  #team [data-fui='table'] {
+    --fui-table-row-padding: var(--fui-space-4);
+    --fui-avatar-size: 2.75rem;
+    --fui-profile-gap: var(--fui-space-4);
+    --fui-profile-font-size: var(--fui-type-md);
+  }
+  #team thead > tr > :nth-child(2) {
+    inline-size: 7rem;
+  }
+  #team thead > tr > :nth-child(3) {
+    inline-size: 5rem;
+  }
+  #team thead > tr > :nth-child(4) {
+    inline-size: 6rem;
+  }
+}
+@container fui-table (min-width: 56rem) {
   #team thead > tr > :nth-child(2) {
     inline-size: 10rem;
   }
@@ -270,7 +392,7 @@ main {
   }
 }
 
-/* Media */
+/* Media: the pictures are the page. Three in a row, however wide that row gets. */
 #photos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
@@ -304,6 +426,21 @@ main {
 #photos figcaption strong {
   font-weight: var(--fui-weight-medium);
 }
+/* The name of a picture is the title of an article: one size in both lists. */
+@media (width >= 45rem) {
+  #photos figcaption strong {
+    font-size: var(--fui-type-md);
+  }
+}
+@media (width >= 80rem) {
+  #photos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* As large as a sheet, so it has the corners of one. */
+  #photos img {
+    border-radius: var(--fui-radius-lg);
+  }
+}
 
 /* Account for the card border so the text starts at the same edge as the table. */
 .sheet[data-fui='card'] {
@@ -314,11 +451,17 @@ main {
 .report {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: var(--fui-space-8);
 }
 #chart {
   --fui-chart-width: 100%;
   --fui-chart-height: 15rem;
+}
+@media (width >= 80rem) {
+  #chart {
+    --fui-chart-height: 20rem;
+  }
 }
 @container fui-table (min-width: 48rem) {
   /* The author and the reads stand where they do in the list of articles. */
@@ -330,17 +473,18 @@ main {
   }
 }
 
-/* Settings: what it is about at the start, what can be changed beside it. */
+/* Settings: what it is about at the start, what can be changed beside it, up to the last edge. */
 #settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: var(--fui-space-8);
 }
 .setting {
   display: grid;
   align-items: start;
-  grid-template-columns: minmax(0, 18rem) minmax(0, 30rem);
-  gap: var(--fui-space-5) clamp(2rem, 8vw, 6rem);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--fui-space-5) clamp(2rem, 5vw, 4rem);
 }
 .setting > .about {
   --fui-stack-gap: var(--fui-space-1);
@@ -350,6 +494,12 @@ main {
 }
 .setting [data-fui='settings-row'] {
   inline-size: 100%;
+}
+/* Beside the first setting: both titles have the same line, so they stand on one. */
+@media (width >= 80rem) {
+  #checks-title {
+    line-height: var(--fui-leading-tight);
+  }
 }
 
 /*
@@ -400,11 +550,7 @@ main {
   #workspace {
     gap: var(--fui-space-4);
   }
-  #workspace
-    > [data-fui='page-header']:is(
-      :not(:has(> [data-part='actions'])),
-      :has(> [data-part='below'])
-    ) {
+  #workspace > [data-fui='page-header']:not(:has(> [data-part='actions'])) {
     padding-block-end: var(--fui-space-2);
   }
 }
@@ -442,14 +588,16 @@ main {
   }
   /* Each story has a headline with the status and author on the line below.
      Keep the table's column headings for assistive technology. */
-  #articles tbody :is(.cover:has(img), .status, .author)::before {
+  :is(#articles, #best) tbody :is(.cover:has(img), .status, .author)::before {
     content: none;
   }
-  #articles tbody .cover {
-    grid-area: 1 / 2 / span 2 / auto;
+  :is(#articles, #best) tbody .cover {
     align-self: center;
     inline-size: auto;
     padding-inline-end: var(--fui-space-3);
+  }
+  #articles tbody .cover {
+    grid-area: 1 / 2 / span 2 / auto;
   }
   #articles tbody .headline {
     grid-area: 1 / 3 / auto / -1;
@@ -473,13 +621,37 @@ main {
     display: none;
   }
 
-  #team tbody > tr,
+  /* The same row, with the reads at its end. The title has the first line to itself. */
   #best tbody > tr {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: center;
+    gap: var(--fui-space-1) 0;
+  }
+  #best tbody .cover {
+    grid-area: 1 / 1 / span 2 / auto;
+  }
+  #best tbody > tr > th {
+    grid-area: 1 / 2 / auto / -1;
+    align-self: end;
+  }
+  #best tbody .author {
+    grid-area: 2 / 2;
+    justify-content: start;
+    text-align: start;
+  }
+  #best tbody .amount {
+    grid-area: 2 / 3;
+    padding-inline-start: var(--fui-space-3);
+  }
+  #best tbody :is(.author, .amount) {
+    align-self: baseline;
+  }
+
+  #team tbody > tr {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--fui-space-2) var(--fui-space-4);
   }
-  #team tbody > tr > th,
-  #best tbody > tr > th {
+  #team tbody > tr > th {
     grid-area: 1 / 1;
   }
   #team tbody > tr > [data-part='actions'] {
@@ -487,9 +659,8 @@ main {
     align-self: center;
     justify-content: end;
   }
-  /* A role and a name say what they are. A number keeps its label. */
-  #team tbody .role::before,
-  #best tbody .author::before {
+  /* A role says what it is. A number keeps its label. */
+  #team tbody .role::before {
     content: none;
   }
   /* Under the name, and not under the picture. */
@@ -498,8 +669,7 @@ main {
     justify-content: start;
     padding-inline-start: calc(var(--fui-control-md) + var(--fui-space-3));
   }
-  #team tbody .amount,
-  #best tbody .amount {
+  :is(#team, #best) tbody .amount {
     justify-content: end;
     gap: var(--fui-space-2);
   }
@@ -509,12 +679,17 @@ main {
   #team tbody :is(.role, .amount) {
     align-self: baseline;
   }
-  #best tbody .amount {
-    grid-area: 1 / 2;
-  }
-  #best tbody .author {
-    grid-area: 2 / 1 / auto / -1;
-    justify-content: start;
-    color: var(--fui-muted);
+}
+/* Beside the chart that list is a column of its own. Its rows share the height of the chart. */
+@media (width >= 80rem) {
+  @container fui-table (max-width: 34rem) {
+    .split #best:has(tbody > :nth-child(4)) > tbody {
+      display: grid;
+      block-size: 100%;
+    }
+    .split .cover img,
+    .split .cover:not(:has(img))::before {
+      inline-size: clamp(4.5rem, 20cqi, 5.5rem);
+    }
   }
 }

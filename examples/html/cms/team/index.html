@@ -136,28 +136,44 @@
               <span data-fui="icon" data-icon="plus" aria-hidden="true"></span>Add member
             </button>
           </div>
-          <div data-part="below">
-            <p data-fui="text" data-tone="muted">
-              Editors can publish. Writers can submit articles for review. Readers cannot be
-              assigned articles.
-            </p>
-          </div>
         </header>
-        <section id="team" class="sheet" data-fui="table-frame" aria-label="Members">
-          <div data-fui="table-scroll">
-            <table data-fui="table" data-narrow="cards" aria-label="Team permissions">
-              <thead>
-                <tr>
-                  <th scope="col">Member</th>
-                  <th scope="col">Role</th>
-                  <th scope="col" data-numeric>Articles</th>
-                  <th scope="col" data-part="actions">Permissions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </section>
+        <div class="split">
+          <section id="team" class="sheet" data-fui="table-frame" aria-label="Members">
+            <div data-fui="table-scroll">
+              <table data-fui="table" data-narrow="cards" aria-label="Team permissions">
+                <thead>
+                  <tr>
+                    <th scope="col">Member</th>
+                    <th scope="col">Role</th>
+                    <th scope="col" data-numeric>Articles</th>
+                    <th scope="col" data-part="actions">Permissions</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="sheet note" data-fui="card" aria-labelledby="roles-title">
+            <div>
+              <h2 data-part="title" id="roles-title">Roles</h2>
+              <p data-part="description">What each member can do.</p>
+            </div>
+            <dl data-fui="description-list" data-layout="stacked" data-dividers>
+              <div>
+                <dt><span data-fui="badge">Editor</span></dt>
+                <dd>Can write and publish articles.</dd>
+              </div>
+              <div>
+                <dt><span data-fui="badge">Writer</span></dt>
+                <dd>Can write articles and submit them for review.</dd>
+              </div>
+              <div>
+                <dt><span data-fui="badge">Reader</span></dt>
+                <dd>Cannot be assigned articles.</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
         <template id="person"
           ><table>
             <tbody>

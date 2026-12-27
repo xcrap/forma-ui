@@ -4,7 +4,16 @@ import { find, submit, say, start } from '../folio.js';
 const form = find('#settings');
 find('#publication-name').value = desk.name;
 form.elements.stage.value = desk.status;
-form.elements.cover.checked = desk.requireCover;
+const cover = form.elements.cover;
+cover.checked = desk.requireCover;
+// The list beside the form says what the switch would change.
+function explain() {
+  find('#cover-check').textContent = cover.checked
+    ? 'An image from Media.'
+    : 'Optional. An article can go live without an image.';
+}
+cover.onchange = explain;
+explain();
 submit(form, (data) => {
   const name = data.get('publication-name').trim();
   if (!name) return 'Enter a publication name.';
