@@ -1074,6 +1074,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   toast: [
     {
+      react: 'notifyUndo(message, { undo })',
+      html: 'notifyUndo(message, { undo })',
+      detail:
+        'Import from formafui/undo. After an action succeeds, offer its reversal for ten seconds. Hover and focus pause the timer. Only pressing Undo calls your function, at most once. It can return a promise. Throw or reject to show an error. Pass label, pending, success and error to translate the messages.',
+    },
+    {
       react: '<ToastTrigger targetId message>',
       html: 'data-toast-target, data-message',
       detail:
@@ -1215,6 +1221,42 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'One sheet for the tools, the table and the pages. Inside a card, or with appearance="frameless", it has no box of its own.',
     },
     {
+      react: 'useList(options)',
+      html: 'createList(options)',
+      detail:
+        'Import useList from formafui/react or createList from formafui/list. Name the allowed filters and sort keys, then use list.setFilters, list.setSort and list.setPage. A minus sign sorts in reverse. Your app supplies the rows. In HTML, list.subscribe(render) returns a function that stops listening.',
+    },
+    {
+      react: 'useEffect(() => list.connect(), [list])',
+      html: 'const stop = list.connect()',
+      detail:
+        'Follow the address, including Back and Forward. Pass { replace: true } while typing to reuse a history entry. Call stop when the list leaves the page. For server rendering, pass the initial query string as initial.',
+    },
+    {
+      react: 'list.saveView(name), list.href()',
+      html: 'list.saveView(name), list.href()',
+      detail:
+        'Save or update a view, then applyView, renameView or deleteView by name. Provide storage and a key to remember views. A shared link includes the sort, page size and allowed filters. It always leaves out the page and selection. To include a search term, list its field in viewFilters.',
+    },
+    {
+      react: 'list.selectPage(visible, checked)',
+      html: 'list.selectPage(visible, checked)',
+      detail:
+        'Give each row a stable ID. Keep the selection across pages and sorting, or call list.selectAll() to select every match. When list.selection.all is true, ids contains only the exceptions. Changing filters or applying a saved view clears the selection.',
+    },
+    {
+      react: 'useColumns(keys, options), <ColumnManager columns labels>',
+      html: 'createColumns(table, { panel, storageKey })',
+      detail:
+        'In HTML, import from formafui/columns. Give each movable header a data-key and keep fixed ones unkeyed or mark them data-fixed. Pass a Popover surface as panel. Call destroy() when done. In React, render headers and cells in columns.visible order and put ColumnManager in a modal Popover.',
+    },
+    {
+      react: 'storageKey, narrowHidden, narrowAt',
+      html: 'storageKey, narrowHidden, narrowAt',
+      detail:
+        'Remember one column order and separate visibility for wide and narrow layouts. narrowHidden lists the keys hidden at first on small screens. The default matches cards at 34rem and below. Set narrowAt to switch below another width in rem. React uses the window width unless you pass narrow.',
+    },
+    {
       react: 'selectable, selection, selected, onSelectedChange',
       html: 'data-selectable, [data-part="selection"]',
       detail:
@@ -1224,6 +1266,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '<TableCount>',
       html: '[data-part="count"]',
       detail: 'In the selection bar: the number of checked rows, which the script writes.',
+    },
+    {
+      react: '<TableFrame selectionCount>',
+      html: 'data-selection-count on the table frame',
+      detail:
+        'The number selected across all pages. The selection bar stays open even on a page where no row is checked. The checkbox in the head still selects only this page. Have the Clear button clear every page in your list.',
     },
     {
       react: 'sortable, onSort',

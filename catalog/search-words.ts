@@ -109,7 +109,7 @@ export const searchWords: Partial<
   stepper: 'progress steps wizard',
   switch: 'on off toggle',
   table:
-    'datatable data grid rows sortable sort columns title order server tabular figures digits numbers date column align',
+    'datatable data grid rows sortable sort columns title order server tabular figures digits numbers date column align saved views createList createColumns selection pages',
   tabs: 'panels views tabbar',
   text: 'paragraph typography prose',
   'tags-input': 'chip keywords labels tag taginput tokens tokenfield',
@@ -117,10 +117,10 @@ export const searchWords: Partial<
   'time-picker': '24 hours clock am pm military format data-format',
   timeline: 'activity events history',
   timer: 'countdown stopwatch clock pomodoro time left seconds minutes interval deadline undo',
-  toast: 'message notification notify snackbar flash saved after redirect',
+  toast: 'message notification notify undo notifyUndo snackbar flash saved after redirect',
   toggle: 'pressed button',
   theming: 'accent brand color dark mode customize',
-  'theming?section=font': 'font family typeface webfont tabular figures',
+  'theming?section=font': 'font family typeface webfont tabular figures dm sans dmsans',
   'theming?section=modes': 'darkmode lightmode appearance system',
   themes:
     'accent appearance brand color dark mode editor looks skins ' + Object.keys(looks).join(' '),

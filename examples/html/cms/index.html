@@ -42,14 +42,8 @@
     <!-- What the first picture of the page needs, so that nothing changes after it. -->
     <link
       rel="preload"
-      href="../../../packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="../../../packages/core/styles/fonts/dm-sans-figures.woff2"
+      href="/fonts/waka-sans-1.0.7/waka-sans-latin.woff2"
+      fetchpriority="high"
       as="font"
       type="font/woff2"
       crossorigin
@@ -169,18 +163,103 @@
                 autocomplete="off"
               />
             </div>
+            <div class="list-tools">
+              <div data-fui="dropdown" id="sort-menu" data-align="end">
+                <button
+                  data-fui="button"
+                  type="button"
+                  data-variant="ghost"
+                  data-size="sm"
+                  popovertarget="sorting"
+                >
+                  <span>Sort</span>
+                </button>
+                <div
+                  data-part="panel"
+                  role="menu"
+                  id="sorting"
+                  popover="auto"
+                  aria-label="Sort articles"
+                ></div>
+              </div>
+              <div data-fui="dropdown" data-align="end" id="view-menu">
+                <button data-fui="button" type="button" data-variant="ghost" popovertarget="views">
+                  <span class="compact">Views</span><span id="view-title">Views</span
+                  ><span id="edited" data-fui="text" data-tone="muted" data-size="sm" hidden
+                    >Edited</span
+                  >
+                  <span data-fui="icon" data-icon="chevron-down" aria-hidden="true"></span>
+                </button>
+                <div
+                  data-part="panel"
+                  role="menu"
+                  id="views"
+                  popover="auto"
+                  aria-label="Article views"
+                >
+                  <div role="separator"></div>
+                  <button type="button" role="menuitem" data-value="save">Save view</button>
+                  <button type="button" role="menuitem" data-value="update" hidden>
+                    Update view
+                  </button>
+                  <button type="button" role="menuitem" data-value="rename" hidden>Rename</button>
+                  <button type="button" role="menuitem" data-value="delete" hidden>Delete</button>
+                  <button type="button" role="menuitem" data-value="copy">Copy link</button>
+                </div>
+              </div>
+              <div
+                data-fui="popover"
+                data-align="end"
+                data-narrow="sheet"
+                style="--fui-popover-width: 17.5rem"
+                hidden
+              >
+                <button
+                  type="button"
+                  data-fui="button"
+                  data-variant="ghost"
+                  commandfor="columns"
+                  command="show-modal"
+                  aria-haspopup="dialog"
+                  aria-controls="columns"
+                  aria-expanded="false"
+                >
+                  Columns<span data-fui="icon" data-icon="chevron-down" aria-hidden="true"></span>
+                </button>
+                <dialog
+                  id="columns"
+                  data-part="surface"
+                  aria-label="Columns"
+                  closedby="any"
+                ></dialog>
+              </div>
+            </div>
           </search>
           <div data-fui="table-scroll">
-            <table data-fui="table" data-selectable data-narrow="cards" aria-label="Articles">
+            <table
+              data-fui="table"
+              data-selectable
+              data-sortable
+              data-narrow="cards"
+              aria-label="Articles"
+            >
               <thead>
                 <tr>
                   <td>
                     <input data-fui="checkbox" type="checkbox" aria-label="Select this page" />
                   </td>
-                  <th scope="col" colspan="2">Article</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Author</th>
-                  <th scope="col" class="reads" data-numeric data-hide-below="md">Reads</th>
+                  <th scope="col" aria-label="Article" data-key="title" colspan="2" data-fixed>
+                    <button type="button">Article</button>
+                  </th>
+                  <th scope="col" aria-label="Status" data-key="status">
+                    <button type="button">Status</button>
+                  </th>
+                  <th scope="col" aria-label="Author" data-key="author">
+                    <button type="button">Author</button>
+                  </th>
+                  <th scope="col" aria-label="Reads" data-key="reads" class="reads" data-numeric>
+                    <button type="button">Reads</button>
+                  </th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -204,7 +283,7 @@
                   </th>
                   <td class="status"><span data-fui="badge" data-dot></span></td>
                   <td class="author"></td>
-                  <td class="reads" data-numeric data-hide-below="md"></td>
+                  <td class="reads" data-numeric></td>
                 </tr>
               </tbody></table
           ></template>
@@ -218,7 +297,7 @@
             </div>
           </div>
           <div data-part="footer">
-            <span id="range" role="status"></span>
+            <span role="status"><span id="range"></span><span id="sort-note"></span></span>
             <nav data-fui="pagination" aria-label="Article pages">
               <ol>
                 <li>
@@ -246,26 +325,72 @@
               </ol>
             </nav>
           </div>
-          <span class="unseen" role="status" id="selection-total"></span>
-          <div
-            id="bulk"
-            data-fui="action-bar"
-            data-layout="floating"
-            data-theme="invert"
-            role="group"
-            aria-label="Selected articles"
-            hidden
-          >
-            <p data-part="message" aria-hidden="true"></p>
-            <div data-part="actions">
-              <button data-fui="button" type="button" data-variant="ghost" id="clear">
-                Clear selection</button
-              ><button data-fui="button" type="button" data-variant="secondary" id="review">
-                Move to review
+        </section>
+        <span class="unseen" role="status" id="selection-total"></span>
+        <div
+          id="bulk"
+          data-fui="action-bar"
+          data-layout="floating"
+          role="group"
+          aria-label="Selected articles"
+          hidden
+        >
+          <div data-part="message">
+            <span id="selected-count" aria-hidden="true"></span
+            ><button
+              data-fui="button"
+              type="button"
+              data-size="sm"
+              data-variant="ghost"
+              id="all-matches"
+              hidden
+            ></button>
+          </div>
+          <div data-part="actions">
+            <button
+              data-fui="button"
+              type="button"
+              data-variant="ghost"
+              id="clear"
+              aria-label="Clear selection"
+            >
+              <span>Clear<span class="wide"> selection</span></span></button
+            ><button data-fui="button" type="button" id="review">Move to review</button>
+          </div>
+        </div>
+        <dialog data-fui="dialog" data-size="sm" id="view-editor" aria-labelledby="view-heading">
+          <h2 id="view-heading">Save view</h2>
+          <form method="dialog" data-fui="stack" novalidate>
+            <div data-fui="field">
+              <label for="view-name">Name</label>
+              <input
+                data-fui="input"
+                id="view-name"
+                required
+                maxlength="48"
+                autocomplete="off"
+                autofocus
+              />
+            </div>
+            <div data-fui="cluster" data-align="end">
+              <button type="button" data-fui="button" data-variant="ghost" data-dialog-close>
+                Cancel
+              </button>
+              <button type="submit" data-fui="button">Save</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog data-fui="dialog" data-size="sm" id="share" aria-labelledby="link-heading">
+          <h2 id="link-heading">Copy link</h2>
+          <div data-fui="stack">
+            <input data-fui="input" aria-label="Link to articles" readonly autofocus />
+            <div data-fui="cluster" data-align="end">
+              <button type="button" data-fui="button" data-variant="secondary" data-dialog-close>
+                Done
               </button>
             </div>
           </div>
-        </section>
+        </dialog>
         <dialog data-fui="dialog" id="story" aria-labelledby="story-heading">
           <h2 id="story-heading">New article</h2>
           <form method="dialog" novalidate data-fui="stack" aria-labelledby="story-heading">

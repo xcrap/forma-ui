@@ -1,0 +1,38 @@
+/* Website only. Both cuts of Waka Sans 1.0.7 include tabular figures. */
+@layer fui.tokens {
+  :root,
+  [data-look],
+  :host(:is([data-fui='page'], [data-look])) {
+    --_default-font: 'Waka Sans', system-ui, sans-serif;
+  }
+}
+/* Only the cuts the site uses are loaded. The first file keeps the three variable
+   axes and tabular digits for the site's Latin text and common symbols. */
+@font-face {
+  font-family: 'Waka Sans';
+  src: url('/fonts/waka-sans-1.0.7/waka-sans-latin.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+/* Keep the original web font available for additional letters and symbols. The
+   disjoint ranges keep document.fonts.load from fetching it alongside the Latin cut. */
+@font-face {
+  font-family: 'Waka Sans';
+  src: url('/fonts/waka-sans-1.0.7/waka-sans.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0100-011A, U+011C-0130, U+0132-0141, U+0143, U+0145-017D, U+017F-03BF, U+03C1-2012,
+    U+2015-2018, U+201A-201B, U+201E-2021, U+2023-2025, U+2027-2038, U+203B-20AB, U+20AD-218F,
+    U+2195-21B4, U+21B6-21E4, U+21E6, U+21E8-2211, U+2213-2317, U+2319-2324, U+2326-232A,
+    U+232C-FB02;
+}
+@font-face {
+  font-family: 'Waka Sans';
+  src: url('/fonts/waka-sans-1.0.7/waka-sans-italic.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-style: italic;
+  font-display: swap;
+}

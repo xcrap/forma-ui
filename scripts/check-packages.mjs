@@ -72,8 +72,14 @@ async function checkCore(files) {
     );
   const js = size('.js');
   const types = size('.d.ts');
+  const optionalTypes = files.reduce(
+    (total, { path, size }) =>
+      total + (/^core\/src\/(columns|list|undo)\.d\.ts$/.test(path) ? size : 0),
+    0,
+  );
   console.log(`Packed core: ${js} bytes of JavaScript and ${types} of declarations`);
-  assert.ok(js < 1_260_000 && types < 34_000, 'Review the core package size');
+  assert.ok(js < 1_260_000 && types - optionalTypes < 34_000, 'Review the core package size');
+  assert.ok(optionalTypes < 7_000, 'Review the optional columns, list and undo declarations');
 }
 
 /** A page loads two files and what they share, and one more for each rare component on it. */
@@ -368,6 +374,9 @@ let server;
 let browser;
 try {
   await checkNames();
+  await import('./check-columns.mjs');
+  await import('./check-lists.mjs');
+  await import('./check-undo.mjs');
   await cp(join(workspace, 'scripts/package-consumer'), consumer, { recursive: true });
   await mkdir(publicDir);
   await cp(join(consumer, 'native.html'), join(publicDir, 'native.html'));

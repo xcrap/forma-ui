@@ -1208,6 +1208,7 @@ impl<'a> Report<'a> {
         selected: &BTreeSet<String>,
         css: &str,
         js: &str,
+        why: Option<&crate::why::Why>,
     ) -> Result<ExitCode, String> {
         self.follow();
         self.diagnostics
@@ -1231,9 +1232,11 @@ impl<'a> Report<'a> {
             .filter(|d| d["severity"] == "error")
             .count();
         let warnings = self.diagnostics.len() - errors;
+        let explanation =
+            why.map(|why| why.report(names, &behaviors, self.scripts, self.base.as_deref()));
         let mut text = String::new();
         if self.json {
-            let answer = json!({
+            let mut answer = json!({
                 "schemaVersion": 1,
                 "ok": errors == 0,
                 "files": files,
@@ -1246,6 +1249,9 @@ impl<'a> Report<'a> {
                 "jsBytes": js_bytes,
                 "diagnostics": self.diagnostics,
             });
+            if let Some(why) = explanation {
+                answer["why"] = why;
+            }
             text = format!("{answer}\n");
         } else {
             for item in self.diagnostics {
@@ -1275,6 +1281,9 @@ impl<'a> Report<'a> {
                 text += "No JavaScript required.\n";
             } else {
                 text += &format!("Behaviors: {}\n", modules.join(", "));
+            }
+            if let Some(why) = explanation {
+                text += &crate::why::describe(&why);
             }
         }
         crate::print(text)?;

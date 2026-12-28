@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { notify } from 'formafui';
+import { notifyUndo } from 'formafui/undo';
 import {
   Badge,
   Button,
@@ -16,6 +16,7 @@ import {
   TableScroll,
   TableSortHeader,
   ToastRegion,
+  useList,
 } from 'formafui/react';
 
 const tones = { Draft: 'neutral', 'In review': 'warning', Published: 'success' } as const;
@@ -43,15 +44,19 @@ const start: readonly Story[] = [
   words,
 })) as Story[];
 
-const perPage = 5;
-
 export default function StoryTable() {
   const [stories, setStories] = useState(start);
-  const [filter, setFilter] = useState({ q: '', status: '' });
-  const [ascending, setAscending] = useState(false);
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string[]>([]);
+  const list = useList({
+    filters: ['q', 'status'],
+    sort: ['words'],
+    defaultSort: '-words',
+    pageSize: 5,
+  });
+  const { filters, pageSize, page } = list;
+  const filter = { q: filters.get('q') ?? '', status: filters.get('status') ?? '' };
+  const ascending = list.sort === 'words';
   const toasts = useRef<HTMLDivElement>(null);
+  const lastUndo = useRef<ReturnType<typeof notifyUndo> | null>(null);
 
   const found = stories
     .filter(
@@ -60,23 +65,26 @@ export default function StoryTable() {
         (!filter.status || status === filter.status),
     )
     .sort((a, b) => (ascending ? a.words - b.words : b.words - a.words));
-  const pages = Math.max(1, Math.ceil(found.length / perPage));
+  const pages = Math.max(1, Math.ceil(found.length / pageSize));
   const current = Math.min(page, pages);
-  const first = (current - 1) * perPage;
-  const shown = found.slice(first, first + perPage);
+  const first = (current - 1) * pageSize;
+  const shown = found.slice(first, first + pageSize);
+  const visible = shown.map((story) => story.id);
+  const selected = list.selection.ids;
 
   function narrow(part: Partial<typeof filter>) {
-    setFilter({ ...filter, ...part });
-    setPage(1);
-    setSelected([]);
+    list.setFilters({ ...filter, ...part });
   }
   function change(next: readonly Story[], message: string) {
     const before = stories;
     setStories(next);
-    setSelected([]);
+    list.clearSelection();
+    // Only the latest snapshot can be restored without losing a later edit.
+    lastUndo.current?.();
     if (toasts.current)
-      notify(toasts.current, message, {
-        action: { label: 'Undo', onClick: () => setStories(before) },
+      lastUndo.current = notifyUndo(message, {
+        region: toasts.current,
+        undo: () => setStories(before),
       });
   }
   const chosen = selected.length === 1 ? '1 story' : selected.length + ' stories';
@@ -86,7 +94,8 @@ export default function StoryTable() {
       <TableFrame
         aria-label="Stories"
         selected={selected}
-        onSelectedChange={setSelected}
+        selectionCount={selected.length}
+        onSelectedChange={(checked) => list.selectPage(visible, checked)}
         toolbar={
           <FilterBar
             layout="toolbar"
@@ -146,7 +155,7 @@ export default function StoryTable() {
             >
               <Icon name="archive" /> Archive
             </Button>
-            <Button size="sm" variant="ghost" data-select="none">
+            <Button size="sm" variant="ghost" data-select="none" onClick={list.clearSelection}>
               Clear
             </Button>
           </>
@@ -169,8 +178,7 @@ export default function StoryTable() {
                   if (!link) return;
                   // These pages are in memory. With a server, let the link do its work.
                   event.preventDefault();
-                  setPage(Number(link.dataset.page));
-                  setSelected([]);
+                  list.setPage(Number(link.dataset.page));
                 }}
               />
             )}
@@ -190,7 +198,7 @@ export default function StoryTable() {
                 <TableSortHeader
                   data-numeric=""
                   direction={ascending ? 'ascending' : 'descending'}
-                  onSort={() => setAscending(!ascending)}
+                  onSort={() => list.setSort(ascending ? '-words' : 'words')}
                 >
                   Words
                 </TableSortHeader>

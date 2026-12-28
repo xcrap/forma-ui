@@ -111,6 +111,7 @@ async function checkSearchWords() {
     fonts: 'theming?section=font',
     'font family': 'theming?section=font',
     'DM Sans': 'theming?section=font',
+    'Waka Sans': 'theming?section=font',
     'Use your color': 'theming?section=accent',
     rtl: 'accessibility',
     translation: 'control?section=words',
@@ -269,6 +270,8 @@ async function checkVersions() {
     (file) => !/dist.(?:forma|release)/.test(file),
   ))
     for (const [text, number] of (await read(file)).matchAll(written)) {
+      // The font license states its own version, independent of Forma.
+      if (/[\\/]OFL\.txt$/.test(file) && text === 'Version 1.1') continue;
       // The changelog tells how an address changed with a version.
       if (/dist.changelog/.test(file) && text.startsWith('formafui@')) continue;
       found += 1;

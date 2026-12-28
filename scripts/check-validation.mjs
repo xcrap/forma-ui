@@ -47,6 +47,94 @@ function check(args, status = 0, cwd = project) {
   return data;
 }
 
+function checkWhy() {
+  const cwd = file('why');
+  write(
+    'why/main.html',
+    [
+      '<!-- <dialog data-fui="dialog"> -->',
+      '<button data-dialog-open="save">Edit</button>',
+      '<dialog id="save" data-fui="dialog" aria-label="Save"></dialog>',
+    ].join('\n'),
+  );
+  write(
+    'why/ui.tsx',
+    [
+      'import {',
+      '  /* Dialog */ type DialogProps,',
+      '  DialogBody as Body,',
+      '  AlertDialog',
+      "} from 'formafui/react';",
+    ].join('\n'),
+  );
+  write(
+    'why/site.css',
+    '@source "./";\n@source inline("fui-{dialog,command}");\n@source inline("fui-dialog");',
+  );
+  const inputs = ['-i', 'site.css', '--include', 'dialog'];
+  const { why, ...rest } = check([...inputs, '--why', 'dialog'], 0, cwd);
+  assert.deepEqual(rest, check(inputs, 0, cwd));
+  assert.equal(why.component, 'dialog');
+  assert.equal(why.module, 'dialogBehaviors');
+  assert.ok(why.css && why.js);
+  assert.deepEqual(
+    why.reasons.map(({ file, line, source, via, css, js }) => [
+      file,
+      line,
+      source,
+      via.join('/'),
+      css,
+      js,
+    ]),
+    [
+      [undefined, undefined, '--include', 'dialog', true, true],
+      ['main.html', 2, 'trigger', 'dialog', true, true],
+      ['main.html', 3, 'data-fui', 'dialog', true, true],
+      ['site.css', 2, '@source inline', 'command/dialog', true, false],
+      ['site.css', 2, '@source inline', 'dialog', true, true],
+      ['site.css', 3, '@source inline', 'dialog', true, true],
+      ['ui.tsx', 3, 'React import', 'dialog', true, false],
+      ['ui.tsx', 4, 'React import', 'alert-dialog/dialog', true, false],
+    ],
+  );
+  const text = run(['check', '--why', 'dialog'], 0, cwd);
+  assert.match(text, /main.html:2 trigger dialog-open -> dialog \(CSS and JS\)/);
+  assert.match(text, /ui.tsx:4 React import AlertDialog -> alert-dialog -> dialog \(CSS\)/);
+  assert.doesNotMatch(text, /site.css/);
+  const reason = (name, ...input) => check(['--why', name, ...input], 0, cwd).why;
+  assert.deepEqual(reason('tabs'), {
+    component: 'tabs',
+    css: false,
+    js: false,
+    module: null,
+    reasons: [],
+  });
+  assert.match(run(['check', '--why', 'tabs'], 0, cwd), /tabs is not included/);
+  assert.equal(reason('dialog', '-i', 'ui.tsx').js, false);
+  assert.ok(
+    reason('icon', '-i', 'ui.tsx').reasons.some(
+      ({ via }) => via.join('/') === 'alert-dialog/input/input-group/icon',
+    ),
+  );
+  write('why/avatar.html', '<span data-fui="avatar">AF</span>');
+  assert.equal(reason('avatar').js, false);
+  write('why/image.html', '\n<img alt="Photo">');
+  const avatar = reason('avatar');
+  assert.equal(avatar.js, true);
+  assert.ok(
+    avatar.reasons.some(
+      ({ file, line, css, js }) => file === 'image.html' && line === 2 && !css && js,
+    ),
+  );
+  write('why/reexport.ts', "export { Button as Save } from 'formafui/react';");
+  write('why/use.tsx', "import { Save } from './reexport';\nconst button = <Save copy='text'/>;");
+  assert.equal(reason('tooltip').reasons[0].file, 'use.tsx');
+  write('why/wrong.html', '<div data-fui="dailog"></div>');
+  assert.equal(check(['--why', 'dialog'], 1, cwd).errors, 1);
+  for (const args of [['--why'], ['--why', 'dailog'], ['--why', 'dialog', '--why', 'tabs']])
+    assert.match(check(args, 2, cwd).error, /--why/);
+}
+
 /** What is a tag and what is not, in each kind of file, and which target can still arrive. */
 function checkTemplates() {
   const wrong = '<div data-fui="dailog"></div>';
@@ -430,6 +518,7 @@ try {
     assert.deepEqual(warned, lines, name);
   }
 
+  checkWhy();
   checkTemplates();
   checkIcons();
   checkIconsOfOtherFiles();

@@ -1,6 +1,6 @@
 {
   "name": "formafui",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "license": "MIT",
   "description": "Forma UI: components for plain HTML, Tailwind CSS 4 and React 19, with one look and one set of attributes.",
   "author": {
@@ -48,6 +48,18 @@
     "./toast": {
       "types": "./core/src/toast.d.ts",
       "default": "./core/src/toast.js"
+    },
+    "./list": {
+      "types": "./core/src/list.d.ts",
+      "default": "./core/src/list.js"
+    },
+    "./columns": {
+      "types": "./core/src/columns.d.ts",
+      "default": "./core/src/columns.js"
+    },
+    "./undo": {
+      "types": "./core/src/undo.d.ts",
+      "default": "./core/src/undo.js"
     },
     "./copy": {
       "types": "./core/src/copy.d.ts",

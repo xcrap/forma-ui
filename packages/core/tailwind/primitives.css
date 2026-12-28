@@ -3941,7 +3941,8 @@
     > [data-part='selection']:not([data-fui]) {
     @apply min-block-fui-control-md mbe-fui-4 py-fui-1;
   }
-  [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked) {
+  [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked),
+  [data-fui='table-frame'][data-selection-count]:not([data-selection-count='0']) {
     --_frame-bar: visible;
     --_frame-bar-opacity: 1;
     &:has(> [data-part='selection']:not([data-fui], [data-empty])) {
@@ -4197,7 +4198,57 @@
   [data-fui='table'] [data-part='grip'][data-active]::after {
     block-size: var(--_through);
   }
-  :where([data-fui='table'], [data-fui='table-frame']) [data-part='announcement'],
+  /* A hidden column stays hidden when the row becomes a grid on a phone. */
+  [data-fui='table']
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td)[hidden]:not([hidden='until-found' i]) {
+    display: none !important;
+  }
+  /* The controls need a script. A page without one still has the full table. */
+  [data-fui='popover']:has(> [data-part='surface'] > [data-part='columns-mount']:empty) {
+    @apply hidden;
+  }
+  [data-fui='popover'] [data-part='columns'] {
+    > [data-fui='cluster'] {
+      @apply justify-between;
+      margin-block-end: var(--fui-space-3);
+    }
+    > [data-fui='item-list'] {
+      --fui-item-gap: var(--fui-space-1);
+      --fui-item-padding: var(--fui-space-2) 0;
+      transition: none;
+      @media (width >= 30rem) {
+        > li:last-child > [data-fui='item'] {
+          padding-block-end: 0;
+        }
+      }
+    }
+    [data-fui='item'] > label {
+      @apply inline-grid place-items-center;
+      margin-inline-start: var(--fui-space-2);
+    }
+    @media (pointer: coarse) {
+      > [data-fui='item-list'] {
+        --fui-item-padding: var(--fui-space-1) 0;
+        --fui-button-height: var(--fui-touch-target);
+      }
+      [data-fui='item'] > label {
+        min-block-size: var(--fui-touch-target);
+        margin-inline: 0 calc(-1 * var(--fui-space-2));
+        padding-inline: var(--fui-space-2);
+      }
+    }
+    > [data-popover-close] {
+      @apply inline-full;
+      margin-block-start: var(--fui-space-4);
+      @media (width >= 30rem) {
+        @apply hidden;
+      }
+    }
+  }
+  :where([data-fui='table'], [data-fui='table-frame'], [data-part='columns'])
+    [data-part='announcement'],
   [data-fui='table-scroll'] > [data-part='announcement'] {
     @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);

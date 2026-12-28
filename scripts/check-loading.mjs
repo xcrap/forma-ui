@@ -60,16 +60,12 @@ async function checkTitles(browser, origin, size) {
     const page = await browser.newPage({ viewport: size, reducedMotion: 'reduce' });
     page.setDefaultTimeout(patience);
     let held;
+    let client;
     // Keep every navigation cold. Only pause the main script instead of routing
     // every stylesheet, font and module through Playwright.
     if (browser.browserType().name() === 'chromium') {
-      const client = await page.context().newCDPSession(page);
+      client = await page.context().newCDPSession(page);
       await client.send('Network.setCacheDisabled', { cacheDisabled: true });
-      await client.send('Fetch.enable', { patterns: [{ urlPattern: '*/assets/main-*.js' }] });
-      client.on('Fetch.requestPaused', async ({ requestId }) => {
-        await held.promise;
-        await client.send('Fetch.continueRequest', { requestId });
-      });
     } else {
       await page.route('**/assets/main-*.js', async (route) => {
         await held.promise;
@@ -78,8 +74,10 @@ async function checkTitles(browser, origin, size) {
     }
     while (routes.length) {
       const route = routes.shift();
-      held = Promise.withResolvers();
       await page.goto('about:blank');
+      if (client)
+        await client.send('Fetch.enable', { patterns: [{ urlPattern: '*/assets/main-*.js' }] });
+      else held = Promise.withResolvers();
       await page.goto(origin + addressOf(route), { waitUntil: 'commit' });
       // Wait in the page for the first paint. The script stays on hold until we read the title.
       await page.waitForFunction(() => performance.getEntriesByName('first-paint').length);
@@ -88,7 +86,10 @@ async function checkTitles(browser, origin, size) {
       const early = await title(page);
       // What is there for a browser without JavaScript never shows in one that has it.
       await expect(page.locator('[class^="without-script"]'), route).toHaveCount(0);
-      held.resolve();
+      // Disabling interception releases pending requests in this page, with no detached
+      // callback to mask an assertion in another worker when the browser closes.
+      if (client) await client.send('Fetch.disable');
+      else held.resolve();
       await expect(
         page.locator('#main-content:not(.still) h1').first(),
         route + ' at ' + size.width + 'px',

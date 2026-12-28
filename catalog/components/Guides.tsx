@@ -440,7 +440,9 @@ fui check -i ${language === 'tailwind' ? './src/site.css' : language === 'react'
         />
         <p>
           Use the same input as your build. The check reports problems and lists the behaviors the
-          build would include. It writes no files. For React props, use your TypeScript checks too.
+          build would include. Add <code>--why dialog</code> to see which files and lines bring
+          Dialog into your CSS or JavaScript. It writes no files. For React props, use your
+          TypeScript checks too.
         </p>
         <p>
           To share these steps with a coding agent, run <code>fui skill install</code> in your
@@ -451,8 +453,8 @@ fui check -i ${language === 'tailwind' ? './src/site.css' : language === 'react'
         <Download name="docs">Download offline docs</Download>
         <NoteTitle id="page" />
         <p>
-          Components use the font of your page. To match this site, follow the{' '}
-          <a href="/guides/theming/#font">instructions for DM Sans</a>.
+          Components use the font of your page. To match this site,{' '}
+          <a href="/guides/theming/#font">use Waka Sans</a>.
         </p>
         <p>
           Put <code>data-fui="page"</code> on the <code>html</code> element to start with a system

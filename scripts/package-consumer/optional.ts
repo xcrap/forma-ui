@@ -24,10 +24,15 @@ type Rows<Props> = Props extends object
         : never;
     }[keyof Props]
   : never;
+// A hook can take a list of keys first and the optional settings second.
+// Check the rows and the settings, without treating Array methods as props.
+type Check<Props> = Refused<Props> | Rows<Props>;
 type Library = typeof Forma;
 type All = {
   [Name in keyof Library]: Library[Name] extends (props: infer Props) => unknown
-    ? Refused<Props> | Rows<Props>
+    ? Props extends readonly (infer Row)[]
+      ? Refused<Row> | Check<Parameters<Library[Name]>[1]>
+      : Check<Props>
     : never;
 };
 

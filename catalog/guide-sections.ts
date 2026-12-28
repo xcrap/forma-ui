@@ -16,7 +16,7 @@ export const guideSections = {
   },
   theming: {
     looks: 'Choose a look',
-    font: 'DM Sans or a custom font',
+    font: 'Waka Sans and other fonts',
     accent: 'Use your color',
     modes: 'Light and dark',
     density: 'Density',

@@ -13,3 +13,5 @@ export * from './words.js';
 export * from './appearance.js';
 export type { Parts } from './parts.js';
 export * from './theme.js';
+export * from './use-list.js';
+export * from './columns.js';

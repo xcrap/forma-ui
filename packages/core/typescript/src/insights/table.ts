@@ -59,6 +59,25 @@ export function enhanceTable(table: HTMLTableElement) {
     table.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable, detail }));
 
   const heads = () => Array.from(Array.from(table.tHead?.rows ?? []).at(-1)?.cells ?? []);
+  const shown = () => heads().filter((head) => !head.hidden);
+  // A fixed heading can cover multiple cells, for example a picture and its title.
+  const columnOf = (head: Cell) => {
+    let column = 0;
+    let width = 0;
+    for (const cell of (head.parentElement as Row).cells) {
+      if (cell === head) column = width;
+      width += cell.colSpan;
+    }
+    return (row: Row) => {
+      const { cells } = row;
+      if (cells.length === width) return cells[column];
+      let end = 0;
+      for (const cell of cells) {
+        end += cell.colSpan;
+        if (column < end) return cell;
+      }
+    };
+  };
   const rowsOf = (body: HTMLTableSectionElement) => Array.from(body.rows);
   const rtl = () => win.getComputedStyle(table).direction === 'rtl';
 
@@ -101,6 +120,7 @@ export function enhanceTable(table: HTMLTableElement) {
   }
   let last: HTMLInputElement | undefined;
   let known = '';
+  let across: number | undefined;
   function count(tell: boolean) {
     const inputs = join();
     const bar = Array.from(frame?.querySelectorAll('[data-part="selection"]') ?? []).find(
@@ -108,29 +128,35 @@ export function enhanceTable(table: HTMLTableElement) {
     );
     if (!bar && !on('selectable')) return;
     const values = inputs.filter((input) => input.checked).map((input) => input.value);
+    // The master checkbox still belongs to this page. The bar can cover other pages too.
+    const total = frame?.getAttribute('data-selection-count');
+    const acrossPages = total != null && /^\d+$/.test(total);
+    const amount = acrossPages ? Number(total) : values.length;
     // Safari does not tell the bar when a row is checked, or the last one of them leaves the page.
     bar?.toggleAttribute('data-instant', byKey());
-    bar?.toggleAttribute('data-empty', !values.length);
-    bar?.toggleAttribute('data-chosen', values.length > 0);
+    bar?.toggleAttribute('data-empty', !amount);
+    bar?.toggleAttribute('data-chosen', amount > 0);
     if (!on('selectable')) return;
     const all = selectAll();
     if (bar) standIn(bar, selectAll);
     // The buttons go with the bar, so the focus goes to the box that rules all rows.
-    if (!values.length && bar?.contains(focusedIn(bar))) all?.focus({ preventScroll: true });
+    if (!amount && bar?.contains(focusedIn(bar))) all?.focus({ preventScroll: true });
     // A row that is chosen for good counts as well.
     if (all && !isLate(all)) showAll(all, inputs, values.length > 0);
     const number = bar?.querySelector('[data-part="count"]');
     // While the bar fades out it keeps the last number.
-    if (number && values.length && !isLate(number) && number.textContent !== String(values.length))
-      number.textContent = String(values.length);
+    if (number && amount && !isLate(number) && number.textContent !== String(amount))
+      number.textContent = String(amount);
+    const announce = () =>
+      say(amount ? textOf(bar?.firstElementChild) || String(amount) : word(table, 'noneLabel'));
+    if (acrossPages && across !== undefined && amount !== across) announce();
+    across = acrossPages ? amount : undefined;
     const now = JSON.stringify(values);
     if (now === known) return;
     known = now;
     if (!tell) return;
     // A paginated table can announce its own total across pages.
-    if (!send('fui:table-select', { values }, true)) return;
-    if (!values.length) say(word(table, 'noneLabel'));
-    else say(textOf(bar?.firstElementChild) || String(values.length));
+    if (send('fui:table-select', { values }, true) && !acrossPages) announce();
   }
   function check(inputs: HTMLInputElement[], checked: boolean) {
     // Every box draws its tick. Thousands of them at once would hold up the page for seconds.
@@ -170,16 +196,16 @@ export function enhanceTable(table: HTMLTableElement) {
     if (!sortedBy?.isConnected) return;
     const direction = sortedBy.getAttribute('aria-sort');
     if (!direction || !on('sortable')) return;
-    const column = sortedBy.cellIndex;
+    const column = columnOf(sortedBy);
     const locale = localeOf(table);
     const { compare } = new Intl.Collator(locale, { numeric: true });
     const point = new Intl.NumberFormat(locale).format(1.5).match(/1(.)/)?.[1] ?? '.';
     const numeric = 'numeric' in sortedBy.dataset;
     const digits = new RegExp(`[^\\d\\-${point}]`, 'g');
     const read = (row: Row) => {
-      const cell = row.cells[column];
+      const cell = column(row);
       const text = cell?.dataset.value ?? textOf(cell);
-      if (!text || !numeric) return text;
+      if (!cell || !text || !numeric) return text;
       const number = cell.dataset.value
         ? Number(text)
         : parseFloat(
@@ -256,14 +282,15 @@ export function enhanceTable(table: HTMLTableElement) {
   }
   function measure() {
     if ('sized' in table.dataset) return;
-    const widths = fixWidths(heads());
+    const widths = fixWidths(shown());
     tail = Math.min(widths.at(-1)!, least * 2);
     table.dataset.sized = '';
     fill();
   }
   /** The last column takes what is left, and a table that is wider than its frame scrolls. */
   function fill() {
-    const all = heads();
+    const all = shown();
+    if (!all.length) return;
     all.at(-1)!.style.inlineSize = 'auto';
     const wide = all.slice(0, -1).reduce((sum, head) => sum + parseFloat(head.style.inlineSize), 0);
     table.style.minInlineSize = Math.ceil(wide + tail) + 'px';
@@ -296,8 +323,9 @@ export function enhanceTable(table: HTMLTableElement) {
     const range = doc.createRange();
     const { paddingInlineStart, paddingInlineEnd } = win.getComputedStyle(head);
     const room = parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd);
+    const column = columnOf(head);
     const widths = Array.from(table.rows, (row) => {
-      const cell = row.cells[head.cellIndex];
+      const cell = column(row);
       if (!cell || cell.colSpan > 1) return 0;
       range.selectNodeContents(cell);
       if (cell === head) range.setEndBefore(grip);
@@ -313,7 +341,7 @@ export function enhanceTable(table: HTMLTableElement) {
   }
   let previous: Cell[] = [];
   function addGrips() {
-    const all = heads();
+    const all = shown();
     let changed = all.length !== previous.length || all.some((head, i) => head !== previous[i]);
     previous = all;
     // A column can become the last when a neighbor moves or leaves.
@@ -518,12 +546,14 @@ export function enhanceTable(table: HTMLTableElement) {
   const holds = (node: Node) =>
     (node as Element).matches?.(counted) || (node as Element).querySelector?.(counted);
   /** New words in a cell are nothing to this script, and a live table has many. */
-  function matters({ type, target, addedNodes, removedNodes }: MutationRecord) {
+  function matters({ type, target, addedNodes, removedNodes, attributeName }: MutationRecord) {
+    if (attributeName === 'hidden') return on('resizable') && table.tHead?.contains(target);
     const cell = type === 'childList' && (target as Element).closest('td, th');
     if (!cell || !table.contains(cell) || !cell.closest('tbody')) return true;
     return [...addedNodes, ...removedNodes].some(holds);
   }
   const observer = new MutationObserver((all) => {
+    if (frame && all.some((change) => change.target === frame)) count(false);
     const changes = all.filter((change) => isMine(change) && matters(change));
     if (!changes.length) return;
     const [sorted] = changes
@@ -537,6 +567,8 @@ export function enhanceTable(table: HTMLTableElement) {
     if (changes.some((change) => change.type === 'childList')) {
       // Rows that come later go where they belong. What that moves is no news.
       const external = changes.some(({ target, addedNodes, removedNodes }) => {
+        // A column manager may have put cells in the new order after the rows arrived.
+        if ((target as Element).localName === 'tr') return true;
         if ((target as Element).localName !== 'tbody') return false;
         for (const row of [...addedNodes, ...removedNodes]) {
           const left = moves.get(row);
@@ -552,7 +584,7 @@ export function enhanceTable(table: HTMLTableElement) {
       }
       sync();
       // Rows can leave with their checkboxes, or arrive with checked ones.
-      count(true);
+      count(!frame?.hasAttribute('data-selection-count'));
     } else if (!sorted) sync();
   });
   sync();
@@ -570,8 +602,9 @@ export function enhanceTable(table: HTMLTableElement) {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['aria-sort', 'data-narrow', 'data-resizable', 'data-selectable'],
+    attributeFilter: ['aria-sort', 'data-narrow', 'data-resizable', 'data-selectable', 'hidden'],
   });
+  if (frame) observer.observe(frame, { attributeFilter: ['data-selection-count'] });
   table.addEventListener('fui:refresh', () => count(false), { signal });
   // After the Back button Chrome checks the boxes again without an event, when the page has loaded.
   win.addEventListener('pageshow', () => count(false), { signal });

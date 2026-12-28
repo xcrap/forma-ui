@@ -6,6 +6,69 @@ import { addressOf, guideIds } from '../../catalog/addresses.ts';
 import { selectLanguage, showExample } from '../catalog-browser.mjs';
 import { read } from './files.mjs';
 
+/** Check the live example too. Its iframe has a stylesheet and a font set of its own. */
+async function checkCatalogFonts({ browser, origin }) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(patience);
+  const external = [];
+  const fonts = new Set();
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.endsWith('.woff2')) fonts.add(pathname);
+  });
+  try {
+    await page.route(
+      (url) => /^https?:$/.test(url.protocol) && url.origin !== origin,
+      (route) => {
+        external.push(route.request().url());
+        return route.abort();
+      },
+    );
+    await page.goto(origin + addressOf('button'));
+    const preview = page.frameLocator('.lab-stage .native-preview[data-drawn] iframe');
+    for (const [where, text] of [
+      ['Catalog', page.locator('#main-content:not(.still) h1').first()],
+      ['HTML preview', preview.locator('[data-fui="button"]').first()],
+    ]) {
+      await expect(text).toBeVisible();
+      const { stacks, loaded } = await text.evaluate(async (element) => {
+        // Asking fonts.load() here could hide a page that never loads its own font.
+        await document.fonts.ready;
+        const style = getComputedStyle(element);
+        const first = (value) =>
+          value
+            .split(',')[0]
+            .trim()
+            .replace(/^['"]|['"]$/g, '');
+        return {
+          stacks: ['font-family', '--fui-font', '--fui-font-numeric'].map((property) =>
+            first(style.getPropertyValue(property)),
+          ),
+          loaded: [...document.fonts]
+            .filter((face) => face.status === 'loaded')
+            .map((face) => first(face.family)),
+        };
+      });
+      assert.deepEqual(stacks, ['Waka Sans', 'Waka Sans', 'Waka Sans'], where);
+      assert.ok(loaded.includes('Waka Sans'), where + ' loaded ' + loaded.join(', '));
+    }
+    assert.deepEqual(external, [], 'The catalog and preview load from this site alone');
+    assert.deepEqual(
+      [...fonts],
+      ['/fonts/waka-sans-1.0.7/waka-sans-latin.woff2'],
+      'The catalog and preview share the Latin font without downloading other cuts',
+    );
+    await page.evaluate(async () => {
+      await document.fonts.load('1em "Waka Sans"', 'Ω');
+      await document.fonts.load('italic 1em "Waka Sans"', 'Forma');
+    });
+    assert.ok(fonts.has('/fonts/waka-sans-1.0.7/waka-sans.woff2'));
+    assert.ok(fonts.has('/fonts/waka-sans-1.0.7/waka-sans-italic.woff2'));
+  } finally {
+    await page.close();
+  }
+}
+
 /** No guide is wider than the narrowest phone, whatever is chosen in it. */
 async function checkGuideWidths(page, origin) {
   const guides = guideIds.map((id) => addressOf(id));
@@ -425,6 +488,21 @@ async function checkHandedOn(open) {
   await expect(names.nth(before).getByRole('button').first()).toBeFocused();
   await tokens.context().close();
   const patterns = await open('patterns/');
+  // The selection bar also counts rows on another page. Clear returns to this page's checkbox.
+  const stories = patterns.locator('#pattern-story-table [data-fui="table-frame"][data-mounted]');
+  const count = stories.locator('[data-part="selection"] [data-part="count"]');
+  const first = stories.locator('tbody input[type="checkbox"]').first();
+  await first.press('Space');
+  await expect(count).toHaveText('1');
+  await stories.locator('a[data-page="2"]').filter({ hasText: '2' }).first().press('Enter');
+  await expect(stories).toContainText('6 to 10 of 12');
+  await expect(count).toBeVisible();
+  await expect(first).not.toBeChecked();
+  await first.press('Space');
+  await expect(count).toHaveText('2');
+  await stories.getByRole('button', { name: 'Clear', exact: true }).press('Enter');
+  await expect(stories.getByLabel('Select all on this page')).toBeFocused();
+  await expect(count).toBeHidden();
   const list = patterns.getByRole('list', { name: 'Tasks for the winter issue' });
   const finish = list.getByRole('button', { name: 'Finish' });
   await expect(finish.first()).toBeVisible();
@@ -599,6 +677,7 @@ async function checkCovers(open) {
 }
 
 export const pages = {
+  'catalog-fonts': checkCatalogFonts,
   prefetch: ({ open }) => checkPrefetch(open),
   'showcase-covers': ({ open }) => checkCovers(open),
   'copying-allowed': ({ open, origin }) => checkCopying(open, origin, true),

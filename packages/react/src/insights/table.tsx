@@ -51,6 +51,8 @@ export type TableFrameProps = Omit<ComponentPropsWithRef<'section'>, 'onResize' 
   footer?: ReactNode;
   /** The values of the checked rows, for a table that is `selectable`. */
   selected?: readonly string[] | undefined;
+  /** Show the number selected across pages. The header checkbox selects this page only. */
+  selectionCount?: number | undefined;
   onSelectedChange?: ((values: string[]) => void) | undefined;
   /** A press on a header of a `sortable` table. Without it the rows on the page are sorted. */
   onSort?: ((sort: TableSort) => void) | undefined;
@@ -93,6 +95,7 @@ export function TableFrame({
   selection,
   footer,
   selected,
+  selectionCount,
   onSelectedChange,
   onSort,
   onColumnResize,
@@ -158,7 +161,12 @@ export function TableFrame({
     table.dispatchEvent(new Event('fui:refresh'));
   });
   return (
-    <section {...props} ref={root} {...styleOptions({ appearance })} data-fui="table-frame">
+    <section
+      {...props}
+      ref={root}
+      {...styleOptions({ appearance, 'selection-count': selectionCount })}
+      data-fui="table-frame"
+    >
       {(title != null || description != null || actions != null) && (
         <div {...parts?.header} data-part="header">
           <div data-part="heading">

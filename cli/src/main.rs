@@ -11,6 +11,7 @@ mod skill;
 mod sources;
 mod styles;
 mod watch;
+mod why;
 
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,7 +26,7 @@ use std::time::Instant;
 
 const HELP: &str = r#"Forma UI
   fui build -i <source> -o <directory> [--watch] [--include dialog,toast]
-  fui check -i <source> [--include dialog,toast] [--json]
+  fui check -i <source> [--include dialog,toast] [--why component] [--json]
   fui search <query> [--json]
   fui docs <component|pattern|guide> [--format html|tailwind|react] [--example name] [--code | --json]
   fui info [--json]
@@ -36,6 +37,7 @@ const HELP: &str = r#"Forma UI
   -o, --output    Write forma.min.css, forma.min.js and referenced assets here.
   -w, --watch     Rebuild on changes, additions and deletions.
       --include   Keep components whose names come from a CMS or runtime expression.
+      --why       Trace a component to its source lines. Without -i, check this directory.
       --json      Machine-readable results for check, search, docs, info, skill and help.
   -v, --version   Show this build's version.
   -h, --help      Show this help.
@@ -45,6 +47,7 @@ const HELP: &str = r#"Forma UI
   fui search "confirm delete"
   fui docs alert-dialog --format html --code
   fui check -i ./sources/styles.css --json
+  fui check --why dialog
 
 Check reads the build inputs without writing files. Exit 0 means no errors, 1 means
 invalid markup and 2 means invalid arguments or unreadable inputs. Warnings are advisory.
@@ -82,7 +85,7 @@ fn help_text(message: &str, structured: bool) -> String {
 
 enum Mode {
     Build(PathBuf),
-    Check { json: bool },
+    Check { json: bool, why: Option<String> },
 }
 
 struct Options {
@@ -104,6 +107,7 @@ impl Options {
         let mut include = BTreeSet::new();
         let mut watch = false;
         let mut json = false;
+        let mut why = None;
         while let Some(flag) = args.next() {
             let option = flag.to_string_lossy();
             let mut value = || {
@@ -117,6 +121,12 @@ impl Options {
                     return Err(format!("fui check is read only. Remove {option}."));
                 }
                 "--json" if check => json = true,
+                "--why" if check => {
+                    if why.is_some() {
+                        return Err("Use --why for one component at a time.".into());
+                    }
+                    why = Some(value()?.to_string_lossy().into_owned());
+                }
                 "-o" | "--output" if output.is_none() => output = Some(PathBuf::from(value()?)),
                 "-o" | "--output" => return Err("Use only one output directory per build.".into()),
                 "-w" | "--watch" => watch = true,
@@ -134,6 +144,9 @@ impl Options {
                 }
                 _ => return Err(format!("Unknown option {option}. Run fui --help.")),
             }
+        }
+        if inputs.is_empty() && why.is_some() {
+            inputs.push(PathBuf::from("."));
         }
         if inputs.is_empty() {
             return Err("Specify a stylesheet or templates with -i.".into());
@@ -157,7 +170,7 @@ impl Options {
             ));
         }
         let mode = if check {
-            Mode::Check { json }
+            Mode::Check { json, why }
         } else {
             Mode::Build(output.ok_or("Specify an output directory with -o.")?)
         };
@@ -219,9 +232,21 @@ fn discover(
     library: &Value,
     mut changes: Option<&mut watch::Changes>,
     report: &mut Option<check::Report<'_>>,
+    why: Option<&mut why::Why>,
 ) -> Result<Inputs, String> {
     let mut plan = sources::WatchPlan::default();
+    if why.is_some() {
+        plan.origins = Some(BTreeSet::new());
+    }
     let discovered = sources::discover(&opts.inputs, &mut plan);
+    if let Some(why) = why {
+        for name in &opts.include {
+            why.note(Path::new(""), 0, name, why::Source::Include);
+        }
+        for (file, line, name) in plan.origins.take().unwrap() {
+            why.note(&file, line, &name, why::Source::Inline);
+        }
+    }
     let templated = plan.has_sources();
     let absent = std::mem::take(&mut plan.absent);
     let closed = std::mem::take(&mut plan.unreadable);
@@ -326,9 +351,14 @@ fn compile(
     mut changes: Option<&mut watch::Changes>,
 ) -> Result<ExitCode, String> {
     let started = Instant::now();
-    let mut report = match opts.mode {
-        Mode::Check { json } => Some(check::Report::new(library, json)),
-        Mode::Build(_) => None,
+    let (mut report, mut why) = match &opts.mode {
+        Mode::Check { json, why } => (
+            Some(check::Report::new(library, *json)),
+            why.as_deref()
+                .map(|name| why::Why::new(name, library))
+                .transpose()?,
+        ),
+        Mode::Build(_) => (None, None),
     };
     // Take the index out until the build succeeds. A failed read or publication must
     // cause a fresh walk next time, even when the next event is just one file edit.
@@ -346,7 +376,13 @@ fn compile(
             files,
             explicit,
             templated,
-        } = discover(opts, library, changes.as_deref_mut(), &mut report)?;
+        } = discover(
+            opts,
+            library,
+            changes.as_deref_mut(),
+            &mut report,
+            why.as_mut(),
+        )?;
         let count = files.len();
         (files, explicit, templated, count)
     };
@@ -368,7 +404,12 @@ fn compile(
     let scanned = parallel(&files, |file| {
         let text = sources::text(file)?;
         let text = scan::active(&text, file);
-        let template = scan::Template::parse(&text, file, parts);
+        let mut recorder = why.as_ref().map(why::Why::recorder);
+        let template = if let Some(trace) = &mut recorder {
+            scan::Template::record(&text, file, parts, trace)
+        } else {
+            scan::Template::parse(&text, file, parts)
+        };
         let unnamed: &[usize] = if explicit.is_empty() {
             &template.unnamed
         } else {
@@ -377,12 +418,15 @@ fn compile(
         let issues = report
             .as_ref()
             .map(|report| report.check(file, &text, unnamed));
-        Ok::<_, std::io::Error>((template, issues))
+        Ok::<_, std::io::Error>((template, issues, recorder.map(why::Recorder::finish)))
     });
     let mut unreadable = None;
     for (file, result) in files.into_iter().zip(scanned) {
         match result {
-            Ok((template, issues)) => {
+            Ok((template, issues, sites)) => {
+                if let (Some(why), Some(sites)) = (&mut why, sites) {
+                    why.add(&file, sites);
+                }
                 if let (Some(report), Some(issues)) = (&mut report, issues) {
                     report.add(&file, issues);
                 } else if explicit.is_empty() {
@@ -429,7 +473,7 @@ fn compile(
         }
     }
     hints.apply(&mut behaviors, &explicit);
-    scan::react_styles(templates, &mut names);
+    scan::react_styles(templates, &mut names, why.as_mut());
     let names = styles::expand(library, names);
     // A React-only edit can change the CSS alone. An image in an avatar can
     // change just the script. Still publish both so a deleted file is restored.
@@ -450,7 +494,7 @@ fn compile(
         _ => javascript::bundle(scripts, &behaviors)?,
     };
     if let Some(report) = report {
-        return report.finish(count, &names, &behaviors, &css, &js);
+        return report.finish(count, &names, &behaviors, &css, &js, why.as_ref());
     }
     let Mode::Build(output) = &opts.mode else {
         unreachable!()

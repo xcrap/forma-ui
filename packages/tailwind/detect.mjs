@@ -109,6 +109,8 @@ export const parts = {
   TimelineItem: 'timeline',
 };
 
+const columnControls = ['switch', 'item', 'item-list', 'cluster', 'button', 'popover', 'icon'];
+
 function include(found, name) {
   if (!/^[A-Z]/.test(name) || name === 'Words' || name === 'Description') return;
   if (name === 'ToastTrigger') {
@@ -117,6 +119,8 @@ function include(found, name) {
   } else if (name === 'MoreFilters') {
     found.add('filter-bar');
     found.add('popover');
+  } else if (name === 'ColumnManager') {
+    for (const component of columnControls) found.add(component);
   } else if (name === 'Pagination') {
     // Its page size is a menu. In HTML the menu is there to be found.
     found.add('pagination');
@@ -600,6 +604,20 @@ export function scan(source, file = '', modules) {
     if (toast) names.add('toast');
     if (hints) names.add('tooltip');
   }
+  if (
+    /[{,.]\s*notifyUndo\b/.test(text) &&
+    /["'`](?:[^"'`\n]*\/)?(?:formafui\/undo|(?:forma|packages\/core)\/src\/undo\.js)["'`]/.test(
+      text,
+    )
+  )
+    names.add('toast');
+  if (
+    /[{,.]\s*(?:createColumns|columnPanel)\b/.test(text) &&
+    /["'`](?:[^"'`\n]*\/)?(?:formafui\/columns|(?:forma|packages\/core)\/src\/columns\.js)["'`]/.test(
+      text,
+    )
+  )
+    for (const component of columnControls) names.add(component);
   if (/\b(?:copy(?:From)?|tips)\b/.test(text) || (modules && text.includes('export')))
     reactProps(text, names, file, modules, dynamic);
   return { names, lines: linesAt(text, unknown) };

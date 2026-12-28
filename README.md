@@ -36,12 +36,12 @@ import { Button } from 'formafui/react';
 <Button>Save</Button>;
 ```
 
-Components inherit your page’s font. To match the catalog, [add DM Sans](#choose-a-font). For a new page with Tailwind, give the body the classes `bg-fui-bg font-fui text-fui-base text-fui-text leading-normal`. Without Tailwind, use the rule for the body below.
+Components inherit your page’s font. To match the catalog, [use Waka Sans](#choose-a-font). For a new page with Tailwind, give the body the classes `bg-fui-bg font-fui text-fui-base text-fui-text leading-normal`. Without Tailwind, use the rule for the body below.
 
 **Plain HTML.** Paste this into the head of the page. There is nothing to install. Forma leaves the page itself alone, and the rule for the body gives it the type and the colors of the theme.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.7.0/forma/styles/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.7.1/forma/styles/index.css" />
 <style>
   body {
     background: var(--fui-bg);
@@ -50,7 +50,7 @@ Components inherit your page’s font. To match the catalog, [add DM Sans](#choo
   }
 </style>
 <script type="module">
-  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.7.0/forma/src/index.js';
+  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.7.1/forma/src/index.js';
   enhance();
 </script>
 ```
@@ -183,9 +183,12 @@ With a project install, you can also point the client at the local `node_modules
 ```sh
 fui check -i ./sources/styles.css --json
 fui check -i "./templates/**/*.html"
+fui check -i ./sources/styles.css --why dialog
 ```
 
 Pass the same `-i` and `--include` arguments you use for `fui build`. The report lists the selected components, JavaScript behaviors, generated file sizes, the warnings of the build and other diagnostics with file names, line numbers and suggestions. It reads source text without running templates. No output directory is needed.
+
+Add `--why dialog` to see which files and lines bring Dialog into your CSS or JavaScript. For example, importing `AlertDialog` in React brings in the styles of Dialog through `alert-dialog -> dialog`. React supplies the behavior itself. Without `-i`, `fui check --why dialog` scans templates in the current directory. With `--json`, see `why.reasons` for the sources and dependency paths. A known component that is absent has an empty list.
 
 An unknown literal such as `data-fui="dailog"` is an error. A missing target in a complete static page is an error too. A fragment might get its dialog from another template, and a script of yours can add it, so the same missing target there is a warning. An id that a file has twice only counts when no condition, loop or function stands in between. A dynamic CMS name needs the real possibilities in `--include`. An icon that does not exist, such as `data-icon="trash"`, is a warning with the nearest names. Drawings of your own stay without one: `data-icon="custom"`, an `svg` inside, or a name that has a rule in the stylesheet that you check. Use the project's TypeScript checks for React props and test runtime behavior in the browser.
 
@@ -447,6 +450,34 @@ The root entry exports all public components and types. These family entry point
 | `formafui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                              |
 | `formafui/react/admin`          | ActionBar, FilterBar, MoreFilters, FilePicker                                 |
 
+## Filters, saved views and actions
+
+See [the working article list](https://xcrap.github.io/forma-ui/examples/html/cms/) and [its source](https://github.com/xcrap/forma-ui/tree/main/examples/html/cms). The following helpers are separate imports. Your app owns the data and decides when to fetch or save it.
+
+```js
+import { createList } from 'formafui/list';
+
+const list = createList({
+  filters: ['q', 'status'],
+  sort: ['title', 'reads'],
+  pageSizes: [10, 25, 50],
+  storage: localStorage,
+  key: 'article-views',
+});
+const stop = list.connect();
+list.setFilters({ status: 'Draft' });
+list.setSort('-reads');
+list.saveView('Drafts');
+const link = list.href();
+```
+
+Use `list.params` for the first render and `list.subscribe(render)` for later ones. Keep both the unsubscribe function and `stop` for cleanup. In React, call `useList(options)` from `formafui/react` and connect it with `useEffect(() => list.connect(), [list])`.
+
+- Views live in memory if you omit storage and key. Saving under the same name updates a view. Call `applyView`, `renameView` or `deleteView` with its name. Saved views and links exclude `q`, `query` and `search` by default. To share search terms, set `viewFilters` to the complete list of fields to share.
+- Call `list.selectPage(visibleIds, checkedIds)` on each selection. After `list.selectAll()`, `list.selection.ids` holds the exceptions. For a server action, send the filters and selection together and recheck permissions on the server.
+- Give movable table headers a `data-key`. Pass a Forma Popover surface to `createColumns(table, { panel, storageKey: 'articles' })` from `formafui/columns`. Call `destroy()` on the result when leaving. In React, use `useColumns` and `ColumnManager` from `formafui/react`, rendering headers and cells in `columns.visible` order.
+- After an action succeeds, import `notifyUndo` from `formafui/undo` and call `notifyUndo('Archived', { undo: restoreArticles })`. Only the Undo button calls your function. Return a promise to show progress and reject it if the restore fails.
+
 ## Browsers and frameworks
 
 Forma works in Chrome and Edge 123, Firefox 125, Safari 17.5 and all later ones. The React package needs React 19 and brings its types.
@@ -553,7 +584,9 @@ For component-specific changes, target public markup such as `[data-fui='button'
 
 Forma loads no fonts by default. Components inherit the font around them and keep their own sizes, weights and line heights. Set `--fui-font` to give them a different family. If the font lacks tabular figures, set `--fui-font-numeric` to one with digits of equal width.
 
-We recommend DM Sans to match the site and examples. The optional stylesheet includes DM Sans Figures for aligned numbers. With a bundler such as Vite, add this line after the Forma import in your stylesheet.
+The Forma UI site uses Waka Sans 1.0.7. Download the [Waka Sans web kit](https://xcrap.github.io/waka-sans/#download) and keep `WakaSans.css` beside the `fonts` folder. Link that stylesheet in your page and set `--fui-font` to `'Waka Sans', system-ui, sans-serif` on `:root`.
+
+Forma also offers an optional stylesheet with DM Sans for text and DM Sans Figures for aligned numbers. To use DM Sans with a bundler such as Vite, add this line after the Forma import in your stylesheet.
 
 ```css
 @import 'formafui/styles/typography.css';

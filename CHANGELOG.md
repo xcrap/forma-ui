@@ -1,5 +1,25 @@
 # Forma UI changelog
 
+## 0.7.1 (2026-12-28)
+
+Keep your place in a list, save views and act on rows across pages. The fui command can now explain why a component ended up in a build.
+
+### New in components
+
+1. Connect the filters, sort order and page of a **Table** to the address with `createList` or `useList`. Back and Forward restore the list.
+2. Save, rename and share a view of a **Table**. The link leaves out the page and selection.
+3. Select rows across pages of a **Table**, or select every match and uncheck the exceptions. The selection bar can show the total across all pages.
+4. Offer an Undo action in a **Toast** with `notifyUndo`. It waits for your function and reports a failure if the change could not be reversed.
+5. The reader can reorder or hide columns in a **Table**. Remember one order and separate choices of visible columns for phones and wider screens.
+
+### Tailwind and the fui command
+
+1. Run `fui check --why dialog` to see which files, lines and dependencies brought a component into the build. Add `--json` for a script.
+
+### Fixed in components
+
+1. A **Date picker** keeps its width as it loads in Chrome, even with a font that has wide numbers.
+
 ## 0.7.0 (2026-12-27)
 
 Five new components: Knob, Timer, Dial, Rolling number and Hold button. A donut in a Chart moves with its amounts, and a fine line runs to the part you point at.

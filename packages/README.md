@@ -87,7 +87,7 @@ export function Review() {
 Nothing to install. Paste this into the head of the page. The rule for the body gives the page itself the type and the colors of the theme:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.7.0/forma/styles/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.7.1/forma/styles/index.css" />
 <style>
   body {
     background: var(--fui-bg);
@@ -96,7 +96,7 @@ Nothing to install. Paste this into the head of the page. The rule for the body 
   }
 </style>
 <script type="module">
-  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.7.0/forma/src/index.js';
+  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.7.1/forma/src/index.js';
   enhance();
 </script>
 ```
@@ -107,7 +107,9 @@ The same files are in this package, for your own server: copy `node_modules/form
 
 Components inherit the font around them. Forma loads no fonts by default. Set `--fui-font` to choose another family and `--fui-font-numeric` if you need a separate font for numbers.
 
-We recommend DM Sans to match the examples. The optional stylesheet also provides DM Sans Figures for aligned numbers. After the main styles, add `import 'formafui/styles/typography.css';` in your app or `@import 'formafui/styles/typography.css';` in CSS with a bundler such as Vite.
+The Forma UI site uses Waka Sans 1.0.7. Download the [Waka Sans web kit](https://xcrap.github.io/waka-sans/#download) and keep `WakaSans.css` beside the `fonts` folder. Link that stylesheet in your page and set `--fui-font` to `'Waka Sans', system-ui, sans-serif` on `:root`.
+
+Forma also offers an optional stylesheet with DM Sans for text and DM Sans Figures for aligned numbers. To use DM Sans, add `import 'formafui/styles/typography.css';` after the main styles in your app or `@import 'formafui/styles/typography.css';` in CSS with a bundler such as Vite.
 
 With plain HTML, the Tailwind CLI or `fui build`, link `/forma/styles/typography.css` after your stylesheet. You can also use the CDN address above with `typography.css` in place of `index.css` for this second link.
 
@@ -123,12 +125,41 @@ bunx formafui install
 fui docs dialog
 fui search "confirm delete"
 fui check -i "./templates/**/*.html"
+fui check -i "./templates/**/*.html" --why dialog
 fui build -i "./templates/**/*.html" -o ./public/
 ```
 
 With an MCP client, use `fui` as the command and `mcp` as its only argument. It serves the bundled version, search results and examples offline through `forma_info`, `forma_search` and `forma_docs`.
 
 In a project that has this package, `bunx fui` works without the install.
+
+## Filters, saved views and actions
+
+See [the working article list](https://xcrap.github.io/forma-ui/examples/html/cms/) and [its source](https://github.com/xcrap/forma-ui/tree/main/examples/html/cms). The following helpers are separate imports. Your app owns the data and decides when to fetch or save it.
+
+```js
+import { createList } from 'formafui/list';
+
+const list = createList({
+  filters: ['q', 'status'],
+  sort: ['title', 'reads'],
+  pageSizes: [10, 25, 50],
+  storage: localStorage,
+  key: 'article-views',
+});
+const stop = list.connect();
+list.setFilters({ status: 'Draft' });
+list.setSort('-reads');
+list.saveView('Drafts');
+const link = list.href();
+```
+
+Use `list.params` for the first render and `list.subscribe(render)` for later ones. Keep both the unsubscribe function and `stop` for cleanup. In React, call `useList(options)` from `formafui/react` and connect it with `useEffect(() => list.connect(), [list])`.
+
+- Views live in memory if you omit storage and key. Saving under the same name updates a view. Call `applyView`, `renameView` or `deleteView` with its name. Saved views and links exclude `q`, `query` and `search` by default. To share search terms, set `viewFilters` to the complete list of fields to share.
+- Call `list.selectPage(visibleIds, checkedIds)` on each selection. After `list.selectAll()`, `list.selection.ids` holds the exceptions. For a server action, send the filters and selection together and recheck permissions on the server.
+- Give movable table headers a `data-key`. Pass a Forma Popover surface to `createColumns(table, { panel, storageKey: 'articles' })` from `formafui/columns`. Call `destroy()` on the result when leaving. In React, use `useColumns` and `ColumnManager` from `formafui/react`, rendering headers and cells in `columns.visible` order.
+- After an action succeeds, import `notifyUndo` from `formafui/undo` and call `notifyUndo('Archived', { undo: restoreArticles })`. Only the Undo button calls your function. Return a promise to show progress and reject it if the restore fails.
 
 ## Imports
 

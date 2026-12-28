@@ -409,6 +409,8 @@ pub struct WatchPlan {
     pub unreadable: BTreeMap<PathBuf, String>,
     /// The icons that the stylesheets of the project add.
     pub icons: BTreeSet<String>,
+    /// All inline sources for --why. Normal builds retain only one location per name.
+    pub origins: Option<BTreeSet<(PathBuf, usize, String)>>,
 }
 
 impl WatchPlan {
@@ -814,6 +816,9 @@ impl Sheet {
                         for (index, row) in value.as_str().lines().enumerate() {
                             for name in row.split_whitespace().flat_map(inline_names) {
                                 if !name.is_empty() {
+                                    if let Some(origins) = &mut plan.origins {
+                                        origins.insert((file.clone(), line + index, name.clone()));
+                                    }
                                     self.include
                                         .entry(name)
                                         .or_insert_with(|| (file.clone(), line + index));

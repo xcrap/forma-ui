@@ -32,3 +32,6 @@ playwright-report/
 /packages/core/src/hydrated.d.ts
 /packages/core/src/late.d.ts
 /packages/core/src/validation.d.ts
+/packages/core/src/list.d.ts
+/packages/core/src/columns.d.ts
+/packages/core/src/undo.d.ts

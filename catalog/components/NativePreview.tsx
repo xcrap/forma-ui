@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import { enhance } from 'formafui';
 import { loadLook, type Look } from 'formafui/theme';
 import '../styles/preview.css';
+import typeface from '../styles/waka-sans.css?inline';
 import previewStyles from '../styles/preview.css?raw';
 import utilities from '../styles/utilities.css?inline';
 import { placed } from '../addresses';
@@ -18,14 +19,14 @@ standInForUploads(window);
 type SampleWindow = Window &
   typeof globalThis & { carrier?: HTMLElement; drawn?: Promise<unknown> };
 
-/** Reuse the site's sheet, which includes DM Sans, or load both files from the ready-made library. */
+/** Keep the website font when a page loads the library without the catalog sheet. */
 const sheet = (href: string) => `<link rel="stylesheet" href="${href}">`;
 const library = Array.from(document.styleSheets, ({ href }) => href ?? '').find((href) =>
   /\/forma(-[\w-]+)?\.css$/.test(href),
 );
 const sheets = library
   ? sheet(library)
-  : sheet('/forma/styles/index.css') + sheet('/forma/styles/typography.css');
+  : sheet('/forma/styles/index.css') + `<style>${typeface}</style>`;
 
 function htmlDocument(
   markup: string,

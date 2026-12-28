@@ -137,9 +137,16 @@ export function Theming() {
                 <code>--fui-font-numeric</code> to one with digits of equal width.
               </p>
               <p>
-                To match this site and its examples, we recommend DM Sans. One extra stylesheet
-                brings it in along with DM Sans Figures for numbers in columns. Add it after the
-                main stylesheet. In 0.2.2 and earlier, the main stylesheet already includes DM Sans.
+                This site uses Waka Sans 1.0.7. Download the{' '}
+                <a href="https://xcrap.github.io/waka-sans/#download">Waka Sans web kit</a> and keep{' '}
+                <code>WakaSans.css</code> beside the <code>fonts</code> folder. Link that stylesheet
+                in your page and set <code>--fui-font</code> to{' '}
+                <code>'Waka Sans', system-ui, sans-serif</code> on <code>:root</code>.
+              </p>
+              <p>
+                Forma also offers an optional stylesheet with DM Sans for text and DM Sans Figures
+                for numbers in columns. To use DM Sans, add this stylesheet after the main
+                stylesheet. In 0.2.2 and earlier, the main stylesheet already includes DM Sans.
               </p>
               <Snippet
                 html={[

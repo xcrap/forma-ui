@@ -203,7 +203,8 @@ async function articleRows({ open }) {
           const label = Array.from(table.tHead.rows[0].cells).find(
             (th) => th.textContent.trim() === 'Author',
           );
-          if (lines(label).length !== 1) faults.push('Author heading wraps');
+          if (lines(label.querySelector('button') ?? label).length !== 1)
+            faults.push('Author heading wraps');
         }
         for (const row of table.tBodies[0].rows) {
           const status = lines(row.querySelector('.status [data-fui="badge"]'))[0];
@@ -217,8 +218,207 @@ async function articleRows({ open }) {
     }
   }
 }
+
+async function articleLists({ open }) {
+  const page = await open(home + '?campaign=private', { reducedMotion: 'reduce' }, [
+    () => Object.defineProperty(navigator, 'clipboard', { value: undefined }),
+  ]);
+  const click = (name) => button(page, name).click();
+  const views = page.locator('[popovertarget="views"]');
+  const view = async (label) => {
+    await views.click();
+    await page.locator('#views').getByText(label, { exact: true }).click();
+  };
+  const rows = page.locator('#articles tbody tr');
+  const title = rows.first().locator('.headline button');
+  const reads = page.locator('th[data-key="reads"]');
+  const sort = () => reads.locator('button').click();
+  const search = page.getByRole('searchbox');
+  const total = page.locator('#selection-total');
+  const bulk = page.locator('#bulk');
+
+  // Back ends one typing session even when the input still has focus.
+  await search.fill('Sara');
+  await page.goBack();
+  await expect(search).toHaveValue('');
+  await search.fill('Ana');
+  await page.goBack();
+  await expect(search).toHaveValue('');
+
+  // Sort the entire result, return to its first page and respect history in both directions.
+  await click('Next');
+  await expect(rows).toHaveCount(2);
+  await sort();
+  await expect(reads).toHaveAttribute('aria-sort', 'descending');
+  await expect(rows).toHaveCount(8);
+  await expect(title).toHaveText('Where the ferries sleep');
+  await sort();
+  await expect(reads).toHaveAttribute('aria-sort', 'ascending');
+  await expect(title).toHaveText('Notes from the Saturday market');
+  await sort();
+  await expect(page.locator('#articles [aria-sort]')).toHaveCount(0);
+  await expect(title).toHaveText('Where the ferries sleep');
+  await page.goBack();
+  await expect(title).toHaveText('Notes from the Saturday market');
+  await page.goForward();
+  await expect(reads).not.toHaveAttribute('aria-sort');
+
+  // When the clipboard is unavailable the selected address is safe to share.
+  await sort();
+  await click('Next');
+  await rows.first().getByRole('checkbox').check();
+  await view('Copy link');
+  const address = page.getByLabel('Link to articles');
+  await expect(address).toHaveValue(new URL('?sort=-reads', page.url()).href);
+  await expect(address).toBeFocused();
+  assert.ok(
+    await address.evaluate((el) => !el.selectionStart && el.selectionEnd === el.value.length),
+  );
+  await click('Done');
+  await search.fill('Ana');
+  await expect(rows).toHaveCount(4);
+  await expect(bulk).toBeHidden();
+
+  const editor = page.locator('#view-editor');
+  const name = editor.getByLabel('Name');
+  const save = async (value) => {
+    await name.fill(value);
+    await button(editor, 'Save').click();
+  };
+  await view('Save view');
+  await save('By Ana');
+  await expect(views).toHaveAccessibleName('Views, By Ana');
+  await view('Save view');
+  await save(' by ANA ');
+  await expect(editor).toContainText('Name already used');
+  await click('Cancel');
+  await view('Rename');
+  await expect(name).toHaveValue('By Ana');
+  await save('In print');
+  await page.locator('#articles input[value="Published"]').check();
+  await expect(views).toHaveAccessibleName('Views, In print, Edited');
+  await views.click();
+  const active = page.locator('#views [aria-checked="true"]');
+  await expect(active).toHaveAccessibleName('In print Edited');
+  await expect(active.locator('small')).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Update view' }).click();
+  await page.reload();
+  await expect(views).toHaveAccessibleName('Views, In print');
+  await view('Delete');
+  await expect(views).toHaveAccessibleName('Views');
+  await click('Undo');
+  await expect(views).toHaveAccessibleName('Views, In print');
+  await view('All articles');
+  await expect(search).toHaveValue('');
+  await expect(rows).toHaveCount(8);
+  await view('In print');
+  await expect(search).toHaveValue('Ana');
+  await expect(rows).toHaveCount(3);
+  await expect(reads).toHaveAttribute('aria-sort', 'descending');
+  await view('All articles');
+
+  // Exclude the first story. Three are already in review, so exactly six change.
+  const master = page.getByRole('checkbox', { name: 'Select this page' });
+  await master.check();
+  await expect(total).toHaveText('8 selected');
+  await click('Select all 10');
+  await expect(total).toHaveText('All 10 selected');
+  await rows.first().getByRole('checkbox').uncheck();
+  await expect(total).toHaveText('9 of 10 selected');
+  await click('Next');
+  await expect(master).toBeChecked();
+  const statuses = rows.locator('.status');
+  await click('Move to review');
+  await expect(bulk).toBeHidden();
+  await expect(master).toBeFocused();
+  await expect(statuses).toHaveText(['Review', 'Review']);
+  await expect(page.getByText('6 moved to review', { exact: true })).toBeVisible();
+  await click('Undo');
+  await expect(page.locator('#review')).toBeFocused();
+  await expect(statuses).toHaveText(['Review', 'Published']);
+  await expect(total).toHaveText('9 of 10 selected');
+  await click('Previous');
+  await expect(rows.first().getByRole('checkbox')).not.toBeChecked();
+  await expect(rows.locator('input:checked')).toHaveCount(7);
+  await click('Clear selection');
+  await rows.nth(1).getByRole('checkbox').check();
+  await expect(button(page, 'Move to review')).toBeDisabled();
+  await click('Clear selection');
+
+  // A new draft is outside the selection captured when the move was made.
+  await master.check();
+  await click('Select all 10');
+  await click('Move to review');
+  await click('New article');
+  await page.locator('#headline').fill('Tomorrow’s issue');
+  await click('Save article');
+  await click('Undo');
+  await expect(total).toHaveText('10 of 11 selected');
+  await expect(rows.first().getByRole('checkbox')).not.toBeChecked();
+  await click('Clear selection');
+
+  // A toast moves into the open editor. Saving the title must not silently redo the move.
+  await rows.nth(1).getByRole('checkbox').check();
+  await click('Move to review');
+  await click('Where the ferries sleep');
+  const stage = page.locator('#story input[name=stage]:checked');
+  await expect(stage).toHaveValue('Review');
+  await click('Undo');
+  await expect(stage).toHaveValue('Published');
+  await click('Save article');
+  await expect(rows.nth(1).locator('.status')).toHaveText('Published');
+
+  // Reordering survives a reload. Hiding a column applies to this layout alone.
+  const headings = page.locator('#articles thead th:not([hidden])');
+  await click('Columns');
+  await click('Move Author up');
+  await expect(button(page, 'Move Author down')).toBeFocused();
+  await page.getByRole('switch', { name: 'Status' }).uncheck();
+  await page.keyboard.press('Escape');
+  await expect(button(page, 'Columns')).toBeFocused();
+  await page.reload();
+  await expect(headings).toHaveText(['Article', 'Author', 'Reads']);
+  await expect(rows.first().locator('.status')).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(headings).toHaveText(['Article', 'Author', 'Status']);
+
+  const phone = await open(home, {
+    viewport: { width: 320, height: 740 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  const tap = (label) => button(phone, label).tap();
+  const cells = phone
+    .locator('#articles tbody tr')
+    .first()
+    .locator('td:visible:not(:has(input,img))');
+  await tap('Sort');
+  await phone.getByRole('menuitemradio', { name: 'Least read' }).tap();
+  await expect(button(phone, 'Sort, Least read')).toHaveText('Sort');
+  await expect(phone.locator('#sort-note')).toContainText('Sorted by reads');
+  await tap('Views');
+  await phone.getByRole('menuitem', { name: 'Save view' }).tap();
+  const saved = 'Editorial selections for the next spring edition';
+  await phone.locator('#view-name').fill(saved);
+  await tap('Save');
+  await expect(button(phone, 'Views, ' + saved)).toHaveText('Views', { useInnerText: true });
+  await tap('Columns');
+  await phone.getByRole('switch', { name: 'Reads' }).tap();
+  await phone.getByRole('switch', { name: 'Status' }).tap();
+  await tap('Move Reads up');
+  await tap('Done');
+  await phone.reload();
+  await expect(cells).toHaveText(['735 reads', 'Sara Melo'], { useInnerText: true });
+  await tap('Columns');
+  await tap('Reset');
+  await tap('Done');
+  await expect(cells).toHaveText(['Published', 'Sara Melo'], { useInnerText: true });
+}
+
 export const cms = {
   'showcase-cms': workspace,
   'showcase-cms-phone': small,
   'showcase-cms-rows': articleRows,
+  'showcase-cms-lists': articleLists,
 };

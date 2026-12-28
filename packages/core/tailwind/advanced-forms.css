@@ -3805,6 +3805,13 @@
         @apply whitespace-nowrap;
       }
     }
+    /* Chromium measures a six-digit year until the picker sets its four-digit limit.
+       Wide tabular figures need the same allowance here as in a date and time field. */
+    @supports not (-webkit-nbsp-mode: space) {
+      [data-fui='date-picker'] input[data-fui='input'][type='date']:not([max]) {
+        --_years: 1.7ch;
+      }
+    }
     :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker']):not(
       :has([data-part='calendar-trigger'])
     ) {

@@ -23,6 +23,9 @@ export async function buildCore() {
   );
   const outputs = new Set([
     ...globSync('**/*.js', { cwd: dist, exclude: ['**/editor-engine-source/**'] }),
+    join('src', 'list.d.ts'),
+    join('src', 'columns.d.ts'),
+    join('src', 'undo.d.ts'),
     join('src', 'copy.d.ts'),
     join('src', 'essentials', 'index.d.ts'),
     join('src', 'validation.d.ts'),

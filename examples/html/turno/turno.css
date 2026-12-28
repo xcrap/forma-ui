@@ -77,7 +77,7 @@ h1 {
   font-size: clamp(2.375rem, 1.4rem + 3.4vw, 3.75rem);
   line-height: 1.07;
   letter-spacing: -0.012em;
-  /* The large cut of DM Sans sets its words close. */
+  /* The display cut sets its words close. */
   word-spacing: 0.06em;
 }
 h2 {

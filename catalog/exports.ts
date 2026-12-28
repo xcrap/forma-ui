@@ -39,7 +39,17 @@ const others: Partial<Record<EntryId | (typeof guides)[number]['id'], readonly s
   gallery: ['GalleryCount'],
   icon: ['iconNames'],
   stack: ['Stack', 'Cluster'],
-  table: ['TableRow', 'TableSortHeader', 'TableExpand', 'TableDetail', 'TableEmpty', 'TableCount'],
+  table: [
+    'TableRow',
+    'TableSortHeader',
+    'TableExpand',
+    'TableDetail',
+    'TableEmpty',
+    'TableCount',
+    'ColumnManager',
+    'useList',
+    'useColumns',
+  ],
   theming: ['Theme', 'useAppearance'],
   timeline: ['TimelineGroup'],
 };

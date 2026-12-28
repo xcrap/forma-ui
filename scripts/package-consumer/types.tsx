@@ -5,6 +5,10 @@ import 'formafui/tokens.css';
 import 'formafui/styles/base.css';
 import {
   Button,
+  ColumnManager,
+  TableFrame,
+  useColumns,
+  useList,
   FilePicker,
   Pagination,
   Popover,
@@ -38,6 +42,34 @@ import { daysText, enhanceHydrated, isLate, joinTags, splitTags } from 'formafui
 import { isDark, saveAppearance, watchDark, type Appearance } from 'formafui/theme';
 import { enhanceFilePicker } from 'formafui/file-picker';
 import { useState } from 'react';
+import { createList } from 'formafui/list';
+import { createColumns } from 'formafui/columns';
+import { notifyUndo } from 'formafui/undo';
+
+export function articles(table: HTMLTableElement, panel: HTMLElement) {
+  const columns = createColumns(table, { panel, storageKey: 'articles', narrowHidden: ['reads'] });
+  const list = createList({ filters: ['status'], sort: ['reads'], pageSizes: [10, 25] });
+  const stop = list.connect();
+  const before = list.selection;
+  const dismiss: NotifyHandle = notifyUndo('Archived', {
+    undo: async () => list.setSelection(before),
+  });
+  return () => {
+    dismiss();
+    stop();
+    columns.destroy();
+  };
+}
+
+export function ArticleColumns() {
+  const list = useList({ filters: ['status'], sort: ['reads'] });
+  const columns = useColumns(['author', 'reads'], { narrowAt: 40 });
+  return (
+    <TableFrame selectionCount={list.selectedCount(200)}>
+      <ColumnManager columns={columns} labels={{ author: 'Author', reads: 'Reads' }} />
+    </TableFrame>
+  );
+}
 
 const items: TabItem[] = [{ value: 'article', label: 'Article', content: 'Preview' }];
 export const controls = (

@@ -192,10 +192,9 @@ const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time
 const painted = new Promise((resolve) => {
   new PerformanceObserver(resolve).observe({ type: 'paint', buffered: true });
 });
-// Digits of one width are a file of their own. An example that starts without them is as wide as its
-// usual digits first, and changes when they arrive.
-const digits = document.fonts.load('1em "DM Sans Figures"', '0');
-const ready = Promise.allSettled([fetchPage(currentRoute()), digits]);
+// The same variable font supplies the text and the tabular figures in each example.
+const typeface = document.fonts.load('1em "Waka Sans"');
+const ready = Promise.allSettled([fetchPage(currentRoute()), typeface]);
 void Promise.all([Promise.race([ready, wait(1500)]), Promise.race([painted, wait(100)])]).then(() =>
   root.render(<App />),
 );

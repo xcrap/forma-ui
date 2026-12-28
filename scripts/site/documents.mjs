@@ -47,6 +47,7 @@ async function checkFiles(browser, origin) {
             'https://github.com/xcrap/forma-ui/releases',
             'https://tus.io/protocols/resumable-upload',
             'https://www.cesarcouto.com/',
+            'https://xcrap.github.io/waka-sans/#download',
           ].includes(link),
           'Unexpected external link ' + link,
         );
