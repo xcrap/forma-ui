@@ -71,6 +71,8 @@ async function leaves(page, expect, ways, unasked = []) {
   const opener = page.getByRole('button', { name: 'Open one', includeHidden: true });
   for (const [reason, act] of Object.entries(ways)) {
     await opener.click();
+    // A controlled dialog can still be waiting for React when the click returns.
+    await expect(surface).toBeInViewport({ ratio: 0.99 });
     await arrived(surface);
     await act(page);
     await expect(surface, reason).toBeHidden();
@@ -134,6 +136,38 @@ const scene = `
       <p>Only what is new</p>
     </Popover>
   </>;`;
+
+/** An earlier request can expire while the page is answering a second Escape. */
+async function consecutiveKeys(page, expect) {
+  await plain(page, sheet('one'));
+  await press(page, 'Open one');
+  const surface = page.locator('#one');
+  await expect(surface).toBeVisible();
+  await surface.evaluate((element) => {
+    window.requests = [];
+    element.addEventListener('fui:before-open-change', (event) => {
+      window.requests.push(event.detail.reason);
+      event.preventDefault();
+    });
+  });
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(60_000);
+  await page.keyboard.press('Escape');
+  await page.clock.fastForward(700);
+  await page.keyboard.press('Escape');
+  await page.clock.fastForward(400);
+  const result = await surface.evaluate((element) => {
+    const detail = { open: false, reason: 'escape' };
+    element.dispatchEvent(new CustomEvent('fui:set-open', { detail }));
+    return {
+      requests: window.requests,
+      open: element.open,
+      instant: element.hasAttribute('data-instant'),
+    };
+  });
+  await page.clock.resume();
+  expect(result).toEqual({ requests: ['escape', 'escape'], open: false, instant: true });
+}
 
 /** A page that decides by itself answers a task after the key, while that is still down. */
 async function answersLate(page, expect, name, selector) {
@@ -367,6 +401,7 @@ export default {
       await press(page, 'Close');
       await saw(page, expect, ['asked close', 'in sight', 'closed close'], 'less motion');
     });
+    if (mode === 'HTML') await consecutiveKeys(page, expect);
   },
 
   popover: ({ page, mode, expect }) =>

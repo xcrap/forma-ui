@@ -18,7 +18,8 @@ Keep your place in a list, save views and act on rows across pages. The fui comm
 
 ### Fixed in components
 
-1. A **Date picker** keeps its width as it loads in Chrome, even with a font that has wide numbers.
+1. A **Date picker** or **Datetime picker** keeps its width as it loads in Chrome, even with a font that has wide numbers.
+2. Pressing Escape a second time on a controlled **Dialog** or **Popover** now closes it without animation even if the page takes a moment to respond.
 
 ## 0.7.0 (2026-12-27)
 

@@ -36,7 +36,7 @@ export function because(element: Element, open: boolean, reason?: Reason) {
 }
 
 // A page that decides by itself, as with `open` in React, answers a task after the key that asked.
-const keyed = new WeakSet<Element>();
+const keyed = new WeakMap<Element, Change>();
 
 /** `about` is what else the event says, such as the row that a menu is for. */
 export function askOpen(element: Element, open: boolean, reason?: Reason, about?: ContextAbout) {
@@ -44,8 +44,9 @@ export function askOpen(element: Element, open: boolean, reason?: Reason, about?
   const allowed = element.dispatchEvent(stateEvent('fui:before-open-change', detail, true));
   if (allowed) because(element, open, reason);
   else if (byKey()) {
-    keyed.add(element);
-    setTimeout(() => keyed.delete(element), 1000);
+    // An older request can expire while the page is answering a newer one.
+    keyed.set(element, detail);
+    setTimeout(() => keyed.get(element) === detail && keyed.delete(element), 1000);
   }
   return allowed;
 }
