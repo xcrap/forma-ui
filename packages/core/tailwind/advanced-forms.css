@@ -1471,12 +1471,6 @@
       &[data-instant] {
         transition-property: none;
       }
-      [data-plain] {
-        fill: none;
-        stroke: currentcolor;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
     }
     > [data-part='line'] {
       @apply absolute pointer-events-none;

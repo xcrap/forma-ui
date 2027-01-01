@@ -114,7 +114,6 @@ async function checkDrawing(tools) {
   await expect(button('Undo')).toBeHidden();
   await drawByMouse(page, wave);
   await expect(holder).toHaveValue(kind);
-  await expect(root.locator('[data-part="ink"] [data-plain]')).toHaveCount(0);
   expect(await heardBy(page)).toEqual(['input', 'change', 'drawn']);
   const [[left, top, right, bottom]] = await page.evaluate(() => strokes());
   expect([Math.abs(left - 40) < 4, Math.abs(right - 185) < 4], 'where the pen was').toEqual([
@@ -215,6 +214,15 @@ async function checkTyping(tools) {
   await expect(draft).toBeFocused();
   await expect(draft).toHaveAttribute('placeholder', 'Type your name');
   await expect(button('Draw instead')).toBeVisible();
+  await button('Draw instead').click();
+  await expect(draft, 'and back: the hint is for a hand again').toHaveAttribute(
+    'placeholder',
+    'Sign here',
+  );
+  await button('Type instead').click();
+  await draft.evaluate((node) => node.blur());
+  await root.locator('[data-part="paper"]').click({ position: { x: 200, y: 20 } });
+  await expect(draft, 'all of the paper is the text field').toBeFocused();
   // Nobody draws while the letters are asked for.
   await page.evaluate(() => draw(way([10, -10], [200, -40])));
   expect(await page.evaluate(() => drawn())).toBe(0);
@@ -345,6 +353,10 @@ async function checkStranger(tools) {
     saved.replace(/ d="[^"]+"/, ' d="M0 0L9 9Z"'),
     saved.replace('xmlns="', 'xmlns="javascript:'),
     saved + '<img src="x" onerror="hit()">',
+    // Numbers that are none, or that come without their partner, and more strokes than a hand makes.
+    saved.replace(/ d="[^"]+"/, ` d="M0 0q1 1 2 2t${'9'.repeat(400)} 1Z"`),
+    saved.replace(/ d="[^"]+"/, ' d="M0 0q1 1 2 2t1 1 1Z"'),
+    saved.replace(/ d="[^"]+"/, ` d="${'M0 0q100 100 200 200Z'.repeat(600)}"`),
     '<svg><foreignObject><iframe srcdoc="<script>parent.hit()</script>"></iframe></foreignObject></svg>',
     '<img src="x" onerror="hit()">',
   ];
@@ -584,7 +596,6 @@ async function checkSigned(tools) {
   await expect(button('Clear')).toBeVisible();
 }
 
-/** The ink has the color of the text. What is saved is dark, and so is what is printed. */
 /** The page hides its own button once it is signed. Whoever used keys is not left without a place. */
 async function checkAgreed(tools) {
   const { page, expect, mode } = tools;
@@ -631,6 +642,7 @@ async function checkAgreed(tools) {
   await expect(root.locator('[data-part="error"]')).toBeVisible();
 }
 
+/** The ink has the color of the text. What is saved is dark, and so is what is printed. */
 async function checkInk(tools) {
   const { page, expect } = tools;
   const { root, holder } = await open(tools, plain);
@@ -699,42 +711,142 @@ async function checkPage(tools) {
   expect(await page.evaluate(() => drawn())).toBe(0);
 }
 
-/** The ink comes with the first press. What is drawn until it is there is not lost. */
-async function checkLate(tools) {
+/** What somebody draws is in the form at once, also when the network is gone since the page came. */
+async function checkOffline(tools) {
   const { page, expect } = tools;
-  let asked = 0;
-  let arrive;
-  const late = new Promise((done) => (arrive = done));
-  const files = /\/ink-[^/]*\.js|\/ink\.js/;
-  await page.route(files, async (route) => {
-    asked += 1;
-    await late;
-    await route.continue();
-  });
+  // With the files as a page gets them, where a part can come later.
   await mount(page, plain.html, { origin: tools.origin });
   await page.evaluate(listen);
-  const root = page.locator('[data-fui="signature"]');
-  await expect(root).toHaveAttribute('data-enhanced', '');
-  await page.evaluate(() => pause(200));
-  expect(asked, 'nobody has touched it').toBe(0);
+  await expect(page.locator('[data-fui="signature"]')).toHaveAttribute('data-enhanced', '');
+  await page.route('**/*', (route) => route.abort());
   await drawByMouse(page, wave);
-  const line = root.locator('[data-part="ink"] path');
-  await expect(line, 'a plain line in the meantime').toHaveAttribute('data-plain', '');
-  await expect(page.locator('#sign'), 'which is no value yet').toHaveValue('');
-  await drawByMouse(page, [
-    [200, -10],
-    [230, -30],
-    [300, -20],
-  ]);
-  await expect.poll(() => asked).toBe(1);
-  arrive();
   await expect(page.locator('#sign')).toHaveValue(kind);
-  await expect(root.locator('[data-plain]')).toHaveCount(0);
-  const [[left]] = await page.evaluate(() => strokes());
-  expect(Math.abs(left - 40), 'from its first point on').toBeLessThan(4);
-  expect(await page.evaluate(() => strokes().length)).toBe(2);
-  expect(await heardBy(page)).toEqual(['input', 'change', 'drawn']);
-  await page.unroute(files);
+  await page.locator('#send').click();
+  expect(await heardBy(page)).toEqual(['input', 'change', 'drawn', 'sent']);
+  await page.unroute('**/*');
+}
+
+/** Somebody wrote in another field first, and its text is not what the shortcut is for. */
+async function checkElsewhere(tools) {
+  const { page, expect } = tools;
+  const { holder } = await open(tools, plain);
+  await page.evaluate(() => {
+    const mail = document.createElement('input');
+    mail.id = 'mail';
+    document.body.prepend(mail);
+  });
+  const mail = page.locator('#mail');
+  await mail.click();
+  await page.keyboard.type('ana@reis.pt');
+  await drawByMouse(page, wave);
+  await expect(holder).toHaveValue(kind);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(holder, 'the stroke came last').toHaveValue('');
+  await expect(mail).toHaveValue('ana@reis.pt');
+  await drawByMouse(page, wave);
+  await expect(holder).toHaveValue(kind);
+  await page.keyboard.type('!');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(holder, 'and now the letter did').toHaveValue(kind);
+}
+
+/** The page closes the field, or makes it narrower, while somebody draws. */
+async function checkBetween(tools) {
+  const { page, expect } = tools;
+  const { holder, root } = await open(tools, scene());
+  await page.evaluate(() => draw(way([20, -50], [120, -10])));
+  await expect(holder).toHaveValue(kind);
+  const value = await holder.inputValue();
+  await page.evaluate(() => {
+    draw(way([140, -60], [250, -5]), { last: '' });
+    document.querySelector('fieldset').disabled = true;
+    draw(way([250, -5], [300, -60]));
+  });
+  await expect(holder, 'what is closed does not change any more').toHaveValue(value);
+  expect(await page.evaluate(() => drawn())).toBe(1);
+  await page.evaluate(() => (document.querySelector('fieldset').disabled = false));
+  const over = () =>
+    root.evaluate((node) => {
+      const box = (part) => node.querySelector(part).getBoundingClientRect();
+      return box('[data-part="ink"] g').right - box('[data-part="paper"]').right;
+    });
+  await page.evaluate(async () => {
+    draw(way([140, -60], [450, -5]), { last: '' });
+    document.forms[0].style.inlineSize = '240px';
+    await pause(100);
+    draw(way([140, -60], [150, -5]));
+  });
+  await expect.poll(over, 'on the narrow paper it finds its place').toBeLessThan(13);
+  await page.evaluate(() => (document.forms[0].style.inlineSize = ''));
+  await expect.poll(over).toBeLessThan(-20);
+  if (!inChromium) return;
+  // The paper of a printer is narrower as well, and only Chromium can print here.
+  await page.evaluate(() =>
+    matchMedia('print').addEventListener('change', ({ matches }) => {
+      const box = (part) => root.querySelector(part).getBoundingClientRect();
+      if (!matches) return;
+      const paper = box('[data-part="paper"]');
+      window.printed = [paper.width < 400, box('[data-part="ink"] g').right < paper.right + 13];
+    }),
+  );
+  await page.pdf({ format: 'A6' });
+  expect(await page.evaluate(() => printed)).toEqual([true, true]);
+}
+
+/** What a key does is there at once, with the buttons that come with it. */
+async function checkKeys(tools) {
+  const { page, expect } = tools;
+  const { root, draft, button } = await open(tools, plain, 'no-preference');
+  const moves = () => root.evaluate((node) => node.getAnimations({ subtree: true }).length);
+  await drawByMouse(page, wave);
+  await expect.poll(moves).toBe(0);
+  await button('Undo').press('Enter');
+  await expect(button('Type instead')).toBeFocused();
+  expect(await moves()).toBe(0);
+  await draft.press('A');
+  await expect(button('Clear')).toBeVisible();
+  expect(await moves()).toBe(0);
+}
+
+/** A name that was there while nobody could see the field has its full size when it is shown. */
+async function checkHidden(tools) {
+  const { page, expect } = tools;
+  const { draft } = await open(tools, scene('value="Ana Reis"', 'defaultValue="Ana Reis"'));
+  const size = () => draft.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  expect(await size()).toBe(64);
+  await page.evaluate(async () => {
+    const form = document.forms[0];
+    for (let i = 0; i < 2; i++) {
+      form.hidden = true;
+      await pause(50);
+      root.dispatchEvent(new Event('fui:refresh'));
+      if (i) root.dispatchEvent(new Event('fui:refresh'));
+      form.hidden = false;
+      await pause(50);
+      (window.sizes ??= []).push(
+        parseFloat(getComputedStyle(root.querySelector('[data-part="draft"]')).fontSize),
+      );
+    }
+  });
+  expect(await page.evaluate(() => sizes)).toEqual([64, 64]);
+}
+
+/** It came signed from the server. A form that starts again does not take that back. */
+async function checkSignedBefore(tools) {
+  const { page, expect } = tools;
+  const { root, draft } = await open(
+    tools,
+    scene('value="Ana Reis"', 'defaultValue="Ana Reis" signed onReopen={() => heard.push("no")}', {
+      root: 'data-signed="undoable"',
+    }),
+  );
+  await page.evaluate(async () => {
+    document.forms[0].reset();
+    await pause(50);
+  });
+  await expect(root).toHaveAttribute('data-signed', 'undoable');
+  await expect(draft).not.toBeEditable();
+  expect(await heardBy(page)).toEqual([]);
 }
 
 /** Nothing of it is left when it stops, and it starts again where it was. */
@@ -766,12 +878,17 @@ export default {
       checkAgreed,
       checkInk,
       checkTouch,
+      checkElsewhere,
+      checkBetween,
+      checkKeys,
+      checkHidden,
+      checkSignedBefore,
     ])
       await check(tools);
     if (tools.mode === 'React') await checkPage(tools);
     else {
       await checkStop(tools);
-      await checkLate(tools);
+      await checkOffline(tools);
     }
   },
 };

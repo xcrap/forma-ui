@@ -1,14 +1,13 @@
 import type { Listen } from '../events.js';
 import { byKey, followInput } from '../by-key.js';
-import { made, startWith } from '../enhance.js';
+import { made } from '../enhance.js';
 import { focusedIn } from '../focus.js';
 import { onInput } from '../form-scope.js';
 import { curveOf, play, timeOf } from '../motion.js';
-import { retry } from '../retry.js';
 import { forgive, judgeTogether } from '../validation.js';
 import { speak } from '../voice.js';
 import { word } from '../words.js';
-import type { Nib, Spot } from './ink.js';
+import { inkOf, type Nib, type Spot } from './ink.js';
 import { boxOf, SCALE, strokesIn, textOf } from './ink-text.js';
 import { partId } from './flyout.js';
 import { byFinger, formScope, part, writeInput } from './shared.js';
@@ -18,18 +17,16 @@ import { describe, standIn } from './stand-in.js';
 const ENOUGH = 40;
 /** How far ink may hang over the edge of the paper. */
 const SOFT = 10;
-const loadInk = retry(() => import('./ink.js'));
 
 interface Stroke {
   node: SVGPathElement;
-  /** Its shape, once the ink is there. */
-  path?: string;
+  /** Its shape. */
+  path: string;
   /** Where the pen was. A saved stroke does not know it any more. */
   spots?: Spot[];
   nib?: Nib;
 }
 interface Held extends Required<Omit<Stroke, 'path'>> {
-  path?: string;
   id: number;
   /** When its last point came, on the clock of the page. */
   seen: number;
@@ -82,8 +79,6 @@ export function enhanceSignature(root: HTMLElement) {
 
   let strokes: Stroke[] = [];
   let held: Held | undefined;
-  let inkOf: typeof import('./ink.js').inkOf | undefined;
-  let asked = false;
   let frame = 0;
   // What the page was told last, and whether it still waits for the `change` of a typed name.
   let told: string;
@@ -91,13 +86,17 @@ export function enhanceSignature(root: HTMLElement) {
   let typing = root.dataset.mode === 'type';
   /** Where the line starts on the paper, and how much smaller the drawing is than it was drawn. */
   let at = { x: 0, y: 0, fit: 1 };
-  /** Whether the last press was in here, so a shortcut is meant for it. */
+  /** Whether the paper has another size than when `at` was counted, because a stroke was under way. */
+  let isStale = false;
+  /** Whether somebody did something in here last, so a shortcut is meant for it. */
   let mine = false;
+  // Signed by somebody before, so a form that starts again does not open it.
+  const wasSigned = root.hasAttribute('data-signed');
 
   const isSigned = () => root.hasAttribute('data-signed');
   const locked = () => holder.matches(':disabled') || holder.readOnly || isSigned();
   const look = (name: string) => Number(win.getComputedStyle(root).getPropertyValue('--_' + name));
-  const pathsNow = () => strokes.flatMap(({ path }) => path ?? []);
+  const pathsNow = () => strokes.map(({ path }) => path);
   const say = (node: Node, name: string) => {
     const text = name && word(root, name);
     // Only what is new: Safari drops a click when the words change between press and release.
@@ -109,7 +108,7 @@ export function enhanceSignature(root: HTMLElement) {
 
   function valueNow() {
     const paths = pathsNow();
-    if (!paths.length) return strokes.length ? '' : draft.value.trim();
+    if (!paths.length) return draft.value.trim();
     // The way round a stroke is twice as long as the stroke.
     return boxOf(paths).way / 2 / SCALE < ENOUGH ? '' : textOf(paths);
   }
@@ -183,21 +182,30 @@ export function enhanceSignature(root: HTMLElement) {
       (next.hidden ? draft : next).focus({ preventScroll: true });
     }
     fitName();
+    if (byKey()) atOnce();
+  }
+  /** Ends the fades of what has just come. */
+  function atOnce() {
+    for (const node of [paper, tools])
+      for (const move of node.getAnimations({ subtree: true })) move.finish();
   }
   function sync(reset?: boolean | Event) {
     if (reset === true) {
       typing = root.dataset.mode === 'type';
-      if (isSigned()) reopen();
+      if (isSigned() && !wasSigned) reopen();
     }
     // A mark that was not enough is not known to the page, and a reset takes it away as well.
     if (reset === true || holder.value !== told) show(holder.value);
     render();
   }
 
-  /** A typed name is as large as the line allows. */
-  function fitName() {
-    if (ruler.textContent !== draft.value) ruler.textContent = draft.value;
+  /** A typed name is as large as the line allows. It is measured when it, the line or the face is new. */
+  function fitName(isNew: unknown = ruler.textContent !== draft.value) {
+    if (!isNew) return;
+    ruler.textContent = draft.value;
     if (!draft.value) return;
+    // Measured at its full size. From a size of nothing, as while it was hidden, no way leads back.
+    paper.style.removeProperty('--_most');
     const size = parseFloat(win.getComputedStyle(ruler).fontSize);
     // With a little room for the strokes that hang over.
     const most = (paper.clientWidth * size) / (ruler.offsetWidth + 0.3 * size);
@@ -209,7 +217,8 @@ export function enhanceSignature(root: HTMLElement) {
    */
   function place() {
     const { clientWidth: width, clientHeight: height } = paper;
-    if (!width) return;
+    isStale = Boolean(held);
+    if (!width || held) return;
     const y = line.offsetTop;
     const isRtl = win.getComputedStyle(root).direction === 'rtl';
     const start = isRtl ? width : 0;
@@ -242,24 +251,10 @@ export function enhanceSignature(root: HTMLElement) {
     sheet.setAttribute('transform', `translate(${at.x} ${at.y}) scale(${at.fit / SCALE})`);
   }
 
-  /** Draws a stroke. Until the ink has been loaded it is a plain line. */
-  function trace({ node, spots, nib }: Stroke, now?: number) {
-    const path = inkOf?.(spots!, nib!, SCALE, now);
-    node.toggleAttribute('data-plain', !path);
-    const units = (value: number) => Math.round(value * SCALE);
-    if (!path) node.setAttribute('stroke-width', String(units((nib!.thin + nib!.thick) / 2)));
-    const plain = () => 'M' + spots!.map(({ x, y }) => units(x) + ' ' + units(y)).join('L') + 'z';
-    node.setAttribute('d', path ?? plain().replace('z', spots!.length > 1 ? '' : 'z'));
+  function trace({ node, spots, nib }: Omit<Held, 'id' | 'seen'>, now?: number) {
+    const path = inkOf(spots, nib, SCALE, now);
+    node.setAttribute('d', path);
     return path;
-  }
-  function wantInk() {
-    if (asked) return;
-    asked = true;
-    startWith(root, loadInk, signal, (code) => {
-      ({ inkOf } = code);
-      for (const one of strokes) if (one.spots) one.path = trace(one);
-      if (strokes.length && !held) tell(true);
-    });
   }
   /** Every frame draws the whole stroke again, so its last bit can still get better. */
   function paint() {
@@ -299,8 +294,8 @@ export function enhanceSignature(root: HTMLElement) {
     if (held && (!isPen || held.nib.presses)) return;
     if (pointerType === 'touch' && strokes.some(({ nib }) => nib?.presses)) return;
     held?.node.remove();
+    held = undefined;
     event.preventDefault();
-    wantInk();
     if (!strokes.length) place();
     // On a narrow paper people write smaller, so the line is finer too.
     const fine = clamp(paper.offsetWidth / 440, 0.75, 1);
@@ -333,16 +328,18 @@ export function enhanceSignature(root: HTMLElement) {
     spots.push({ ...last, t: max(last.t, timeStamp) });
     const way = wayOf(spots);
     const isTap = !strokes.length && way < 5;
-    // The system took the finger back, as for a swipe from the edge, or it was a tap on the field.
-    if (isTap || (type !== 'pointerup' && way < 12)) {
+    const isLocked = locked();
+    // The system took the finger back, as for a swipe from the edge, or it was a tap on the field, or
+    // the page has closed the field in the meantime.
+    if (isTap || isLocked || (type !== 'pointerup' && way < 12)) {
       node.remove();
+      if (isStale) place();
       render();
-      if (isTap) draft.focus({ preventScroll: true });
+      if (isTap && !isLocked) draft.focus({ preventScroll: true });
       return;
     }
-    const one: Stroke = { node, spots, nib };
-    one.path = trace(one);
-    strokes.push(one);
+    strokes.push({ node, spots, nib, path: trace({ node, spots, nib }) });
+    if (isStale) place();
     tell(true);
   }
 
@@ -361,7 +358,7 @@ export function enhanceSignature(root: HTMLElement) {
   function takeBack({ node, spots, nib }: Stroke) {
     const style = win.getComputedStyle(ink);
     const time = byKey() ? 0 : timeOf(style.transitionDuration, 2);
-    if (!time || !spots || !inkOf) return fade(node);
+    if (!time || !spots || !nib) return fade(node);
     // The browser's own clock for the curve, and a frame for each look at it.
     const clock = play(node, { opacity: [1, 1] }, time, curveOf(style, 'ease-settle'));
     clock.onfinish = () => node.remove();
@@ -400,10 +397,8 @@ export function enhanceSignature(root: HTMLElement) {
   show(holder.value);
   render();
   // What comes later fades in. At the start it is there at once.
-  for (const node of [paper, tools])
-    for (const move of node.getAnimations({ subtree: true })) move.finish();
+  atOnce();
 
-  listen(paper, 'pointerenter', () => locked() || typing || wantInk());
   listen(paper, 'pointerdown', press);
   listen(paper, 'pointermove', move);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
@@ -411,7 +406,12 @@ export function enhanceSignature(root: HTMLElement) {
   // Without this an Apple Pencil writes into the text field, and a second tap zooms.
   listen(paper, 'touchmove', (event) => held && event.preventDefault(), { passive: false });
   // The focus stays where it is, so a finger that draws does not close or open a keyboard.
-  listen(paper, 'mousedown', (event) => event.target !== draft && event.preventDefault());
+  listen(paper, 'mousedown', (event) => {
+    if (event.target === draft) return;
+    event.preventDefault();
+    // Where a name is typed, all of the paper is the text field.
+    if (root.hasAttribute('data-typing') && !locked()) draft.focus({ preventScroll: true });
+  });
   listen(tools, 'mousedown', (event) => event.preventDefault());
 
   listen(undoing, 'click', undo);
@@ -424,7 +424,10 @@ export function enhanceSignature(root: HTMLElement) {
   const turn = () => {
     typing = !typing;
     render();
-    if (typing) draft.focus({ preventScroll: true });
+    if (typing) return draft.focus({ preventScroll: true });
+    // The hint is the one for a hand again, and a phone closes its keyboard.
+    forgive(holder);
+    draft.blur();
   };
   listen(turning, 'click', turn);
   // While drawing no pointer gets through to it, so this is a screen reader on a phone.
@@ -444,26 +447,29 @@ export function enhanceSignature(root: HTMLElement) {
   listen(holder, 'change', sync);
   judgeTogether(root, [holder], signal);
 
-  // Nothing has the focus after a stroke, and still Ctrl or Cmd with Z is meant for it.
-  listen(doc, 'pointerdown', (event) => (mine = event.composedPath().includes(root)), {
-    capture: true,
-  });
+  // A stroke leaves the focus where it was, as in another field, and still Ctrl or Cmd with Z is
+  // meant for it, until somebody goes on elsewhere.
+  for (const type of ['pointerdown', 'focusin', 'input'] as const)
+    listen(doc, type, (event: Event) => (mine = event.composedPath().includes(root)), {
+      capture: true,
+    });
   listen(doc, 'keydown', (event) => {
     if (event.key.toLowerCase() !== 'z' || event.shiftKey || event.altKey) return;
     if (!(event.metaKey || event.ctrlKey) || event.defaultPrevented) return;
-    if (!strokes.length || locked()) return;
-    const focus = doc.activeElement;
-    if (!event.composedPath().includes(root) && !(mine && (!focus || focus === doc.body))) return;
+    if (!mine || !strokes.length || locked()) return;
     event.preventDefault();
     undo();
   });
 
-  const resized = new win.ResizeObserver(() => {
+  const measure = () => {
     ink.toggleAttribute('data-instant', true);
-    if (!held) place();
-    fitName();
-  });
+    place();
+    fitName(true);
+  };
+  const resized = new win.ResizeObserver(measure);
   resized.observe(paper);
+  // The paper of a printer has another width, and the observer does not hear of it.
+  listen(win.matchMedia('print'), 'change', measure);
   // A font of the page can arrive when the first letters need it.
   if (doc.fonts) listen(doc.fonts, 'loadingdone', fitName);
   const observer = new win.MutationObserver((changes) => {

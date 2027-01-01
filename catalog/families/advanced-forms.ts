@@ -844,7 +844,7 @@ export const advancedForms = [
         html: 'A saved value',
         react: 'A saved value',
         detail:
-          'Set the value again, and the drawing is back. Only the numbers of its lines are read. A text that is not exactly what this field writes is shown as plain letters.',
+          'Set the value again, and the drawing is back. Only the numbers of its lines are read. A text that is not exactly what this field writes, or that has more than 500 strokes, is shown as plain letters.',
       },
       {
         html: 'data-mode="type"',
@@ -866,7 +866,7 @@ export const advancedForms = [
         html: 'data-signed',
         react: 'signed',
         detail:
-          'It is done. The ink goes to the start of the line, and nothing can be changed any more. It is only a look: what counts is what your server has saved.',
+          'It is done. The ink goes to the start of the line, and nothing can be changed any more. In HTML a reset of the form opens it again, unless it came signed with the page. It is only a look: what counts is what your server has saved.',
       },
       {
         html: 'data-signed="undoable", fui:signature-reopen',

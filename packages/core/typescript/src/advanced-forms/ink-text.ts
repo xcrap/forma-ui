@@ -6,8 +6,11 @@
 
 /** How many units of a drawing are one pixel. Whole numbers are short, and a twentieth is not seen. */
 export const SCALE = 20;
-/** One stroke: where it begins, its first bend, and all the others. */
-const stroke = /M-?\d+[ -]\d+q-?\d+(?:[ -]\d+){3}(?:t-?\d+(?:[ -]\d+)+)?Z/g;
+/** One stroke: where it begins, its first bend, and all the others. No page is millions of pixels wide. */
+const stroke =
+  /M-?\d{1,8}[ -]\d{1,8}q-?\d{1,8}(?:[ -]\d{1,8}){3}(?:t-?\d{1,8}[ -]\d{1,8}(?:[ -]\d{1,8}[ -]\d{1,8})*)?Z/g;
+/** No hand needs more, and Safari is busy for minutes with the thousands that a stranger can send. */
+const MOST = 500;
 const drawing =
   /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+" viewBox="[-\d ]+"><path d="([-\dMqtZ ]+)"\/><\/svg>$/;
 
@@ -15,7 +18,7 @@ const drawing =
 export function strokesIn(text: string) {
   const path = drawing.exec(text)?.[1];
   const strokes = path?.match(stroke);
-  return strokes?.join('') === path ? strokes : undefined;
+  return strokes && strokes.length <= MOST && strokes.join('') === path ? strokes : undefined;
 }
 
 /**

@@ -1,6 +1,6 @@
 /*
   Turns the way of a pen into ink: one filled shape for each stroke, thin where the hand was quick and
-  thick where it was slow or pressed, with ends that run out. It is loaded at the first touch.
+  thick where it was slow or pressed, with ends that run out.
 */
 
 /** Where the pen was: pixels, milliseconds, and how hard it pressed. */
