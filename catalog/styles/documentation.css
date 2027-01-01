@@ -528,6 +528,8 @@
 .doc-example .code-block[data-collapsed] .code-source {
   content-visibility: auto;
   contain-intrinsic-block-size: 19rem;
+  /* Safari measures it without its text for a moment, and would scroll the page along. */
+  min-block-size: 19rem;
 }
 .code-block .expand-source {
   @apply absolute;
@@ -798,6 +800,7 @@
       contain: size;
     }
     > .code-block[data-collapsed] .code-source {
+      min-block-size: 0;
       @apply max-block-none;
     }
     > .lab-code {

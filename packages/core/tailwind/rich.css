@@ -3245,6 +3245,8 @@
         position: relative;
         display: block;
         justify-self: start;
+        /* The last one would reach out below the days. */
+        block-size: 0;
         line-height: 0;
         white-space: nowrap;
         unicode-bidi: plaintext;

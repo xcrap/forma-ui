@@ -370,9 +370,9 @@ async function checkWheel(tools) {
   await expect(input).toHaveValue('72.4');
   await page.evaluate(() => scrollTo(0, 0));
   await page.waitForTimeout(400);
-  // Two fingers that go down begin with a little to the side.
-  await page.mouse.wheel(2, 0);
-  await page.mouse.wheel(1, 60);
+  // Two fingers that go down begin with a little to the side. Sent together, because a pause between
+  // them on a busy machine ends the first turn.
+  await Promise.all([page.mouse.wheel(2, 0), page.mouse.wheel(1, 60)]);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(60);
   await page.waitForTimeout(400);
   await expect(input).toHaveValue('72.4');
