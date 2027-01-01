@@ -84,6 +84,7 @@ export const english: WordList = {
     offlineLabel: 'offline',
     moreLabel: '{count} more',
   },
+  'card-pile': { lessLabel: 'Show less' },
   carousel: {
     previousLabel: 'Previous slide',
     nextLabel: 'Next slide',

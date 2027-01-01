@@ -49,12 +49,15 @@ export interface FormaEventMap {
   }>;
   'fui:autocomplete-select': CustomEvent<Value & { label: string }>;
   'fui:before-accordion-change': CustomEvent<Section>;
+  /** The card that comes forward, or null when all of them go back. */
+  'fui:before-card-change': CustomEvent<{ value: string | null }>;
   'fui:before-open-change': CustomEvent<OpenChange & ContextAbout>;
   'fui:before-page-change': CustomEvent<Page>;
   /** An empty value clears the choice. */
   'fui:before-segment-change': CustomEvent<Value>;
   'fui:before-tab-change': CustomEvent<Value>;
   'fui:before-tags-change': CustomEvent<Tags>;
+  'fui:card-change': CustomEvent<{ value: string | null }>;
   'fui:changes': CustomEvent<{ count: number; changed: boolean }>;
   'fui:color-change': CustomEvent<Value>;
   'fui:command': CustomEvent<Value>;

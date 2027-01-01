@@ -36,6 +36,19 @@ import { useBehavior } from './use-behavior.js';
 import { useOpenState, type OpenChangeDetails, type OpenStateProps } from './use-open-state.js';
 import { useWords } from './words.js';
 
+export {
+  CardPile,
+  CardPileItem,
+  type CardPileItemProps,
+  type CardPileProps,
+} from './surfaces/card-pile.js';
+export {
+  CardStack,
+  CardStackItem,
+  type CardStackItemProps,
+  type CardStackProps,
+} from './surfaces/card-stack.js';
+
 // Marked, or a bundler keeps both for a page that only takes something else from this file.
 const alertBehaviors = /* @__PURE__ */ dialogBehaviors.concat(alertDialogBehaviors);
 

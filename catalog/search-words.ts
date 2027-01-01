@@ -25,6 +25,7 @@ export const searchWords: Partial<
   calendar: 'date month iso format',
   callout: 'alert message note notice',
   card: 'panel tile box container',
+  'card-stack': 'wallet pass deck notifications notices pile tickets loyalty payment',
   carousel: 'gallery slider slideshow',
   chart: 'bar donut doughnut graph line pie plot ring',
   checkbox: 'tick multiple choice',

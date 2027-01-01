@@ -1,0 +1,75 @@
+<div data-layout="panel" data-fui="card">
+  <div data-part="header">
+    <h3 data-part="title">Saturday on Pico</h3>
+    <p data-part="description">Three tickets for two people.</p>
+  </div>
+  <div data-part="body">
+    <ul
+      data-fui="card-stack"
+      aria-label="Tickets"
+      role="list"
+      style="--fui-card-stack-height: 8.5rem; --fui-card-stack-peek: 3rem"
+    >
+      <li data-value="ferry" data-tone="info">
+        <details name="tickets">
+          <summary>
+            <strong>Ferry to Madalena</strong>
+            <small>09:15</small>
+          </summary>
+          <div data-part="body">
+            <dl data-part="facts">
+              <div>
+                <dt>Pier</dt>
+                <dd>2</dd>
+              </div>
+              <div>
+                <dt>Seats</dt>
+                <dd>14, 15</dd>
+              </div>
+            </dl>
+          </div>
+        </details>
+      </li>
+      <li data-value="museum" data-tone="success">
+        <details name="tickets">
+          <summary>
+            <strong>Whale museum</strong>
+            <small>11:30</small>
+          </summary>
+          <div data-part="body">
+            <dl data-part="facts">
+              <div>
+                <dt>Entrance</dt>
+                <dd>West</dd>
+              </div>
+              <div>
+                <dt>Guests</dt>
+                <dd>2</dd>
+              </div>
+            </dl>
+          </div>
+        </details>
+      </li>
+      <li data-value="caves" data-tone="warning">
+        <details name="tickets">
+          <summary>
+            <strong>Lava caves</strong>
+            <small>15:00</small>
+          </summary>
+          <div data-part="body">
+            <dl data-part="facts">
+              <div>
+                <dt>Meet at</dt>
+                <dd>Visitor center</dd>
+              </div>
+              <div>
+                <dt>Guests</dt>
+                <dd>2</dd>
+              </div>
+            </dl>
+          </div>
+        </details>
+      </li>
+    </ul>
+  </div>
+</div>

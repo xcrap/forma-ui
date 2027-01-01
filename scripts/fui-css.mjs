@@ -63,6 +63,11 @@ const registrations = new Map(
     '--_dial-lit': 'dial',
     '--_dial-rest': 'dial',
     '--_dial-glow': 'dial',
+    '--_card-rest': 'card-stack',
+    '--_card-front': 'card-stack',
+    '--_card-aside': 'card-stack',
+    '--_card-small': 'card-stack',
+    '--_card-low': 'card-stack',
   }),
 );
 

@@ -5,6 +5,34 @@
   initial-value: 0px;
 }
 
+/* Where a card of a stack lies among the others, in front of them, and set aside below that one. */
+@property --_card-rest {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --_card-front {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --_card-aside {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --_card-small {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+/* 1 when only the head of a card is left to be seen. */
+@property --_card-low {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 @layer fui.components {
   /*
     Alert dialog. The dialog itself, its backdrop and its motion come from [data-fui='dialog'].
@@ -1060,6 +1088,567 @@
       [data-fui='alert-dialog'] > dialog[open],
       [data-fui='hover-card'] > [data-part='surface']:popover-open {
         @apply transform-none;
+      }
+    }
+  }
+
+  /*
+    Card stack. Every card is a native <details>, and the open one is the one in front: press, keys
+    and a screen reader come with it, and a shared name keeps it at one. Where a card lies is worked
+    out here from its place in the list, and the order never changes: the ones below slide off over
+    the chosen one, and the ones above it slide down behind it. So nothing can flicker.
+  */
+  [data-fui='card-stack'] {
+    --_peek: var(--fui-card-stack-peek, 3.625rem);
+    /* Behind the front six the cards lie closer, and a name can still be read and pressed. */
+    --_close: min(var(--_peek), 2.25rem);
+    --_edge: 0.5rem;
+    --_corner: var(--fui-card-stack-radius, var(--fui-radius-lg));
+    container-type: inline-size;
+    /* A size container is empty to its parent, so this says how wide it would like to be. */
+    contain-intrinsic-inline-size: var(--fui-card-stack-width, 22rem);
+    max-inline-size: min(100%, var(--fui-card-stack-width, 22rem));
+    min-inline-size: 0;
+    @apply grid grid-cols-1 text-fui-text;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: var(--fui-type-base) / var(--fui-leading-snug) sans-serif;
+    @apply font-fui;
+    @media (pointer: coarse) {
+      --_close: min(var(--_peek), var(--fui-touch-target));
+    }
+
+    > li {
+      /* The script says them too, for browsers that cannot count. */
+      --_i: calc(sibling-index() - 1);
+      --_n: sibling-count();
+      /* The shape of a payment card. */
+      --_high: var(--fui-card-stack-height, max(100cqi / 1.586, 12rem));
+      --_far: max(0, var(--_n) - 6);
+      --_foot: calc(var(--_far) * var(--_close) + (min(var(--_n), 6) - 1) * var(--_peek));
+      --_card-rest: calc(
+        min(var(--_i), var(--_far)) * var(--_close) + max(0, var(--_i) - var(--_far)) * var(--_peek)
+      );
+      /* Below the one in front: some air, the head of another card, and the edges of three more.
+         Two cards have less room for air, and a single one goes nowhere. */
+      --_air: min(var(--fui-card-stack-gap, 1.75rem), 1rem * var(--_n) - 1.25rem);
+      --_edges: clamp(0, var(--_n) - 2, 3);
+      --_below: calc(
+        min(1, var(--_n) - 1) * (var(--_air) + var(--_peek) + var(--_edges) * var(--_edge))
+      );
+      --_card-front: var(--_sight, calc(max(0px, var(--_foot) - var(--_below)) / 2));
+      /* How many of those set aside lie over it, and behind which edge it is. */
+      --_over: calc(var(--_n) - 1 - var(--_i) - var(--_later, 0));
+      --_deep: min(var(--_over), var(--_edges));
+      --_card-aside: calc(
+        var(--_card-front) + var(--_high) + var(--_air) + (var(--_edges) - var(--_deep)) *
+          var(--_edge)
+      );
+      --_card-small: calc(1 - 0.045 * (var(--_deep) + 1));
+      --_ink: var(--fui-card-stack-text, var(--fui-text));
+      grid-area: 1 / 1;
+      /* Only the card itself can be pressed, and not the room of what is cut off. */
+      @apply relative pointer-events-none;
+      block-size: var(--_high);
+      /* Both ways of lying take the same room, so nothing around them moves. */
+      margin-block-end: max(var(--_foot), var(--_below));
+      translate: 0 var(--_card-rest);
+      transform-origin: 50% 0;
+      transition:
+        translate var(--_trip, var(--fui-duration-settle)) var(--_curve, var(--fui-ease-settle)),
+        scale var(--fui-duration-settle) var(--fui-ease-settle);
+      /* One soft shadow on the card behind. It ends where the cut does. */
+      &::before {
+        content: '';
+        @apply absolute pointer-events-none;
+        inset: 0 0 calc(var(--_card-low) * (var(--_high) - var(--_peek)));
+        border-radius: var(--_corner);
+        box-shadow: 0 -6px 18px -8px color-mix(in srgb, var(--fui-scrim) 60%, transparent);
+        translate: 0 var(--_lift, 0);
+        transition:
+          translate var(--fui-duration-fast) var(--fui-ease),
+          inset-block-end var(--fui-duration-settle) var(--fui-ease-settle),
+          box-shadow var(--fui-duration-settle) var(--fui-ease-settle),
+          opacity var(--fui-duration-settle) var(--fui-ease-settle);
+      }
+    }
+    > li:has(~ li > details[open]) {
+      --_later: 1;
+    }
+
+    /* ---- What a card is made of */
+    > li[data-tone]:where(:not([data-tone='neutral'])) {
+      --_face: color-mix(in srgb, var(--_tint-line) 65%, var(--_tint-soft));
+    }
+    > li[data-appearance='solid'] {
+      --_face: var(--_tint-solid, var(--fui-accent));
+      --_ink: var(--fui-card-stack-text, var(--_on-tint, var(--fui-on-accent)));
+      /* A full color leaves no room for quieter words. */
+      --_quiet: 100%;
+    }
+    /* A photograph is as light in a dark page, so its ink does not follow the page. */
+    > li[data-ink='light'] {
+      --_ink: var(--fui-card-stack-text, #fff);
+    }
+    > li[data-ink='dark'] {
+      --_ink: var(--fui-card-stack-text, #17171c);
+    }
+    > li > details {
+      --fui-text: var(--_ink);
+      --fui-muted: color-mix(in srgb, var(--_ink) var(--_quiet, 84%), transparent);
+      --fui-border: color-mix(in srgb, var(--_ink) 20%, transparent);
+      @apply relative isolate block-full overflow-clip text-fui-text pointer-events-auto select-none;
+      border-radius: var(--_corner);
+      /* A tint can be thin in a dark page, and the next card must not be seen through it. */
+      background: var(
+        --fui-card-stack-bg,
+        linear-gradient(0deg, var(--_face, #0000) 0 100%) var(--fui-overlay)
+      );
+      -webkit-touch-callout: none;
+      /* A variable that both share could carry the cut and the shadow, but the WebKit of Playwright
+         paints the end of such a transition from the first moment. */
+      clip-path: inset(
+        0 0 calc(var(--_card-low) * (var(--_high) - var(--_peek))) round var(--_corner)
+      );
+      translate: 0 var(--_lift, 0);
+      transition:
+        translate var(--fui-duration-fast) var(--fui-ease),
+        clip-path var(--fui-duration-settle) var(--fui-ease-settle);
+      /* What is not in front is still there to be seen. */
+      &::details-content {
+        content-visibility: visible;
+      }
+      /* The light on its edge. */
+      &::after {
+        content: '';
+        @apply absolute pointer-events-none;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px var(--fui-edge-light);
+      }
+    }
+    > li > details > summary {
+      @apply flex items-center justify-between gap-fui-3 px-fui-5 cursor-pointer outline-0;
+      block-size: var(--_peek);
+      list-style: none;
+      -webkit-tap-highlight-color: transparent;
+      &::-webkit-details-marker {
+        @apply hidden;
+      }
+      /* The whole card is the button. */
+      &::after {
+        content: '';
+        @apply absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      /* A picture stands in the button, because older browsers hide what is below it. */
+      > :is(img, picture),
+      > picture > img {
+        @apply absolute inline-full block-full object-cover;
+        inset: 0;
+        z-index: -1;
+      }
+      > :not(img, picture) {
+        /* In the middle of what can be seen, also where the cards lie closer. */
+        translate: 0 var(--_nudge, 0);
+        transition: translate var(--fui-duration-settle) var(--fui-ease-settle);
+      }
+      > strong {
+        @apply text-fui-md line-clamp-2;
+        min-inline-size: min-content;
+        font-weight: var(--fui-weight-semibold);
+        line-height: var(--fui-leading-tight);
+        letter-spacing: var(--fui-tracking-md);
+      }
+      > small {
+        @apply truncate text-fui-sm text-fui-muted;
+      }
+    }
+    > li > details > [data-part='body'] {
+      @apply absolute px-fui-5 pbs-fui-2 pbe-fui-5;
+      inset: var(--_peek) 0 0;
+      /* The large words, the facts at the foot, and beside both what else there is. */
+      &:has(> :is([data-part='figure'], [data-part='facts'])) {
+        --_rest: 1 / 2 / span 2;
+        @apply grid items-end;
+        grid-template: auto 1fr / minmax(0, 1fr) auto;
+      }
+      > * {
+        grid-area: var(--_rest, auto);
+      }
+      > [data-part='figure'] {
+        grid-area: 1 / 1 / auto / -1;
+      }
+      > [data-part='facts'] {
+        grid-area: 2 / 1;
+      }
+      /* What can be pressed on a card lies above the button that the card is. */
+      :is(a, button, input, select, textarea, label) {
+        @apply relative;
+        z-index: 2;
+      }
+    }
+    [data-part='figure'] {
+      @apply flex items-baseline;
+      gap: 0.2em;
+      margin: 0;
+      font: 300 min(2.75rem, 13cqi) / 1 sans-serif;
+      @apply font-fui;
+      letter-spacing: -0.01em;
+      > small {
+        @apply text-fui-md;
+        font-weight: var(--fui-weight-regular);
+        letter-spacing: 0;
+      }
+      > [data-fui='icon'] {
+        @apply self-center;
+        &[data-icon='arrow-right']:dir(rtl) {
+          scale: -1 1;
+        }
+      }
+    }
+    [data-part='facts'] {
+      @apply flex flex-wrap;
+      gap: var(--fui-space-1) var(--fui-space-5);
+      margin: 0;
+      dt {
+        @apply text-fui-2xs text-fui-muted;
+        line-height: 1.3;
+      }
+      dd {
+        margin: 0.125rem 0 0;
+        font-weight: var(--fui-weight-medium);
+        line-height: 1.25;
+      }
+    }
+
+    /* ---- One is in front */
+    > li:where(:has(> details[open])) {
+      translate: 0 var(--_card-front);
+      &::before {
+        box-shadow: var(--fui-shadow);
+      }
+    }
+    &:where(:has(> li > details[open])) > li:where(:not(:has(> details[open]))) {
+      --_card-low: 1;
+      translate: 0 var(--_card-aside);
+      scale: var(--_card-small);
+      &::before {
+        opacity: calc(4 - var(--_over));
+      }
+    }
+    &:not(:has(> li > details[open])) > li {
+      --_nudge: calc(clamp(0, var(--_far) - var(--_i), 1) * (var(--_close) - var(--_peek)) / 2);
+    }
+
+    /* ---- Answers */
+    @media (hover: hover) and (pointer: fine) {
+      &:not([data-held]) > li:not(:only-child, :has(> details[open])):hover {
+        --_lift: -0.375rem;
+      }
+      /* Set aside only an edge of the others is to be seen, and a lift must not cover it. */
+      &:not([data-held]):has(> li > details[open]) > li:not(:has(> details[open])):hover {
+        --_lift: -0.1875rem;
+      }
+    }
+    > li:not(:only-child, :has(> details[open])):active {
+      --_lift: -0.125rem;
+    }
+    > li:has(> details > summary:focus-visible)::before {
+      outline: var(--fui-ring-width) solid var(--fui-focus);
+      outline-offset: var(--fui-ring-offset);
+    }
+    &[data-held] > li > details > summary {
+      @apply cursor-grabbing;
+    }
+    &:is([data-held], [data-instant]) > li {
+      &,
+      &::before,
+      > details,
+      > details > summary > * {
+        transition: none;
+      }
+    }
+  }
+  /* Without this part of a <details> its words come and go at once, and so does the card. */
+  @supports not selector(::details-content) {
+    [data-fui='card-stack'] > li {
+      &,
+      &::before,
+      > details {
+        transition: none;
+      }
+    }
+  }
+  /* And nothing of a closed pile is to be seen, so its title takes the place of the notices. */
+  @supports not selector(::details-content) {
+    [data-fui='card-pile']:not([open]) > summary {
+      border-radius: var(--_corner);
+      background: var(--fui-overlay);
+      box-shadow: var(--fui-card-pile-shadow, var(--fui-shadow-raised));
+      @apply text-fui-text;
+    }
+  }
+  /* Until the script comes, a browser that cannot count shows the chosen card where it lies. */
+  @supports not (z-index: sibling-index()) {
+    [data-fui='card-stack']:not([data-ready]) > li {
+      --_card-low: 0;
+      --_nudge: 0;
+      grid-area: auto;
+      margin: 0;
+      translate: none;
+      scale: none;
+      &:not(:last-child) {
+        block-size: var(--_peek);
+        > details {
+          block-size: var(--_high);
+        }
+        &:has(> details[open]) {
+          block-size: calc(var(--_high) + var(--fui-space-3));
+          &::before {
+            inset-block-end: var(--fui-space-3);
+          }
+        }
+      }
+    }
+  }
+
+  /*
+    Card pile: one <details> around a list of notices. The first lies on top, and the edges of two more
+    look out below it. They fan out over the page while a mouse is there, and when the pile opens the
+    page makes room for them. The script says how tall each one is, and the styles do the rest.
+  */
+  [data-fui='card-pile'] {
+    --_edge: 0.5rem;
+    --_corner: var(--fui-card-pile-radius, var(--fui-radius-lg));
+    @apply block inline-full text-fui-text;
+    font: var(--fui-type-base) / var(--fui-leading-snug) sans-serif;
+    @apply font-fui;
+    /* The script reads here how long one fades that leaves. */
+    transition:
+      opacity var(--fui-duration-exit) var(--fui-ease),
+      display var(--fui-duration-exit) allow-discrete;
+    &[data-empty] {
+      @apply hidden;
+      opacity: 0;
+    }
+    > summary {
+      @apply flex items-center gap-fui-1-5 px-fui-4 rounded-fui text-fui-muted text-fui-sm cursor-pointer
+        select-none;
+      min-block-size: 2.25rem;
+      list-style: none;
+      -webkit-tap-highlight-color: transparent;
+      &::-webkit-details-marker {
+        @apply hidden;
+      }
+      &:focus-visible {
+        outline: var(--fui-ring-width) solid var(--fui-focus);
+        outline-offset: calc(var(--fui-ring-width) * -1);
+      }
+      @media (pointer: coarse) {
+        min-block-size: var(--fui-touch-target);
+      }
+      > [data-part='count'] {
+        font-variant-numeric: tabular-nums;
+      }
+      > [data-part='less'] {
+        @apply ms-auto text-fui-text;
+        font-weight: var(--fui-weight-medium);
+        opacity: 0;
+        transition: opacity var(--fui-duration-fade) var(--fui-ease);
+      }
+    }
+    &[open] > summary > [data-part='less'] {
+      opacity: 1;
+    }
+    &::details-content {
+      content-visibility: visible;
+    }
+    > ul {
+      @apply relative grid;
+      z-index: 0;
+      gap: var(--fui-card-pile-gap, var(--fui-space-2));
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    > ul > li {
+      /* They lie above the page, and an Item takes its ground from here. */
+      --fui-surface: var(--fui-overlay);
+      @apply relative;
+      > [data-fui='item'] {
+        border-color: var(--fui-item-border, transparent);
+        border-radius: var(--_corner);
+        box-shadow: var(--fui-card-pile-shadow, var(--fui-shadow-raised));
+        transition:
+          border-color var(--fui-duration-fast) var(--fui-ease),
+          background-color var(--fui-duration-fast) var(--fui-ease),
+          translate var(--fui-duration-slow) var(--fui-ease-settle);
+        &[data-dragging] {
+          transition: none;
+          @apply select-none;
+        }
+        /* The button beside it takes room too, so with large text the words need a line earlier. */
+        > [data-part='content'] {
+          flex-basis: 5.5em;
+        }
+      }
+      &:has(> [data-part='dismiss']) > [data-fui='item'] {
+        padding-inline-end: 2.75rem;
+      }
+      > [data-part='dismiss'] {
+        --_control-icon: 1rem;
+        @apply absolute z-fui-raised grid place-items-center rounded-fui-sm text-fui-muted cursor-pointer
+          inline-fui-control-xs block-fui-control-xs;
+        inset-block-start: calc(50% - var(--fui-control-xs) / 2);
+        inset-inline-end: 0.625rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+          color var(--fui-duration-fast) var(--fui-ease),
+          background-color var(--fui-duration-fast) var(--fui-ease);
+        &::after {
+          content: '';
+          @apply absolute;
+          inset: -0.625rem;
+        }
+        @media (hover: hover) {
+          &:hover {
+            background: var(--fui-hover);
+            @apply text-fui-text;
+          }
+        }
+        &:active {
+          background: var(--fui-pressed);
+          @apply text-fui-text;
+        }
+      }
+    }
+    /* Until the script comes the first one is there by itself, with the room of the edges. */
+    &:not([data-ready], [open]) > ul {
+      > li:not(:first-child) {
+        @apply hidden;
+      }
+      > li {
+        margin-block-end: calc(clamp(0, sibling-count() - 1, 2) * var(--_edge));
+      }
+    }
+  }
+  [data-fui='card-pile'][data-ready] {
+    /* A gap closes in this time, and so does the pile. To open it takes longer, one after the other. */
+    --_time: var(--fui-duration-slow);
+    --_wave: 0;
+    &[data-opening] {
+      --_time: var(--fui-duration-settle);
+      --_wave: 1;
+    }
+    > ul {
+      block-size: calc(var(--_front) + clamp(0, var(--_n) - 1, 2) * var(--_edge));
+      transition:
+        block-size var(--_time) var(--fui-ease-settle),
+        z-index var(--_time) step-end;
+    }
+    &[open] > ul {
+      block-size: var(--_all);
+    }
+    /* Over what follows, until they are back. A pile at rest goes below a fixed header. */
+    &[data-fan] > ul {
+      @apply z-fui-raised;
+      transition-duration: var(--_time), 0s;
+    }
+    > ul > li {
+      --_under: min(var(--_i), 2);
+      @apply absolute;
+      inset: 0 0 auto;
+      z-index: calc(var(--_n) - var(--_i));
+      /* Its foot looks out below the first one, and nothing of it above. */
+      translate: 0 calc(var(--_front) - var(--_h) + var(--_under) * var(--_edge));
+      scale: calc(1 - 0.05 * var(--_under));
+      opacity: calc(3 - var(--_i));
+      clip-path: inset(calc(var(--_h) - var(--_front) - 0.375rem) -2rem -4rem);
+      transform-origin: 50% 100%;
+      transition:
+        translate var(--_time) var(--fui-ease-settle),
+        scale var(--_time) var(--fui-ease-settle),
+        clip-path var(--_time) var(--fui-ease-settle),
+        opacity var(--fui-duration-fade) var(--fui-ease),
+        display var(--fui-duration-exit) allow-discrete;
+      transition-delay: calc(var(--_wave) * min(var(--_i), 6) * var(--fui-duration-exit) / 6);
+      @starting-style {
+        opacity: 0;
+      }
+    }
+    &:is([open], [data-fan]) > ul > li {
+      translate: 0 var(--_y);
+      scale: 1;
+      opacity: 1;
+      clip-path: inset(-2rem -2rem -4rem);
+      /* A pointer that goes from one to the next never falls between them. */
+      &::after {
+        content: '';
+        @apply absolute;
+        z-index: -1;
+        inset: 0 0 calc(var(--fui-card-pile-gap, var(--fui-space-2)) * -1);
+      }
+    }
+    &:not([open], [data-fan]) > ul > li:not(:only-child) {
+      @apply cursor-pointer;
+    }
+    > ul > li[hidden] {
+      opacity: 0;
+      transition-duration: var(--fui-duration-exit);
+      transition-delay: 0s;
+      @apply pointer-events-none;
+    }
+    &[data-instant] > ul {
+      &,
+      > li {
+        transition: none;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    [data-fui='card-stack'] > li {
+      /* Over the card, because it ends where the card is cut. */
+      &::before {
+        border: 1px solid CanvasText;
+        z-index: 1;
+      }
+      > details {
+        --fui-text: CanvasText;
+        --fui-muted: CanvasText;
+        > summary > :is(img, picture) {
+          @apply hidden;
+        }
+      }
+    }
+  }
+  /* On paper every card and every notice is there in full. */
+  @media print {
+    [data-fui='card-stack'][data-fui] > li {
+      --_card-low: 0;
+      --_nudge: 0;
+      grid-area: auto;
+      margin-block-end: var(--fui-space-3);
+      translate: none;
+      scale: none;
+      @apply break-inside-avoid;
+    }
+    [data-fui='card-pile'][data-fui][data-fui] > ul {
+      block-size: auto;
+      > li {
+        position: relative;
+        translate: none;
+        scale: none;
+        opacity: 1;
+        clip-path: none;
+        @apply break-inside-avoid;
       }
     }
   }

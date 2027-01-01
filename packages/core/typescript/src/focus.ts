@@ -36,3 +36,19 @@ export function focusInside(item: HTMLElement) {
   item.focus({ preventScroll: Boolean(panel) });
   if (panel) showInside(item, panel);
 }
+
+const focusable =
+  'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
+
+/** Something with the focus goes away, and reading goes on at what comes after it in the page. */
+export function focusAfter(root: HTMLElement) {
+  const tree = root.getRootNode() as Document | ShadowRoot;
+  const others = Array.from(tree.querySelectorAll<HTMLElement>(focusable)).filter(
+    (node) =>
+      !root.contains(node) && !node.closest<HTMLElement>('[inert]') && node.checkVisibility(),
+  );
+  const next = others.find(
+    (node) => root.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+  (next ?? others.at(-1))?.focus({ preventScroll: true });
+}

@@ -41,6 +41,13 @@ const scenes = {
     area: (root) =>
       root.locator('xpath=ancestor::*[self::body or contains(@class, "detail-stage")][1]'),
   },
+  // Only with a card in front is there a gap below it.
+  'card-stack': {
+    show: (root) =>
+      root
+        .locator("[data-fui='card-stack'] details")
+        .evaluateAll(([card]) => card && (card.open = true)),
+  },
   // Only an open picture has a ground behind it.
   gallery: {
     async show(root) {

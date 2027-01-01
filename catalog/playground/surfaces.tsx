@@ -4,12 +4,17 @@ import {
   Banner,
   Brand,
   Button,
+  CardPile,
+  CardPileItem,
+  CardStack,
+  CardStackItem,
   Cluster,
   Compare,
   EmptyState,
   Heading,
   HoverCard,
   Icon,
+  Item,
   Kbd,
   Profile,
   Text,
@@ -178,6 +183,80 @@ export const surfacesLabs = {
             </Button>
           </Cluster>
         </div>
+      );
+    },
+  ),
+  'card-stack': defineLab(
+    [
+      choice('Kind', ['Wallet', 'Pile']),
+      choice('Cards', ['1', '2', '4', '8'], '4'),
+      choice('At the start', ['Closed', 'Open']),
+      choice('Face', ['Picture', 'Tone', 'Solid', 'Plain'], 'Picture', ['Kind', 'Pile']),
+      choice('Words', ['Figure and facts', 'Facts'], 'Figure and facts', ['Kind', 'Pile']),
+    ],
+    ([kind, count, start, face, words]) => {
+      const places = [
+        'Pico',
+        'Faial',
+        'Flores',
+        'Corvo',
+        'Terceira',
+        'Graciosa',
+        'Pombas',
+        'Horta',
+      ];
+      const shown = places.slice(0, Number(count));
+      if (kind === 'Pile')
+        return (
+          <CardPile label="Notices" defaultOpen={start === 'Open'}>
+            {shown.map((place) => (
+              <CardPileItem key={place}>
+                <Item leading={<Icon name="map-pin" />} description="The ferry is on time.">
+                  {place}
+                </Item>
+              </CardPileItem>
+            ))}
+          </CardPile>
+        );
+      // Every picture is moved and enlarged until its words have enough contrast.
+      const pictures = [
+        ['night', 'light', { scale: 1.25, transformOrigin: '0 50%' }],
+        ['dawn', 'dark'],
+        ['violet', 'dark', { objectPosition: '50% 0', scale: 1.75, transformOrigin: '60% 30%' }],
+        ['sunset', 'dark', { objectPosition: '50% 20%', scale: 1.5, transformOrigin: '60% 30%' }],
+      ] as const;
+      const tones = ['info', 'success', 'warning', 'danger'] as const;
+      return (
+        <CardStack
+          id="tickets"
+          label="Tickets"
+          defaultValue={start === 'Open' ? 'Pico' : undefined}
+        >
+          {shown.map((place, at) => {
+            const [name, ink, style] = pictures[at % 4];
+            return (
+              <CardStackItem
+                key={place}
+                value={place}
+                title={place}
+                detail="Ferry"
+                image={
+                  face === 'Picture' ? (
+                    <img alt="" src={`${desk}art/${name}.webp`} loading="lazy" style={style} />
+                  ) : undefined
+                }
+                ink={face === 'Picture' ? ink : undefined}
+                tone={face === 'Tone' || face === 'Solid' ? tones[at % 4] : undefined}
+                appearance={face === 'Solid' ? 'solid' : undefined}
+                figure={words === 'Facts' ? undefined : `${at + 8}:15`}
+                facts={[
+                  { label: 'Pier', value: at + 1 },
+                  { label: 'Seat', value: at + 14 },
+                ]}
+              />
+            );
+          })}
+        </CardStack>
       );
     },
   ),

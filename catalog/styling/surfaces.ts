@@ -696,6 +696,56 @@ export const surfaces = {
       { when: { 'data-variant': 'framed' } },
     ),
   ],
+  'card-stack': [
+    length('--fui-card-stack-width', 'Width', 'How wide it gets.', '22rem', '240px', {
+      min: 200,
+      max: 560,
+    }),
+    length(
+      '--fui-card-stack-height',
+      'Card height',
+      'By itself a card has the shape of a payment card.',
+      'max(100cqi / 1.586, 12rem)',
+      '320px',
+      { min: 112, max: 480 },
+    ),
+    length(
+      '--fui-card-stack-peek',
+      'Visible part',
+      'How much of a card looks out above the next one. Its title stands there.',
+      '3.625rem',
+      '88px',
+      { min: 40, max: 120 },
+    ),
+    length(
+      '--fui-card-stack-gap',
+      'Gap',
+      'The room between the card in front and the others. Fewer than three have less.',
+      '1.75rem',
+      '8px',
+    ),
+    round(
+      '--fui-card-stack-radius',
+      'Radius',
+      'How round the corners are.',
+      'var(--fui-radius-lg)',
+      '4px',
+    ),
+    color(
+      '--fui-card-stack-bg',
+      'Fill',
+      'The ground of a card, for every tone.',
+      'var(--fui-overlay)',
+      '#fde68a',
+    ),
+    color(
+      '--fui-card-stack-text',
+      'Text',
+      'The words on a card, for every ink.',
+      'var(--fui-text)',
+      '#0f766e',
+    ),
+  ],
   carousel: [
     length('--fui-carousel-width', 'Width', 'How wide it gets.', '30rem', '280px', {
       min: 200,

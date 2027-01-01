@@ -27,6 +27,7 @@ export const overviewNames: Record<string, string> = {
   popover: 'Reading settings',
   editor: 'Formatting toolbar',
   command: 'Search commands',
+  'card-stack': 'A wallet',
   carousel: 'Collection slides',
   'filter-bar': 'Filter stories',
   'file-picker': 'Photo attachments',
@@ -93,6 +94,15 @@ export const notes: Record<string, string> = {
     'Each button is busy by itself while its request runs. It keeps its width and the focus.',
   'button/lined-up-with-the-edge':
     'What is seen of a quiet button lines up with the text around it. The button keeps its size.',
+  'card-stack/':
+    'Press a card, or pull the one in front down. Each picture says which ink its words need.',
+  'card-stack/payment-cards':
+    'Cards without a picture take a tone or a solid color. The page hears which one is in front.',
+  'card-stack/pile-of-notices':
+    'Point at it to look through them, press to keep it open. Each one is an Item and can be dismissed.',
+  'card-stack/tickets-in-a-card': 'Two variables make the cards lower for a small place.',
+  'card-stack/ten-cards':
+    'Behind the front six the cards lie closer, and every name can still be read and pressed.',
   'hold-button/':
     'Hold it to the end, or press it twice. Letting go before that does nothing at all.',
   'hold-button/delete-a-workspace':

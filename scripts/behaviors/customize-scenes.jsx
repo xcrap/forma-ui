@@ -739,6 +739,30 @@ export const scenes = {
       ~Text
     </F.Banner>
   ),
+  'card-stack': (own, parts) => (
+    <>
+      <F.CardStack {...own} label="~Wallet">
+        <F.CardStackItem
+          parts={parts}
+          title="~Harbor"
+          detail="~Ferry"
+          image={picture.props.src}
+          figure="~Six"
+          facts={[{ label: '~Pier', value: '~2' }]}
+        >
+          <Button>~Show</Button>
+        </F.CardStackItem>
+      </F.CardStack>
+      <F.CardPile label="~Notices" parts={parts}>
+        <F.CardPileItem parts={parts} dismissLabel="~Away" onDismiss={() => {}}>
+          <F.Item>~Ready</F.Item>
+        </F.CardPileItem>
+        <F.CardPileItem>
+          <F.Item>~Late</F.Item>
+        </F.CardPileItem>
+      </F.CardPile>
+    </>
+  ),
   'empty-state': (own, parts) => (
     <F.EmptyState
       {...own}

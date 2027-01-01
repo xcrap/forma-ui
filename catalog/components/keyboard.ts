@@ -51,6 +51,15 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
   ],
   button: [['Enter Space', 'Press the button. A link that looks like one takes Enter only.']],
   calendar: [...days, ['Enter Space', 'Choose the day.']],
+  'card-stack': [
+    ['Enter Space', 'Bring the card forward, or put it back. On a pile, open or close it.'],
+    [
+      'ArrowUp ArrowDown',
+      'Go to the card above or below. With one in front, that card takes its place.',
+    ],
+    ['Home End', 'Go to the first or last card.'],
+    ['Escape', 'Put the card back, or close the pile.'],
+  ],
   checkbox: [['Space', 'Check or clear the box.']],
   'color-picker': [
     [

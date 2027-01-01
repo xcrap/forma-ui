@@ -168,6 +168,7 @@ export async function javascript() {
     entries[name] = entries.field;
   entries['table-scroll'] = entries.table;
   entries['rolling-text'] = entries['rolling-number'];
+  entries['card-pile'] = entries['card-stack'];
   const start = id('enhanceWith.js');
   for (const key of [
     start,

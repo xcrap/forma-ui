@@ -71,6 +71,7 @@ const components = {
   'action-bar': undefined,
   autocomplete: 'datalist',
   calendar: 'input',
+  'card-stack': 'details',
   carousel: '[data-part="track"]',
   chart: 'table',
   'color-picker': 'input[type="color"]',

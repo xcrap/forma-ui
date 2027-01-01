@@ -13,6 +13,10 @@ const dates = ['calendar', 'date-picker', 'datetime-picker', 'time-picker'];
 const behaviors = [
   ...Object.values(common).flat(),
   commandOpenBehavior,
+  onDemand(
+    '[data-fui="card-stack"], [data-fui="card-pile"]',
+    () => import('./on-demand/card-stack.js'),
+  ),
   onDemand('[data-fui="carousel"]', () => import('./on-demand/carousel.js')),
   onDemand('[data-fui="chart"]', () => import('./on-demand/chart.js')),
   onDemand('[data-fui="color-picker"]', () => import('./on-demand/color-picker.js')),

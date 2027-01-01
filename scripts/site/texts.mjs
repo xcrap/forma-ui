@@ -20,7 +20,7 @@ async function checkTexts() {
     (await Promise.all(files('packages/core/styles/**/*.css').map(read))).join('\n'),
   );
   for (const part of [
-    ...['edition-list', 'facts', 'icon-samples', 'icon-size-list', 'locale-list', 'photo-proof'],
+    ...['edition-list', 'icon-samples', 'icon-size-list', 'locale-list', 'photo-proof'],
     ...['photograph', 'proof', 'sample', 'sent-messages', 'skeleton-article', 'skeleton-profile'],
     ...['slider-fields', 'speeds'],
   ])

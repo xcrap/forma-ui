@@ -5,6 +5,7 @@ const exportNames: Partial<Record<EntryId, readonly string[]>> = {
   avatar: ['Avatar', 'AvatarGroup'],
   button: ['Button', 'ButtonLink'],
   card: ['Card', 'CardHeader', 'CardTitle', 'CardBody', 'CardFooter'],
+  'card-stack': ['CardStack', 'CardStackItem', 'CardPile', 'CardPileItem'],
   checkbox: ['Checkbox', 'CheckboxGroup', 'CheckboxOption'],
   command: ['CommandPalette'],
   context: ['ContextMenu'],

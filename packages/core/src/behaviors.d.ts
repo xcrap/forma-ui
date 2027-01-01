@@ -25,6 +25,10 @@ export const filePickerBehaviors: BehaviorList;
 export const busyBehaviors: BehaviorList;
 /** A button with `data-copy` or `data-copy-from`. */
 export const copyBehaviors: BehaviorList;
+/** Cards that lie on each other, one of them in front. */
+export const cardStackBehaviors: BehaviorList;
+/** Notices that lie on each other and fan out. */
+export const cardPileBehaviors: BehaviorList;
 /** A button that has to be held, or pressed twice. */
 export const holdButtonBehaviors: BehaviorList;
 /** A dial around a range. */

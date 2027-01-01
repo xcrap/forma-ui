@@ -1,7 +1,5 @@
+import { focusAfter } from '../focus.js';
 import { followNotice } from '../notice-room.js';
-
-const focusable =
-  'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
 
 /** Dismissing dispatches a cancelable `fui:dismiss`, then hides the strip. Nothing is stored. */
 export function enhanceBanner(root: HTMLElement) {
@@ -10,15 +8,7 @@ export function enhanceBanner(root: HTMLElement) {
   // The button that had focus goes away with the strip, so reading goes on at what comes after it.
   // Not after a tap, which would open the keyboard of a phone if that is a text field.
   function handFocusOn() {
-    if (tapped || !root.hidden || !root.contains(tree.activeElement)) return;
-    const others = Array.from(tree.querySelectorAll<HTMLElement>(focusable)).filter(
-      (node) =>
-        !root.contains(node) && !node.closest<HTMLElement>('[inert]') && node.checkVisibility(),
-    );
-    const next = others.find(
-      (node) => root.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    (next ?? others.at(-1))?.focus({ preventScroll: true });
+    if (!tapped && root.hidden && root.contains(tree.activeElement)) focusAfter(root);
   }
   function dismiss(event: MouseEvent) {
     if (!(event.target as HTMLElement).closest<HTMLButtonElement>('[data-part="dismiss"]')) return;

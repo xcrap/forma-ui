@@ -2,6 +2,7 @@ import type { EntryId } from './registry';
 
 /** The day on which a component came in, for all that were not in the first version. */
 export const added: Partial<Record<EntryId, `${number}-${number}-${number}`>> = {
+  'card-stack': '2027-01-01',
   dial: '2026-12-27',
   gallery: '2026-12-26',
   'hold-button': '2026-12-27',

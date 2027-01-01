@@ -5,6 +5,7 @@ import {
   Megaphone,
   OctagonAlert,
   SquareSplitHorizontal,
+  WalletCards,
 } from 'lucide-react';
 import type { ComponentDoc } from './types';
 
@@ -225,6 +226,112 @@ export const surfaces = [
         html: 'data-align="start"',
         react: 'align="start"',
         detail: 'Begins at the edge instead of in the middle of a wide page.',
+      },
+    ],
+  },
+  {
+    id: 'card-stack',
+    name: 'Card stack',
+    category: 'Layout',
+    icon: WalletCards,
+    description: 'Lay cards on each other, and bring one forward with a press.',
+    api: [
+      {
+        html: '<ul data-fui="card-stack" role="list" aria-label>',
+        react: '<CardStack label>',
+        detail:
+          'The stack. One card is in front, or none. A press brings a card forward while the others slide together below it. Press it again, pull it down or press Escape, and it goes back. The stack keeps its height, so the page around it stays where it is.',
+      },
+      {
+        html: '<li data-value> with a <details name>',
+        react: '<CardStackItem value>',
+        detail:
+          'One card. Give all cards of a stack the same name, so the browser keeps one of them open, also before the script is there. The cards below the one in front cannot be reached by the Tab key or by a screen reader, only their titles.',
+      },
+      {
+        html: '<summary> with a strong and a small',
+        react: '<CardStackItem title detail>',
+        detail:
+          'The title and a few words at its other end. They are the name of the button that the card is, and all that can be read while the card lies in the stack.',
+      },
+      {
+        html: '<img alt=""> first in the summary',
+        react: '<CardStackItem image>',
+        detail:
+          'A picture that fills the card. Nothing is laid over it, so choose one that is calm where the words stand. object-position moves it. In React it is an address or an image of your framework.',
+      },
+      {
+        html: 'data-ink="light|dark"',
+        react: '<CardStackItem ink>',
+        detail:
+          'The color of the words on a picture: light on a dark one, dark on a light one. A picture is as bright at night as by day, so this does not follow the theme. Check that the words have a contrast of 4.5 to 1 at their weakest place.',
+      },
+      {
+        html: 'data-tone, data-appearance="solid"',
+        react: '<CardStackItem tone appearance>',
+        detail:
+          'Color a card without a picture with accent, info, success, warning or danger. solid fills it with the full color, and its words change with it.',
+      },
+      {
+        html: '[data-part="body"] with [data-part="figure"] and dl[data-part="facts"]',
+        react: '<CardStackItem figure facts children>',
+        detail:
+          'The large words of the card, and small pairs at its foot. What else you put in the body stands at the end beside both, such as a code or a button. A body without the two is laid out by you.',
+      },
+      {
+        html: '<details open>',
+        react: 'value, defaultValue',
+        detail:
+          'The card that is in front. In React it is null when all of them lie in the stack, and with value nothing moves until you change it.',
+      },
+      {
+        html: 'fui:card-change',
+        react: 'onValueChange(value)',
+        detail:
+          'Reports the value of the card that came forward in event.detail.value, or null. Call preventDefault() on fui:before-card-change to refuse. Without data-value it is the place of the card, from 0.',
+      },
+      {
+        html: '<details data-fui="card-pile"> with a summary and a list',
+        react: '<CardPile label>',
+        detail:
+          'Notices that lie on each other. They fan out over the page while a mouse is on them. A press on the pile or on its title keeps them open, and then the page makes room. Put an Item in every <li>. The newest stands first.',
+      },
+      {
+        html: '[data-part="count"] in the summary',
+        react: 'children',
+        detail: 'The number of notices. It follows when one is dismissed or comes in.',
+      },
+      {
+        html: '<button data-part="dismiss"> beside the Item, fui:dismiss',
+        react: '<CardPileItem onDismiss dismissLabel>',
+        detail:
+          'Takes one out, and the others close the gap. On a touch screen it can be pushed out too, against the direction of the text. The <li> sends the event and is then hidden. Call preventDefault() to keep it. The focus goes on to the next notice.',
+      },
+      {
+        html: 'fui:open-change',
+        react: 'open, defaultOpen, onOpenChange(open, { reason })',
+        detail:
+          'Reports { open, reason } when the pile opens or closes, and fui:before-open-change can be refused. A pile that only fans out under a mouse is not open.',
+      },
+      {
+        html: 'data-less-label',
+        react: 'lessLabel',
+        detail: 'The word at the end of the title while the pile is open.',
+      },
+      {
+        html: '--fui-card-pile-gap',
+        react: 'style',
+        detail: 'The room between two notices of an open pile.',
+      },
+      {
+        html: '--fui-card-pile-radius',
+        react: 'style',
+        detail: 'How round the corners of the notices are.',
+      },
+      {
+        html: '--fui-card-pile-shadow',
+        react: 'style',
+        detail: 'The shadow of each notice.',
       },
     ],
   },

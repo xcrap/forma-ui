@@ -10,6 +10,7 @@ const lines: Partial<Record<EntryId, string>> = {
   autocomplete: 'Suggest known values, accept any other.',
   calendar: 'Browse months and choose days.',
   callout: 'Bring a change or a warning into view.',
+  'card-stack': 'Press a card and it comes forward.',
   carousel: 'Browse a few pictures by dragging.',
   chart: 'Compare values as bars, lines, areas or a ring.',
   command: 'Find any action by its name.',

@@ -1,0 +1,77 @@
+<div data-fui="stack" id="payment">
+  <ul data-fui="card-stack" aria-label="Payment cards" role="list">
+    <li data-value="Savings">
+      <details name="payment">
+        <summary>
+          <strong>Savings</strong>
+          <small>Debit</small>
+        </summary>
+        <div data-part="body">
+          <p data-part="figure">€8,240</p>
+          <dl data-part="facts">
+            <div>
+              <dt>Number</dt>
+              <dd>•••• 1186</dd>
+            </div>
+            <div>
+              <dt>Expires</dt>
+              <dd>11/29</dd>
+            </div>
+          </dl>
+        </div>
+      </details>
+    </li>
+    <li data-value="Travel" data-tone="info">
+      <details name="payment">
+        <summary>
+          <strong>Travel</strong>
+          <small>Credit</small>
+        </summary>
+        <div data-part="body">
+          <p data-part="figure">€312</p>
+          <dl data-part="facts">
+            <div>
+              <dt>Number</dt>
+              <dd>•••• 7350</dd>
+            </div>
+            <div>
+              <dt>Expires</dt>
+              <dd>03/28</dd>
+            </div>
+          </dl>
+        </div>
+      </details>
+    </li>
+    <li data-value="Everyday" data-appearance="solid">
+      <details name="payment">
+        <summary>
+          <strong>Everyday</strong>
+          <small>Debit</small>
+        </summary>
+        <div data-part="body">
+          <p data-part="figure">€1,460</p>
+          <dl data-part="facts">
+            <div>
+              <dt>Number</dt>
+              <dd>•••• 4021</dd>
+            </div>
+            <div>
+              <dt>Expires</dt>
+              <dd>08/30</dd>
+            </div>
+          </dl>
+        </div>
+      </details>
+    </li>
+  </ul>
+  <p data-fui="text" data-size="sm" role="status">
+    Pay with:
+    <span>no card yet</span>
+  </p>
+</div>
+<script type="module">
+  const example = document.getElementById('payment');
+  example.addEventListener('fui:card-change', ({ detail }) => {
+    example.querySelector('[role="status"] span').textContent = detail.value ?? 'no card yet';
+  });
+</script>

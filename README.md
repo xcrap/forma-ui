@@ -341,7 +341,7 @@ Forma works with the Content-Security-Policy `default-src 'self'`, if your own s
 
 Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. A component that cannot start is reported as an error and stays plain HTML, and the others still mount. Bundled JavaScript projects can import `enhance` from `formafui` and `formafui/styles.css` from their application entry.
 
-The code of the calendar, date and time pickers, color picker, file upload, tags input, chart, heatmap, hold button, kanban, knob, dial, swipe list, timer, carousel, gallery, tree, rolling number, work steps and command palette comes with the first of them on a page. While the page loads, one in a closed dialog or a hidden part comes last, so the first picture does not wait for it. If your own script needs them, wait until everything has started. `whenReady(element)` waits for a part of the page, without what is still closed or hidden in it:
+The code of the calendar, date and time pickers, color picker, file upload, tags input, chart, heatmap, hold button, kanban, knob, dial, swipe list, timer, carousel, gallery, tree, rolling number, work steps, card stack and command palette comes with the first of them on a page. While the page loads, one in a closed dialog or a hidden part comes last, so the first picture does not wait for it. If your own script needs them, wait until everything has started. `whenReady(element)` waits for a part of the page, without what is still closed or hidden in it:
 
 ```js
 import { enhance, whenReady } from '/forma/src/index.js';
@@ -446,7 +446,7 @@ The root entry exports all public components and types. These family entry point
 | `formafui/react/workspace`      | Sidebar, Tree, Resizable, Stepper                                             |
 | `formafui/react/inputs`         | Segmented, NumberInput, PasswordInput, Rating, ButtonGroup                    |
 | `formafui/react/insights`       | Stat, RollingNumber, Meter, Dial, Timer, Heatmap, DescriptionList             |
-| `formafui/react/surfaces`       | AlertDialog, HoverCard, Banner, EmptyState, Compare, Kbd                      |
+| `formafui/react/surfaces`       | AlertDialog, HoverCard, Banner, CardStack, EmptyState, Compare, Kbd           |
 | `formafui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                              |
 | `formafui/react/admin`          | ActionBar, FilterBar, MoreFilters, FilePicker                                 |
 
@@ -504,8 +504,8 @@ Any other reset goes in a layer before Forma's, because CSS outside a layer over
 | Feedback     | Alert dialog, Badge, Banner, Callout, Dialog, Empty state, Progress, Skeleton, Timer, Toast, Tooltip, Work steps                                                                                                                                                                                      |
 | Forms        | Autocomplete, Calendar, Checkbox, Color picker, Composer, Date picker, Datetime picker, Field, File upload, Input, Knob, Number input, OTP input, Password input, Phone input, Pillbox, Radio, Rating, Rich text editor, Segmented control, Select, Slider, Switch, Tags input, Textarea, Time picker |
 | Navigation   | Brand, Breadcrumbs, Carousel, Link, Navbar, Pagination, Sidebar, Stepper, Tabs                                                                                                                                                                                                                        |
-| Data display | Avatar, Chart, Description list, Dial, Flag, Gallery, Heatmap, Hover card, Icon, Image compare, Item, Kanban, Keyboard key, Meter, Profile, Rolling number, Stat, Swipe list, Table, Timeline, Tree                                                                                                               |
-| Layout       | Accordion, Card, Heading, Page header, Popover, Resizable, Separator, Text                                                                                                                                                                                                                            |
+| Data display | Avatar, Chart, Description list, Dial, Flag, Gallery, Heatmap, Hover card, Icon, Image compare, Item, Kanban, Keyboard key, Meter, Profile, Rolling number, Stat, Swipe list, Table, Timeline, Tree                                                                                                   |
+| Layout       | Accordion, Card, Card stack, Heading, Page header, Popover, Resizable, Separator, Text                                                                                                                                                                                                                |
 
 **Stack and cluster** are two plain elements that keep the space between components, one under the other or side by side. The catalog explains them among its guides, and does not count them as components.
 
@@ -570,7 +570,7 @@ A short script in the head shows the saved choice before the first paint. It is 
 
 `--fui-radius` drives the small and large corner scales. `--fui-space-unit` sets the spacing scale used by padding and gaps. `--fui-control-height` sets the base height for controls and their compact and large variants. Override `--fui-motion-duration` and `--fui-ease` to tune motion. The library honors reduced-motion preferences. Theme defaults live in the `fui.tokens` layer and component styles in `fui.components`. [Token definitions](packages/core/styles/tokens.css)
 
-`index.css` holds every component. To load less, start from `base.css` and add the files you use. `base.css` leaves out the components of `workspace.css` (Sidebar, Tree, Resizable, Stepper), `inputs.css` (Segmented control, Number input, Password input, Rating, Button group), `insights.css` (Stat, Meter, Heatmap, Description list) `surfaces.css` (Alert dialog, Hover card, Banner, Empty state, Image compare, Keyboard key) `action-bar.css` (Action bar) and `gallery.css` (Gallery).
+`index.css` holds every component. To load less, start from `base.css` and add the files you use. `base.css` leaves out the components of `workspace.css` (Sidebar, Tree, Resizable, Stepper), `inputs.css` (Segmented control, Number input, Password input, Rating, Button group), `insights.css` (Stat, Meter, Heatmap, Description list) `surfaces.css` (Alert dialog, Hover card, Banner, Card stack, Empty state, Image compare, Keyboard key) `action-bar.css` (Action bar) and `gallery.css` (Gallery).
 
 ```css
 @import 'formafui/styles/base.css';

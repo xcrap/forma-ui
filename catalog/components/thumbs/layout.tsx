@@ -6,6 +6,8 @@ import {
   Card,
   CardBody,
   CardFooter,
+  CardStack,
+  CardStackItem,
   CardTitle,
   Checkbox,
   Cluster,
@@ -17,7 +19,9 @@ import {
   Stack,
   Text,
 } from 'formafui/react';
+import night from '../../../examples/html/art/night.webp';
 import sunset from '../../../examples/html/art/sunset.webp';
+import violet from '../../../examples/html/art/violet.webp';
 
 export const layout = {
   accordion: (
@@ -58,6 +62,45 @@ export const layout = {
         </Cluster>
       </CardFooter>
     </Card>
+  ),
+  'card-stack': (
+    <CardStack label="Wallet">
+      <CardStackItem
+        value="transit"
+        title="Ponte Transit"
+        detail="Travel card"
+        image={night}
+        ink="light"
+        parts={{ image: { style: { scale: 1.25, transformOrigin: '0 50%' } } }}
+      />
+      <CardStackItem
+        value="member"
+        title="Tidal House"
+        detail="Membership"
+        image={violet}
+        ink="dark"
+        parts={{
+          image: { style: { objectPosition: '50% 0', scale: 1.75, transformOrigin: '60% 30%' } },
+        }}
+      />
+      <CardStackItem
+        value="flight"
+        title="Solvane Air"
+        detail="Boarding pass"
+        image={sunset}
+        ink="dark"
+        figure="LIS to KEF"
+        facts={[
+          { label: 'Gate', value: '14' },
+          { label: 'Seat', value: '4A' },
+        ]}
+        parts={{
+          image: {
+            style: { objectPosition: '50% 20%', scale: 1.5, transformOrigin: '60% 30%' },
+          },
+        }}
+      />
+    </CardStack>
   ),
   popover: (
     <div data-fui="popover" className="specimen-open">

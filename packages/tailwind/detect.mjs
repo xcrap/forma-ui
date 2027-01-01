@@ -13,6 +13,7 @@ export const dependencies = {
   'button-group': ['button'],
   calendar: ['input'],
   callout: ['icon'],
+  'card-pile': ['icon'],
   carousel: ['button'],
   chart: ['table'],
   'checkbox-group': ['checkbox'],

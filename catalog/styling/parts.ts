@@ -162,6 +162,23 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     { name: 'body', detail: 'The content' },
     { name: 'footer', detail: 'The end, on its own ground' },
   ],
+  'card-stack': [
+    { name: 'card', detail: 'One card', element: 'li > details' },
+    native('summary', 'The title row, which covers the card as a button'),
+    native('title', 'The title', 'summary > strong'),
+    native('detail', 'The words at its other end', 'summary > small'),
+    native('image', 'The picture', 'summary > img'),
+    { name: 'body', detail: 'What else is on the card' },
+    { name: 'figure', detail: 'The large words' },
+    { name: 'facts', detail: 'The pairs at the foot' },
+    ...within('card-pile', [
+      native('label', 'The title of the pile, which opens it', 'summary'),
+      count,
+      made('less', 'The word at the end of the title'),
+      native('list', 'The notices', 'ul'),
+      { name: 'dismiss', detail: 'The button that takes one out' },
+    ]),
+  ],
   carousel: [
     { name: 'controls', detail: 'The buttons and the position' },
     native('previous', 'The button back', '[data-step="previous"]'),

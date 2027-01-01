@@ -108,6 +108,7 @@ async function opensEarly(tools) {
 const late = Object.fromEntries(
   [
     'calendar',
+    'card-stack',
     'carousel',
     'chart',
     'color-picker',
