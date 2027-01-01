@@ -325,6 +325,7 @@ async function checkNeighbors(page, draw, css) {
     [
       'rating',
       'otp-input',
+      'signature',
       'radio',
       'resizable',
       'carousel',

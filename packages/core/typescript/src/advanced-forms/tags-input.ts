@@ -5,33 +5,17 @@ import { made } from '../enhance.js';
 import { focusedIn } from '../focus.js';
 import { fold } from '../fold.js';
 import { onInput } from '../form-scope.js';
-import {
-  emptyWords,
-  judgeTogether,
-  onceReleased,
-  saidFor,
-  showProblem,
-  standFor,
-} from '../validation.js';
+import { emptyWords, judgeTogether, onceReleased, saidFor, showProblem } from '../validation.js';
 import { speak } from '../voice.js';
 import { arrivalOf, notedInEntry, noteInEntry } from '../way-back.js';
 import { word } from '../words.js';
 import { partId } from './flyout.js';
 import { byFinger, formScope, glyph, part, updateInput } from './shared.js';
+import { describe, standIn } from './stand-in.js';
 import { bindSuggestions, nameOf } from './suggestions.js';
 import { joinTags, separator, splitTags } from './tag-list.js';
 import { createTagTrip } from './tag-trip.js';
 
-/** What the field that people type in takes over from the one of the page. */
-const passedOn = [
-  'autocapitalize',
-  'autocorrect',
-  'dir',
-  'form',
-  'inputmode',
-  'lang',
-  'spellcheck',
-];
 /** The keyboard of a phone for a type that the field with the commas has. */
 const keyboards: Record<string, string> = { email: 'email', url: 'url', tel: 'tel' };
 /** How many values a screen reader hears by name when it comes to the field. */
@@ -100,7 +84,6 @@ export function enhanceTags(root: HTMLElement) {
   let askedText = '';
   let said = '';
   let searched = '';
-  let described: string[] = [];
   let suggestions: ReturnType<typeof bindSuggestions> | undefined;
   // Which neighbor gets the focus when the pill that has it goes.
   let backwards = false;
@@ -112,7 +95,6 @@ export function enhanceTags(root: HTMLElement) {
   const trip = createTagTrip(() =>
     (Array.from(box.children) as HTMLElement[]).filter((node) => node !== draft || draft.value),
   );
-  const named: HTMLElement[] = [];
 
   const has = (name: string) => root.hasAttribute('data-' + name);
   const locked = () => holder.matches(':disabled') || holder.readOnly;
@@ -203,11 +185,6 @@ export function enhanceTags(root: HTMLElement) {
   const say = (node: Node, text: string) => {
     if (node.textContent !== text) node.textContent = text;
   };
-  const describe = (node: HTMLElement, name: string, text: string | null | undefined) => {
-    if ((node.getAttribute(name) ?? '') === (text ?? '')) return;
-    if (text) node.setAttribute(name, text);
-    else node.removeAttribute(name);
-  };
   const pillsNow = () =>
     Array.from(box.querySelectorAll<HTMLElement>(':scope > [data-part="pill"]'));
   const focusPill = (pill?: HTMLElement) => (pill?.querySelector('button') ?? draft).focus();
@@ -244,49 +221,21 @@ export function enhanceTags(root: HTMLElement) {
     const left = pillsNow();
     focusPill(backwards ? (left[held - 1] ?? left[0]) : left[held]);
   }
-  /** The draft has the name of the field, its state and what is said about it. */
   function drawDraft() {
-    for (const name of passedOn) describe(draft, name, holder.getAttribute(name));
-    if (!holder.hasAttribute('inputmode')) describe(draft, 'inputmode', keyboards[kind()]);
-    describe(draft, 'enterkeyhint', holder.getAttribute('enterkeyhint') ?? 'enter');
-    // Beside the first pill the field has said what it is for. The mark without a width tells the
-    // styles that the draft is empty.
-    const placeholder = values.length ? '\u200b' : holder.placeholder;
-    if (draft.placeholder !== placeholder) draft.placeholder = placeholder;
-    if (draft.disabled !== holder.matches(':disabled')) draft.disabled = !draft.disabled;
-    if (draft.readOnly !== holder.readOnly) draft.readOnly = holder.readOnly;
-    describe(draft, 'aria-required', holder.required ? 'true' : '');
-    describe(draft, 'aria-invalid', String(holder.getAttribute('aria-invalid') === 'true'));
-    const own = ['aria-labelledby', 'aria-label'].find((name) => holder.getAttribute(name)?.trim());
-    const labels = Array.from(holder.labels!);
-    for (const one of labels)
-      if (!one.id) {
-        one.id = partId('tags-label');
-        named.push(one);
-      }
-    describe(draft, 'aria-label', own === 'aria-label' ? holder.ariaLabel : '');
-    describe(
-      draft,
-      'aria-labelledby',
-      own === 'aria-labelledby'
-        ? holder.getAttribute(own)
-        : own
-          ? ''
-          : labels.map(({ id }) => id).join(' '),
-    );
     const { length } = values;
     const first = values.slice(0, NAMED).map((value) => names.get(value) ?? value);
     const all = first.join(', ') + (length > NAMED ? ', …' : '');
     const words = [length && word(root, 'valuesLabel', { count: length, names: all })];
     if (length && !locked()) words.push(word(root, 'keysLabel'));
     say(about, words.filter(Boolean).join(' '));
-    // Leaves alone the message of a problem, which adds itself.
-    const others = (draft.getAttribute('aria-describedby') ?? '')
-      .split(' ')
-      .filter((id) => id && !described.includes(id));
-    described = (holder.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
-    if (length) described.push(about.id);
-    describe(draft, 'aria-describedby', [...new Set([...described, ...others])].join(' '));
+    stand.update(length > 0 && about.id);
+    draft.toggleAttribute('readonly', holder.readOnly);
+    if (!holder.hasAttribute('inputmode')) describe(draft, 'inputmode', keyboards[kind()]);
+    describe(draft, 'enterkeyhint', holder.getAttribute('enterkeyhint') ?? 'enter');
+    // Beside the first pill the field has said what it is for. The mark without a width tells the
+    // styles that the draft is empty.
+    const placeholder = values.length ? '\u200b' : holder.placeholder;
+    if (draft.placeholder !== placeholder) draft.placeholder = placeholder;
   }
   function sync(reset?: boolean | Event) {
     if (reset === true) {
@@ -485,11 +434,8 @@ export function enhanceTags(root: HTMLElement) {
   holder.after(box);
   box.replaceChildren(draft);
   box.after(clear, counter, about);
-  holder.tabIndex = -1;
-  holder.setAttribute('aria-hidden', 'true');
   root.dataset.enhanced = '';
-  // Problems with the values show on the field that people see.
-  const stand = standFor(holder, draft);
+  const stand = standIn(holder, draft);
 
   const scope = formScope(root, holder, sync);
   const { signal } = scope.options;
@@ -673,11 +619,10 @@ export function enhanceTags(root: HTMLElement) {
     });
     suggestions?.dispose();
     observer.disconnect();
-    stand();
+    stand.dispose();
     scope.dispose();
     if (said && holder.validationMessage === said) holder.setCustomValidity('');
     for (const node of [clear, counter, about]) node.remove();
-    for (const one of named) one.removeAttribute('id');
     // As the page would write them: without a cross that does nothing now.
     if (written)
       box.replaceChildren(
@@ -687,8 +632,6 @@ export function enhanceTags(root: HTMLElement) {
         }),
       );
     else box.remove();
-    holder.removeAttribute('tabindex');
-    holder.removeAttribute('aria-hidden');
     delete root.dataset.enhanced;
   };
 }

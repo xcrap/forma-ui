@@ -37,6 +37,7 @@ const behaviors = [
   }),
   onDemand('[data-fui="ruler"]', () => import('./on-demand/ruler.js')),
   onDemand('[data-fui="swipe-list"]', () => import('./on-demand/swipe-list.js')),
+  onDemand('[data-fui="signature"]', () => import('./on-demand/signature.js')),
   onDemand('[data-fui="tags-input"]', () => import('./on-demand/tags-input.js')),
   onDemand('[data-fui="timer"]', () => import('./on-demand/timer.js')),
   onDemand('[data-fui="tree"]', () => import('./on-demand/tree.js')),

@@ -106,6 +106,8 @@ export const searchWords: Partial<
   'server-html': 'backend htmx php rails ssr templates turbo enhance',
   showcase: 'demo examples templates',
   sidebar: 'drawer navigation rail shell menu categories labels chips',
+  signature:
+    'sign autograph draw drawing handwriting ink pad pen stylus contract agreement esign initials',
   skeleton: 'loading placeholder shimmer',
   slider: 'bars curve distribution filter histogram price range',
   stack: 'layout grid row column flex gap spacing hstack vstack',

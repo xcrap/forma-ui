@@ -230,6 +230,13 @@ const scenes = {
       ),
     },
   },
+  signature: {
+    typed: {
+      first: 'Ana',
+      change: type('Tom', '[data-part="draft"]'),
+      draw: (own) => <F.Signature label="Signature" name="f" {...byValue(own)} />,
+    },
+  },
   'tags-input': {
     text: {
       first: ['one'],

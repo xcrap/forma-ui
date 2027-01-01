@@ -26,6 +26,7 @@ import {
   otpInputBehaviors,
   phoneInputBehaviors,
   pillboxBehaviors,
+  signatureBehaviors,
   tagsInputBehaviors,
   timePickerBehaviors,
   type BehaviorList,
@@ -1324,6 +1325,96 @@ export function TagsInput({
         {first}
       </div>
       {list && <datalist id={list}>{options}</datalist>}
+    </div>
+  );
+}
+
+export type SignatureProps = Omit<InputFieldProps, 'value' | 'defaultValue' | 'type'> & {
+  /** A typed name, or a drawing as the text of an SVG. Empty until there is one. */
+  value?: string | undefined;
+  defaultValue?: string | undefined;
+  onValueChange?: ((value: string) => void) | undefined;
+  /** What it starts with. Everybody can change to the other way. */
+  defaultMode?: 'draw' | 'type' | undefined;
+  /** It is done: nothing can be changed, and the ink goes to the start of the line. */
+  signed?: boolean | undefined;
+  /** Shows Undo in a field that is `signed`. Set `signed` to `false` here. */
+  onReopen?: (() => void) | undefined;
+  /** Under the line, such as the name and the date. */
+  details?: ReactNode;
+  /** In the row of the buttons, at its end. */
+  actions?: ReactNode;
+  parts?:
+    | Parts<{ root: 'div'; label: 'label'; input: 'input'; details: 'div'; actions: 'div' }>
+    | undefined;
+};
+
+/** A line to sign on, with a finger, a pen or the mouse, or by typing a name. */
+export function Signature({
+  label,
+  id,
+  onChange,
+  onValueChange,
+  defaultMode,
+  signed,
+  onReopen,
+  details,
+  actions,
+  className,
+  style,
+  parts,
+  ...props
+}: SignatureProps) {
+  const generated = useId();
+  const control = id ?? generated;
+  const root = useBehavior<HTMLDivElement>(signatureBehaviors, {
+    structure: actions != null,
+    refresh: true,
+  });
+  useEvents(root, {
+    'fui:signature-reopen': (event) => {
+      // The attribute belongs to React.
+      event.preventDefault();
+      onReopen?.();
+    },
+  });
+  return (
+    <div
+      {...parts?.root}
+      className={className}
+      style={style}
+      {...styleOptions({
+        mode: defaultMode === 'type' ? defaultMode : undefined,
+        signed: signed && onReopen ? 'undoable' : signed,
+      })}
+      data-fui="signature"
+      ref={root}
+    >
+      {label != null && (
+        <label {...parts?.label} htmlFor={control}>
+          {label}
+        </label>
+      )}
+      <input
+        {...join(parts?.input, {
+          ...props,
+          onChange(event: ChangeEvent<HTMLInputElement>) {
+            onChange?.(event);
+            onValueChange?.(event.currentTarget.value);
+          },
+        })}
+        id={control}
+      />
+      {details != null && (
+        <div {...parts?.details} data-part="details">
+          {details}
+        </div>
+      )}
+      {actions != null && (
+        <div {...parts?.actions} data-part="actions">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

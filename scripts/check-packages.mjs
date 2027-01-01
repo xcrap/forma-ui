@@ -136,9 +136,11 @@ async function checkReady(page, requested) {
     const code = await readFile(join(publicDir, 'ready/src/parts', file), 'utf8');
     const imports = Array.from(code.matchAll(/\bfrom\s*"([^"]+)"/g), (match) => match[1]);
     assert.ok(
-      // The digits that roll, the throw of a hand and the words of a range are for several parts, and
-      // too large for a page without one.
-      imports.every((from) => from === './' + shared || /^\.\/(roll|coast|range-text)-/.test(from)),
+      // The digits that roll, the throw of a hand, the words of a range and the field in front of
+      // another one are for several parts, and too large for a page without one.
+      imports.every(
+        (from) => from === './' + shared || /^\.\/(roll|coast|range-text|stand-in)-/.test(from),
+      ),
       `${file} needs more than the shared part: ${imports}`,
     );
   }

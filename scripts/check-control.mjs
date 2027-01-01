@@ -80,6 +80,13 @@ const scenes = {
       await mouse.up();
     },
   },
+  // Only a typed name has a size.
+  signature: {
+    async show(root) {
+      const draft = root.locator('[data-part="draft"]:read-write').first();
+      if (await draft.isVisible()) await draft.fill('Ana Reis');
+    },
+  },
   table: {
     show: (root) =>
       root

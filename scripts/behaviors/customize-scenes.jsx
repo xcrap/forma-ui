@@ -239,6 +239,16 @@ export const scenes = {
       ]}
     />
   ),
+  signature: (own, parts) => (
+    <F.Signature
+      {...own}
+      parts={parts}
+      label="~Signature"
+      defaultValue="~Ana"
+      details="~March"
+      actions={<button type="button">~Agree</button>}
+    />
+  ),
   'tags-input': (own, parts) => (
     <F.TagsInput
       {...own}

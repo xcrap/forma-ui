@@ -169,6 +169,7 @@ async function checkFormField({ page, expect, assert }) {
       '<InputGroup><Icon name="search" /><NumberInput id="own" /></InputGroup>',
     'password-input': '<PasswordInput />',
     'phone-input': '<PhoneInput id="own" />',
+    signature: '<Signature />',
     'tags-input': '<TagsInput defaultValue={["a"]} />',
     'select-menu': '<SelectMenu ' + options + ' />',
     tooltip: '<Tooltip content="From the desk"><Input id="own" /></Tooltip>',
@@ -189,8 +190,8 @@ async function checkFormField({ page, expect, assert }) {
   ])
     for (const [kind, content] of Object.entries(kinds)) {
       const scene = await mount(page, { scene: field(content) });
-      // The input with the commas has the same name, but is only there for the form.
-      const role = { 'select-menu': 'button', 'tags-input': 'textbox' }[kind];
+      // The input that holds the value has the same name, but is only there for the form.
+      const role = { 'select-menu': 'button', signature: 'textbox', 'tags-input': 'textbox' }[kind];
       const found = role ? scene.getByRole(role) : find(scene);
       const target = found.first();
       await expect(target, kind).toBeVisible();

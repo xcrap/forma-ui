@@ -71,6 +71,7 @@ const groupSelector = [
   'phone-input',
   'pillbox',
   'select-menu',
+  'signature',
   'tags-input',
   'time-picker',
   'wheel',
@@ -615,6 +616,11 @@ function followPeople(doc: Document): Interaction {
   });
   return state;
 }
+
+/** Somebody emptied it to start again, so it says nothing before the form is sent. */
+/** @internal */
+export const forgive = (control: ValidatedControl) =>
+  followPeople(control.ownerDocument).edited.delete(control);
 
 /** Run after a press that is under way: what moves the page would move the button away from it. */
 /** @internal */

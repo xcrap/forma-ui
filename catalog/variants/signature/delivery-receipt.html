@@ -1,0 +1,52 @@
+<form
+  id="receipt"
+  method="post"
+  data-fui="stack"
+  style="inline-size: 24rem; max-inline-size: 100%; gap: var(--fui-space-6)"
+>
+  <div data-fui="field">
+    <label for="receipt-parcels">Parcels</label>
+    <input
+      id="receipt-parcels"
+      type="number"
+      name="parcels"
+      min="1"
+      value="2"
+      required
+      data-fui="input"
+    />
+  </div>
+  <div data-fui="field">
+    <label for="receipt-signature">Received by</label>
+    <div data-fui="signature" style="--fui-signature-height: 9rem">
+      <input
+        id="receipt-signature"
+        name="signature"
+        aria-describedby="receipt-signature-hint"
+        required
+        data-error-required="Sign here, or type your name."
+      />
+    </div>
+    <small id="receipt-signature-hint" data-part="hint">A neighbor can sign for you.</small>
+  </div>
+  <div data-fui="cluster" data-align="between">
+    <span data-fui="text" data-size="sm" data-tone="muted" role="status"></span>
+    <div data-fui="cluster">
+      <button type="reset" data-fui="button" data-appearance="ghost">Reset</button>
+      <button type="submit" data-fui="button">Save receipt</button>
+    </div>
+  </div>
+</form>
+<script type="module">
+  const form = document.getElementById('receipt');
+  const status = form.querySelector('[role="status"]');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const signature = new FormData(form).get('signature');
+    const size = (signature.length / 1000).toFixed(1);
+    status.textContent = signature.startsWith('<svg')
+      ? `Saved a drawing of ${size} KB.`
+      : `Saved the name ${signature}.`;
+  });
+  form.addEventListener('reset', () => (status.textContent = ''));
+</script>

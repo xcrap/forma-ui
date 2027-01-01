@@ -8,6 +8,7 @@ import {
   OtpInput,
   PhoneInput,
   Pillbox,
+  Signature,
   TagsInput,
   TimePicker,
   Wheel,
@@ -362,6 +363,42 @@ export const advancedLabs = {
         maxSelections={limit === 'Two' ? 2 : undefined}
         size={sizes(size)}
         defaultValue={initial === 'One' ? ['arts'] : []}
+      />
+    ),
+  ),
+  signature: defineLab(
+    [
+      choice('Starts with', ['Drawing', 'Typing']),
+      choice('Ink', ['Text', 'Blue']),
+      choice('Height', ['Small', 'Medium', 'Large'], 'Medium'),
+      choice('Under the line', ['Nothing', 'Name and date'], 'Name and date'),
+      choice('State', ['Empty', 'Filled', 'Signed', 'Disabled']),
+    ],
+    ([way, ink, height, under, state]) => (
+      <Signature
+        id="lab-signature"
+        label="Signature"
+        name="signature"
+        defaultMode={way === 'Typing' ? 'type' : undefined}
+        defaultValue={state === 'Filled' || state === 'Signed' ? 'Ana Reis' : undefined}
+        signed={state === 'Signed' || undefined}
+        disabled={state === 'Disabled'}
+        details={
+          under === 'Name and date' ? (
+            <>
+              <span>Ana Reis</span>
+              <time dateTime="2027-03-14">14 March 2027</time>
+            </>
+          ) : undefined
+        }
+        style={
+          ink === 'Text' && height === 'Medium'
+            ? undefined
+            : {
+                '--fui-signature-ink': ink === 'Blue' ? 'var(--fui-info)' : undefined,
+                '--fui-signature-height': { Small: '8rem', Large: '16rem' }[height],
+              }
+        }
       />
     ),
   ),

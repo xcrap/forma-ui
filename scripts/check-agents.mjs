@@ -144,6 +144,7 @@ try {
     ['tab bar', 'tabs'],
     ['stat card', 'stat'],
     ['tag input', 'tags-input'],
+    ['sign a contract', 'signature'],
     ['one time code', 'otp-input'],
     ['collapsible', 'accordion'],
     ['sign in', 'sign-in'],

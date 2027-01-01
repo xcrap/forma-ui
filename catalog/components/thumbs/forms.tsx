@@ -21,6 +21,7 @@ import {
   Ruler,
   Segmented,
   Select,
+  Signature,
   Slider,
   Switch,
   TagsInput,
@@ -171,6 +172,14 @@ export const forms = {
   ),
   knob: <Knob label="Brightness" unit="%" defaultValue={64} />,
   ruler: <Ruler label="Weight" unit=" kg" min={40} max={160} step={0.1} defaultValue={72.4} />,
+  signature: (
+    <Signature
+      label="Signature"
+      defaultValue="Ana Reis"
+      readOnly
+      style={{ '--fui-signature-height': '6rem' }}
+    />
+  ),
   slider: <Slider label="Image quality" unit="%" defaultValue={70} />,
   'number-input': (
     <FormField label="Copies">

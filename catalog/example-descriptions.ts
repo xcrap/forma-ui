@@ -57,6 +57,7 @@ export const overviewNames: Record<string, string> = {
   'phone-input': 'Contact number',
   pillbox: 'Topic selection',
   profile: 'Author profile',
+  signature: 'Agree and sign',
   skeleton: 'Profile placeholder',
   'tags-input': 'Story keywords',
   text: 'Supporting text',
@@ -186,6 +187,15 @@ export const notes: Record<string, string> = {
   'phone-input/joined-fields':
     'A list that you write yourself also works before the script is there. The number then stands in its international form.',
   'phone-input/short-list-first': 'Put the countries of most visitors on top, and keep the others.',
+  'signature/':
+    'Draw on the line or type a name. Once it is signed, the ink goes to the start of the line, and Undo takes it back.',
+  'signature/starts-with-typing':
+    'Where most people have a keyboard. Everybody can still change to the other way.',
+  'signature/delivery-receipt':
+    'It is a field like the others: with a hint and an error, sent with the form and emptied by Reset.',
+  'signature/two-people-sign':
+    'A saved drawing comes back from its text, as a picture of the same shape.',
+  'signature/in-a-sheet': 'A finger draws, and neither the page nor the sheet moves with it.',
   'tags-input/':
     'Type a word and press Enter, or paste a whole list. Backspace goes back to the last one.',
   'tags-input/known-values-only':

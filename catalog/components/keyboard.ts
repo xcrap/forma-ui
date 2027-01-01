@@ -146,6 +146,11 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['Backspace', 'Remove the chip that has focus, or the last one from an empty search field.'],
     ['Escape', 'Close the list.'],
   ],
+  signature: [
+    ['A–Z', 'Sign by typing your name.'],
+    ['Mod+Z', 'Take back the last stroke of a drawing.'],
+    ['Tab', 'Go on to Undo and Clear, or to the other way to sign.'],
+  ],
   'tags-input': [
     ['Enter ,', 'Add what is typed, or take the highlighted suggestion.'],
     ['ArrowDown ArrowUp', 'Open the suggestions and move between them.'],

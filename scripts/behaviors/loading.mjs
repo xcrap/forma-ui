@@ -125,6 +125,7 @@ const late = Object.fromEntries(
     'live-activity',
     'navbar',
     'ruler',
+    'signature',
     'slider',
     'swipe-list',
     'time-picker',

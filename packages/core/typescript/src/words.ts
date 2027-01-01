@@ -386,6 +386,15 @@ export const english: WordList = {
     searchLabel: 'Search options…',
     searchFieldLabel: 'Search {field}',
   },
+  signature: {
+    signLabel: 'Sign here',
+    nameLabel: 'Type your name',
+    undoLabel: 'Undo',
+    typeLabel: 'Type instead',
+    drawLabel: 'Draw instead',
+    howLabel: 'Draw your signature, or type your name.',
+    drawnLabel: 'Signed by hand.',
+  },
   slider: { lowLabel: 'Lowest', highLabel: 'Highest' },
   sidebar: { toggleLabel: 'Toggle sidebar', closeLabel: 'Close sidebar' },
   stat: {

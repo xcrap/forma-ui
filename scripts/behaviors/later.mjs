@@ -425,6 +425,15 @@ export default {
       await expect(scene.getByText('No such desk')).toBeVisible();
     },
   ),
+  signature: all(
+    checkLanguage(`<Signature label="Sign" />`, '[data-part="turn"]:text-is("¶Type instead")'),
+    checkLanguage(
+      `<Signature label="Sign" defaultValue="Ana" />`,
+      '[data-part="clear"]:text-is("¶Clear")',
+      { kept: (scene) => scene.locator('[data-part="draft"]').inputValue() },
+    ),
+    checkQuiet(`<Signature label="Sign" defaultValue="Ana" />`),
+  ),
   'tags-input': all(
     checkLanguage(
       `<TagsInput label="Cities" suggestions={['Porto']} limit={4} clearable defaultValue={['Lagos']} />`,

@@ -70,7 +70,7 @@ const checkReset = (id) =>
 
 const ids =
   'input textarea checkbox radio switch segmented toggle rating slider knob ruler select autocomplete pillbox ' +
-  'tags-input calendar date-picker time-picker datetime-picker wheel color-picker phone-input otp-input compare ' +
+  'signature tags-input calendar date-picker time-picker datetime-picker wheel color-picker phone-input otp-input compare ' +
   'password-input number-input composer filter-bar pagination table gallery file-upload file-picker editor';
 export const fixture = true;
 export default Object.fromEntries(ids.split(' ').map((id) => [id, checkReset(id)]));

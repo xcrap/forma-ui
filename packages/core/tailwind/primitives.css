@@ -1036,6 +1036,7 @@
       [data-fui='phone-input'],
       [data-fui='pillbox'],
       [data-fui='tags-input'],
+      [data-fui='signature'],
       [data-fui='file-picker'],
       [data-fui='checkbox-group'],
       [data-fui='radio-group']
@@ -1072,6 +1073,7 @@
       [data-fui='autocomplete'],
       [data-fui='select-menu'],
       [data-fui='tags-input'],
+      [data-fui='signature'],
       [data-fui='otp-input'],
       [data-fui='phone-input'],
       [data-fui='file-picker'],
@@ -1100,6 +1102,7 @@
       [data-fui='phone-input'],
       [data-fui='pillbox'],
       [data-fui='tags-input'],
+      [data-fui='signature'],
       [data-fui='file-picker'],
       [data-fui='slider']
     )

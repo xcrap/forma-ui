@@ -1,0 +1,35 @@
+<div data-fui="dialog-group">
+  <button data-dialog-open="sign-sheet" type="button" data-fui="button" data-variant="secondary">
+    Sign for the parcel
+  </button>
+  <dialog
+    closedby="any"
+    data-layout="sheet"
+    data-side="bottom"
+    id="sign-sheet"
+    data-fui="dialog"
+    aria-labelledby="sign-sheet-title"
+    aria-describedby="sign-sheet-description"
+  >
+    <h1 id="sign-sheet-title">Sign for the parcel</h1>
+    <p id="sign-sheet-description">2 kg from Horta, in good condition.</p>
+    <form id="sign-sheet-form" method="dialog">
+      <div data-fui="signature" style="--fui-signature-width: 100%">
+        <input name="signature" aria-label="Your signature" required />
+      </div>
+    </form>
+    <div data-part="footer">
+      <button type="submit" form="sign-sheet-form" data-fui="button">Hand over</button>
+    </div>
+    <button
+      data-part="dismiss"
+      aria-label="Close dialog"
+      data-dialog-close=""
+      type="button"
+      data-fui="button"
+      data-variant="ghost"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
+  </dialog>
+</div>

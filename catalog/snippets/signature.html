@@ -1,0 +1,37 @@
+<form
+  id="lease"
+  data-fui="stack"
+  aria-labelledby="lease-title"
+  style="inline-size: 24rem; max-inline-size: 100%; gap: var(--fui-space-8)"
+>
+  <div data-fui="stack">
+    <h3 id="lease-title" data-fui="heading">Studio lease</h3>
+    <p data-fui="text" data-tone="muted">I rent 12 Pier Lane from 1 April, for €820 a month.</p>
+  </div>
+  <div data-fui="signature">
+    <label for="lease-signature">Signature</label>
+    <input id="lease-signature" name="signature" autocomplete="name" required />
+    <div data-part="details">
+      <span>Ana Reis</span>
+      <time datetime="2027-03-14">14 March 2027</time>
+    </div>
+    <div data-part="actions">
+      <p data-fui="text" data-tone="success" role="status"></p>
+      <button type="submit" data-fui="button">Agree and sign</button>
+    </div>
+  </div>
+</form>
+<script type="module">
+  const form = document.getElementById('lease');
+  const field = form.querySelector('[data-fui="signature"]');
+  function show(signed) {
+    form.querySelector('[type="submit"]').hidden = signed;
+    form.querySelector('[role="status"]').textContent = signed ? 'Signed' : '';
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    field.dataset.signed = 'undoable';
+    show(true);
+  });
+  field.addEventListener('fui:signature-reopen', () => show(false));
+</script>

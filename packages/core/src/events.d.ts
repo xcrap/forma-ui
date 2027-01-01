@@ -112,6 +112,10 @@ export interface FormaEventMap {
   'fui:search': CustomEvent<{ query: string }>;
   'fui:sidebar-change': CustomEvent<{ collapsed: boolean }>;
   'fui:sidebar-sheet': CustomEvent<Open>;
+  /** A signature was drawn or typed, or is gone. The value is the name, or an SVG as text. */
+  'fui:signature-change': CustomEvent<Value & { state: 'empty' | 'drawn' | 'typed' }>;
+  /** Undo was pressed in a field that is signed. It stays signed if this is prevented. */
+  'fui:signature-reopen': CustomEvent<null>;
   'fui:slide-change': CustomEvent<{ index: number }>;
   /** A gallery asks first, and says which item goes where. The places are counted from zero. */
   'fui:sort': CustomEvent<{

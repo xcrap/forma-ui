@@ -50,6 +50,7 @@ const lines: Partial<Record<EntryId, string>> = {
   ruler: 'Slide a scale to an exact amount.',
   segmented: 'Choose one of a few that stay in view.',
   sidebar: 'Frame an app with its navigation.',
+  signature: 'Sign by hand, or type a name.',
   skeleton: 'Reserve space for what is loading.',
   slider: 'Set a value by dragging.',
   stat: 'Show a key figure and how it changed.',

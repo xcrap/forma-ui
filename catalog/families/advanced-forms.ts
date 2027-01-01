@@ -8,6 +8,7 @@ import {
   Palette,
   Phone,
   RectangleEllipsis,
+  Signature,
   Tag,
   Tags,
   TextSearch,
@@ -806,6 +807,111 @@ export const advancedForms = [
         html: 'data-size, data-tone',
         detail: 'The height of the field and its pills, and what the chosen options mean.',
       },
+    ],
+  },
+  {
+    id: 'signature',
+    name: 'Signature',
+    category: 'Forms',
+    icon: Signature,
+    description: 'Sign with a finger, a pen or the mouse, or by typing a name.',
+    api: [
+      {
+        html: '[data-fui="signature"] > input',
+        react: '<Signature>',
+        detail:
+          'Two elements in HTML, and a label. The input keeps the name, the value and the rules, and a form sends it like any text. Without JavaScript people type their name into it. Drawing and typing are two equal ways: a letter starts to type, and a button changes from one to the other.',
+      },
+      {
+        html: 'name / value',
+        react: 'name / defaultValue / value / onValueChange(value)',
+        detail:
+          'The value is the name that was typed, or the drawing as the text of an SVG, and empty until there is one. After a script has set the value, dispatch fui:refresh on the root. Ink that is shorter than 40 pixels is a mark by chance, and the value stays empty.',
+      },
+      {
+        html: 'What a server gets',
+        react: 'What a server gets',
+        detail:
+          'A name, or a text that starts with <svg. It has one path in black on a clear ground, whatever the theme is, so it prints on white paper. Most are 2 to 8 KB, which is too long for an address, so send the form with method="post".',
+      },
+      {
+        html: 'Check what arrives',
+        react: 'Check what arrives',
+        detail:
+          'The value is text from a stranger, and a form can be sent without this field. Keep a drawing only if all of it fits ^<svg xmlns="http://www.w3.org/2000/svg" width="\\d+" height="\\d+" viewBox="-?\\d+ -?\\d+ \\d+ \\d+"><path d="[-\\dMqtZ ]+"/></svg>$ and is not too long. Everything else is a name, so escape it. Show a drawing with <img>, where no script can run, and do not write it into the page as markup.',
+      },
+      {
+        html: 'A saved value',
+        react: 'A saved value',
+        detail:
+          'Set the value again, and the drawing is back. Only the numbers of its lines are read. A text that is not exactly what this field writes is shown as plain letters.',
+      },
+      {
+        html: 'data-mode="type"',
+        react: 'defaultMode="type"',
+        detail: 'Start with typing. Without it the field asks for a drawing first.',
+      },
+      {
+        html: '<div data-part="details">',
+        react: 'details',
+        detail: 'What stands under the line, such as the name and the date.',
+      },
+      {
+        html: '<div data-part="actions">',
+        react: 'actions',
+        detail:
+          'The row of the buttons. Your own, such as the one that sends the form, stand at its end.',
+      },
+      {
+        html: 'data-signed',
+        react: 'signed',
+        detail:
+          'It is done. The ink goes to the start of the line, and nothing can be changed any more. It is only a look: what counts is what your server has saved.',
+      },
+      {
+        html: 'data-signed="undoable", fui:signature-reopen',
+        react: 'onReopen',
+        detail:
+          'Show Undo in a signed field. In HTML the event comes first, and the field stays signed if you call preventDefault(). In React, set signed to false in the handler.',
+      },
+      {
+        html: 'fui:signature-change',
+        react: 'onValueChange(value)',
+        detail:
+          'In HTML, event.detail has the value and the state: empty, drawn or typed. The input also sends its own input and change.',
+      },
+      {
+        html: 'required / readonly / disabled / autocomplete',
+        react: 'required / readOnly / disabled / autoComplete',
+        detail:
+          'The attributes of the input. With autocomplete="name" the browser can offer the name to those who type. Leave pattern out, because it would also judge the text of a drawing.',
+      },
+      {
+        html: '--fui-signature-thin / --fui-signature-thick',
+        react: '--fui-signature-thin / --fui-signature-thick',
+        detail:
+          'How thick a fast and a slow line is, in pixels without a unit: 0.9 and 3.2 by themselves. A pen that feels pressure goes between the two by how hard it is pressed. They count for the strokes that come next.',
+      },
+      {
+        html: '--fui-signature-font',
+        react: '--fui-signature-font',
+        detail:
+          'The face of a typed name. No font is loaded for it: by itself it is a script face that the system has, and a plain one where there is none. Set it to a font that your page loads to get the same name everywhere. The form sends the letters, not the face.',
+      },
+      {
+        html: 'A narrower page',
+        react: 'A narrower page',
+        detail:
+          'A drawing never changes its shape. When a phone is turned or the page gets narrow, it moves over or gets smaller as a whole, and the value stays the same.',
+      },
+      words(
+        'data-sign-label / data-name-label / data-undo-label / data-clear-label / data-type-label / data-draw-label',
+        'The hints on the line and the names of the buttons.',
+      ),
+      words(
+        'data-how-label / data-drawn-label',
+        'What a screen reader says about an empty field and about a drawing.',
+      ),
     ],
   },
   {

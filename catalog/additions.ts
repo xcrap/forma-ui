@@ -13,6 +13,7 @@ export const added: Partial<Record<EntryId, `${number}-${number}-${number}`>> = 
   'page-header': '2026-12-26',
   'rolling-number': '2026-12-27',
   ruler: '2027-01-01',
+  signature: '2027-01-01',
   'swipe-list': '2027-01-01',
   'tags-input': '2026-12-26',
   timer: '2026-12-27',
