@@ -96,7 +96,11 @@ function enhanceAmounts(root: HTMLElement) {
 
   function scale() {
     const min = Number(low!.min || 0);
-    return { min, size: Number(low!.max || 100) - min || 1 };
+    const size = Number(low!.max || 100) - min || 1;
+    // With `any` there are none, and this is not a number.
+    const step = Number(low!.step || 1);
+    // The last step can be short of the greatest value.
+    return { min, size, step, end: step ? (Math.floor(size / step + 1e-6) * step) / size : 1 };
   }
   function placeOf(value: number) {
     const { min, size } = scale();
@@ -138,7 +142,8 @@ function enhanceAmounts(root: HTMLElement) {
     const amounts = (root.dataset.amounts ?? '')
       .split(/[\s,]+/)
       .filter(Boolean)
-      .map((text) => Math.max(0, Number(text)) || 0);
+      // What is no number counts as nothing, and so does one that was divided by zero.
+      .map((text) => (Number.isFinite(Number(text)) ? Math.max(0, Number(text)) : 0));
     const most = Math.max(...amounts) || 1;
     const many = amounts.length;
     // One more than there are steps, and each stands on a value, such as a year.
@@ -328,7 +333,8 @@ function enhanceAmounts(root: HTMLElement) {
   }
 
   function move() {
-    const { now, one, grip, slip, begun, from, box } = held!;
+    const mine = held!;
+    const { now, one, grip, slip, begun, from, box } = mine;
     const finger = placeAt(now, box) - grip;
     // At an end it gives way a little, and holds.
     const give = (over: number) => {
@@ -336,26 +342,35 @@ function enhanceAmounts(root: HTMLElement) {
       return (8 * far) / (Math.abs(far) + 40) / box.width;
     };
     const at = [...begun];
-    const values: (string | number)[] = [...from];
-    const { min, size } = scale();
+    // The page can have moved the other one meanwhile.
+    const values: (string | number)[] = ranges.map(({ value }) => value);
+    const { min, size, step, end } = scale();
     if (one === undefined) {
-      const by = clamp(finger, -placeOf(Number(from[0])), 1 - placeOf(Number(from[1])));
+      const [low, high] = from.map((value) => placeOf(Number(value))) as [number, number];
+      const by = clamp(finger, -low, end - high);
       // By whole steps, so the two keep what is between them.
-      const step = Number(low!.step || 1) || size / 1000;
-      const much = Math.round((by * size) / step) * step;
+      const whole = step || size / 1000;
+      const much = Math.round((by * size) / whole) * whole;
       for (const i of [0, 1]) {
         at[i]! += by + give(finger - by);
         values[i] = Number(from[i]) + much;
       }
+      put(values);
     } else {
-      const least = one ? placeOf(Number(from[0])) : 0;
-      const most = isPair && !one ? placeOf(Number(from[1])) : 1;
-      const inside = clamp(finger, least, most);
+      const now = places();
+      const inside = clamp(finger, one ? now[0]! : 0, isPair && !one ? now[1]! : end);
       values[one] = min + inside * size;
-      at[one] = inside + give(finger - inside) + slip;
+      put(values);
+      for (const [i, place] of places().entries())
+        if (i === one) {
+          // Where the page holds it back is an end too, such as next to the other one.
+          const most = Math.abs(place - inside) * size > (step || 0) ? place : inside;
+          at[i] = most + give(finger - most) + slip;
+        } else if (ranges[i]!.value !== from[i]) at[i] = place;
     }
-    held!.seen = at;
-    put(values);
+    mine.seen = at;
+    // The page can take all of it away when it hears of a value.
+    if (held !== mine) return;
     // The value is right at once, and what is seen is where the finger is.
     for (const [i, real] of places().entries())
       for (const node of carriers())
@@ -379,10 +394,11 @@ function enhanceAmounts(root: HTMLElement) {
   }
   function letGo(isCancelled: boolean) {
     const { from, waits, now, begun, box, one, seen: left } = held!;
+    const isOther = (i: number) => one !== undefined && one !== i;
     for (const node of [...ranges, ...points]) node.removeAttribute('data-held');
     delete root.dataset.held;
     // The finger scrolls the page instead.
-    if (isCancelled) put(from);
+    if (isCancelled) put(from.map((value, i) => (isOther(i) ? ranges[i]!.value : value)));
     held = undefined;
     const real = places();
     for (const [i, place] of left.entries())
@@ -408,16 +424,20 @@ function enhanceAmounts(root: HTMLElement) {
   box.addEventListener(
     'pointerdown',
     (event) => {
-      if (held || event.button || !event.isPrimary || !ranges.some((_, i) => free(i))) return;
+      if (event.button || !event.isPrimary || !ranges.some((_, i) => free(i))) return;
+      // The last one was let go where nobody could hear of it, or is another hand.
+      if (held) letGo(false);
       event.preventDefault();
       const frame = measure();
       const at = placeAt(event.clientX, frame);
       const begun = places().map((place, i) => place + lagOf(i) / frame.width);
-      const near = nearest(at, begun);
       const most = event.pointerType === 'touch' ? NEAR + 6 : NEAR;
-      const isThumb = Math.abs(begun[near]! - at) * frame.width <= most;
+      const isAt = (place: number) => Math.abs(place - at) * frame.width <= most;
+      const meet = isPair && isAt(begun[0]!) && (begun[1]! - begun[0]!) * frame.width < 2;
+      // Of two at one place it is the one with the more room, until a pull says which.
+      const near = nearest(meet ? Number(begun[0]! <= 0.5) : at, begun);
+      const isThumb = isAt(begun[near]!);
       const isMiddle = isPair && !isThumb && at > begun[0]! && at < begun[1]! && free(0) && free(1);
-      const meet = isPair && isThumb && (begun[1]! - begun[0]!) * frame.width < 2;
       for (const trip of trips.flat()) trip.cancel();
       calm();
       // A script that moves the focus would show the frame for the keys.
@@ -458,6 +478,8 @@ function enhanceAmounts(root: HTMLElement) {
         return;
       }
       if (event.pointerId !== held.id) return;
+      // It was let go where this could not hear of it.
+      if (!event.buttons) return letGo(false);
       held.now = event.clientX;
       if (held.waits) {
         const way = held.now - held.first;
@@ -492,10 +514,10 @@ function enhanceAmounts(root: HTMLElement) {
       const way = { ArrowUp: 1, ArrowDown: -1, ArrowRight: more, ArrowLeft: -more }[event.key];
       if (!way || !free(0) || !free(1)) return;
       event.preventDefault();
-      const { min, size } = scale();
+      const { min, size, step, end } = scale();
       const from = ranges.map(({ value }) => value);
       const [a, b] = from.map(Number) as [number, number];
-      const by = clamp(way * (Number(low.step || 1) || size / 100), min - a, min + size - b);
+      const by = clamp(way * (step || size / 100), min - a, min + end * size - b);
       put([a + by, b + by]);
       settle(from);
     },
@@ -509,21 +531,29 @@ function enhanceAmounts(root: HTMLElement) {
   note.id = 'fui-amounts-' + ++count;
   note.hidden = true;
   box.append(note);
-  const described = low.getAttribute('aria-describedby');
-  function describe() {
-    note.textContent = root.dataset.amountsLabel ?? '';
-    const ids = [described, note.textContent && note.id].filter(Boolean).join(' ');
+  /** The ids that the page has written there, which a message of a form can change at any time. */
+  const others = () =>
+    (low!.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id && id !== note.id);
+  function describe(isOn = true) {
+    const words = isOn ? (root.dataset.amountsLabel ?? '') : '';
+    if (note.textContent !== words) note.textContent = words;
+    const ids = [...others(), ...(words ? [note.id] : [])].join(' ');
+    if (ids === (low!.getAttribute('aria-describedby') ?? '')) return;
     if (ids) low!.setAttribute('aria-describedby', ids);
     else low!.removeAttribute('aria-describedby');
   }
 
   const observer = new MutationObserver((records) => {
-    if (records.some(({ attributeName }) => attributeName === 'data-amounts-label')) describe();
-    if (records.some(({ attributeName }) => attributeName !== 'data-amounts-label')) build();
+    const isWords = ({ attributeName }: MutationRecord) =>
+      attributeName === 'data-amounts-label' || attributeName === 'aria-describedby';
+    if (records.some(isWords)) describe();
+    if (records.every(isWords)) return;
+    build();
     show();
   });
   observer.observe(root, { attributeFilter: ['data-amounts', 'data-face', 'data-amounts-label'] });
-  for (const range of ranges) observer.observe(range, { attributeFilter: ['min', 'max', 'step'] });
+  for (const range of ranges)
+    observer.observe(range, { attributeFilter: ['min', 'max', 'step', 'aria-describedby'] });
   describe();
   build();
   return () => {
@@ -536,9 +566,8 @@ function enhanceAmounts(root: HTMLElement) {
     for (const name of lags) line.style.removeProperty(name);
     for (const node of ranges) node.removeAttribute('data-held');
     for (const name of ['held', 'over', 'pressed', 'instant']) delete root.dataset[name];
+    describe(false);
     box.remove();
-    if (described) low.setAttribute('aria-describedby', described);
-    else low.removeAttribute('aria-describedby');
   };
 }
 

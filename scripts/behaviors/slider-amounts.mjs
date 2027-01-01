@@ -174,6 +174,98 @@ async function checkMeet(tools) {
     await expect(page.locator(`[name="${name}"]`)).toBeFocused();
     await expect(control).not.toHaveAttribute('data-together');
   }
+  // At an end only one of them can move, and a press gives the keys that one.
+  for (const [at, key, after] of [
+    [0, 'ArrowRight', [0, 10]],
+    [100, 'ArrowLeft', [90, 100]],
+  ])
+    for (const hasAmounts of [true, false]) {
+      const given = scene({ from: at, to: at });
+      if (!hasAmounts) {
+        given.html = given.html.replace(/data-amounts="[^"]*"/, '');
+        given.jsx = given.jsx.replace('amounts={amounts}', '');
+      }
+      await openForm(tools, given, listen);
+      if (hasAmounts) await expect(page.locator('[data-part="plot"]')).toBeVisible();
+      const { x, y, width, height } = await page.locator('[data-part="control"]').boundingBox();
+      for (const beside of [-2, 2]) {
+        await page.evaluate(() => document.activeElement.blur());
+        await page.mouse.click(x + 10 + ((width - 20) * at) / 100 + beside, y + height / 2);
+        await expect(page.locator(`[name="${at ? 'from' : 'to'}"]`)).toBeFocused();
+      }
+      await page.keyboard.press(key);
+      expect(await page.evaluate(() => ranges.map((range) => range.valueAsNumber))).toEqual(after);
+    }
+}
+
+/** A greatest value that no step reaches, a page that moves the other thumb, and a lost pointer. */
+async function checkHeld(tools) {
+  const { page, expect, mode } = tools;
+  const short = scene({ from: 50, to: 70 });
+  short.html = short.html.replaceAll('max="100"', 'max="95"');
+  short.jsx = short.jsx.replace('max={100}', 'max={95}');
+  const { values } = await open(tools, short);
+  const plot = await page.locator('[data-part="plot"]').boundingBox();
+  const at = (value) =>
+    page.mouse.move(plot.x + (plot.width * value) / 95, plot.y + plot.height / 2);
+  await at(60);
+  await page.mouse.down();
+  for (const to of [70, 95]) await at(to);
+  await page.mouse.up();
+  expect(await values(), 'both keep what is between them').toEqual([70, 90]);
+  await page.locator('#a').press('Shift+ArrowRight');
+  expect(await values()).toEqual([70, 90]);
+
+  // The page keeps twenty between them, and moves the other one for it.
+  const pushed = scene();
+  pushed.jsx = `const [value, setValue] = useState([30, 60]);
+    window.setValue = setValue;
+    return <form><div style={{ inlineSize: 420, '--fui-slider-width': '100%' }}><Forma.Slider label="Price" id="a" min={0} max={100} step={10} value={value}
+      onValueChange={([low, high]) => setValue([Math.min(low, 80), Math.max(high, Math.min(low, 80) + 20)])} amounts={[${amounts}]} /></div></form>;`;
+  const { go } = await open(tools, pushed);
+  if (mode === 'HTML')
+    await page.evaluate(() => {
+      window.setValue = ([low, high]) => {
+        [ranges[0].value, ranges[1].value] = [low, high];
+        root.dispatchEvent(new Event('fui:refresh'));
+      };
+      root.addEventListener('input', () => {
+        const low = Math.min(ranges[0].valueAsNumber, 80);
+        setValue([low, Math.max(ranges[1].valueAsNumber, low + 20)]);
+      });
+    });
+  await go(30);
+  await page.mouse.down();
+  for (const to of [50, 60, 70, 80]) await go(to);
+  await expect.poll(values).toEqual([80, 100]);
+  expect(await page.evaluate(() => lags()), 'and both are seen where they are').toEqual([0, 0]);
+  await page.evaluate(() => setValue([80, 100]));
+  for (const to of [50, 30]) await go(to);
+  await page.mouse.up();
+  await page.evaluate(() => setValue([30, 60]));
+  await expect.poll(values).toEqual([30, 60]);
+  await go(60);
+  await page.mouse.down();
+  await go(70);
+  await page.evaluate(() => setValue([50, 70]));
+  await expect.poll(values).toEqual([50, 70]);
+  await go(80);
+  await expect.poll(values, 'the other one stays where the page put it').toEqual([50, 80]);
+
+  // Moved in the page, it hears nothing of the end.
+  await page.evaluate(() => {
+    const next = root.nextSibling;
+    const { parentNode } = root;
+    root.remove();
+    parentNode.insertBefore(root, next);
+  });
+  await page.mouse.up();
+  await expect(page.locator('[data-part="plot"]')).toBeVisible();
+  await go(90);
+  await expect.poll(values, 'no thumb follows an open hand').toEqual([50, 80]);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect.poll(values).toEqual([50, 90]);
 }
 
 async function checkKeys(tools) {
@@ -269,6 +361,23 @@ async function checkForm(tools) {
   await page.mouse.up();
   expect(await values()).toEqual([30, 60]);
   expect(await data()).toEqual({});
+  await page.evaluate((mode) => {
+    if (mode === 'React') return (setFace(), setAmounts([1, Infinity, 3]));
+    root.dataset.amounts = '1 Infinity 3';
+    delete root.dataset.face;
+  }, mode);
+  const bars = root.locator('[data-part="bar"]');
+  await expect(bars).toHaveCount(3);
+  await expect(bars.nth(1), 'no number is nothing').toHaveAttribute('style', /--_size: ?0[;"]/);
+  const tint = (bar) => bar.evaluate((node) => getComputedStyle(node).backgroundColor);
+  await expect(bars.nth(1)).toHaveAttribute('data-in', '');
+  expect(await tint(bars.nth(1)), 'switched off it is quiet').toBe(await tint(bars.nth(0)));
+
+  // A message of a form comes and goes, and what the amounts show stays.
+  await page.evaluate(() => document.querySelector('#a').setAttribute('aria-describedby', 'wrong'));
+  await expect(page.locator('#a')).toHaveAccessibleDescription('Most cost about 45.');
+  await page.evaluate(() => document.querySelector('#a').setAttribute('aria-describedby', 'more'));
+  await expect(page.locator('#a')).toHaveAccessibleDescription('In euros Most cost about 45.');
 
   // It leaves the page as it was.
   if (mode === 'React') return;
@@ -358,6 +467,16 @@ async function checkFields(tools) {
   await from.fill('');
   await from.press('Tab');
   await expect(from, 'an empty one gets it back').toHaveValue('85');
+  // The same number as before says nothing. What is typed later begins from where the thumb is.
+  await from.focus();
+  await from.fill('90');
+  await from.fill('85');
+  await page.locator('[name="from"]').press('ArrowRight');
+  await expect(from).toHaveValue('90');
+  await page.evaluate(() => heard.splice(0));
+  await from.fill('85');
+  await from.press('Tab');
+  expect(await page.evaluate(() => heard.at(-1))).toMatch(/^change from 85,/);
   await page.evaluate((mode) => {
     if (mode === 'React') setValue([20, 300]);
     else {
@@ -427,6 +546,7 @@ export default {
   async slider(tools) {
     await checkHand(tools);
     await checkMeet(tools);
+    await checkHeld(tools);
     await checkKeys(tools);
     await checkForm(tools);
     await checkPage(tools);

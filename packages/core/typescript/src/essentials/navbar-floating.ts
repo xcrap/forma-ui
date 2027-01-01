@@ -85,7 +85,7 @@ function enhanceFloating(nav: HTMLElement) {
         chosen = each;
       } else {
         nav.toggleAttribute('data-cut', chosen < whole);
-        each = (room - chosen) / (all.length - 1);
+        each = (room - chosen) / (all.length - 1 || 1);
       }
     }
     const isRtl = style.direction === 'rtl';
@@ -213,9 +213,18 @@ function enhanceFloating(nav: HTMLElement) {
   }
 
   // ---- From place to place.
+  /** Whether it leads to a place further down in this page. The browser goes there by itself. */
+  function isFurtherDown(link: HTMLAnchorElement) {
+    const there = doc.getElementById(link.getAttribute('href')!.split('#')[1] ?? '');
+    if (!there?.getClientRects().length) return false;
+    const from = box === doc.scrollingElement ? 0 : box!.getBoundingClientRect().top;
+    return there.getBoundingClientRect().top - from + box!.scrollTop > box!.clientHeight;
+  }
   links.addEventListener(
     'click',
     (event) => {
+      // Who presses here is done with scrolling.
+      nav.removeAttribute('data-scrolls');
       const link = current()?.closest<HTMLAnchorElement>('a[href]');
       if (!link?.contains(event.target as Node) || event.defaultPrevented) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -224,7 +233,7 @@ function enhanceFloating(nav: HTMLElement) {
         event.preventDefault();
         event.stopImmediatePropagation();
         settle(0);
-      } else if (addressOf(link.href) === addressOf(doc.URL)) {
+      } else if (addressOf(link.href) === addressOf(doc.URL) && !isFurtherDown(link)) {
         event.preventDefault();
         box!.scrollTo({ top: 0, behavior: byKey() || isStill(nav) ? 'instant' : 'smooth' });
       }
@@ -244,13 +253,16 @@ function enhanceFloating(nav: HTMLElement) {
     nav.toggleAttribute('data-instant', !byPointer());
     measure();
     if (all.every(({ attributeName }) => attributeName !== 'aria-current')) return;
+    // A page can mark its places as they come by. The hand goes on scrolling, and so does the bar.
+    if (nav.hasAttribute('data-scrolls')) return;
     // Another page stands somewhere else. Nobody has scrolled there.
     last = undefined;
     settle(0, !byPointer());
   });
   const attributeFilter = ['aria-current', 'data-labels', 'hidden'];
   chosen.observe(nav, { attributeFilter, childList: true });
-  chosen.observe(links, { attributeFilter, childList: true, subtree: true });
+  // In another language a word has another width.
+  chosen.observe(links, { attributeFilter, childList: true, characterData: true, subtree: true });
 
   // ---- A menu beside it, which grows out of its button.
   let moves: Animation[] = [];
@@ -327,14 +339,19 @@ function enhanceFloating(nav: HTMLElement) {
   let padded: HTMLElement | undefined;
   const begin = () =>
     atOnce(() => {
-      box = scrollersOf(nav)[0];
+      // In a box that is fixed to the window it is the page that goes by under it.
+      box = scrollersOf(nav)[0] ?? doc.scrollingElement!;
       nav.dataset.ready = '';
       measure();
       // What gets the focus further down comes up to above the bar.
       const page = box as HTMLElement;
-      if (page !== padded && win.getComputedStyle(page).scrollPaddingBottom !== 'auto') return;
-      padded = page;
-      page.style.scrollPaddingBottom = nav.offsetHeight - links.offsetTop + 'px';
+      const look = win.getComputedStyle(page);
+      if (page === padded || look.scrollPaddingBottom === 'auto') {
+        padded = page;
+        page.style.scrollPaddingBottom = nav.offsetHeight - links.offsetTop + 'px';
+      }
+      // The bar itself is in that room, and the page would go on with every key in it.
+      paint(nav, { room: parseFloat(look.scrollPaddingBottom) || 0 });
     });
   const sizes = new win.ResizeObserver(begin);
   for (const node of [nav, links]) sizes.observe(node);

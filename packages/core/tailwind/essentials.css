@@ -1857,6 +1857,8 @@
   [data-fui='navbar'][data-placement='bottom'][data-appearance='floating'] {
     --_high: var(--fui-navbar-height, 3.5rem);
     --_inset: 0.25rem;
+    /* Large text stops where the icons would run into each other. */
+    --_control-icon: min(1.25rem, 7.5vw);
     /* The most that one place needs. */
     --_place: 6.5rem;
     /* It does not grow with large text, because the words need the room. */
@@ -1887,9 +1889,11 @@
     }
     &[data-size='sm'] {
       --_high: var(--fui-navbar-height, 3.25rem);
+      --_control-icon: min(1.125rem, 7.5vw);
     }
     &[data-size='lg'] {
       --_high: var(--fui-navbar-height, 4rem);
+      --_control-icon: min(1.5rem, 7.5vw);
     }
     /* The page goes out under it. */
     &::before {
@@ -1965,8 +1969,8 @@
       min-inline-size: 2.75rem;
       font-size: var(--fui-navbar-font-size, var(--fui-type-sm));
       line-height: 1.25rem;
-      /* The others make room first. */
-      flex-shrink: 1000;
+      /* The others make room first, and to the last hair, or the word ends in dots. */
+      flex-shrink: 100000;
       /* Five of them go as narrow as it takes. */
       &:nth-last-child(n + 5),
       &:nth-last-child(n + 5) ~ a {
@@ -2012,6 +2016,13 @@
   }
   /* With its script. It is as small as 0.86 at the end, which that script knows too. */
   [data-fui='navbar'][data-placement='bottom'][data-appearance='floating'][data-ready] {
+    /* The links go to the middle as wide as they are, and the page would scroll sideways. */
+    overflow-x: clip;
+    /* Over the room that the page keeps for the bar, so a key in it does not scroll the page. */
+    > [data-part] > :is(a, button),
+    > [data-part='actions'] > [data-fui='dropdown'] > button {
+      scroll-margin-block: var(--_room, 0px) calc(-1 * var(--_room, 0px));
+    }
     &::after,
     > [data-part='links'],
     > [data-part='actions'] > :not([data-fui='dropdown']),
@@ -3081,6 +3092,10 @@
     &[data-over='thumb']:not([data-held]) > [data-part='amounts'] {
       cursor: ew-resize;
     }
+    &:not(:has([type='range']:enabled)) > [data-part='amounts'] {
+      --_lit: var(--_idle);
+      @apply cursor-not-allowed;
+    }
     /* A hand knows which one it holds. */
     &[data-pressed] input:focus-visible {
       &::-webkit-slider-thumb {
@@ -3125,10 +3140,6 @@
       &::-moz-range-thumb {
         @apply pointer-events-none;
       }
-    }
-    &:has(+ :is(:disabled, [data-part='control']:not(:has(> :enabled)))) {
-      --_lit: var(--_idle);
-      @apply cursor-not-allowed;
     }
     /* As wide as the way of the thumbs. What is above is free to grow, and each foot is cut off. */
     > [data-part='plot'] {

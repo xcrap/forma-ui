@@ -170,7 +170,10 @@ export function enhanceSlider(root: HTMLElement) {
         Number(low.min || 0) +
         Math.max(0, Math.min(1, (along(at) - grip) / room)) *
           (Number(low.max || 100) - Number(low.min || 0));
-      let range = nearest(valueAt(event))!;
+      // Until then it is the one in front, which has the more room. At an end only that can move.
+      let range = nearest(
+        waits ? Number(low.style.zIndex ? low.min || 0 : low.max || 100) : valueAt(event),
+      )!;
       if (!range) return;
       const hold = () => {
         range.toggleAttribute('data-held', true);

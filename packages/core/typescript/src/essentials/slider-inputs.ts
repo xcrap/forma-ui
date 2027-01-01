@@ -48,6 +48,12 @@ export function enhanceSliderInputs(root: HTMLElement) {
       range.dispatchEvent(new Event('change', { bubbles: true }));
     before.delete(range);
   }
+  // A field that gets its old number back says nothing, and the next one begins from here.
+  root.addEventListener(
+    'change',
+    ({ target }) => before.delete(target as HTMLInputElement),
+    scope.options,
+  );
   for (const type of ['input', 'change']) place.addEventListener(type, take, scope.options);
   root.addEventListener('input', show, scope.options);
   const observer = new MutationObserver(show);

@@ -23,9 +23,10 @@ const scene = ({
   dir = 'ltr',
   labels = 'current',
   words = places.map(([, , word]) => word),
+  around = ['', ''],
 } = {}) => ({
   html: `<form dir="${dir}"><p id="top">Top</p>${'<p style="block-size: 60px">A line</p>'.repeat(40)}
-    <nav data-fui="navbar" data-placement="bottom" data-appearance="floating" data-labels="${labels}" aria-label="Planner">
+    ${around[0]}<nav data-fui="navbar" data-placement="bottom" data-appearance="floating" data-labels="${labels}" aria-label="Planner">
       <div data-part="links">${places
         .map(
           ([href, icon], at) =>
@@ -41,12 +42,13 @@ const scene = ({
           )
           .join('')}</div>
       </div></div>
-    </nav></form>`,
+    </nav>${around[1]}</form>`,
   jsx: `const [at, setAt] = useState(0);
     const [labels, setLabels] = useState('${labels}');
     const [hasActions, setActions] = useState(true);
     const [isGone, setGone] = useState(false);
-    Object.assign(window, { setAt, setLabels, setActions, setGone });
+    const [words, setWords] = useState(${JSON.stringify(words)});
+    Object.assign(window, { setAt, setLabels, setActions, setGone, setWords });
     return <form dir="${dir}"><p id="top">Top</p>
       {Array.from({ length: 40 }, (_, line) => <p key={line} style={{ blockSize: 60 }}>A line</p>)}
       {!isGone && <Forma.Navbar label="Planner" placement="bottom" appearance="floating" labels={labels}
@@ -54,13 +56,13 @@ const scene = ({
           triggerProps={{ iconOnly: true, 'aria-label': 'New' }}
           items={${JSON.stringify(rows.map(([value, label]) => ({ value, label })))}}
           onSelect={(value) => heard.push(value)} />}>
-        {${JSON.stringify(places.map(([href, icon], at) => [href, icon, words[at]]))}.map(([href, icon, word], index) =>
+        {${JSON.stringify(places.map(([href, icon]) => [href, icon]))}.map(([href, icon], index) =>
           <a key={href} href={href} aria-current={index === at ? 'page' : undefined}
             onClick={(event) => {
               if (event.defaultPrevented) return;
               event.preventDefault();
               window.go(index);
-            }}><Forma.Icon name={icon} /><span data-part="label">{word}</span></a>)}
+            }}><Forma.Icon name={icon} /><span data-part="label">{words[index]}</span></a>)}
       </Forma.Navbar>}</form>;`,
 });
 
@@ -193,8 +195,28 @@ async function checkScroll(tools) {
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await expect(nav.getByRole('link', { name: 'Notes' })).toBeFocused();
+  // The button behind the bar stands at the end of the page, where there is no way to go.
+  await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }));
   await page.evaluate(() => swipe(200));
   expect(await shut(), 'with the focus in it').toBe(0);
+  // It is always in view, so a key in it does not scroll the page.
+  const before = await page.evaluate(() => scrollY);
+  for (const key of ['Shift+Tab', 'Shift+Tab', 'Tab']) await page.keyboard.press(key);
+  await expect(nav.getByRole('link', { name: 'Money' })).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+
+  // A page that marks its places as they come by does not open it under the hand.
+  await page.evaluate(() => document.activeElement.blur());
+  await page.evaluate(() => swipe(200));
+  await expect.poll(shut, 'without the focus it is small').toBe(1);
+  const marked = await page.evaluate(async () => {
+    const links = nav.querySelectorAll('a');
+    const seen = await swipe(60);
+    links[0].removeAttribute('aria-current');
+    links[1].setAttribute('aria-current', 'page');
+    return [...seen, ...(await swipe(60))];
+  });
+  expect(Math.min(...marked)).toBe(1);
 }
 
 async function checkPlaces(tools) {
@@ -238,8 +260,60 @@ async function checkPlaces(tools) {
     expect(found, labels).toEqual(words.map(() => [true, true]));
     for (const name of words) await expect(nav.getByRole('link', { name })).toHaveCount(1);
   }
-  if (mode !== 'React') return;
+  // In another language the chosen word has the room that it needs.
+  await open(tools);
+  await page.evaluate((mode) => {
+    const next = ['Heute Abend', 'Woche', 'Geld', 'Notizen'];
+    if (mode === 'React') setWords(next);
+    else
+      for (const [at, link] of Array.from(links.children).entries())
+        link.lastElementChild.firstChild.nodeValue = next[at];
+  }, mode);
+  const label = page.locator('[data-fui="navbar"] [aria-current] [data-part="label"]');
+  await expect(label).toHaveText('Heute Abend');
+  await expect
+    .poll(() => label.evaluate((node) => node.scrollWidth - node.clientWidth))
+    .toBeLessThan(2);
+  // Alone and small it stands in the middle, and the page is no wider for it.
+  await page.evaluate((mode) => {
+    if (mode === 'React') setActions(false);
+    else nav.querySelector('[data-part="actions"]').remove();
+  }, mode);
+  await expect(page.locator('[data-fui="navbar"] button')).toHaveCount(0);
+  await page.evaluate(() => swipe(200));
+  await expect.poll(() => page.evaluate(() => shut()), 'small and alone').toBe(1);
+  expect(
+    await page.evaluate(() => {
+      const { scrollWidth, clientWidth } = document.documentElement;
+      return scrollWidth - clientWidth;
+    }),
+  ).toBe(0);
+
+  if (mode !== 'React') {
+    // In a box that is fixed to the window it follows the page behind that.
+    const around = ['<div style="position: fixed; inset: auto 0 0">', '</div>'];
+    const { shut } = await open(tools, { around });
+    await page.evaluate(() => swipe(200));
+    await expect.poll(shut, 'small in a fixed box').toBe(1);
+    // A place further down in the page is not its top.
+    await page.evaluate(() => {
+      document.querySelectorAll('p')[30].id = 'below';
+      nav.querySelector('a').setAttribute('href', '#below');
+    });
+    await page.locator('[data-fui="navbar"] [aria-current]').evaluate((link) => link.click());
+    await expect.poll(shut, 'the first press brings the bar back').toBe(0);
+    const isLeft = await page.evaluate(() => {
+      const link = nav.querySelector('a');
+      let isLeft = false;
+      link.addEventListener('click', (event) => (isLeft = !event.defaultPrevented), { once: true });
+      link.click();
+      return isLeft;
+    });
+    expect(isLeft, 'the browser goes there').toBe(true);
+    return;
+  }
   // The words and the main action are up to the page at any time.
+  await open(tools);
   await page.setViewportSize({ width: 390, height: 700 });
   const wide = () => page.evaluate(() => links.offsetWidth);
   const before = await wide();
@@ -330,15 +404,21 @@ async function checkQuiet(tools) {
      const link = (name, at) => h('a', { key: name, href: '#' + name, 'aria-current': at ? undefined : 'page' },
        h(Icon, { name: 'house' }), h('span', { 'data-part': 'label' }, name));
      const view = () => h(StrictMode, null, h(Navbar, { label: 'Main', placement: 'bottom',
-       appearance: 'floating', labels: 'current' }, ['Today', 'Week', 'Money'].map(link)));
+       appearance: 'floating', labels: 'current' }, ['Today', 'Week', 'Money', 'Notes', 'Files'].map(link)));
      document.body.innerHTML = '<div id="server">' + renderToString(view()) + '</div>';
      const box = () => document.querySelector('#server [data-part="links"] > a').getBoundingClientRect();
      window.first = box().toJSON();
+     const word = document.querySelector('#server [aria-current] [data-part="label"]');
+     const range = new Range();
+     range.selectNodeContents(word);
+     window.cut = range.getBoundingClientRect().width - word.getBoundingClientRect().width;
      window.box = box;
      hydrateRoot(document.querySelector('#server'), view());`,
   );
   await expect(page.locator('#server nav')).toHaveAttribute('data-ready', '');
   const [first, now] = await page.evaluate(() => [window.first, window.box().toJSON()]);
+  // A hair too little room would end it in dots.
+  expect(await page.evaluate(() => cut), 'the word is whole at once').toBeLessThanOrEqual(0.01);
   for (const side of ['left', 'width', 'top', 'height'])
     expect(Math.abs(first[side] - now[side]), side + ' without the script').toBeLessThan(2);
   expect(problems).toEqual([]);
