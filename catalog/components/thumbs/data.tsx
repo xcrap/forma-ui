@@ -149,6 +149,7 @@ export const data = {
     <WeekPlanner
       label="Week"
       title={null}
+      parts={{ header: { hidden: true } }}
       readOnly
       size="sm"
       columns={['Mon', 'Tue', 'Wed'].map((id) => ({ id, title: id }))}

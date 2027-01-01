@@ -3190,6 +3190,9 @@
       @apply flex flex-wrap items-center gap-fui-2;
       min-block-size: 2.25rem;
       margin-block-end: var(--fui-space-5);
+      &[hidden] {
+        @apply hidden;
+      }
     }
     > [data-part='header'] > :is([data-part='title'], [data-part='heading']) {
       font-size: var(--fui-type-lg);
