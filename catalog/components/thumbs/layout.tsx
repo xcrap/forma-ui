@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import {
   Accordion,
   Badge,
@@ -64,7 +64,16 @@ export const layout = {
     </Card>
   ),
   'card-stack': (
-    <CardStack label="Wallet">
+    <CardStack
+      label="Wallet"
+      style={
+        {
+          '--fui-card-stack-width': '13.75rem',
+          '--fui-card-stack-height': '6.25rem',
+          '--fui-card-stack-peek': '2.125rem',
+        } as CSSProperties
+      }
+    >
       <CardStackItem
         value="transit"
         title="Ponte Transit"
@@ -90,10 +99,6 @@ export const layout = {
         image={sunset}
         ink="dark"
         figure="LIS to KEF"
-        facts={[
-          { label: 'Gate', value: '14' },
-          { label: 'Seat', value: '4A' },
-        ]}
         parts={{
           image: {
             style: { objectPosition: '50% 20%', scale: 1.5, transformOrigin: '60% 30%' },
