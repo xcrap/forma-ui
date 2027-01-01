@@ -8,6 +8,7 @@ import {
   daysAround,
   lanesOf,
   minutesOf,
+  opensWeek,
   seen,
   weekOf,
   weekText,
@@ -56,18 +57,20 @@ const markup = ({ more = '', box = 'button', days = week } = {}) => `
       .join('')}</div>
     <ul role="list" data-part="kinds" aria-label="Kind">${kinds.map((name, at) => `<li data-kind="${at + 1}">${name}</li>`).join('')}</ul>
   </section>`;
-const events = Object.entries(week).flatMap(([day, list]) =>
-  list.map(([id, start, end, kind, name, locked]) => ({
-    id,
-    day,
-    start,
-    end,
-    kind,
-    name,
-    locked: Boolean(locked),
-    own: id + '!',
-  })),
-);
+const eventsOf = (days) =>
+  Object.entries(days).flatMap(([day, list]) =>
+    list.map(([id, start, end, kind, name, locked]) => ({
+      id,
+      day,
+      start,
+      end,
+      kind,
+      name,
+      locked: Boolean(locked),
+      own: id + '!',
+    })),
+  );
+const events = eventsOf(week);
 
 const listen = () => {
   window.app = { log: [], refuse: false };
@@ -86,12 +89,12 @@ const listen = () => {
 
 async function open(
   { page, mode, origin, expect },
-  { motion = 'reduce', width = '52rem', dir = 'ltr', props = '', ...rest } = {},
+  { motion = 'reduce', width = '52rem', dir = 'ltr', size = '100%', props = '', ...rest } = {},
 ) {
   await page.emulateMedia({ reducedMotion: motion });
   await openDocument(
     page,
-    `<!doctype html><html lang="en" dir="${dir}" data-fui="page"><title>Scene</title>
+    `<!doctype html><html lang="en" dir="${dir}" data-fui="page" style="font-size: ${size}"><title>Scene</title>
       <meta name="viewport" content="width=device-width" /><link rel="icon" href="data:," />
       <link rel="stylesheet" href="/forma/styles/index.css" />
       <main style="box-sizing: border-box; inline-size: min(100%, ${width}); padding: 1rem">${mode === 'HTML' ? markup(rest) : ''}</main>
@@ -108,7 +111,7 @@ async function open(
          import { createRoot } from 'react-dom/client';
          import { ToastRegion, WeekPlanner } from 'formafui/react';
          function Scene() {
-           const [events, setEvents] = useState(${JSON.stringify(events)});
+           const [events, setEvents] = useState(${JSON.stringify(rest.days ? eventsOf(rest.days) : events)});
            useEffect(() => void (app.set = setEvents, app.events = events));
            return <WeekPlanner id="week" label="Week" day="2027-03-10" now="2027-03-10T11:20"
              weekStartsOn="monday" kinds={${JSON.stringify(kinds)}} events={events}
@@ -186,8 +189,22 @@ function checkTimes() {
     '2027-03-25',
     '2027-03-26',
   ]);
+  // Five days without a day of rest, which is also the day that opens the week in America.
+  const weeks = { 'en-US': ['08', 1], 'en-IN': ['08', 1], 'ar-EG': ['07', 0], de: ['08', 1] };
+  for (const [locale, [first, weekday]] of Object.entries(weeks)) {
+    const days = daysAround('2027-03-10', 5, weekOf(locale));
+    assert.equal(days.length, 5, locale);
+    assert.equal(days[0], '2027-03-' + first);
+    assert.deepEqual(
+      days.filter((day) => opensWeek(day, 5, weekOf(locale))),
+      [days[0]],
+    );
+    assert.equal(opensWeek(days[0], 7, { firstDay: weekday, weekend: [6, 0] }), true);
+  }
   for (const time of ['00:00', '09:05', '23:59', '24:00'])
     assert.equal(clockOf(minutesOf(time)), time);
+  // One that goes past midnight keeps its length on the clock.
+  assert.equal(clockOf(minutesOf('10:00') + minutesOf('02:00') - minutesOf('22:00')), '14:00');
   const write = (...about) => {
     const text = weekText(...about);
     return [text.time(540), text.time(1110), text.span({ start: 540, end: 630 }).join(' ')].map(
@@ -197,6 +214,16 @@ function checkTimes() {
   assert.deepEqual(write('en-US'), ['9 AM', '6:30 PM', '9 – 10:30 AM']);
   assert.deepEqual(write('en-US', 24), ['9:00', '18:30', '9:00 – 10:30']);
   assert.deepEqual(write('de'), ['9:00', '18:30', '9:00 – 10:30']);
+  const span = (start, end, ...about) =>
+    weekText(...about)
+      .span({ start: minutesOf(start), end: minutesOf(end) })
+      .join(' ')
+      .replaceAll('\u00a0', ' ');
+  // Midnight is not the evening, and some languages say the half of the day first.
+  assert.equal(span('23:00', '24:00', 'en-US'), '11 PM – 12 AM');
+  assert.equal(span('13:00', '24:00', 'en-US'), '1 PM – 12 AM');
+  assert.equal(span('13:00', '14:30', 'en-US'), '1 – 2:30 PM');
+  assert.equal(span('09:00', '10:30', 'ko'), '오전 9 – 10:30');
   assert.equal(weekOf('en-US').firstDay, 0);
   assert.equal(weekOf('pt-PT').firstDay === 0 || weekOf('pt-PT').firstDay === 1, true);
 }
@@ -399,6 +426,7 @@ async function checkMouse(tools) {
   await expect(field).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(root.locator('li[data-event]')).toHaveCount(count);
+  await expect(root.locator('[data-part="add"]')).toBeFocused();
 }
 
 /** The menu does what a hand does, and what the page says is what its fields show. */
@@ -496,6 +524,201 @@ async function checkDays(tools) {
       'true',
     );
   }
+}
+
+/** Another day alone leaves the time as it is, also one that the hours on show cut off. */
+async function checkSameTime(tools) {
+  const { page, expect } = tools;
+  const days = {
+    ...Object.fromEntries(Object.keys(week).map((day) => [day, []])),
+    '2027-03-08': [
+      ['early', '07:00', '09:00', 1, 'Early'],
+      ['odd', '09:20', '10:05', 1, 'Odd times'],
+      ['long', '15:00', '20:00', 2, 'Long'],
+    ],
+    '2027-03-09': [['last', '17:45', '18:00', 2, 'Last quarter']],
+  };
+  const times = {
+    early: '07:00 09:00',
+    odd: '09:20 10:05',
+    long: '15:00 20:00',
+    last: '17:45 18:00',
+  };
+  const { box, button, heard } = await open(tools, { days });
+  const day = (await box('last')).x - (await box('early')).x;
+  for (const [id, time] of Object.entries(times)) {
+    const { x, y } = await box(id);
+    await page.mouse.move(x + 20, y + 9);
+    await page.mouse.down();
+    await page.mouse.move(x + 20 + day * 2, y + 10, { steps: 4 });
+    await page.mouse.up();
+    await heard(...both(`move ${id} 2027-03-${id === 'last' ? 11 : 10} ${time}`));
+    await button(id).focus();
+    await page.keyboard.press('ArrowLeft');
+    await heard(...both(`move ${id} 2027-03-${id === 'last' ? 10 : '09'} ${time}`));
+  }
+  // An edge that is out of sight is pulled from where the event is seen to end.
+  const { x, y, height } = await box('long');
+  await page.mouse.move(x + 20, y + height - 3);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y + height - 3 - 48, { steps: 4 });
+  await page.mouse.up();
+  await heard(...both('resize long 2027-03-09 15:00 17:00'));
+}
+
+/** Five days, many rooms, and the weeks before these while an event is in the hand. */
+async function checkWeeks(tools) {
+  const { page, expect, mode } = tools;
+  const inView = (root) =>
+    root.locator('[data-part="columns"]').evaluate((frame) => {
+      const { left, right } = frame.getBoundingClientRect();
+      return Array.from(frame.children)
+        .filter((one) => {
+          const box = one.getBoundingClientRect();
+          return box.left > left - 5 && box.right < right + 5;
+        })
+        .map(({ dataset }) => dataset.column ?? dataset.date.slice(5));
+    });
+  const press = (root, part) =>
+    root.locator(`[data-part="${part}"]`).evaluate((button) => button.click());
+  const sees = async (root, ...days) =>
+    expect.poll(() => inView(root), { timeout: patience }).toEqual(days);
+  const side = async ({ root, box }, way) => {
+    const { x, y } = await box('call');
+    const frame = await root.locator('[data-part="columns"]').boundingBox();
+    await page.mouse.move(x + 20, y + 10);
+    await page.mouse.down();
+    await page.mouse.move(way < 0 ? frame.x + 5 : frame.x + frame.width - 5, y + 10, { steps: 4 });
+  };
+  const more = 'data-endless data-day="2027-03-10"';
+  // One week after another, and what is seen is what the title says.
+  const wide = await open(tools, { more });
+  const title = wide.root.locator('[data-part="title"]');
+  await side(wide, -1);
+  await expect(title).toHaveText('February 22 – 28', { timeout: patience });
+  await sees(wide.root, '02-22', '02-23', '02-24', '02-25', '02-26', '02-27', '02-28');
+  await page.mouse.up();
+  await expect(wide.event('call')).toHaveAttribute('data-start', '10:00');
+  await sees(wide.root, '02-22', '02-23', '02-24', '02-25', '02-26', '02-27', '02-28');
+  expect(await wide.event('call').evaluate((li) => li.closest('section').dataset.date)).toBe(
+    '2027-02-22',
+  );
+  if (mode === 'HTML') return;
+  const rtl = await open(tools, { dir: 'rtl', motion: 'no-preference' });
+  await press(rtl.root, 'next');
+  await sees(rtl.root, '03-15', '03-16', '03-17', '03-18', '03-19', '03-20', '03-21');
+  await expect(rtl.root.locator('[data-part="title"]')).toHaveText('March 15 – 21');
+  const five = await open(tools, { props: 'days={5} weekStartsOn="sunday"' });
+  await sees(five.root, '03-08', '03-09', '03-10', '03-11', '03-12');
+  await press(five.root, 'next');
+  await sees(five.root, '03-15', '03-16', '03-17', '03-18', '03-19');
+  await press(five.root, 'next');
+  await press(five.root, 'previous');
+  await sees(five.root, '03-15', '03-16', '03-17', '03-18', '03-19');
+  const rooms = `columns={Array.from({ length: 20 }, (_, at) => ({ id: 'r' + at, title: 'Room ' + at }))}`;
+  for (const day of ['day={undefined}', 'day="2027-03-08"']) {
+    const many = await open(tools, { props: rooms + ' ' + day });
+    await press(many.root, 'next');
+    await sees(many.root, 'r7', 'r8', 'r9', 'r10', 'r11', 'r12', 'r13');
+  }
+}
+
+/** The page goes on while somebody is busy, and its changes are not lost. */
+async function checkMeanwhile(tools) {
+  const { page, expect, mode } = tools;
+  const { root, event, box, button, heard } = await open(tools);
+  const give = (id, next) =>
+    page.evaluate(
+      ([mode, id, next]) => {
+        if (mode === 'React')
+          return app.set((all) => all.map((one) => (one.id === id ? { ...one, ...next } : one)));
+        const li = document.querySelector(`li[data-event="${id}"]`);
+        const { name, ...times } = next;
+        Object.assign(li.dataset, times);
+        if (name) li.querySelector('button').firstChild.data = name;
+      },
+      [mode, id, next],
+    );
+  // Another time for the one whose edge is in the hand.
+  const call = await box('call');
+  await page.mouse.move(call.x + 30, call.y + call.height - 3);
+  await page.mouse.down();
+  await page.mouse.move(call.x + 30, call.y + call.height + 30, { steps: 3 });
+  await expect(root).toHaveAttribute('data-busy', 'size');
+  await give('call', { start: '12:00', end: '13:00' });
+  await expect(event('call')).toHaveAttribute('data-start', '12:00');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(event('call')).toHaveAttribute('data-end', '13:00');
+  await heard();
+  // The other button does not open a menu on the way.
+  const now = await box('call');
+  await page.mouse.move(now.x + 30, now.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(now.x + 30, now.y + 34, { steps: 3 });
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.up({ button: 'right' });
+  await page.mouse.up();
+  await heard(...both('move call 2027-03-09 12:30 13:30'));
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeHidden();
+
+  // Another name for the one that is being named, and Escape goes back to that.
+  const field = root.getByRole('textbox', { name: 'Name' });
+  await button('call').press('Enter');
+  await field.fill('Mine');
+  await give('call', { name: 'Theirs' });
+  await page.keyboard.press('Escape');
+  await expect(button('call')).toHaveAccessibleName(/^Theirs /);
+  await button('call').press('Enter');
+  await give('call', { name: 'Theirs again' });
+  await page.keyboard.press('Enter');
+  await expect(field).toHaveCount(0);
+  await expect(button('call')).toHaveAccessibleName(/^Theirs again /);
+  await heard('event-open call 2027-03-09 12:30 13:30', 'event-open call 2027-03-09 12:30 13:30');
+
+  // Undo takes back what was done, and not what the page has changed since.
+  await page.keyboard.press('ControlOrMeta+z');
+  await heard(...both('move call 2027-03-09 12:00 13:00'));
+  await expect(button('call')).toHaveAccessibleName(/^Theirs again /);
+  await give('odd', { kind: mode === 'React' ? undefined : '' });
+  if (mode === 'HTML') await event('odd').evaluate((li) => delete li.dataset.kind);
+  await expect(button('odd')).toHaveAccessibleName('Odd times 9:20 – 10:05 AM');
+  await button('odd').press('Enter');
+  await page.getByRole('radio', { name: 'Private' }).evaluate((radio) => radio.click());
+  await expect(event('odd')).toHaveAttribute('data-kind', '3');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(event('odd')).not.toHaveAttribute('data-kind');
+  await button('odd').press('ArrowDown');
+  await page.evaluate((mode) => {
+    if (mode === 'React') app.set((all) => all.filter(({ id }) => id !== 'odd'));
+    else document.querySelector('li[data-event="odd"]').remove();
+  }, mode);
+  await expect(event('odd')).toHaveCount(0);
+  await button('call').focus();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(event('odd')).toHaveCount(0);
+
+  if (mode === 'HTML') {
+    // A page can lock one, and give it back.
+    await event('call').evaluate((li) => (li.dataset.locked = ''));
+    await expect(event('call').locator('[data-part="edge"]')).toHaveCount(0);
+    await expect(button('call')).toHaveAccessibleDescription('');
+    await event('call').evaluate((li) => delete li.dataset.locked);
+    await expect(event('call').locator('[data-part="edge"]')).toHaveCount(1);
+    return;
+  }
+  // What the app takes away after a no was not deleted by anybody here.
+  await page.evaluate(() => (app.refuse = true));
+  await button('call').press('Delete');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    app.log = [];
+    app.set((all) => all.filter(({ id }) => id !== 'call'));
+  });
+  await expect(event('call')).toHaveCount(0);
+  await heard();
+  await expect(page.getByText('deleted')).toHaveCount(0);
 }
 
 /** From right to left the next day is on the left. */
@@ -597,6 +820,23 @@ async function checkTouch({ page: tab, mode, origin, expect }) {
     await root.getByRole('button', { name: 'Day and time' }).tap();
     await expect(page.getByRole('dialog', { name: 'Odd times, Day and time' })).toBeVisible();
     await expect(event('odd')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+
+    // The edge of a short one that has the focus takes some of its room, and a tap there opens it too.
+    const short = await box('odd');
+    await button('odd').focus();
+    await send('touchStart', [short.x + 20, short.y + short.height - 4]);
+    await send('touchEnd');
+    await expect(root.getByRole('textbox', { name: 'Name' })).toBeFocused();
+    // At twice the text size all of it is still in reach.
+    const large = await open({ page, mode, origin, expect }, { size: '200%' });
+    await large.button('ines').tap();
+    const beyond = () =>
+      large.root.locator('[data-part="bar"] > *').evaluateAll((all) => {
+        const boxes = all.map((one) => one.getBoundingClientRect());
+        return boxes.length && boxes.filter(({ left, right }) => left < 0 || right > innerWidth);
+      });
+    await expect.poll(beyond, { timeout: patience }).toEqual([]);
   } finally {
     await context.close();
   }
@@ -726,6 +966,9 @@ export default {
       checkMouse,
       checkMenu,
       checkDays,
+      checkSameTime,
+      checkWeeks,
+      checkMeanwhile,
       checkRtl,
       checkMotion,
       checkTouch,

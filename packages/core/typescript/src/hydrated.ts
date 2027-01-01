@@ -12,8 +12,10 @@ export { dialText } from './insights/dial-text.js';
 export {
   dayAfter,
   daysAround,
+  isDayShown,
   lanesOf,
   minutesOf,
+  opensWeek,
   seen,
   weekdayOf,
   weekLike,

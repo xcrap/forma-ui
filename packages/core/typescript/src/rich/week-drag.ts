@@ -3,7 +3,7 @@ import { made } from '../enhance.js';
 import { curveOf, play, timeOf } from '../motion.js';
 import { part } from '../part.js';
 import { scrollStep } from './edge-scroll.js';
-import { clockOf, type Span } from './week-layout.js';
+import { clockOf, seen, type Span } from './week-layout.js';
 import type { Planner } from './week-planner.js';
 
 interface Target {
@@ -18,6 +18,7 @@ interface Press extends Target {
   life: AbortController;
   byTouch?: boolean;
   isOn?: boolean;
+  isMoved?: boolean;
   timer?: number;
 }
 /** An event that has been picked up, and the slot that waits for it. */
@@ -28,7 +29,9 @@ interface Move {
   column: HTMLElement;
   grip: { x: number; y: number };
   wide: number;
-  long: number;
+  /** When it was, and how far it is drawn from there, because of the hours on show. */
+  before: Span;
+  shift: number;
   start: number;
 }
 /** An edge that is pulled. A new event has no `before`. */
@@ -39,6 +42,8 @@ interface Pull {
   anchor: number;
   shift: number;
   before?: Span;
+  /** The times that it was given last. Others are from the page. */
+  given?: Span;
 }
 
 /** A finger that rests this long means the event and not the page. */
@@ -79,6 +84,7 @@ export function bindWeekDrag(planner: Planner) {
     return from + ((y - top) / height) * (to - from);
   };
   const snap = (minutes: number) => Math.round(minutes / step) * step;
+  const isNear = (one: number, other: number) => Math.abs(one - other) < step / 2;
   // An edge is slow on a step and quick between two, so the hand feels the quarters.
   const magnet = (minutes: number) =>
     minutes - ((step * PULL) / (2 * Math.PI)) * Math.sin((2 * Math.PI * minutes) / step);
@@ -104,7 +110,8 @@ export function bindWeekDrag(planner: Planner) {
     for (const move of li.getAnimations({ subtree: true }))
       if (!('transitionProperty' in move)) move.cancel();
     const home = planner.columnOf(li);
-    const { start, end } = planner.spanOf(li);
+    const before = planner.spanOf(li);
+    const { start, end } = before;
     const slot = made(part(doc, 'li', 'slot'));
     slot.setAttribute('aria-hidden', 'true');
     const { kind } = li.dataset;
@@ -117,7 +124,8 @@ export function bindWeekDrag(planner: Planner) {
     const wide = listOf(home).offsetWidth;
     const share = clamp((x - was.left) / was.width, 0, 1);
     const grip = { x: share * wide, y: y - was.top };
-    drag = { li, slot, home, column: home, grip, wide, long: end - start, start };
+    const shift = start - seen(before, hours).start;
+    drag = { li, slot, home, column: home, grip, wide, before, shift, start };
     li.dataset.held = '';
     li.popover = 'manual';
     li.showPopover();
@@ -152,10 +160,13 @@ export function bindWeekDrag(planner: Planner) {
   }
   function follow() {
     dirty = false;
-    const { li, grip, wide, long, slot, column: old } = drag!;
+    const { li, grip, wide, before, shift, slot, column: old } = drag!;
     const { x, y } = press!;
     const column = columnAt(x - grip.x + wide / 2);
-    const start = clamp(snap(timeAt(y - grip.y)), from, Math.max(from, to - long));
+    const at = timeAt(y - grip.y) + shift;
+    const long = before.end - before.start;
+    // Another day alone leaves its time as it is, also between two steps.
+    const start = isNear(at, before.start) ? before.start : planner.clampStart(snap(at), before);
     li.style.translate = `${x - grip.x}px ${y - grip.y}px`;
     if (column === old && start === drag!.start) return;
     Object.assign(drag!, { column, start });
@@ -193,14 +204,22 @@ export function bindWeekDrag(planner: Planner) {
   }
   function drop(isCancelled?: boolean) {
     if (!isCancelled) follow();
-    const { li, column, start, long } = drag!;
+    const { li, column, start, before } = drag!;
+    const end = start + before.end - before.start;
     note(li, win.getComputedStyle(li).boxShadow);
     putBack();
     focus(li);
-    if (isCancelled || !planner.moveTo(li, column, { start, end: start + long })) planner.refresh();
+    if (isCancelled || !planner.moveTo(li, column, { start, end })) planner.refresh();
   }
 
   /* ---- Make longer, and make */
+  /** What the page gives the one in the hand meanwhile is what it has before the hand lets go. */
+  function heed() {
+    const { li, before, given = before } = pull!;
+    const now = planner.spanOf(li);
+    if (!before || (now.start === given!.start && now.end === given!.end)) return;
+    Object.assign(pull!, { before: now, given: now, anchor: now.start });
+  }
   function grab(li: HTMLLIElement, rest: Omit<Pull, 'li'>) {
     pull = { li, ...rest };
     li.dataset.sizing = '';
@@ -209,6 +228,7 @@ export function bindWeekDrag(planner: Planner) {
   }
   function stretch() {
     dirty = false;
+    heed();
     const { li, column, anchor, shift, before } = pull!;
     const raw = clamp(timeAt(press!.y) - shift, from, to);
     // A new one grows up as well as down from where it began.
@@ -219,7 +239,12 @@ export function bindWeekDrag(planner: Planner) {
     planner.paint(li, '--_start', isUp ? free : fixed);
     planner.paint(li, '--_end', isUp ? fixed : free);
     const start = isUp ? snap(edge) : fixed;
-    const end = isUp ? fixed : clamp(snap(edge), anchor + Math.min(step, to - anchor), to);
+    const end = isUp
+      ? fixed
+      : before && isNear(edge, Math.min(before.end, to))
+        ? before.end
+        : clamp(snap(edge), anchor + Math.min(step, to - anchor), to);
+    pull!.given = { start, end };
     const now = planner.spanOf(li);
     if (now.start !== start || now.end !== end) {
       Object.assign(li.dataset, { start: clockOf(start), end: clockOf(end) });
@@ -229,24 +254,30 @@ export function bindWeekDrag(planner: Planner) {
     planner.near(start, end);
   }
   function letGo(isCancelled?: boolean) {
-    if (!isCancelled) stretch();
+    if (isCancelled) heed();
+    else stretch();
     const { li, column, before } = pull!;
     const now = planner.spanOf(li);
     note(li);
-    pull = undefined;
-    delete li.dataset.sizing;
-    li.style.removeProperty('--_start');
-    li.style.removeProperty('--_end');
+    release();
     if (!before) {
       if (isCancelled) li.remove();
       planner.refresh();
       if (!isCancelled) planner.open(li);
       return;
     }
-    // What is there is what the page says, until it agrees.
-    Object.assign(li.dataset, { start: clockOf(before.start), end: clockOf(before.end) });
     focus(li);
     if (isCancelled || !planner.moveTo(li, column, now)) planner.refresh();
+  }
+  /** What is there is what the page says, until it agrees. */
+  function release() {
+    const { li, before } = pull!;
+    pull = undefined;
+    delete li.dataset.sizing;
+    li.style.removeProperty('--_start');
+    li.style.removeProperty('--_end');
+    if (before)
+      Object.assign(li.dataset, { start: clockOf(before.start), end: clockOf(before.end) });
   }
 
   /* ---- The hand */
@@ -272,8 +303,8 @@ export function bindWeekDrag(planner: Planner) {
     if (li && !isEdge) return lift(li);
     if (li) {
       const span = planner.spanOf(li);
-      // The edge keeps its distance to the hand.
-      const shift = timeAt(y) - span.end;
+      // The edge keeps its distance to the hand, from where it is seen.
+      const shift = timeAt(y) - Math.min(span.end, to);
       return grab(li, { column, anchor: span.start, shift, before: span });
     }
     const long = byTouch ? 60 : step;
@@ -327,7 +358,7 @@ export function bindWeekDrag(planner: Planner) {
     return press.life.signal;
   }
   const moveTo = (x: number, y: number) => {
-    Object.assign(press!, { x, y });
+    Object.assign(press!, { x, y, isMoved: true });
     dirty = true;
   };
 
@@ -355,7 +386,11 @@ export function bindWeekDrag(planner: Planner) {
         },
         options,
       );
-      doc.addEventListener('pointerup', (up) => mine(up) && end() && ignoreClick(), options);
+      doc.addEventListener(
+        'pointerup',
+        (up) => mine(up) && !up.button && end() && ignoreClick(),
+        options,
+      );
       doc.addEventListener('pointercancel', (gone) => mine(gone) && end(true), options);
     },
     { signal },
@@ -394,6 +429,8 @@ export function bindWeekDrag(planner: Planner) {
   scroller.addEventListener(
     'touchstart',
     (event) => {
+      // A pen is a pointer first and then touches too. From there on it is a finger.
+      if (!press?.byTouch && !press?.isOn) forget();
       if (press || event.touches.length > 1) return void (press && end(true));
       const target = targetOf(event.target);
       if (!target) return;
@@ -430,8 +467,12 @@ export function bindWeekDrag(planner: Planner) {
   scroller.addEventListener(
     'touchend',
     (event) => {
+      if (!press?.byTouch) return;
+      const { li, isEdge, isMoved } = press;
       // It was held, not tapped.
-      if (press?.byTouch && end() && event.cancelable) event.preventDefault();
+      if (end() && event.cancelable) event.preventDefault();
+      // On the edge a tap is no click, and still means the event.
+      if (li && isEdge && !isMoved) planner.open(li);
     },
     { signal },
   );
@@ -440,7 +481,7 @@ export function bindWeekDrag(planner: Planner) {
   scroller.addEventListener(
     'contextmenu',
     (event) => {
-      if (press?.byTouch) return event.preventDefault();
+      if (press?.byTouch || press?.isOn) return event.preventDefault();
       const li = targetOf(event.target)?.li;
       if (!li || (event.target as HTMLElement).closest('textarea')) return;
       event.preventDefault();
@@ -484,7 +525,7 @@ export function bindWeekDrag(planner: Planner) {
     },
     stop() {
       if (drag) putBack();
-      pull = undefined;
+      if (pull) release();
       win.cancelAnimationFrame(frame!);
       delete root.dataset.busy;
       forget();

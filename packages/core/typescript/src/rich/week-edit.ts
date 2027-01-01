@@ -17,6 +17,8 @@ interface Naming {
   field: HTMLTextAreaElement;
   isNew: boolean;
   before: string;
+  /** What stands under the field. Another name there is from the page. */
+  given: string;
   bar: HTMLElement;
   life: AbortController;
 }
@@ -68,8 +70,22 @@ export function createEditor(planner: Planner) {
   /* ---- Its name, written where it stands, and a small bar for the rest */
   /** The unseen words under the field give it its lines. */
   function mirror() {
-    const { li, field } = naming!;
-    planner.setName(li, field.value || field.placeholder);
+    heed();
+    const { field } = naming!;
+    put(field.value || field.placeholder);
+  }
+  function put(name: string) {
+    const { li } = naming!;
+    planner.setName(li, name);
+    naming!.given = planner.nameOf(li);
+  }
+  /** The page can give it another name meanwhile. Whoever has typed nothing yet sees that one. */
+  function heed() {
+    const { li, field, before, given, isNew } = naming!;
+    const now = planner.nameOf(li);
+    if (isNew || now === given) return;
+    if (field.value === before) field.value = now;
+    Object.assign(naming!, { before: now, given: now });
   }
   function name(li: HTMLLIElement) {
     if (naming?.li === li) return;
@@ -86,7 +102,7 @@ export function createEditor(planner: Planner) {
     const life = new AbortController();
     const options = { signal: life.signal };
     const bar = barFor(li);
-    naming = { li, field, isNew, before, bar, life };
+    naming = { li, field, isNew, before, given: before, bar, life };
     li.dataset.naming = '';
     li.append(field, bar);
     show(bar, idOf(li));
@@ -107,7 +123,8 @@ export function createEditor(planner: Planner) {
       (event) => {
         if (event.key !== 'Enter' || composing(event)) return;
         event.preventDefault();
-        close({ isBack: true });
+        // It can still be the press that opened the field.
+        if (!event.repeat) close({ isBack: true });
       },
       options,
     );
@@ -134,6 +151,7 @@ export function createEditor(planner: Planner) {
   });
   function close({ isCancelled, isBack }: { isCancelled?: boolean; isBack?: boolean } = {}) {
     if (!naming) return;
+    heed();
     const { li, field, isNew, before, bar, life } = naming;
     const now = stateOf(naming);
     const typed = field.value.trim();
@@ -176,8 +194,9 @@ export function createEditor(planner: Planner) {
         event.stopPropagation();
         if (!naming) return;
         if (naming.isNew) return void (li.dataset.kind = String(kind));
+        heed();
         const before = stateOf(naming);
-        planner.setName(li, before.name);
+        put(before.name);
         planner.ask('kind', { ...before, kind }, { before });
         // The page can have said no.
         if (!naming) return;
@@ -195,6 +214,7 @@ export function createEditor(planner: Planner) {
       button('trash-2', 'deleteLabel', () => {
         if (!naming) return;
         if (naming.isNew) return close({ isCancelled: true, isBack: true });
+        heed();
         naming.field.value = naming.before;
         const now = stateOf(naming);
         close({ isBack: true });
@@ -287,7 +307,10 @@ export function createEditor(planner: Planner) {
       const first = Number(start.value);
       // Another start keeps the length.
       const last = target === start ? first + old.end - old.start : Number(end.value);
-      planner.moveTo(li, column, { start: first, end: Math.min(last, hours.to) });
+      planner.moveTo(li, column, {
+        start: first,
+        end: Math.min(last, Math.max(hours.to, old.end)),
+      });
       sync();
     },
     { signal },

@@ -3,8 +3,10 @@ import { weekPlannerBehaviors, type PlannerChange, type PlannerEvent } from 'for
 import {
   dayAfter,
   daysAround,
+  isDayShown,
   lanesOf,
   minutesOf,
+  opensWeek,
   seen,
   weekdayOf,
   weekLike,
@@ -131,12 +133,14 @@ function changed(
   events: readonly WeekPlannerEvent[],
   { type, before: _, ...event }: PlannerChange,
   gone: Map<string, WeekPlannerEvent>,
-) {
+): readonly WeekPlannerEvent[] {
   const old = events.find(({ id }) => id === event.id);
   if (type === 'remove') {
     if (old) gone.set(old.id, old);
     return events.filter((one) => one !== old);
   }
+  // The app has taken it away since, so there is nothing to change.
+  if (!old && type !== 'add') return events;
   const next = { ...(old ?? gone.get(event.id)), ...event };
   return old ? events.map((one) => (one === old ? next : one)) : [...events, next];
 }
@@ -181,7 +185,14 @@ export function WeekPlanner({
     onEvent(event) {
       event.preventDefault();
       const next = changed(latest.current, event.detail, gone.current);
-      change(next, () => onEventsChange?.(next, event.detail));
+      // The planner looks for the answer until it is there, or until it hears that this was all.
+      const answered = () =>
+        root.current?.dispatchEvent(new CustomEvent('fui:answered', { detail: event.detail }));
+      if (next === latest.current) return answered();
+      let answer: void | Promise<unknown>;
+      change(next, () => (answer = onEventsChange?.(next as WeekPlannerEvent[], event.detail)));
+      if (answer! instanceof Promise) answer.then(answered, answered);
+      else answered();
     },
     structure: [from, to, step, hourCycle, weekStartsOn, readOnly].join(),
   });
@@ -205,7 +216,7 @@ export function WeekPlanner({
   const shown: string[] = [];
   if (!columns)
     for (let date = low; date <= high; date = dayAfter(date, 1))
-      if (days !== 5 || !week.weekend.includes(weekdayOf(date))) shown.push(date);
+      if (isDayShown(date, days, week)) shown.push(date);
   /** At least a week on both sides of what is in view. */
   const grow = (from: string, to: string) =>
     setReach((old) => {
@@ -319,7 +330,7 @@ export function WeekPlanner({
         data-date={date}
         data-column={column}
         data-rest={date && !column && week.weekend.includes(weekdayOf(date)) ? '' : undefined}
-        data-first={date && !column && weekdayOf(date) === week.firstDay ? '' : undefined}
+        data-first={date && !column && opensWeek(date, days, week) ? '' : undefined}
         data-today={date && date === now?.slice(0, 10) ? '' : undefined}
       >
         <DayTitle {...parts?.day} id={id + key} suppressHydrationWarning>

@@ -21,8 +21,11 @@ export const minutesOf = (time: string | undefined) => {
   const [hour, minute = 0] = (time ?? '').split(':').map(Number);
   return hour * 60 + minute || 0;
 };
-export const clockOf = (minutes: number) =>
-  [Math.floor(minutes / 60), minutes % 60].map((part) => String(part).padStart(2, '0')).join(':');
+/** A day ends at 24:00. What goes on after that is on the clock of the next one. */
+export const clockOf = (minutes: number) => {
+  const at = minutes === 1440 ? minutes : (minutes + 1440) % 1440;
+  return [Math.floor(at / 60), at % 60].map((part) => String(part).padStart(2, '0')).join(':');
+};
 
 const dateOf = (day: string) => new Date(day + 'T12:00Z');
 export const dayAfter = (day: string, days: number) =>
@@ -52,12 +55,25 @@ export function weekLike(locale: string | undefined, named?: string) {
   return at < 0 ? week : { ...week, firstDay: at };
 }
 
+/** Five days leave out two. Where only one is a day of rest, the one before it goes too. */
+const isLeftOut = (weekday: number, { weekend }: Week) =>
+  weekend.includes(weekday) || (weekend.length < 2 && weekend.includes((weekday + 1) % 7));
+/** Whether a day is on show in a week of so many days. */
+export const isDayShown = (day: string, count: number, week: Week) =>
+  count !== 5 || !isLeftOut(weekdayOf(day), week);
+/** Whether it is the first one on show in its week, which need not be the day that opens the week. */
+export function opensWeek(day: string, count: number, week: Week) {
+  let first = week.firstDay;
+  if (count === 5) while (isLeftOut(first, week)) first = (first + 1) % 7;
+  return weekdayOf(day) === first;
+}
+
 /** The days on show around one of them: a week of 7, or of 5 without its days of rest, or 3, or 1. */
-export function daysAround(day: string, count: number, { firstDay, weekend }: Week) {
+export function daysAround(day: string, count: number, week: Week) {
   const isWeek = count > 3;
-  const from = isWeek ? weekStart(day, firstDay) : day;
-  return Array.from({ length: isWeek ? 7 : count }, (_, at) => dayAfter(from, at)).filter(
-    (one) => count !== 5 || !weekend.includes(weekdayOf(one)),
+  const from = isWeek ? weekStart(day, week.firstDay) : day;
+  return Array.from({ length: isWeek ? 7 : count }, (_, at) => dayAfter(from, at)).filter((one) =>
+    isDayShown(one, count, week),
   );
 }
 
@@ -136,15 +152,22 @@ export function weekText(locale: string | undefined, hourCycle?: number | string
   /** And so is 9 AM than 9:00 AM. */
   const time = (minutes: number) =>
     isHalf ? plain(clock.format(minutes * 6e4)).replace(onTheHour, '') : short(minutes);
+  const bare = (minutes: number) => short(minutes).replace(onTheHour, '');
+  const isBefore = clock.formatToParts(0)[0].type === 'dayPeriod';
+  // Midnight at the end of a day is no longer its evening.
+  const halfOf = (minutes: number) => Math.floor(minutes / 720);
   return {
     time,
     short,
     /** The start of an event and what follows it, which can go to a second line. */
-    span: ({ start, end }: Span) => [
-      // The half of the day is said once if it is the same one.
-      isHalf && start < 720 === end < 720 ? short(start).replace(onTheHour, '') : time(start),
-      '– ' + time(end),
-    ],
+    span({ start, end }: Span) {
+      // The half of the day is said once if it is the same one, where this language puts it.
+      const isOnce = isHalf && halfOf(start) === halfOf(end);
+      return [
+        isOnce && !isBefore ? bare(start) : time(start),
+        '– ' + (isOnce && isBefore ? bare(end) : time(end)),
+      ];
+    },
     /** The short name of a day and its number. */
     head: (day: string) => [weekday.format(dateOf(day)), number.format(dateOf(day))],
     day: (day: string) => long.format(dateOf(day)),

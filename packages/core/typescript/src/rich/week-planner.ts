@@ -16,8 +16,10 @@ import type { Editor } from './week-edit.js';
 import {
   clockOf,
   dayAfter,
+  isDayShown,
   lanesOf,
   minutesOf,
+  opensWeek,
   seen,
   weekdayOf,
   weekLike,
@@ -87,6 +89,7 @@ export interface Planner {
     event: PlannerEvent,
     options?: { before?: PlannerEvent; isUndo?: boolean },
   ): void;
+  clampStart(minutes: number, span: Span): number;
   moveTo(li: HTMLElement, column: HTMLElement, span: Span): boolean;
   find(id: string): HTMLLIElement | undefined;
   closeEditor(): void;
@@ -210,9 +213,15 @@ export function enhanceWeekPlanner(root: HTMLElement) {
     let about = box.querySelector<HTMLElement>(':scope > [data-part="kind"]');
     if (name && !about) box.append((about = made(part(doc, 'span', 'kind'))));
     if (about && name && about.textContent !== name) about.textContent = name;
-    if (!isMovable(li)) return;
+    if (!name && about?.hasAttribute('data-made')) about.remove();
+    const oldEdge = li.querySelector('[data-part="edge"]');
+    // The page can lock it at any time.
+    if (!isMovable(li)) {
+      if (box.getAttribute('aria-describedby') === hint.id) box.removeAttribute('aria-describedby');
+      return oldEdge?.remove();
+    }
     box.setAttribute('aria-describedby', hint.id);
-    if (li.querySelector('[data-part="edge"]')) return;
+    if (oldEdge) return;
     const edge = made(part(doc, 'span', 'edge'));
     edge.setAttribute('aria-hidden', 'true');
     li.append(edge);
@@ -399,6 +408,12 @@ export function enhanceWeekPlanner(root: HTMLElement) {
   const past: PlannerChange[] = [];
   const offers = new WeakMap<PlannerChange, ReturnType<typeof notifyUndo>>();
   let focusOn: string | undefined;
+  /** What has the focus in its place. */
+  let stand: HTMLElement | null | undefined;
+  const hasFocus = () => {
+    const active = focusedIn(root);
+    return Boolean(active) && active !== doc.body;
+  };
   /** The one to show once it has arrived, unless somebody goes to other days meanwhile. */
   let goTo: string | undefined;
   let ghost: { li: HTMLElement; column: HTMLElement } | undefined;
@@ -423,16 +438,40 @@ export function enhanceWeekPlanner(root: HTMLElement) {
       if (!byKey()) ghost = { li: li.cloneNode(true) as HTMLElement, column: columnOf(li) };
     }
     const isYes = send('before-events-change', change, true);
+    // A page can still do it a little later. After that it is not the answer to this.
+    if (!isYes) forget(change, 1e4);
     // The one that was drawn by hand makes room for the real one, which is the page's.
     if (li?.hasAttribute('data-draft')) li.remove();
     if (isYes) apply(change);
     refresh();
     // Without a change of the page it was a no, and the event goes back.
-    win.requestAnimationFrame(() => signal.aborted || refresh());
+    win.requestAnimationFrame(() => {
+      if (signal.aborted) return;
+      refresh();
+      // One that was made here is gone with a no. Its button has the focus, until it comes after all.
+      if (isYes || type !== 'add' || focusOn !== event.id || find(event.id) || hasFocus()) return;
+      stand = root.querySelector<HTMLElement>('[data-part="add"]');
+      stand?.focus({ preventScroll: true });
+      focusOn = event.id;
+    });
   }
+  const forget = (change: PlannerChange, wait: number) =>
+    win.setTimeout(() => {
+      if (asked.get(change.id)?.change === change) asked.delete(change.id);
+    }, wait);
+  // React knows when its page has answered, and draws the answer at once.
+  root.addEventListener(
+    'fui:answered',
+    (event) => {
+      if (event.target === root) forget((event as CustomEvent<PlannerChange>).detail, 1e3);
+    },
+    { signal },
+  );
   /** Do it, unless the page does that itself. */
   function apply({ type, before: _, ...event }: PlannerChange) {
     let li = find(event.id);
+    // The page has taken it away since.
+    if (!li && type !== 'add') return;
     const column = columns().find(
       ({ dataset }) => dataset.date === event.day && dataset.column === event.column,
     );
@@ -440,13 +479,13 @@ export function enhanceWeekPlanner(root: HTMLElement) {
     li ??= create(event);
     Object.assign(li.dataset, { start: event.start, end: event.end });
     if (event.kind) li.dataset.kind = String(event.kind);
+    else delete li.dataset.kind;
     setName(li, event.name);
     seat(li, column);
   }
+  const aspects = ['name', 'day', 'column', 'start', 'end', 'kind'] as const;
   const isSame = (one: PlannerEvent, other: PlannerEvent) =>
-    (['name', 'day', 'column', 'start', 'end', 'kind'] as const).every(
-      (key) => one[key] === other[key],
-    );
+    aspects.every((key) => one[key] === other[key]);
   /** Say what has been asked for and is there now. Returns the last one. */
   function arrive() {
     let last: HTMLLIElement | undefined;
@@ -483,13 +522,22 @@ export function enhanceWeekPlanner(root: HTMLElement) {
     past.splice(past.indexOf(change), 1);
     const { type, before, ...event } = change;
     if (type === 'add') return ask('remove', event, { isUndo: true });
-    if (type === 'remove') ask('add', event, { isUndo: true });
-    else ask(type, before!, { before: event, isUndo: true });
+    if (type === 'remove') return ask('add', event, { isUndo: true });
+    // Only what it has changed. The page can have changed the rest since.
+    const li = find(event.id);
+    const now = li ? eventOf(li) : event;
+    const old = Object.fromEntries(
+      aspects.filter((key) => before![key] !== event[key]).map((key) => [key, before![key]]),
+    );
+    ask(type, { ...now, ...old }, { before: now, isUndo: true });
   }
 
   /* ---- The whole, after any change */
   function refresh() {
-    if (drag.follow()) return;
+    if (drag.follow()) {
+      columns().forEach(dressColumn);
+      return keepPlace();
+    }
     for (const column of columns()) {
       dressColumn(column);
       for (const li of eventsIn(column)) dress(li);
@@ -501,7 +549,7 @@ export function enhanceWeekPlanner(root: HTMLElement) {
     if (ghost) fadeOut(ghost);
     ghost = undefined;
     const active = focusedIn(root);
-    if (focusOn !== undefined && (!active || active === doc.body)) {
+    if (focusOn !== undefined && (!hasFocus() || active === stand)) {
       const li = find(focusOn);
       const next = li
         ? boxOf(li)
@@ -543,10 +591,17 @@ export function enhanceWeekPlanner(root: HTMLElement) {
       listOf(column).setAttribute('aria-labelledby', head.id);
     }
     if (!date) return;
-    column.toggleAttribute('data-rest', week.weekend.includes(weekdayOf(date)));
-    column.toggleAttribute('data-first', weekdayOf(date) === week.firstDay);
     column.toggleAttribute('data-today', date === moment().day);
+    // Rooms on one day are no week.
+    if (!hasDays()) return;
+    column.toggleAttribute('data-rest', week.weekend.includes(weekdayOf(date)));
+    column.toggleAttribute('data-first', opensWeek(date, size(), week));
   }
+  const size = () => Number(root.dataset.days) || 7;
+  const hasDays = () => {
+    const { date, column } = columns()[0].dataset;
+    return Boolean(date && !column);
+  };
   function makeDay(date: string) {
     const column = made(doc.createElement('section'));
     column.dataset.date = date;
@@ -563,14 +618,12 @@ export function enhanceWeekPlanner(root: HTMLElement) {
   /** More days on both sides, before somebody comes to the last one. */
   function reach() {
     if (!root.hasAttribute('data-endless')) return;
-    const size = Number(root.dataset.days) || 7;
-    const isOpen = (date: string) => size !== 5 || !week.weekend.includes(weekdayOf(date));
     const grow = (way: 1 | -1) => {
       const all = columns();
       let date = (way > 0 ? all.at(-1)! : all[0]).dataset.date!;
       for (let count = 0; count < 7; count++) {
         date = dayAfter(date, way);
-        if (!isOpen(date)) continue;
+        if (!isDayShown(date, size(), week)) continue;
         if (way > 0) scroller.append(makeDay(date));
         else scroller.prepend(makeDay(date));
       }
@@ -585,6 +638,9 @@ export function enhanceWeekPlanner(root: HTMLElement) {
   // The day at the start of the view. It stays there when others come before it.
   let seenFirst: HTMLElement | undefined;
   let settling: number | undefined;
+  /** Where the days stood last. The browser can move them itself when there are more. */
+  let left = 0;
+  let total = 0;
   const inView = () => columns().slice(view.first, view.first + view.count);
   const limit = () => Math.max(0, columns().length - view.count);
   const stride = () => {
@@ -592,8 +648,8 @@ export function enhanceWeekPlanner(root: HTMLElement) {
     return two ? two.offsetLeft - one.offsetLeft : 0;
   };
   const sees = (at: number) => at >= view.first && at < view.first + view.count;
-  /** A whole week begins with its first day, and fewer days with any. */
-  const isWhole = () => view.count > 3 && columns().length > view.count;
+  /** A whole week begins with its first day, and another number of days with any. */
+  const isWhole = () => [5, 7].includes(view.count) && columns().length > view.count && hasDays();
   function weekAt(at: number) {
     const all = columns();
     while (isWhole() && at > 0 && !all[at].hasAttribute('data-first')) at--;
@@ -618,22 +674,24 @@ export function enhanceWeekPlanner(root: HTMLElement) {
       left: stride() * view.first,
       behavior: isInstant ? 'instant' : 'smooth',
     });
+    if (isInstant) left = scroller.scrollLeft;
     named();
     if (isInstant) settle();
   }
   /** Once it rests, what is out of sight is out of reach of Tab and of a screen reader too. */
   function settle() {
     win.clearTimeout(settling);
-    if (drag.isOn()) return;
     const count = columns().length;
     reach();
     if (columns().length !== count) refresh();
+    if (drag.isOn()) return;
     const isPaged = Boolean(root.querySelector('[data-part="next"]'));
     columns().forEach((column, at) => (column.inert = isPaged && !sees(at)));
   }
   scroller.addEventListener(
     'scroll',
     () => {
+      left = scroller.scrollLeft;
       win.clearTimeout(settling);
       settling = win.setTimeout(() => {
         const first = clamp(Math.round(scroller.scrollLeft / (stride() || 1)), 0, limit());
@@ -686,7 +744,10 @@ export function enhanceWeekPlanner(root: HTMLElement) {
     const at = all.indexOf(seenFirst!);
     const isNew = count !== view.count;
     // There can be more days now on both sides of it.
-    if (!isNew && at === view.first) return named();
+    if (!isNew && at >= 0) {
+      keepPlace();
+      return named();
+    }
     const wasSeen = view.count && all.slice(view.first, view.first + view.count);
     view.count = count;
     let first = at;
@@ -704,6 +765,19 @@ export function enhanceWeekPlanner(root: HTMLElement) {
       if (wasSeen.includes(all[today])) first = today;
     }
     look(weekAt(first), true);
+  }
+  /** Days that come before the others push them along, and the view goes with them. */
+  function keepPlace() {
+    const at = columns().indexOf(seenFirst!);
+    const before = stride() * view.first;
+    // From right to left the browser also loses its way when days come after the others.
+    const isMoved = at !== view.first || (isRtl() && total !== columns().length);
+    total = columns().length;
+    if (at < 0 || !isMoved) return;
+    if (Math.abs(left - before) < 2) return look(at, true);
+    // It was on its way, and goes on from there.
+    scroller.scrollTo({ left: left + stride() * at - before, behavior: 'instant' });
+    look(at);
   }
   const sized = new win.ResizeObserver(() => {
     places.clear();
@@ -904,19 +978,36 @@ export function enhanceWeekPlanner(root: HTMLElement) {
       const { start, end } = spanOf(li);
       const { step } = hours;
       if (shiftKey) {
-        const next = clamp(onStep(end, down), start + Math.min(step, end - start), to);
+        const next = clamp(
+          onStep(end, down),
+          start + Math.min(step, end - start),
+          Math.max(to, end),
+        );
         if (next !== end) ask('resize', { ...now, end: clockOf(next) }, { before: now });
       } else {
         const all = columns();
         const at = all.indexOf(columnOf(li));
         const column = all[clamp(at + over * (isRtl() ? -1 : 1), 0, all.length - 1)];
-        const first = clamp(onStep(start, down), from, Math.max(from, to - (end - start)));
+        const first = clampStart(onStep(start, down), { start, end });
         if (column === all[at] && first === start) return;
         moveTo(li, column, { start: first, end: first + end - start });
       }
     },
     { signal },
   );
+  /**
+   * Within the hours on show. One that goes past them already can still do so, in both ways, or a key
+   * could not take back what the last one did.
+   */
+  function clampStart(minutes: number, { start, end }: Span) {
+    const long = Math.max(hours.step, end - start);
+    const low = start < from ? Math.min(start, Math.max(0, from - long + hours.step)) : from;
+    const high =
+      end > to
+        ? Math.max(start, Math.min(to - hours.step, 1440 - long))
+        : Math.max(from, to - long);
+    return clamp(minutes, low, high);
+  }
   /** The next time on a step, also from one that is between two. */
   function onStep(minutes: number, way: number) {
     const { step } = hours;
@@ -977,6 +1068,7 @@ export function enhanceWeekPlanner(root: HTMLElement) {
     draft,
     open,
     ask,
+    clampStart,
     moveTo,
     find,
     restOf(id) {
@@ -1026,7 +1118,7 @@ export function enhanceWeekPlanner(root: HTMLElement) {
   observer.observe(scroller, {
     childList: true,
     subtree: true,
-    attributeFilter: ['start', 'end', 'kind', 'event', 'date', 'column'].map(
+    attributeFilter: ['start', 'end', 'kind', 'locked', 'event', 'date', 'column'].map(
       (name) => 'data-' + name,
     ),
   });

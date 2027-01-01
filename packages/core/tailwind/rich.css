@@ -3409,7 +3409,7 @@
     @container week-planner (width >= 38rem) {
       &:is(:not([data-days]), [data-days='7'], [data-days='5'])
         > [data-part='columns']
-        > [data-date]:not([data-first], :first-child) {
+        > [data-date]:not([data-first], [data-column], :first-child) {
         scroll-snap-align: none;
       }
     }
@@ -4037,10 +4037,18 @@
       }
     }
     [data-part='bar'] {
+      @apply box-border;
+      inline-size: max-content;
+      max-inline-size: calc(100vi - 0.5rem);
       padding: 0.25rem;
-      @apply rounded-fui-full;
+      /* Round on one line, and no more than that on two. */
+      border-radius: calc(var(--_round) / 2 + 0.25rem);
+      --_round: 1.75rem;
+      @media (pointer: coarse) {
+        --_round: var(--fui-touch-target);
+      }
       &:popover-open {
-        @apply flex items-center;
+        @apply flex flex-wrap items-center;
       }
       label {
         position: relative;
