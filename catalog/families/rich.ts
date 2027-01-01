@@ -3,6 +3,7 @@ import {
   Command,
   GalleryHorizontal,
   Images,
+  ListTodo,
   MessageCircleMore,
   PanelsTopLeft,
   Send,
@@ -548,6 +549,87 @@ export const rich = [
         react: 'localReceipt',
         detail:
           'Render an in-page preview of the submitted message and filenames, then reset the draft. A form without a local receipt submits normally or uses its application handler.',
+      },
+    ],
+  },
+  {
+    id: 'work-steps',
+    name: 'Work steps',
+    category: 'Feedback',
+    icon: ListTodo,
+    description:
+      'Show what an assistant does while it works, and then its answer with the sources.',
+    api: [
+      {
+        html: 'section[data-fui="work-steps"][data-state]',
+        react: 'state',
+        detail:
+          'Set working, waiting, done, stopped or failed. The rest follows: at waiting and failed the question shows, and at done the steps fold into one line. Name the section after what was asked, with aria-labelledby.',
+      },
+      {
+        html: 'summary > [data-part="label"]',
+        react: 'label',
+        detail:
+          'The line above the steps, such as “Worked for 12 seconds”. Without one it says how things stand. While the steps are folded and the work goes on, it shows the step of the moment.',
+      },
+      {
+        html: 'li[data-state]',
+        react: 'steps[].state',
+        detail:
+          'Add a step when it begins, or show all of them from the start. A step is working, waiting, done, skipped, stopped or failed, and has no state before it begins. Each one has its own mark, with words for a screen reader.',
+      },
+      {
+        html: '<small>, and <ol> in an <li>',
+        react: 'steps[].detail, steps[].steps',
+        detail: 'What a step has found or why it failed, and the smaller steps that it is made of.',
+      },
+      {
+        html: 'form[data-part="ask"]',
+        react: 'ask, onReply(value, event)',
+        detail:
+          'One question, in a paragraph with its buttons. It is a real form, so it can also be sent without a script. Ask it while the state is waiting. After a failure it says what to do next.',
+      },
+      {
+        html: '[data-part="answer"][data-fui="text"][data-layout="article"]',
+        react: 'answer',
+        detail:
+          'The answer has the styles of a long text. A Table, a list and code fit in it as they are. Leave the steps out for an answer that needed no work.',
+      },
+      {
+        html: 'pour(answer, stream, { signal })',
+        react: 'answer={stream}, onAnswerEnd({ reason, error })',
+        detail:
+          'Writes the words as they arrive. The stream gives text and elements, such as the mark of a source, and can be a ReadableStream, an async iterable or an array. An empty line begins a new paragraph. Text is never read as HTML. In HTML, import pour from formafui/pour. It resolves to done or stopped, and rejects when the stream breaks. React loads it with the first stream. Keep the same stream between renders there, in state or a ref, because a new one starts the answer again.',
+      },
+      {
+        html: 'data-state="stopped"',
+        react: 'state="stopped"',
+        detail:
+          'Stops everything half way, and lets go of the stream. What is written stays. In HTML the signal of pour() stops only the answer.',
+      },
+      {
+        html: 'aria-busy="true" on the answer',
+        react: 'answer={elements}',
+        detail:
+          'For a Markdown renderer of your own. Put its elements in the answer as often as you like: new ones fade in, and those that stay do not move. Keep aria-busy while it writes and take it away at the end, and a screen reader hears “Answer ready” once. In React that is parts={{ answer: { "aria-busy": isWriting } }}.',
+      },
+      {
+        html: '[data-fui="hover-card"][data-tap="open"] > a[data-part="source"]',
+        react: '<SourceMark count name href content>',
+        detail:
+          'A small number behind a sentence, with a card that shows the source. A pointer, a key and the first tap show the card, and the next tap follows the link. Without an address, use a button. Give it a name in words, such as “Source 1: bank account”.',
+      },
+      {
+        html: '<details open>, fui:open-change',
+        react: 'open, defaultOpen, onOpenChange(open, { reason })',
+        detail:
+          'The steps are open until the work is done. Who opens or closes them by hand keeps them that way. fui:before-open-change can refuse the fold with preventDefault().',
+      },
+      {
+        html: 'data-…-label',
+        react: 'FormaProvider words',
+        detail:
+          'The words that are only heard, and those of a line without a label, can be changed or translated. A screen reader hears “Working”, the question and “Answer ready”, and never every word of the answer.',
       },
     ],
   },

@@ -60,6 +60,7 @@ export const dependencies = {
   'time-picker': ['input', 'icon'],
   toast: ['toast-region', 'icon', 'progress'],
   'toast-region': ['toast'],
+  'work-steps': ['text'],
 };
 
 /** Set iteration visits new entries once, including dependencies of dependencies. */
@@ -98,6 +99,7 @@ export const parts = {
   RatingValue: 'rating',
   SettingsOptions: 'settings-group',
   SidebarTrigger: 'sidebar',
+  SourceMark: 'hover-card',
   TabLinks: 'tabs',
   TableCount: 'table-frame',
   TableDetail: 'table',

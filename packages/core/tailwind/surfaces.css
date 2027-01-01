@@ -165,6 +165,57 @@
   }
 
   /*
+    A small mark for a source, in a text. It is as high as a small letter needs, so it does not move
+    the lines.
+  */
+  [data-fui='hover-card'] > [data-part='source']:is(a, button) {
+    @apply relative inline;
+    margin-block: 0;
+    margin-inline: 0.25em 0.125em;
+    padding: 0.125em 0.45em;
+    border: 0;
+    @apply rounded-fui-full;
+    background: color-mix(in srgb, var(--fui-text) 7%, transparent);
+    @apply text-fui-muted;
+    font: var(--fui-weight-medium) var(--fui-type-2xs) / 1 sans-serif;
+    @apply font-fui-numeric no-underline cursor-pointer;
+    vertical-align: 0.25em;
+    unicode-bidi: isolate;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--fui-duration-fast) var(--fui-ease),
+      color var(--fui-duration-fast) var(--fui-ease);
+    /* More to press than can be seen. */
+    &::after {
+      @apply absolute;
+      inset: -0.375rem;
+      content: '';
+    }
+    &:focus-visible {
+      outline: var(--fui-ring-width) solid var(--fui-focus);
+      outline-offset: 1px;
+    }
+    &:has(+ [data-part='surface']:popover-open) {
+      background: var(--fui-accent);
+      color: var(--fui-on-accent);
+    }
+    @media (hover: hover) {
+      &:hover {
+        background: var(--fui-accent);
+        color: var(--fui-on-accent);
+      }
+    }
+    @media (pointer: coarse) {
+      &::after {
+        inset: -0.95rem;
+      }
+    }
+    @media (forced-colors: active) {
+      outline: 1px solid;
+    }
+  }
+
+  /*
     Banner. The root collapses around the strip, so the page below moves up with it. Only a strip
     that comes back later slides in: one that is there from the start never moves the page.
   */

@@ -14,6 +14,7 @@ import {
   Progress,
   Skeleton,
   Timer,
+  WorkSteps,
 } from 'formafui/react';
 
 /* Dialogs, tips and messages stand open in the markup that the component writes. */
@@ -52,6 +53,16 @@ export const feedback = {
         <Icon name="pencil" />
       </Button>
     </div>
+  ),
+  'work-steps': (
+    <WorkSteps
+      state="working"
+      steps={[
+        { id: 'read', label: 'Read the invoices', state: 'done' },
+        { id: 'march', label: 'Compared them with March', state: 'done' },
+        { id: 'bank', label: 'Looking in the bank account', state: 'working' },
+      ]}
+    />
   ),
   callout: (
     <Callout tone="warning" heading="Review closes today" icon={<Icon name="clock" />}>

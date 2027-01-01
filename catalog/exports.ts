@@ -27,6 +27,7 @@ const exportNames: Partial<Record<EntryId, readonly string[]>> = {
   tabs: ['Tabs', 'TabLinks'],
   timeline: ['Timeline', 'TimelineItem'],
   toast: ['ToastTrigger', 'ToastRegion'],
+  'work-steps': ['WorkSteps', 'SourceMark'],
 };
 export const exportsFor = (id: EntryId): readonly string[] =>
   exportNames[id] ?? [id.replace(/(^|-)(\w)/g, (_, __, letter) => letter.toUpperCase())];

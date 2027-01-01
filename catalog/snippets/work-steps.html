@@ -1,0 +1,135 @@
+<div
+  id="april"
+  data-fui="stack"
+  style="inline-size: 30rem; max-inline-size: 100%; gap: var(--fui-space-6)"
+>
+  <h3 data-fui="heading" id="april-question">Why did April cost us more than March?</h3>
+  <section data-fui="work-steps" data-state="waiting" aria-labelledby="april-question">
+    <details open>
+      <summary><span data-part="label">Waiting for you</span></summary>
+      <ol role="list">
+        <li data-state="done">
+          <span data-part="label">Read the April invoices</span>
+          <small>14 invoices</small>
+        </li>
+        <li data-state="done">
+          <span data-part="label">Compared them with March</span>
+          <small>€1,180 more</small>
+        </li>
+        <li data-state="waiting">
+          <span data-part="label">Look in the bank account?</span>
+        </li>
+      </ol>
+    </details>
+    <form data-part="ask" method="post">
+      <p>To see if the rent was paid twice. I can only read there.</p>
+      <button type="submit" name="bank" value="yes" data-fui="button" data-size="sm">Allow</button>
+      <button
+        type="submit"
+        name="bank"
+        value="no"
+        data-fui="button"
+        data-size="sm"
+        data-variant="ghost"
+      >
+        Not now
+      </button>
+    </form>
+    <div data-part="answer" data-fui="text" data-layout="article"></div>
+  </section>
+</div>
+<template id="april-sources">
+  <span
+    data-fui="hover-card"
+    data-tap="open"
+    data-position="top"
+    data-align="center"
+    data-open-delay="120"
+  >
+    <a
+      data-part="source"
+      href="/examples/html/saldo/payments/"
+      aria-label="Source 1: bank account"
+      aria-describedby="april-bank"
+    >
+      1
+    </a>
+    <span id="april-bank" popover="hint" data-part="surface">
+      <span data-part="meta">Bank account, April</span>
+      <span data-fui="cluster" data-align="between">
+        <span>1 April</span>
+        <span>Rent, Harbor Street</span>
+        <span>€940</span>
+      </span>
+      <span data-fui="cluster" data-align="between">
+        <span>3 April</span>
+        <span>Rent, Harbor Street</span>
+        <span>€940</span>
+      </span>
+    </span>
+  </span>
+  <span
+    data-fui="hover-card"
+    data-tap="open"
+    data-position="top"
+    data-align="center"
+    data-open-delay="120"
+  >
+    <a
+      data-part="source"
+      href="/examples/html/saldo/payments/"
+      aria-label="Source 2: invoice 0407"
+      aria-describedby="april-invoice"
+    >
+      2
+    </a>
+    <span id="april-invoice" popover="hint" data-part="surface">
+      <span data-part="meta">Invoice 0407, 12 April</span>
+      <span data-fui="cluster" data-align="between">
+        <span>Insurance, one year</span>
+        <span>€240</span>
+      </span>
+    </span>
+  </span>
+</template>
+<script type="module">
+  import { pour } from '/forma/src/pour.js';
+  const work = document.querySelector('#april [data-fui="work-steps"]');
+  const line = work.querySelector('summary [data-part="label"]');
+  const bank = work.querySelector('li:last-child');
+  const wait = (time) => new Promise((done) => setTimeout(done, time));
+
+  // In an app the steps and the words come from your server.
+  work.querySelector('form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const isAllowed = event.submitter.value === 'yes';
+    const label = bank.querySelector('[data-part="label"]');
+    const [account, invoice] = document
+      .getElementById('april-sources')
+      .content.cloneNode(true).children;
+    if (isAllowed) {
+      label.textContent = 'Looking in the bank account';
+      bank.dataset.state = work.dataset.state = 'working';
+      await wait(1200);
+    }
+    label.textContent = isAllowed
+      ? 'Looked in the bank account'
+      : 'Did not look in the bank account';
+    bank.dataset.state = isAllowed ? 'done' : 'skipped';
+    line.textContent = isAllowed ? 'Worked for 12 seconds' : 'Worked for 9 seconds';
+    work.dataset.state = 'done';
+    const answer = work.querySelector('[data-part="answer"]');
+    await pour(answer, [
+      'April cost €1,180 more than March. ',
+      ...(isAllowed
+        ? ['Most of it is the rent, which was paid twice, on 1 and on 3 April', account, '.']
+        : ['Most of it is a second invoice for the rent. I cannot say if it was paid twice.']),
+      '\n\nThe other €240 is the insurance, which comes once a year',
+      invoice,
+      '.\n\n',
+      isAllowed
+        ? 'Ask for the €940 back, and April is a month like any other.'
+        : 'Let me look in the bank account, and I can tell you.',
+    ]);
+  });
+</script>

@@ -160,6 +160,7 @@ Use `list.params` for the first render and `list.subscribe(render)` for later on
 - Call `list.selectPage(visibleIds, checkedIds)` on each selection. After `list.selectAll()`, `list.selection.ids` holds the exceptions. For a server action, send the filters and selection together and recheck permissions on the server.
 - Give movable table headers a `data-key`. Pass a Forma Popover surface to `createColumns(table, { panel, storageKey: 'articles' })` from `formafui/columns`. Call `destroy()` on the result when leaving. In React, use `useColumns` and `ColumnManager` from `formafui/react`, rendering headers and cells in `columns.visible` order.
 - After an action succeeds, import `notifyUndo` from `formafui/undo` and call `notifyUndo('Archived', { undo: restoreArticles })`. Only the Undo button calls your function. Return a promise to show progress and reject it if the restore fails.
+- While an assistant writes, import `pour` from `formafui/pour` and call `pour(answer, stream)` with the answer of Work steps and a `ReadableStream`, an async iterable or an array of text and elements. Text is never read as HTML. It resolves to `done` or `stopped`. In React, pass the stream to `answer` of `WorkSteps`.
 
 ## Imports
 

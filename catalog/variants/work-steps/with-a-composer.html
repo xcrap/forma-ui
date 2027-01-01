@@ -1,0 +1,121 @@
+<div
+  id="desk"
+  data-fui="stack"
+  style="
+    grid-template-rows: auto 1fr;
+    inline-size: 30rem;
+    max-inline-size: 100%;
+    min-block-size: 21rem;
+    gap: var(--fui-space-6);
+  "
+>
+  <h3 data-fui="heading" id="desk-question">When does the office close on Fridays?</h3>
+  <section data-fui="work-steps" data-state="done" aria-labelledby="desk-question">
+    <details>
+      <summary><span data-part="label">Looked in 2 places</span></summary>
+      <ol role="list">
+        <li data-state="done">
+          <span data-part="label">Read the handbook</span>
+          <small>48 pages</small>
+        </li>
+        <li data-state="done">
+          <span data-part="label">Checked the calendar</span>
+        </li>
+      </ol>
+    </details>
+    <div data-part="answer" data-fui="text" data-layout="article">
+      <p>At four. On the other days it is open until six.</p>
+    </div>
+  </section>
+  <form data-fui="composer" data-inline="true" data-submit-key="enter" method="post">
+    <label for="desk-message" data-part="sr-label">Ask about the office</label>
+    <textarea
+      data-part="message"
+      id="desk-message"
+      name="message"
+      rows="1"
+      data-max-rows="3"
+      required
+      placeholder="Ask about holidays or travel…"
+    ></textarea>
+    <div data-part="actions">
+      <div data-part="trailing">
+        <button
+          type="submit"
+          data-part="icon-send"
+          data-fui="button"
+          data-size="sm"
+          aria-label="Ask"
+        >
+          <span data-fui="icon" data-icon="arrow-up" aria-hidden="true"></span>
+        </button>
+        <button
+          type="button"
+          data-part="stop"
+          data-fui="button"
+          data-size="sm"
+          aria-label="Stop"
+          hidden
+        ></button>
+      </div>
+    </div>
+  </form>
+</div>
+<script type="module">
+  import { pour } from '/forma/src/pour.js';
+  const desk = document.getElementById('desk');
+  const work = desk.querySelector('[data-fui="work-steps"]');
+  const line = work.querySelector('summary [data-part="label"]');
+  const steps = work.querySelector('ol');
+  const answer = work.querySelector('[data-part="answer"]');
+  const composer = desk.querySelector('[data-fui="composer"]');
+  const wait = (time) => new Promise((done) => setTimeout(done, time));
+
+  // This page answers by itself. In an app, give the body of the response to pour().
+  const known = {
+    holiday:
+      'You have 25 days a year, and the last week of December is free for everybody.\n\nAsk for your days two weeks before. Marta sees to it on Mondays.',
+    travel:
+      'Book the train yourself and send the receipt within a month.\n\nA hotel may cost up to €140 a night.',
+  };
+  async function* reply(question) {
+    const topic = Object.keys(known).find((word) => question.toLowerCase().includes(word));
+    const words =
+      known[topic] ?? 'The handbook says nothing about this. Ask me about holidays or travel.';
+    for (const word of words.split(/(?<=\s)/)) {
+      await wait(30);
+      yield word;
+    }
+  }
+
+  let turn = 0;
+  composer.addEventListener('fui:compose', async (event) => {
+    event.preventDefault();
+    const mine = ++turn;
+    const question = event.detail.text.trim();
+    desk.querySelector('h3').textContent = question;
+    composer.reset();
+    composer.dataset.busy = 'true';
+    answer.replaceChildren();
+    const step = document.createElement('li');
+    const label = step.appendChild(document.createElement('span'));
+    label.dataset.part = 'label';
+    label.textContent = 'Reading the handbook';
+    step.dataset.state = work.dataset.state = 'working';
+    line.textContent = 'Working';
+    steps.replaceChildren(step);
+    await wait(1400);
+    if (mine !== turn) return;
+    label.textContent = 'Read the handbook';
+    line.textContent = 'Looked in the handbook';
+    step.dataset.state = work.dataset.state = 'done';
+    await pour(answer, reply(question));
+    if (mine === turn) delete composer.dataset.busy;
+  });
+  composer.addEventListener('fui:stop', () => {
+    turn++;
+    work.dataset.state = 'stopped';
+    line.textContent = 'Stopped';
+    delete composer.dataset.busy;
+  });
+</script>

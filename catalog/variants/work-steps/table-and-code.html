@@ -1,0 +1,54 @@
+<div data-fui="stack" style="inline-size: 34rem; max-inline-size: 100%; gap: var(--fui-space-6)">
+  <h3 data-fui="heading" id="slow-question">Which requests are slow today?</h3>
+  <section data-fui="work-steps" data-state="done" aria-labelledby="slow-question">
+    <details>
+      <summary><span data-part="label">Worked for 8 seconds</span></summary>
+      <ol role="list">
+        <li data-state="done">
+          <span data-part="label">Read the log since midnight</span>
+          <small>48,112 requests</small>
+        </li>
+        <li data-state="done">
+          <span data-part="label">Looked at the two slowest</span>
+        </li>
+        <li data-state="skipped">
+          <span data-part="label">Did not change the database</span>
+        </li>
+      </ol>
+    </details>
+    <div data-part="answer" data-fui="text" data-layout="article">
+      <p>Two of them take longer than a second. Both read every order there is:</p>
+      <div data-fui="table-scroll">
+        <table
+          data-fui="table"
+          data-appearance="plain"
+          data-density="compact"
+          aria-label="Slow requests"
+        >
+          <thead>
+            <tr>
+              <th scope="col">Request</th>
+              <th scope="col" data-numeric="">Time</th>
+              <th scope="col" data-numeric="">Rows</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">/orders</th>
+              <td data-numeric="">1.8 s</td>
+              <td data-numeric="">48,000</td>
+            </tr>
+            <tr>
+              <th scope="row">/orders/export</th>
+              <td data-numeric="">6.2 s</td>
+              <td data-numeric="">310,000</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>An index on the day of the order is enough:</p>
+      <pre><code>CREATE INDEX orders_day ON orders (created_at);</code></pre>
+      <p>It takes about a minute, and nobody has to stop working.</p>
+    </div>
+  </section>
+</div>

@@ -48,6 +48,7 @@ export function packageImports(source: string) {
       'Bundle this script with formafui installed.',
     )
     .replaceAll("from '/forma/src/index.js'", "from 'formafui'")
+    .replaceAll("from '/forma/src/pour.js'", "from 'formafui/pour'")
     .replaceAll("from '/forma/src/theme.js'", "from 'formafui/theme'");
 }
 

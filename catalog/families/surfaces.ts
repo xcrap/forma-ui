@@ -135,6 +135,18 @@ export const surfaces = [
         detail: 'Use it to load the preview the first time the card opens.',
       },
       {
+        html: 'data-tap="open"',
+        react: 'tap="open"',
+        detail:
+          'A finger cannot hover. With this the first tap shows the card and the next one follows the link, which suits a mark too small to be a link alone. The anchor can then also be a button, which only shows the card.',
+      },
+      {
+        html: 'a[data-part="source"]',
+        react: '<SourceMark count name href content>',
+        detail:
+          'The small mark of a source in a text, with its card. It is made for the answer of Work steps and works in any text.',
+      },
+      {
         html: 'data-size="sm | lg"',
         react: 'size="sm | lg"',
         detail: 'Changes the largest width, the padding and the title.',

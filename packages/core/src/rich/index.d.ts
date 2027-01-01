@@ -11,3 +11,4 @@ export const galleryBehaviors: BehaviorList;
 export const kanbanBehaviors: BehaviorList;
 export const popoverBehaviors: BehaviorList;
 export const tooltipBehaviors: BehaviorList;
+export const workStepsBehaviors: BehaviorList;

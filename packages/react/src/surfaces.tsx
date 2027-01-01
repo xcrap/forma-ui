@@ -214,8 +214,13 @@ export type HoverCardProps = Omit<ComponentPropsWithRef<'span'>, 'content'> &
     openDelay?: number | undefined;
     /** Milliseconds before it closes, so the pointer can reach it. The default is 200. */
     closeDelay?: number | undefined;
+    /**
+     * What a tap with a finger does, which cannot hover. `open` shows the card first, and the next
+     * tap follows the link. The default, `follow`, goes there at once.
+     */
+    tap?: 'follow' | 'open' | undefined;
     onOpenChange?: ((open: boolean, details: OpenChangeDetails) => void) | undefined;
-    /** One link. */
+    /** One link. With `tap="open"` it can also be a button. */
     children: ReactElement<{ 'aria-describedby'?: string | undefined }>;
     parts?: Parts<{ surface: 'span' }> | undefined;
   };
@@ -229,6 +234,7 @@ export function HoverCard({
   arrow,
   openDelay,
   closeDelay,
+  tap,
   onOpenChange,
   parts,
   children,
@@ -254,6 +260,7 @@ export function HoverCard({
         arrow,
         'open-delay': openDelay,
         'close-delay': closeDelay,
+        tap: tap === 'follow' ? undefined : tap,
       })}
       ref={root}
       data-fui="hover-card"

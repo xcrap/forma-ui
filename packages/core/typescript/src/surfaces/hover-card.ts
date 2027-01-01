@@ -1,14 +1,18 @@
-import { byKey } from '../by-key.js';
+import { byKey, byPointer } from '../by-key.js';
 import type { OpenReason } from '../events.js';
 import { composing } from '../composing.js';
 import { followPlace, placeAround, placementOf } from '../overlay-origin.js';
-import { because, trackOpen } from '../overlay-state.js';
+import { because, noteOutside, trackOpen } from '../overlay-state.js';
 
 // One card is open at a time. Moving from its link to the next one skips the wait.
 let closeCurrent: ((atOnce?: boolean) => void) | undefined;
 let closedAt = -Infinity;
 
-/** Previews a link on hover and on keyboard focus. A tap or a click just follows the link. */
+/**
+ * Previews a link on hover and on keyboard focus. A tap or a click just follows the link. With
+ * `data-tap="open"` the first tap shows the card and the next one follows the link. A button then
+ * shows its card with any press, and the next tap or click puts it away.
+ */
 export function enhanceHoverCard(root: HTMLElement) {
   const card = root.querySelector<HTMLElement>('[data-part="surface"]')!;
   if (!card) return () => {};
@@ -17,6 +21,10 @@ export function enhanceHoverCard(root: HTMLElement) {
     Array.from(
       root.querySelectorAll<HTMLAnchorElement | HTMLButtonElement>('a[href], button'),
     ).find((node) => !card.contains(node));
+  // Formatted markup has spaces around the number of a source, which belongs to the word before it.
+  const mark = root.querySelector(':scope > [data-part="source"]');
+  for (const node of mark ? [...root.childNodes, ...mark.childNodes] : [])
+    if (node.nodeType === 3) (node as Text).data = (node as Text).data.trim();
   const doc = root.ownerDocument;
   const tree = root.getRootNode() as Document | ShadowRoot;
   const win = doc.defaultView!;
@@ -28,6 +36,11 @@ export function enhanceHoverCard(root: HTMLElement) {
   let timer: number | undefined;
   let line = 0;
   let restoring = false;
+  // What a tap has opened stays until the next one, because no finger rests on a link.
+  let isTapped = false;
+  // How it was when the press began. The browser can close the card before the click.
+  let press = { isFinger: false, wasOpen: false, wasTapped: false };
+  let opener: Event | undefined;
 
   function place() {
     // A wrapped link: start at the line under the pointer, but above or below all of its lines.
@@ -41,6 +54,7 @@ export function enhanceHoverCard(root: HTMLElement) {
   const follow = followPlace(root, place);
   function settle() {
     if (isOpen() || !whileOpen) return;
+    isTapped = false;
     whileOpen.abort();
     whileOpen = undefined;
     closedAt = performance.now();
@@ -103,6 +117,13 @@ export function enhanceHoverCard(root: HTMLElement) {
       },
       { ...options, capture: true },
     );
+    doc.addEventListener(
+      'pointerup',
+      (event) => {
+        if (isTapped && !event.composedPath().includes(root)) hideFor('outside');
+      },
+      { ...options, capture: true },
+    );
     report();
   }
   function openSoon(atOnce?: boolean) {
@@ -120,6 +141,7 @@ export function enhanceHoverCard(root: HTMLElement) {
   // The delay is long enough for a pointer to cross the gap between the link and its card.
   function closeSoon() {
     clearTimeout(timer);
+    if (isTapped && !byKey()) return;
     timer = setTimeout(
       () => {
         const focused = findLink()?.matches(':focus-visible') || card.contains(tree.activeElement);
@@ -171,12 +193,42 @@ export function enhanceHoverCard(root: HTMLElement) {
     { signal },
   );
   root.addEventListener(
+    'pointerdown',
+    ({ pointerType, target }) => {
+      press = { isFinger: pointerType === 'touch', wasOpen: isOpen(), wasTapped: isTapped };
+      if (isTapped && !card.contains(target as Node)) because(root, false, 'trigger');
+    },
+    { signal, capture: true },
+  );
+  // On its way down, so a router on the link sees that this click goes nowhere.
+  root.addEventListener(
     'click',
     (event) => {
-      if (findLink()?.contains(event.target as Node)) hideFor('trigger');
+      const link = findLink();
+      if (root.dataset.tap !== 'open' || !link?.contains(event.target as Node)) return;
+      const { isFinger, wasOpen, wasTapped } = press;
+      if (link.matches('button') ? byPointer() && wasTapped : !byPointer() || !isFinger || wasOpen)
+        return;
+      if (!link.matches('button')) event.preventDefault();
+      opener = event;
+      clearTimeout(timer);
+      settle();
+      if (!isOpen()) because(root, true, 'trigger');
+      show(byKey() || wasOpen);
+      isTapped = byPointer();
+    },
+    { signal, capture: true },
+  );
+  root.addEventListener(
+    'click',
+    (event) => {
+      if (event !== opener && findLink()?.contains(event.target as Node)) hideFor('trigger');
     },
     { signal },
   );
+  card.addEventListener('beforetoggle', (event) => isTapped && noteOutside(root, event), {
+    signal,
+  });
   card.addEventListener('toggle', settle, { signal });
   return () => {
     hide();

@@ -137,4 +137,6 @@ export const searchWords: Partial<
   'uploads?section=more': 'csrf token cors cookies credentials',
   'uploads?section=protocol': 'tus chunks parts offset',
   validation: 'errors invalid messages required submit',
+  'work-steps':
+    'agent ai answer assistant chain of thought chat citation llm markdown pour reasoning source sources steps stream streaming thinking tool calls',
 };

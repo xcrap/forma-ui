@@ -22,6 +22,7 @@ export const overviewNames: Record<string, string> = {
   'date-picker': 'Date range',
   calendar: 'Single date',
   tooltip: 'Button tooltip',
+  'work-steps': 'A question about costs',
   popover: 'Reading settings',
   editor: 'Formatting toolbar',
   command: 'Search commands',
@@ -248,4 +249,14 @@ export const notes: Record<string, string> = {
     'Build the menu from a list of items. Each can be an action, a link, a checkbox or a radio choice.',
   'toast/progress-and-result':
     'One message follows a request from start to finish, so results never pile up.',
+  'work-steps/':
+    'Allow it, or not: the answer is another one. The small numbers show where it comes from.',
+  'work-steps/asks-before-it-sends':
+    'Nothing leaves before somebody says so. The message can be read where the question is.',
+  'work-steps/try-a-step-again':
+    'The step that failed has its own sign. What is done stays done, also the smaller steps inside.',
+  'work-steps/with-a-composer':
+    'Ask about holidays or travel, and stop it half way if you like. This page answers by itself, and nothing leaves your computer.',
+  'work-steps/table-and-code':
+    'The elements of a Markdown renderer go into the answer as they are, with the styles of a text.',
 };

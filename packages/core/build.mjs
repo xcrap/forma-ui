@@ -26,6 +26,7 @@ export async function buildCore() {
     join('src', 'list.d.ts'),
     join('src', 'columns.d.ts'),
     join('src', 'undo.d.ts'),
+    join('src', 'pour.d.ts'),
     join('src', 'copy.d.ts'),
     join('src', 'essentials', 'index.d.ts'),
     join('src', 'validation.d.ts'),

@@ -61,6 +61,10 @@
       "types": "./core/src/undo.d.ts",
       "default": "./core/src/undo.js"
     },
+    "./pour": {
+      "types": "./core/src/pour.d.ts",
+      "default": "./core/src/pour.js"
+    },
     "./copy": {
       "types": "./core/src/copy.d.ts",
       "default": "./core/src/copy.js"

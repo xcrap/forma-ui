@@ -35,3 +35,4 @@ playwright-report/
 /packages/core/src/list.d.ts
 /packages/core/src/columns.d.ts
 /packages/core/src/undo.d.ts
+/packages/core/src/pour.d.ts

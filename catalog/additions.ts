@@ -11,6 +11,7 @@ export const added: Partial<Record<EntryId, `${number}-${number}-${number}`>> = 
   'rolling-number': '2026-12-27',
   'tags-input': '2026-12-26',
   timer: '2026-12-27',
+  'work-steps': '2027-01-01',
 };
 
 /** A component is new for a month. The day is asked in the browser, so nobody has to end it. */

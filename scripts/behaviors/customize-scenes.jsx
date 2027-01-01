@@ -293,6 +293,25 @@ export const scenes = {
       attachments={{ name: 'files', label: '~Attach' }}
     />
   ),
+  'work-steps': (own, parts) => (
+    <F.WorkSteps
+      {...own}
+      parts={parts}
+      state="waiting"
+      label="~Worked"
+      steps={[
+        { id: 1, label: '~Read it', detail: '~3 pages', state: 'done' },
+        { id: 2, label: '~Send it?', state: 'waiting' },
+      ]}
+      ask={<Button type="submit">~Send</Button>}
+      answer={
+        <p>
+          ~Ready
+          <F.SourceMark parts={parts} count={1} name="~Book" href="#b" content="~Page 3" />
+        </p>
+      }
+    />
+  ),
   editor: (own, parts) => (
     <F.Editor
       {...own}

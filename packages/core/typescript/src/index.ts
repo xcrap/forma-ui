@@ -33,6 +33,7 @@ const behaviors = [
   onDemand('[data-fui="timer"]', () => import('./on-demand/timer.js')),
   onDemand('[data-fui="tree"]', () => import('./on-demand/tree.js')),
   onDemand(dates.map((id) => `[data-fui="${id}"]`).join(), () => import('./on-demand/dates.js')),
+  onDemand('[data-fui="work-steps"]', () => import('./on-demand/work-steps.js')),
 ];
 
 /**

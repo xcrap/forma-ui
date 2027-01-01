@@ -186,7 +186,7 @@ function formatElement(el: Element, depth = 0): string {
   );
 }
 
-/** In HTML the script draws the face of a dial and a timer, which React brings along from the server. */
+/** In HTML the script makes some parts that React brings along from the server. */
 function undrawn(content: DocumentFragment) {
   for (const dial of content.querySelectorAll<HTMLElement>('[data-fui="dial"]')) {
     dial.querySelector('[data-part="face"]')?.remove();
@@ -198,6 +198,8 @@ function undrawn(content: DocumentFragment) {
     time.parentElement!.querySelector('[data-part="ring"]')?.remove();
     time.removeAttribute('data-one');
   }
+  for (const state of content.querySelectorAll('[data-fui="work-steps"] li > [data-part="state"]'))
+    state.remove();
 }
 
 /** Pass `spaced` for a sample with style variables, to print them as people write CSS. */

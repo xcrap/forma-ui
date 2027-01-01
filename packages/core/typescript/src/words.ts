@@ -434,6 +434,17 @@ export const english: WordList = {
     lastLabel: { one: '{count} second left', other: '{count} seconds left' },
   },
   'toast-region': { closeLabel: 'Dismiss notification' },
+  'work-steps': {
+    workingLabel: 'Working',
+    waitingLabel: 'Waiting for you',
+    doneLabel: 'Done',
+    stoppedLabel: 'Stopped',
+    failedLabel: 'Could not finish',
+    nextLabel: 'Not started',
+    skippedLabel: 'Skipped',
+    answerLabel: 'Answer ready',
+    sourceLabel: 'Source {count}: {name}',
+  },
 };
 
 const tagOf = (language: string) => language.toLowerCase().replaceAll('_', '-');

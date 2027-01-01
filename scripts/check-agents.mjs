@@ -128,6 +128,7 @@ try {
     ['hold to delete', 'hold-button'],
     ['countdown', 'timer'],
     ['thermostat', 'knob'],
+    ['streaming answer', 'work-steps'],
     ['speedometer', 'dial'],
     ['animated counter', 'rolling-number'],
     ['modal', 'dialog'],

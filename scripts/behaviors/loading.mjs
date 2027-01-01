@@ -122,6 +122,7 @@ const late = Object.fromEntries(
     'knob',
     'time-picker',
     'tree',
+    'work-steps',
   ].map((id) => [id, only('HTML', comesLate)]),
 );
 export default { ...late, command: only('HTML', opensEarly) };

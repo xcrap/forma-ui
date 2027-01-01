@@ -548,6 +548,32 @@ export const surfaces = {
       { max: 16 },
     ),
   ],
+  'work-steps': [
+    length(
+      '--fui-work-steps-gap',
+      'Step gap',
+      'The room between two steps.',
+      'var(--fui-space-4)',
+      '32px',
+      { max: 48, part: 'li' },
+    ),
+    color(
+      '--fui-work-steps-line',
+      'Line',
+      'The hairline from one mark to the next.',
+      'var(--fui-control-border)',
+      '#0f766e',
+      { part: 'li' },
+    ),
+    color(
+      '--fui-work-steps-color',
+      'Mark at work',
+      'The dot of the step that goes on, and the light around it.',
+      'var(--fui-text)',
+      '#0f766e',
+      { part: 'li' },
+    ),
+  ],
   timer: [
     length(
       '--fui-timer-size',

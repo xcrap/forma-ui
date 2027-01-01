@@ -489,6 +489,7 @@ async function checkLargeText(page, draw) {
     'variants/kanban/limits-and-actions',
     'variants/knob/form-with-reset',
     'variants/calendar/crossing-prices',
+    'variants/work-steps/try-a-step-again',
     'snippets/tree',
   ]);
 }
@@ -511,7 +512,9 @@ async function checkSmallPhone(page, draw) {
     'variants/navbar/bottom-of-a-phone',
     'variants/pagination/large-result-list',
     'variants/rating/average-score',
+    'variants/work-steps/with-a-composer',
     'snippets/file-picker',
+    'snippets/work-steps',
   ]);
 }
 
@@ -602,6 +605,7 @@ async function checkTargets(page, draw) {
     ['snippets/pillbox', '[data-part="pills"] button'],
     ['variants/kanban/story-briefs', 'summary'],
     ['variants/composer/inline-reply', 'textarea'],
+    ['snippets/work-steps', 'summary'],
   ]) {
     await draw(`<main style="padding: 1rem">${await example(path)}</main>${script}`);
     await page.locator('html[data-done]').waitFor({ state: 'attached', timeout: patience });

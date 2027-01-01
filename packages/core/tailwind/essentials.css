@@ -832,6 +832,10 @@
     background: var(--fui-inset);
     font: 0.875em/1.6 var(--fui-font-mono);
   }
+  /* The browser gives code a face of its own, also inside this one. */
+  [data-fui='text'][data-layout='article'] > :where(pre) > :where(code) {
+    font: inherit;
+  }
   [data-fui='text'][data-layout='article'] > :where(table:not([data-fui])) {
     @apply inline-full border-collapse;
     font-size: max(0.875em, var(--fui-type-base));

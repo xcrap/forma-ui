@@ -62,8 +62,9 @@ async function compareMarkup(page, generated, expected, description) {
         function visit(node) {
           if (node.nodeType === Node.TEXT_NODE) return node.textContent.trim() || null;
           if (node.nodeType !== Node.ELEMENT_NODE || node.localName === 'script') return null;
-          // What the script of a timer adds is not in the source to copy.
-          if (node.matches('[data-fui="timer"] > [data-part="ring"]')) return null;
+          // What the script of a timer and of work steps adds is not in the source to copy.
+          const added = '[data-fui="timer"] > [data-part="ring"], li > [data-part="state"]';
+          if (node.matches(added)) return null;
           const attrs = [...node.attributes]
             .map(({ name, value }) => [name, value])
             .filter(([name]) => name !== 'data-one')

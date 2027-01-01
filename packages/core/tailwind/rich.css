@@ -3142,13 +3142,396 @@
     }
   }
 
+  /*
+    Work steps. Every mark is one pen: a dot is the pen when it rests, and a tick is what it writes
+    from there. The line that holds the steps together folds into the mark of the line above them.
+  */
+  [data-fui='work-steps'] {
+    /* Odd, so the line and the dots share a middle on whole pixels. */
+    --_mark: 0.9375rem;
+    --_gap: var(--fui-space-3);
+    --_step: var(--fui-work-steps-gap, var(--fui-space-4));
+    --_line: var(--fui-work-steps-line, var(--fui-control-border));
+    --_ink: var(--fui-work-steps-color, var(--fui-text));
+    min-inline-size: 0;
+    @apply text-fui-text;
+    font: var(--fui-type-base) / var(--fui-leading-snug) sans-serif;
+    @apply font-fui;
+
+    /* The mark: a dot, a ring of light around it while it is at work, and a tick or a sign. */
+    > details :is(summary, li) {
+      --_top: 0px;
+      --_pen: var(--fui-muted);
+      --_dot: 0.25rem;
+      @apply relative text-fui-muted wrap-anywhere;
+      padding-inline-start: calc(var(--_mark) + var(--_gap));
+      transition: color var(--fui-duration-slow) var(--fui-ease);
+    }
+    > details [data-part='label']::before,
+    > details [data-part='label']::after,
+    > details li::before,
+    > details [data-part='now']::before {
+      @apply absolute forced-color-adjust-none;
+      content: '';
+    }
+    > details [data-part='label']::before {
+      --_wide: 0.3125rem;
+      inset-block-start: calc(var(--_top) + (1lh - var(--_wide)) / 2);
+      inset-inline-start: calc((var(--_mark) - var(--_wide)) / 2);
+      inline-size: var(--_wide);
+      block-size: var(--_wide);
+      @apply rounded-full;
+      background: var(--_pen);
+      scale: 0.8;
+      /* The tick goes back to where it started, and then the pen to the middle. */
+      transition:
+        background-color var(--fui-duration-slow) var(--fui-ease),
+        translate var(--fui-duration-fast) var(--fui-ease) calc(var(--fui-duration-exit) / 2),
+        scale var(--fui-duration-fast) var(--fui-ease) calc(var(--fui-duration-exit) / 2);
+    }
+    > details [data-part='label']::after {
+      inset-block-start: calc(var(--_top) + (1lh - var(--_mark)) / 2);
+      inset-inline-start: 0;
+      inline-size: var(--_mark);
+      block-size: var(--_mark);
+      background: var(--_pen);
+      mask: var(--fui-check-mask) center / contain no-repeat;
+      clip-path: var(--_tick-off);
+      transition: clip-path var(--fui-duration-exit) var(--fui-ease);
+    }
+    > details li::before,
+    > details [data-part='now']::before {
+      inset-block-start: calc(var(--_top) + (1lh - var(--_mark)) / 2);
+      inset-inline-start: 0;
+      inline-size: var(--_mark);
+      block-size: var(--_mark);
+      @apply rounded-full;
+      background: var(--_ink);
+      opacity: 0;
+      scale: 0.3;
+      transition:
+        opacity var(--fui-duration-slow) var(--fui-ease),
+        scale var(--fui-duration-slow) var(--fui-ease-settle);
+    }
+    > details li[data-state='done'],
+    &[data-state='done'] > details:not([open]) > summary,
+    &[data-state='done'] > details[data-empty] > summary {
+      > [data-part='label']::before {
+        /* To where the tick starts, as thick as its line. */
+        translate: -0.25rem 0.03125rem;
+        scale: 0.3;
+        transition-duration: var(--fui-duration-slow), var(--fui-duration-exit);
+        transition-delay: 0s;
+      }
+      > [data-part='label']::after {
+        clip-path: var(--_tick-on);
+        transition: clip-path var(--fui-duration-slow) var(--fui-ease-settle)
+          calc(var(--fui-duration-exit) / 2);
+      }
+    }
+    /* What goes on breathes. What waits for somebody is still. */
+    > details li:is([data-state='working'], [data-state='waiting']) {
+      --_pen: var(--_ink);
+      @apply text-fui-text;
+      > [data-part='label']::before {
+        scale: 1;
+      }
+      &::before {
+        opacity: 0.14;
+        scale: 1;
+      }
+    }
+    &:not([data-state='stopped']) > details li[data-state='working']::before,
+    &[data-state='working'] > details [data-part='now']::before {
+      animation: fui-work-breath 1.3s var(--fui-ease-in-out) infinite alternate;
+    }
+    > details li:is(:not([data-state]), [data-state='skipped'], [data-state='stopped']),
+    &[data-state='stopped'] > details li:is([data-state='working'], [data-state='waiting']),
+    > details[open]:not([data-empty]) > summary,
+    &:is([data-state='stopped'], [data-state='failed']) > details > summary {
+      --_pen: var(--fui-control-edge);
+    }
+    > details li[data-state='failed'] {
+      --_pen: var(--fui-danger);
+      @apply text-fui-text;
+      > [data-part='label']::before {
+        scale: 0;
+      }
+      > [data-part='label']::after {
+        mask-image: url('../styles/icons/alert.svg');
+        clip-path: none;
+      }
+    }
+
+    &[data-state='stopped'] > details li {
+      @apply text-fui-muted;
+      &::before {
+        opacity: 0;
+      }
+    }
+    /* For a screen reader. The mark says it to all others. */
+    > details [data-part='state'] {
+      @apply absolute overflow-hidden whitespace-nowrap select-none;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+    }
+
+    /* The one line. */
+    > details > summary {
+      @apply box-border flex items-start gap-fui-1-5 cursor-pointer list-none select-none;
+      inline-size: fit-content;
+      @apply max-inline-full rounded-fui-xs;
+      -webkit-tap-highlight-color: transparent;
+      &::-webkit-details-marker {
+        @apply hidden;
+      }
+      /* More to press than can be seen. At the end it would make a narrow page scroll. */
+      &::before {
+        @apply absolute;
+        inset-block: -0.5rem;
+        inset-inline: -0.75rem 0;
+        content: '';
+      }
+      &::after {
+        @apply flex-none;
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+        margin-block-start: calc((1lh - 0.875rem) / 2);
+        background: currentColor;
+        mask: var(--fui-chevron-mask) center / contain no-repeat;
+        opacity: 0.7;
+        rotate: -90deg;
+        transition: rotate var(--fui-duration-slow) var(--fui-ease-settle);
+        content: '';
+      }
+      &:dir(rtl)::after {
+        rotate: 90deg;
+      }
+    }
+    > details[open] > summary::after {
+      rotate: 0deg;
+    }
+    /* Without steps there is nothing to open. */
+    > details[data-empty] > summary {
+      @apply pointer-events-none;
+      &::after {
+        @apply hidden;
+      }
+    }
+    /* While the steps are folded, the line says what goes on. */
+    > details [data-part='now'] {
+      /* Its times are also those of the script. */
+      transition:
+        color var(--fui-duration-fade),
+        scale var(--fui-duration-settle);
+      @apply hidden overflow-hidden text-ellipsis whitespace-nowrap text-fui-text;
+      min-inline-size: 0;
+      &::before {
+        opacity: 0.14;
+        scale: 1;
+      }
+    }
+    &[data-mounted]:is([data-state='working'], [data-state='waiting'])
+      > details:is(:not([open]), [data-empty])
+      > summary {
+      --_pen: var(--_ink);
+      > [data-part='now'] {
+        @apply block;
+      }
+      /* Its words step back and its mark stays, for the tick that follows. */
+      > [data-part='label'] {
+        @apply invisible absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        &::before {
+          @apply visible;
+          scale: 1;
+        }
+      }
+    }
+
+    /* The steps. */
+    > details ol {
+      @apply relative list-none;
+      margin: 0;
+      padding: 0;
+    }
+    > details li {
+      --_top: var(--_step);
+      @apply flex flex-wrap;
+      gap: 0 var(--fui-space-2);
+      margin: 0;
+      padding-block-start: var(--_step);
+      > small {
+        @apply text-fui-faint;
+        font-size: inherit;
+        font-variant-numeric: tabular-nums;
+      }
+      > ol {
+        @apply inline-full;
+      }
+    }
+    /* From the mark above to the first one, and from each one to the next. */
+    > details > ol::before,
+    > details li::after {
+      @apply absolute origin-top forced-color-adjust-none;
+      inset-inline-start: calc((var(--_mark) - 1px) / 2);
+      inline-size: 1px;
+      background: var(--_line);
+      content: '';
+    }
+    > details > ol::before {
+      inset-block-start: -2px;
+      block-size: calc(var(--_step) - 4px);
+    }
+    > details li::after {
+      inset-block: calc(var(--_step) + 1lh - 2px) calc(2px - var(--_step));
+      transition: scale var(--fui-duration-slow) var(--fui-ease-settle);
+    }
+    > details li:last-child::after {
+      scale: 1 0;
+    }
+    > details > ol:empty::before {
+      @apply hidden;
+    }
+
+    /* The question. The state of the whole says when it is there. */
+    > [data-part='ask'] {
+      @apply hidden flex-wrap;
+      gap: var(--fui-space-3) var(--fui-space-1);
+      block-size: 0;
+      padding-inline-start: calc(var(--_mark) + var(--_gap));
+      opacity: 0;
+      @apply pointer-events-none;
+      interpolate-size: allow-keywords;
+      transition:
+        opacity var(--fui-duration-exit) var(--fui-ease),
+        block-size var(--fui-duration-slow) var(--fui-ease-settle),
+        padding-block-start var(--fui-duration-slow) var(--fui-ease-settle),
+        display var(--fui-duration-slow) allow-discrete;
+      > p {
+        @apply inline-full text-fui-muted text-pretty;
+        margin: 0;
+      }
+    }
+    &:is([data-state='waiting'], [data-state='failed']) > [data-part='ask']:not([hidden]) {
+      @apply flex block-auto pointer-events-auto;
+      padding-block-start: var(--fui-space-1);
+      opacity: 1;
+      transition-delay: calc(var(--fui-duration-exit) * 1.2), 0s, 0s, 0s;
+      transition-duration:
+        var(--fui-duration-slow), var(--fui-duration-settle), var(--fui-duration-settle),
+        var(--fui-duration-settle);
+      @starting-style {
+        block-size: 0;
+        padding-block-start: 0;
+        opacity: 0;
+      }
+    }
+
+    > [data-part='answer'] {
+      &:not(:empty) {
+        margin-block-start: var(--fui-space-5);
+      }
+      /* Not "pretty", which would move words that are there already. */
+      &,
+      > p {
+        text-wrap: wrap;
+      }
+    }
+
+    @media (hover: hover) {
+      > details > summary:hover {
+        @apply text-fui-text;
+      }
+    }
+    @media (pointer: coarse) {
+      > details > summary {
+        /* Over the first step, which comes after it. */
+        z-index: 1;
+        &::before {
+          inset-block: calc((1lh - var(--fui-touch-target)) / 2);
+        }
+      }
+    }
+    @media (prefers-contrast: more) {
+      --_line: var(--fui-work-steps-line, var(--fui-control-strong));
+    }
+    @media (forced-colors: active) {
+      --_line: CanvasText;
+      --_ink: Highlight;
+      > details > summary,
+      > details li[data-state] {
+        --_pen: CanvasText;
+      }
+    }
+  }
+  /* The steps go up into the line they belong to. */
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    [data-fui='work-steps'] > details {
+      &::details-content {
+        @apply grid content-end overflow-clip;
+        interpolate-size: allow-keywords;
+        block-size: 0;
+        opacity: 0;
+        transition:
+          block-size var(--fui-duration-slow) var(--fui-ease-settle),
+          opacity var(--fui-duration-fast) var(--fui-ease),
+          content-visibility var(--fui-duration-slow) allow-discrete;
+      }
+      &[open]::details-content {
+        @apply block-auto;
+        opacity: 1;
+      }
+    }
+    /* Nobody has asked for this fold, so it takes its time. */
+    [data-fui='work-steps'] > details[open]::details-content,
+    [data-fui='work-steps'][data-folding] > details::details-content {
+      transition-duration:
+        var(--fui-duration-settle), var(--fui-duration-slow), var(--fui-duration-settle);
+    }
+  }
+  /* What a key does is there at once. */
+  [data-fui='work-steps'][data-instant] {
+    > [data-part='ask'],
+    > details > summary::after,
+    > details::details-content {
+      transition: none;
+    }
+  }
+  @keyframes fui-work-breath {
+    from {
+      opacity: 0.07;
+      scale: 0.6;
+    }
+    to {
+      opacity: 0.2;
+      scale: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-fui='work-steps'] :is(li, [data-part='now'])::before {
+      animation-name: fui-work-glow !important;
+    }
+    @keyframes fui-work-glow {
+      from {
+        opacity: 0.07;
+      }
+      to {
+        opacity: 0.2;
+      }
+    }
+  }
+
   :where(
       [data-fui='carousel'],
       [data-fui='chart'],
       [data-fui='editor'],
       [data-fui='kanban'],
       [data-fui='popover'],
-      [data-fui='tooltip']
+      [data-fui='tooltip'],
+      [data-fui='work-steps']
     )
     :where(button, a, input:not([data-fui]), summary, [tabindex]):focus-visible {
     outline: var(--fui-ring-width) solid var(--fui-focus);

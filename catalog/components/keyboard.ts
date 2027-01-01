@@ -219,6 +219,12 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['Enter Space', 'Choose the row. With boxes, Space checks it and Enter opens a folder.'],
     ['*', 'Open every folder at this level.'],
   ],
+  'work-steps': [
+    ['Enter Space', 'On the line, open or fold the steps.'],
+    ['Tab', 'Reaching the mark of a source shows its card.'],
+    ['Enter', 'On a mark, go to the source. A mark without a link shows its card.'],
+    ['Escape', 'Close the card.'],
+  ],
   kanban: [['Escape', 'Put a card back while you are dragging it.']],
   navbar: [
     ['Enter Space', 'On a menu among the links, open or close it.'],

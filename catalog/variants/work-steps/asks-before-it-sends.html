@@ -1,0 +1,78 @@
+<div
+  id="water"
+  data-fui="stack"
+  style="inline-size: 30rem; max-inline-size: 100%; gap: var(--fui-space-6)"
+>
+  <h3 data-fui="heading" id="water-question">
+    Tell Harbor Street that the water is off on Tuesday
+  </h3>
+  <section data-fui="work-steps" data-state="waiting" aria-labelledby="water-question">
+    <details open>
+      <summary><span data-part="label">Waiting for you</span></summary>
+      <ol role="list">
+        <li data-state="done">
+          <span data-part="label">Found everybody who lives there</span>
+          <small>12 people</small>
+        </li>
+        <li data-state="done">
+          <span data-part="label">Wrote the message</span>
+          <small>in 2 languages</small>
+        </li>
+        <li data-state="waiting">
+          <span data-part="label">Send it to 12 people?</span>
+        </li>
+      </ol>
+    </details>
+    <form data-part="ask" method="post">
+      <p>“The water is off on Tuesday from 9:00 to 11:00. Please fill a bottle before that.”</p>
+      <button type="submit" name="send" value="yes" data-fui="button" data-size="sm">Send</button>
+      <button
+        type="submit"
+        name="send"
+        value="no"
+        data-fui="button"
+        data-size="sm"
+        data-variant="ghost"
+      >
+        Keep as a draft
+      </button>
+    </form>
+    <div data-part="answer" data-fui="text" data-layout="article"></div>
+  </section>
+</div>
+<script type="module">
+  import { pour } from '/forma/src/pour.js';
+  const work = document.querySelector('#water [data-fui="work-steps"]');
+  const line = work.querySelector('summary [data-part="label"]');
+  const step = work.querySelector('li:last-child');
+  const label = step.querySelector('[data-part="label"]');
+  const wait = (time) => new Promise((done) => setTimeout(done, time));
+
+  work.querySelector('form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const isSent = event.submitter.value === 'yes';
+    if (isSent) {
+      label.textContent = 'Sending the message';
+      step.dataset.state = work.dataset.state = 'working';
+      const count = step.appendChild(document.createElement('small'));
+      for (const sent of [3, 7, 12]) {
+        await wait(450);
+        count.textContent = `${sent} of 12`;
+      }
+      label.textContent = 'Sent the message';
+      step.dataset.state = 'done';
+      line.textContent = 'Sent to 12 people';
+    } else {
+      label.textContent = 'Did not send it';
+      step.dataset.state = 'skipped';
+      line.textContent = 'Nothing was sent';
+    }
+    work.dataset.state = 'done';
+    await pour(
+      work.querySelector('[data-part="answer"]'),
+      isSent
+        ? 'Everybody at Harbor Street knows about Tuesday. Two of them have no email address, so their message went out as a text.'
+        : 'The message is in your drafts. Change what you like, and send it when you are ready.',
+    );
+  });
+</script>

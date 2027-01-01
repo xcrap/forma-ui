@@ -96,6 +96,7 @@ const components = {
   textarea: undefined,
   'time-picker': 'input',
   tree: 'li',
+  'work-steps': 'details',
 };
 
 // All of them, because one that adds nothing today can do so tomorrow. Of the parts of an accordion

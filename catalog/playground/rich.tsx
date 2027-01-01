@@ -15,9 +15,13 @@ import {
   Icon,
   Kanban,
   Popover,
+  SourceMark,
   Stack,
   Tooltip,
+  WorkSteps,
   type OverlayPosition,
+  type WorkState,
+  type WorkStep,
 } from 'formafui/react';
 import { choice, defineLab, unless } from './model';
 import { addressOf } from '../addresses';
@@ -26,6 +30,33 @@ const positions = ['Top', 'Right', 'Bottom', 'Left'];
 const position = (value: string) => value.toLowerCase() as OverlayPosition;
 const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : undefined);
 const scale = choice('Size', ['Small', 'Medium', 'Large'], 'Medium');
+const work: Record<string, [state: WorkState, line: string | undefined, last: WorkStep]> = {
+  'At work': [
+    'working',
+    undefined,
+    { id: 'bank', label: 'Looking in the bank account', state: 'working' },
+  ],
+  Asks: [
+    'waiting',
+    undefined,
+    { id: 'bank', label: 'Look in the bank account?', state: 'waiting' },
+  ],
+  Done: [
+    'done',
+    'Worked for 12 seconds',
+    { id: 'bank', label: 'Looked in the bank account', detail: '2 payments', state: 'done' },
+  ],
+  Stopped: [
+    'stopped',
+    'Stopped after 9 seconds',
+    { id: 'bank', label: 'Looking in the bank account', state: 'stopped' },
+  ],
+  Failed: [
+    'failed',
+    undefined,
+    { id: 'bank', label: 'Look in the bank account', detail: 'No answer', state: 'failed' },
+  ],
+};
 const stages = [
   { id: 'desk', title: 'At the desk' },
   { id: 'press', title: 'At press' },
@@ -593,5 +624,76 @@ export const richLabs = {
         )}
       </Tooltip>
     ),
+  ),
+  'work-steps': defineLab(
+    [
+      choice('State', Object.keys(work), 'Asks'),
+      choice('Steps', ['Three', 'With smaller ones', 'None']),
+      choice('Details', ['Shown', 'Hidden'], 'Shown', ['Steps', 'None']),
+    ],
+    ([now, count, details]) => {
+      const [state, line, last] = work[now];
+      const isPlain = details === 'Hidden';
+      const steps: WorkStep[] = [
+        {
+          id: 'read',
+          label: 'Read the April invoices',
+          detail: isPlain ? undefined : '14 invoices',
+          state: 'done',
+          steps:
+            count === 'With smaller ones'
+              ? [
+                  { id: 'paper', label: 'Those on paper', state: 'done' },
+                  { id: 'mail', label: 'Those in the mail', state: 'done' },
+                ]
+              : undefined,
+        },
+        {
+          id: 'march',
+          label: 'Compared them with March',
+          detail: isPlain ? undefined : '€1,180 more',
+          state: 'done',
+        },
+        isPlain ? { ...last, detail: undefined } : last,
+      ];
+      return (
+        <WorkSteps
+          id="april-work"
+          aria-label="Why April cost more"
+          state={state}
+          label={line}
+          steps={count === 'None' ? undefined : steps}
+          ask={
+            <>
+              <p>
+                {state === 'failed'
+                  ? 'The bank did not answer. What is done stays done.'
+                  : 'To see if the rent was paid twice. I can only read there.'}
+              </p>
+              <Button type="submit" size="sm" value="yes">
+                {state === 'failed' ? 'Try again' : 'Allow'}
+              </Button>
+              <Button type="submit" size="sm" variant="ghost" value="no">
+                Not now
+              </Button>
+            </>
+          }
+          answer={
+            state === 'done' && (
+              <p>
+                The rent was paid twice in April
+                <SourceMark
+                  count={1}
+                  name="bank account"
+                  href={addressOf('/examples/html/saldo/payments/')}
+                  content="Two payments of €940, on 1 and on 3 April."
+                />
+                .
+              </p>
+            )
+          }
+        />
+      );
+    },
   ),
 };

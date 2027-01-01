@@ -26,6 +26,7 @@ import { Sidebar, Tree } from 'formafui/react/workspace';
 import { NumberInput, Segmented, type SegmentedProps } from 'formafui/react/inputs';
 import { Heatmap, Stat } from 'formafui/react/insights';
 import { AlertDialog, Banner } from 'formafui/react/surfaces';
+import { SourceMark, WorkSteps, type WorkStep } from 'formafui/react/rich';
 import {
   clearProblem,
   enhance,
@@ -45,6 +46,7 @@ import { useState } from 'react';
 import { createList } from 'formafui/list';
 import { createColumns } from 'formafui/columns';
 import { notifyUndo } from 'formafui/undo';
+import { pour, type AnswerEnd } from 'formafui/pour';
 
 export function articles(table: HTMLTableElement, panel: HTMLElement) {
   const columns = createColumns(table, { panel, storageKey: 'articles', narrowHidden: ['reads'] });
@@ -59,6 +61,31 @@ export function articles(table: HTMLTableElement, panel: HTMLElement) {
     stop();
     columns.destroy();
   };
+}
+
+export async function answers(box: HTMLElement, response: Response, signal: AbortSignal) {
+  const end: AnswerEnd = await pour(box, response.body!, { signal });
+  if (end === 'done') await pour(box, ['Twice', document.createElement('sup'), '.']);
+}
+
+const steps: WorkStep[] = [{ id: 1, label: 'Read the invoices', detail: '14', state: 'done' }];
+export function Costs({ body }: { body: ReadableStream<Uint8Array> }) {
+  async function* words() {
+    yield 'Paid twice';
+    yield <SourceMark count={1} name="Bank account" href="/bank/" content="Two payments" />;
+  }
+  const [stream] = useState(words);
+  return (
+    <>
+      <WorkSteps
+        state="done"
+        steps={steps}
+        answer={body}
+        onAnswerEnd={({ reason }) => reason === 'failed'}
+      />
+      <WorkSteps state="waiting" steps={steps} answer={stream} onReply={(value) => value.trim()} />
+    </>
+  );
 }
 
 export function ArticleColumns() {

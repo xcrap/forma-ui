@@ -1,0 +1,89 @@
+<div
+  id="books"
+  data-fui="stack"
+  style="inline-size: 30rem; max-inline-size: 100%; gap: var(--fui-space-6)"
+>
+  <h3 data-fui="heading" id="books-question">Close the books for April</h3>
+  <section data-fui="work-steps" data-state="failed" aria-labelledby="books-question">
+    <details open>
+      <summary><span data-part="label">Could not finish</span></summary>
+      <ol role="list">
+        <li data-state="done">
+          <span data-part="label">Collected the receipts</span>
+          <small>212 receipts</small>
+        </li>
+        <li data-state="done">
+          <span data-part="label">Matched them with the bank</span>
+          <ol role="list">
+            <li data-state="done">
+              <span data-part="label">Main account</span>
+              <small>164 payments</small>
+            </li>
+            <li data-state="done">
+              <span data-part="label">Company card</span>
+              <small>48 payments</small>
+            </li>
+          </ol>
+        </li>
+        <li data-state="done">
+          <span data-part="label">Worked out the tax</span>
+          <small>€3,418</small>
+        </li>
+        <li data-state="failed">
+          <span data-part="label">Send the report to the tax office</span>
+          <small>The office did not answer</small>
+        </li>
+      </ol>
+    </details>
+    <form data-part="ask" method="post">
+      <p>Everything before this is kept. Only the last step starts again.</p>
+      <button type="submit" name="next" value="again" data-fui="button" data-size="sm">
+        Try again
+      </button>
+      <button
+        type="submit"
+        name="next"
+        value="later"
+        data-fui="button"
+        data-size="sm"
+        data-variant="ghost"
+      >
+        Tomorrow
+      </button>
+    </form>
+    <div data-part="answer" data-fui="text" data-layout="article"></div>
+  </section>
+</div>
+<script type="module">
+  import { pour } from '/forma/src/pour.js';
+  const work = document.querySelector('#books [data-fui="work-steps"]');
+  const line = work.querySelector('summary [data-part="label"]');
+  const step = work.querySelector('details > ol > li:last-child');
+  const [label, detail] = step.children;
+  const wait = (time) => new Promise((done) => setTimeout(done, time));
+
+  work.querySelector('form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const isNow = event.submitter.value === 'again';
+    detail.textContent = '';
+    if (isNow) {
+      label.textContent = 'Sending the report to the tax office';
+      step.dataset.state = work.dataset.state = 'working';
+      await wait(1600);
+      label.textContent = 'Sent the report to the tax office';
+      step.dataset.state = 'done';
+      line.textContent = 'Finished in 3 minutes';
+    } else {
+      step.dataset.state = 'skipped';
+      detail.textContent = 'tomorrow at 9:00';
+      line.textContent = 'All but one step is done';
+    }
+    work.dataset.state = 'done';
+    await pour(
+      work.querySelector('[data-part="answer"]'),
+      isNow
+        ? 'April is closed. You owe €3,418 in tax, and it is due on 20 May.'
+        : 'I try the tax office again tomorrow at 9:00. The report is due on 15 May, so there is time.',
+    );
+  });
+</script>
