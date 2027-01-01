@@ -75,7 +75,7 @@ export const searchWords: Partial<
   knob: 'dial circular radial rotary slider thermostat volume wheel',
   link: 'anchor hyperlink url external new tab back',
   meter: 'gauge quota ring usage',
-  navbar: 'header menu top bar',
+  navbar: 'header menu top bar tab bottom floating dock mobile',
   'number-input': 'counter field numberfield quantity spinner stepper',
   'otp-input': 'code pin verification onetimecode',
   'page-header': 'title heading top titlebar toolbar pagehead',

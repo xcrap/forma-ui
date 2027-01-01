@@ -514,6 +514,8 @@ async function checkSmallPhone(page, draw) {
     'variants/knob/small-ones-in-a-row',
     'variants/meter/rings',
     'variants/navbar/bottom-of-a-phone',
+    'variants/navbar/day-planner',
+    'variants/navbar/words-under-every-icon',
     'variants/pagination/large-result-list',
     'variants/rating/average-score',
     'variants/slider/price-per-night',
@@ -586,8 +588,10 @@ async function checkWords(page, draw, paths) {
         thin: words
           .filter((one) => lines(one) > 2 && one.text.length / lines(one) < 3)
           .map(({ text }) => text),
+        // A floating bar with one word leaves the others to a screen reader.
         hidden: words
           .filter(({ parent }) => parent.dataset.part === 'label' && parent.clientWidth < 20)
+          .filter(({ parent }) => !parent.closest('[data-labels="current"]'))
           .map(({ text }) => text),
         over: prices.filter(({ boxes: [box] }, index) => {
           const [next] = prices[index + 1]?.boxes ?? [];

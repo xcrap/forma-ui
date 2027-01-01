@@ -37,6 +37,8 @@ import { choice, defineLab, unless } from './model';
 
 const scale = choice('Size', ['Small', 'Medium', 'Large'], 'Medium');
 const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : undefined);
+/** A Navbar over the page, with its words under every icon, beside the chosen one, or none. */
+const floating = ['Floating', 'Floating, one word', 'Floating, no words'];
 /** How many proofs were printed at each scale. */
 const proofs = [
   2, 2, 3, 5, 6, 8, 7, 10, 14, 14, 17, 14, 17, 16, 18, 17, 13, 13, 12, 12, 10, 7, 8, 6, 7, 6, 6, 8,
@@ -364,11 +366,11 @@ export const essentialLabs = {
   ),
   navbar: defineLab(
     [
-      choice('Placement', ['Top', 'Bottom of a phone']),
-      choice('Navigation', ['Text', 'With icons']),
+      choice('Placement', ['Top', 'Bottom of a phone', ...floating]),
+      choice('Navigation', ['Text', 'With icons'], 'Text', ['Placement', ...floating]),
       choice('Current page', ['Filled', 'Underline', 'Text']),
-      choice('Menu', ['None', 'Among the links']),
-      choice('Brand', ['Visible', 'Hidden']),
+      choice('Menu', ['None', 'Among the links'], 'None', ['Placement', ...floating]),
+      choice('Brand', ['Visible', 'Hidden'], 'Visible', ['Placement', ...floating]),
       choice('Actions', ['None', 'One button']),
       scale,
     ],
@@ -377,11 +379,23 @@ export const essentialLabs = {
         id="edition"
         label="Edition navigation"
         placement={placement === 'Top' ? undefined : 'bottom'}
+        appearance={floating.includes(placement) ? 'floating' : undefined}
+        labels={
+          placement === floating[1] ? 'current' : placement === floating[2] ? 'none' : undefined
+        }
         current={unless('Filled', mark)}
         size={sizes(size)}
-        actions={actions === 'None' ? undefined : <Button size={sizes(size)}>New story</Button>}
+        actions={
+          actions === 'None' ? undefined : floating.includes(placement) ? (
+            <Button iconOnly aria-label="New story">
+              <Icon name="plus" />
+            </Button>
+          ) : (
+            <Button size={sizes(size)}>New story</Button>
+          )
+        }
         brand={
-          brand === 'Visible' ? (
+          brand === 'Visible' && !floating.includes(placement) ? (
             <Brand href={desk} mark={<Icon name="layers" />}>
               Edition
             </Brand>
@@ -394,13 +408,16 @@ export const essentialLabs = {
             href={[desk, drafts, published][i]}
             aria-current={label === 'Desk' ? 'page' : undefined}
           >
-            {style === 'With icons' && (
-              <Icon size="sm" name={(['house', 'file-text', 'archive'] as const)[i]} />
+            {(style === 'With icons' || floating.includes(placement)) && (
+              <Icon
+                size={floating.includes(placement) ? undefined : 'sm'}
+                name={(['house', 'file-text', 'archive'] as const)[i]}
+              />
             )}
-            {label}
+            {floating.includes(placement) ? <span data-part="label">{label}</span> : label}
           </a>
         ))}
-        {menu !== 'None' && (
+        {menu !== 'None' && !floating.includes(placement) && (
           <Dropdown
             id="edition-islands"
             label={

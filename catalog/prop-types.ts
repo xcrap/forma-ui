@@ -990,8 +990,9 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     actions: 'ReactNode',
     breakpoint: "'lg' | 'md' | 'sm'",
     current: "'fill' | 'text' | 'underline'",
+    labels: "'all' | 'current' | 'none'",
     size: "'lg' | 'md' | 'sm'",
-    appearance: "'frameless'",
+    appearance: "'floating' | 'frameless'",
     placement: "'bottom' | 'top'",
   },
   'page-header': {

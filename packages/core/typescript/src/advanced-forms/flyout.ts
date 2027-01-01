@@ -20,7 +20,7 @@ export const partId = (part: string) => 'forma-' + part + '-' + ++sequence;
  * The boxes that scroll `element`, the closest one first and the page last. The page behind a
  * dialog, or behind any other box that is fixed to the window, is not one of them.
  */
-function scrollersOf(element: HTMLElement) {
+export function scrollersOf(element: HTMLElement) {
   const { documentElement: html, body, defaultView: win, scrollingElement } = element.ownerDocument;
   const found = [];
   for (const node of around(element)) {

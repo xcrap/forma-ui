@@ -62,6 +62,7 @@ async function checkForcedMarks(page, draw, css) {
       'variants/kanban/limits-and-actions',
       'variants/input/appearances',
       'variants/navbar/bottom-of-a-phone',
+      'variants/navbar/words-under-every-icon',
       'variants/stat/filter-a-list',
       'snippets/compare',
     ].map(example),
@@ -103,6 +104,10 @@ async function checkForcedMarks(page, draw, css) {
       ),
       'the dot of a lane': await css('[data-lane][data-tone] > header', 'before::backgroundColor'),
       'a bar over the page': await css('[data-placement="bottom"]', 'outlineStyle'),
+      'a bar that floats': await css(
+        '[data-appearance="floating"] > [data-part="links"]',
+        'outlineStyle',
+      ),
       'a word on a picture': await css(
         '[data-fui="compare"] [data-part="label"]',
         'backgroundColor',
@@ -121,6 +126,7 @@ async function checkForcedMarks(page, draw, css) {
       'the tick of a figure': ink,
       'the dot of a lane': ink,
       'a bar over the page': 'solid',
+      'a bar that floats': 'solid',
       'a word on a picture': paper,
     },
     'forced colors',

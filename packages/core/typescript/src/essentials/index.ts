@@ -9,6 +9,10 @@ import { enhanceToggle } from './toggle.js';
 export const itemListBehaviors: BehaviorList = [['[data-fui="item-list"]', enhanceItemList]];
 export const navbarBehaviors: BehaviorList = [
   ['[data-fui="navbar"]', enhanceNavbar, [':scope > [data-part="trigger"]']],
+  /* @__PURE__ */ onDemand(
+    '[data-fui="navbar"][data-placement="bottom"][data-appearance="floating"]',
+    () => import('./navbar-floating.js'),
+  ),
 ];
 export const paginationBehaviors: BehaviorList = [['[data-fui="pagination"]', enhancePagination]];
 export const sliderBehaviors: BehaviorList = [

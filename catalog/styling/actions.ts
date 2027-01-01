@@ -116,6 +116,12 @@ const menu = (id: 'dropdown' | 'context', part: string) => {
   ];
 };
 
+/** A Navbar that floats at the bottom. */
+const floating: Record<string, string> = {
+  'data-placement': 'bottom',
+  'data-appearance': 'floating',
+};
+
 export const actions = {
   button: [
     color(
@@ -630,6 +636,27 @@ export const actions = {
       '18px',
       { min: 11, max: 22 },
     ),
+    {
+      name: '--fui-navbar-width',
+      label: 'Width of the floating bar',
+      detail: 'The most it is wide, without the button beside it. 6.5rem for each place.',
+      kind: 'length',
+      initial: 'calc(3 * 6.5rem)',
+      sample: '240px',
+      min: 160,
+      max: 560,
+      when: floating,
+    },
+    {
+      name: '--fui-navbar-fade',
+      label: 'Under the floating bar',
+      detail:
+        'The color that the page goes out into at the bottom. Give it the ground of the page, or transparent over pictures.',
+      kind: 'color',
+      initial: 'var(--fui-bg)',
+      sample: '#99f6e4',
+      when: floating,
+    },
   ],
   sidebar: [
     color(

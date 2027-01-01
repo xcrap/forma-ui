@@ -489,6 +489,7 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
   navbar: [
     { name: 'trigger', detail: 'The menu button on narrow screens' },
     { name: 'links', detail: 'The links' },
+    { name: 'label', detail: 'The word of a link in a floating bar' },
     actions,
   ],
   timer: [

@@ -115,6 +115,11 @@ export const notes: Record<string, string> = {
     'The tick stays, because there is nothing left to do here. The message says what comes next.',
   'hold-button/round-with-words': 'For one large action by itself. This one takes a little longer.',
   'input/copy-a-key': 'The button copies the value, and selects it where copying is not allowed.',
+  'navbar/day-planner':
+    'Scroll, and the bar draws itself together. New grows into its three choices. The few lines of script stand in for a router.',
+  'navbar/words-under-every-icon': 'Press the page in view to go back to its top.',
+  'navbar/small-over-photographs':
+    'With icons alone and nothing behind it. A screen reader still says the words.',
   'slider/price-per-night':
     'Type a price, pull one end, or pull between the two to move both. The fields need no script.',
   'slider/photos-by-year': 'One number more than there are steps, so each bar stands on its year.',

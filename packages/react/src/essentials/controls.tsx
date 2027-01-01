@@ -30,8 +30,11 @@ export type NavbarProps = ComponentPropsWithRef<'nav'> & {
   label: string;
   /** An icon needs a name too: `parts={{ trigger: { 'aria-label': 'Menu' } }}`. */
   menuLabel?: ReactNode;
-  /** For a page header that has a frame of its own, or none. */
-  appearance?: 'frameless' | undefined;
+  /**
+   * `frameless` is for a page header that has a frame of its own, or none. `floating` lets the bar at
+   * the bottom float over the page and draw itself together while that scrolls.
+   */
+  appearance?: 'frameless' | 'floating' | undefined;
   /** `bottom` is the bar of a phone, with an icon over each name. Put it last in the page. */
   placement?: 'top' | 'bottom' | undefined;
   size?: ComponentSize | undefined;
@@ -39,7 +42,15 @@ export type NavbarProps = ComponentPropsWithRef<'nav'> & {
   breakpoint?: 'sm' | 'md' | 'lg' | undefined;
   /** How the link of the page in view is marked. A fill is the default. */
   current?: 'fill' | 'underline' | 'text' | undefined;
-  /** Buttons at the end. They stay in view when the links fold. */
+  /**
+   * The words in a floating bar: under every icon, which is the default, beside the one of the page
+   * in view, or none. Put each in a `<span data-part="label">`. A screen reader says all of them.
+   */
+  labels?: 'all' | 'current' | 'none' | undefined;
+  /**
+   * Buttons at the end. They stay in view when the links fold. Beside a floating bar there is room
+   * for one button with an icon, or for a `Dropdown` that has one.
+   */
   actions?: ReactNode;
   parts?: Parts<{ trigger: 'button'; links: 'div'; actions: 'div' }> | undefined;
 };
@@ -53,6 +64,7 @@ export function Navbar({
   size,
   breakpoint,
   current,
+  labels,
   actions,
   parts,
   children,
@@ -74,6 +86,7 @@ export function Navbar({
         size,
         breakpoint,
         current,
+        labels,
       })}
       id={id}
       data-fui="navbar"

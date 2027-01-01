@@ -1,0 +1,240 @@
+<div id="planner" data-part="screen" tabindex="0" role="region" aria-label="Planner">
+  <section id="today" aria-labelledby="today-title">
+    <p data-part="above">14 May</p>
+    <h2 id="today-title">Thursday</h2>
+    <h3>Morning</h3>
+    <div data-part="rows">
+      <label>
+        <input type="checkbox" data-fui="checkbox" checked />
+        <span>Water the lemon tree</span>
+        <time>07:30</time>
+      </label>
+      <label>
+        <input type="checkbox" data-fui="checkbox" checked />
+        <span>Boat to Cacilhas</span>
+        <time>08:40</time>
+      </label>
+      <label>
+        <input type="checkbox" data-fui="checkbox" />
+        <span>Call Inês about the photos</span>
+        <time>10:00</time>
+      </label>
+      <label>
+        <input type="checkbox" data-fui="checkbox" />
+        <span>Send the boatyard story</span>
+        <time>11:30</time>
+      </label>
+    </div>
+    <h3>Afternoon</h3>
+    <div data-part="rows">
+      <label>
+        <input type="checkbox" data-fui="checkbox" />
+        <span>Lunch with Tomé</span>
+        <time>13:00</time>
+      </label>
+      <label>
+        <input type="checkbox" data-fui="checkbox" />
+        <span>Pick up the bicycle</span>
+        <time>15:15</time>
+      </label>
+      <label>
+        <input type="checkbox" data-fui="checkbox" />
+        <span>Two rolls of film for Saturday</span>
+      </label>
+      <label>
+        <input type="checkbox" data-fui="checkbox" />
+        <span>Pay the studio rent</span>
+      </label>
+    </div>
+    <h3>Evening</h3>
+    <div data-part="rows">
+      <label>
+        <input type="checkbox" data-fui="checkbox" />
+        <span>Swim</span>
+        <time>18:30</time>
+      </label>
+      <label>
+        <input type="checkbox" data-fui="checkbox" />
+        <span>Soup, bread, something green</span>
+        <time>20:00</time>
+      </label>
+      <label>
+        <input type="checkbox" data-fui="checkbox" />
+        <span>Read the last chapter</span>
+      </label>
+      <label>
+        <input type="checkbox" data-fui="checkbox" />
+        <span>Pack for Vila do Conde</span>
+      </label>
+    </div>
+  </section>
+  <section id="week" aria-labelledby="week-title" hidden>
+    <p data-part="above">11 to 17 May</p>
+    <h2 id="week-title">This week</h2>
+    <h3>Friday</h3>
+    <div data-part="rows">
+      <p>
+        <span>
+          Train to Vila do Conde
+          <small>Campanhã, platform 4</small>
+        </span>
+        <b>09:12</b>
+      </p>
+      <p>
+        <span>
+          The boatyard
+          <small>António Brás</small>
+        </span>
+        <b>11:00</b>
+      </p>
+      <p>
+        <span>
+          Dinner at the harbor
+          <small>Table for three</small>
+        </span>
+        <b>20:30</b>
+      </p>
+    </div>
+  </section>
+  <section id="money" aria-labelledby="money-title" hidden>
+    <p data-part="above">Spent this week</p>
+    <h2 id="money-title">€214.60</h2>
+    <h3>Today</h3>
+    <div data-part="rows">
+      <p>
+        <span>
+          Café Aurora
+          <small>Breakfast</small>
+        </span>
+        <b>€3.80</b>
+      </p>
+      <p>
+        <span>
+          Ferry
+          <small>Monthly pass</small>
+        </span>
+        <b>€40.00</b>
+      </p>
+      <p>
+        <span>
+          Casa Lima
+          <small>Lunch</small>
+        </span>
+        <b>€14.50</b>
+      </p>
+    </div>
+  </section>
+  <section id="notes" aria-labelledby="notes-title" hidden>
+    <p data-part="above">Newest first</p>
+    <h2 id="notes-title">Notes</h2>
+    <h3>This week</h3>
+    <div data-part="rows">
+      <p>
+        <span>
+          Questions for António
+          <small>How long does the oak lie?</small>
+        </span>
+      </p>
+      <p>
+        <span>
+          Opening line
+          <small>There were eleven yards here.</small>
+        </span>
+      </p>
+      <p>
+        <span>
+          Books to give back
+          <small>Two, and the one about knots</small>
+        </span>
+      </p>
+    </div>
+  </section>
+  <nav
+    data-fui="navbar"
+    data-placement="bottom"
+    data-appearance="floating"
+    data-labels="current"
+    aria-label="Planner"
+  >
+    <div data-part="links">
+      <a href="#today" aria-current="page">
+        <span data-fui="icon" data-icon="circle-check" aria-hidden="true"></span>
+        <span data-part="label">Today</span>
+      </a>
+      <a href="#week">
+        <span data-fui="icon" data-icon="calendar" aria-hidden="true"></span>
+        <span data-part="label">Week</span>
+      </a>
+      <a href="#money">
+        <span data-fui="icon" data-icon="credit-card" aria-hidden="true"></span>
+        <span data-part="label">Money</span>
+      </a>
+      <a href="#notes">
+        <span data-fui="icon" data-icon="file-text" aria-hidden="true"></span>
+        <span data-part="label">Notes</span>
+      </a>
+    </div>
+    <div data-part="actions">
+      <div data-fui="dropdown" data-align="end">
+        <button
+          type="button"
+          data-fui="button"
+          data-icon-only
+          popovertarget="planner-new"
+          aria-haspopup="menu"
+          aria-label="New"
+        >
+          <span data-fui="icon" data-icon="plus" aria-hidden="true"></span>
+        </button>
+        <div id="planner-new" popover data-part="panel" role="menu" aria-label="New">
+          <button type="button" role="menuitem" data-value="notes">
+            <span data-fui="icon" data-icon="file-text" aria-hidden="true"></span>
+            Note
+          </button>
+          <button type="button" role="menuitem" data-value="week">
+            <span data-fui="icon" data-icon="calendar" aria-hidden="true"></span>
+            Event
+          </button>
+          <button type="button" role="menuitem" data-value="today">
+            <span data-fui="icon" data-icon="circle-check" aria-hidden="true"></span>
+            Task
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+</div>
+<script type="module">
+  const planner = document.getElementById('planner');
+  const bar = planner.querySelector('nav');
+
+  // What the router of an app does: it shows a page, starts at its top and marks the link.
+  function go(id) {
+    for (const page of planner.querySelectorAll('section')) page.hidden = page.id !== id;
+    for (const link of bar.querySelectorAll('a')) {
+      if (link.hash === '#' + id) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    planner.scrollTop = 0;
+  }
+  bar.addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    // The bar has dealt with a press on the page that is there already.
+    if (!link || event.defaultPrevented) return;
+    event.preventDefault();
+    go(link.hash.slice(1));
+  });
+
+  bar.addEventListener('fui:dropdown-select', ({ detail: { value } }) => {
+    go(value);
+    const rows = planner.querySelector(`#${value} [data-part="rows"]`);
+    const row = rows.firstElementChild.cloneNode(true);
+    row.querySelector('span').textContent = { today: 'A task', week: 'An event', notes: 'A note' }[
+      value
+    ];
+    row.querySelector('time, b')?.remove();
+    const box = row.querySelector('input');
+    if (box) box.checked = false;
+    rows.prepend(row);
+  });
+</script>

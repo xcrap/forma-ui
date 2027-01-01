@@ -21,6 +21,12 @@
   inherits: true;
   initial-value: 0px;
 }
+/* How far a floating navbar has drawn itself together while the page scrolls, from 0 to 1. */
+@property --_navbar-shut {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
 /* Where the needle of a knob goes, what is left of its way, and how the thing is now. */
 @property --_knob-set {
   syntax: '<number>';
@@ -1840,6 +1846,393 @@
       ):where(:not([data-part='links'] [popover] *)) {
       background: Highlight;
       color: HighlightText;
+    }
+  }
+
+  /*
+    The same bar, floating over the page. Everything is worked out from one number, which says how far
+    it has drawn itself together. The script moves that with the page, so it can stop and turn round
+    anywhere. Without a script it is a plain bar of the same size.
+  */
+  [data-fui='navbar'][data-placement='bottom'][data-appearance='floating'] {
+    --_high: var(--fui-navbar-height, 3.5rem);
+    --_inset: 0.25rem;
+    /* The most that one place needs. */
+    --_place: 6.5rem;
+    /* It does not grow with large text, because the words need the room. */
+    --_side: min(var(--fui-space-4), 4.25vw);
+    /* Round, unless the theme is square. */
+    --_round: var(
+      --fui-navbar-radius,
+      min(calc(var(--_high) / 2), calc(var(--fui-radius-sm) * 99))
+    );
+    --_ground: var(--fui-navbar-bg, var(--fui-overlay));
+    --_raised: 0 0 0 var(--fui-line-width) var(--fui-navbar-border, transparent), var(--fui-shadow);
+    @apply flex shrink-0 flex-nowrap items-end justify-center gap-fui-2 isolate pointer-events-none;
+    min-block-size: 0;
+    padding: var(
+      --fui-navbar-padding,
+      var(--fui-space-8) max(var(--_side), env(safe-area-inset-right))
+        max(var(--fui-space-4), env(safe-area-inset-bottom))
+        max(var(--_side), env(safe-area-inset-left))
+    );
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    transition: --_navbar-shut var(--fui-duration-slow) var(--fui-ease-settle);
+    &:not([data-current]),
+    &[data-current='fill'] {
+      --_mark: var(--fui-accent-soft);
+    }
+    &[data-size='sm'] {
+      --_high: var(--fui-navbar-height, 3.25rem);
+    }
+    &[data-size='lg'] {
+      --_high: var(--fui-navbar-height, 4rem);
+    }
+    /* The page goes out under it. */
+    &::before {
+      content: '';
+      @apply absolute;
+      inset: 0;
+      z-index: -2;
+      background: linear-gradient(transparent, var(--fui-navbar-fade, var(--fui-bg)) 75%);
+      opacity: calc(1 - var(--_navbar-shut) * 0.3);
+    }
+    > [data-part='links'] {
+      @apply relative flex flex-nowrap box-border;
+      flex: 0 1 var(--fui-navbar-width, auto);
+      min-inline-size: 0;
+      @apply max-inline-none;
+      min-block-size: var(--_high);
+      margin: 0;
+      padding: var(--_inset);
+      gap: var(--fui-navbar-gap, 0);
+      border-radius: var(--_round);
+      background: var(--_ground);
+      box-shadow: var(--_raised);
+      > * {
+        flex: 1 1 auto;
+        inline-size: var(--_place);
+        @apply pointer-events-auto;
+        min-inline-size: 0;
+      }
+      > a {
+        @apply relative;
+        min-block-size: 0;
+        gap: 0.125rem;
+        padding-block: 0;
+        border: 0;
+        border-radius: max(0px, calc(var(--_round) - var(--_inset)));
+        line-height: 0.875rem;
+        touch-action: manipulation;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        &:is(:hover, :active):not([aria-current='page']) {
+          background: none;
+          color: var(--fui-navbar-current-text, var(--fui-text));
+        }
+        &[aria-current='page'] {
+          color: var(--fui-navbar-current-text, var(--fui-text));
+        }
+        > [data-fui='icon'] {
+          @apply flex-none;
+          transition: scale var(--fui-duration-fast) var(--fui-ease);
+        }
+        &:active > [data-fui='icon'] {
+          scale: 0.9;
+        }
+        > [data-part='label'] {
+          @apply max-inline-full overflow-hidden text-ellipsis whitespace-nowrap;
+        }
+      }
+    }
+    /* Words under every icon, beside the chosen one, or only for a screen reader. */
+    &[data-labels='none'] > [data-part='links'] > a > [data-part='label'],
+    &[data-labels='current']
+      > [data-part='links']
+      > a:not([aria-current='page'])
+      > [data-part='label'],
+    &[data-narrow] > [data-part='links'] > a > [data-part='label'] {
+      @apply absolute overflow-hidden inline-px block-px;
+      clip-path: inset(50%);
+    }
+    &[data-labels='current']:not([data-narrow]) > [data-part='links'] > a {
+      @apply flex-row;
+      gap: 0;
+      min-inline-size: 2.75rem;
+      font-size: var(--fui-navbar-font-size, var(--fui-type-sm));
+      line-height: 1.25rem;
+      /* The others make room first. */
+      flex-shrink: 1000;
+      /* Five of them go as narrow as it takes. */
+      &:nth-last-child(n + 5),
+      &:nth-last-child(n + 5) ~ a {
+        min-inline-size: 0;
+      }
+      &[aria-current='page'] {
+        /* As wide as its word. The bar still counts a whole place for it. */
+        flex: 0.001 1 max-content;
+        padding-inline: 0.875rem;
+        > [data-part='label'] {
+          margin-inline-start: 0.375rem;
+        }
+      }
+    }
+    > [data-part='actions'] {
+      @apply flex-none;
+      > * {
+        @apply pointer-events-auto;
+      }
+      /* Whatever button it is, here it is as round and as high as the bar. */
+      > [data-fui='button'],
+      > [data-fui='dropdown'] > button[popovertarget] {
+        --_control-icon: 1.375rem;
+        inline-size: var(--_high);
+        min-inline-size: 0;
+        block-size: var(--_high);
+        min-block-size: 0;
+        padding: 0;
+        border-radius: var(--_round);
+        box-shadow: var(--fui-shadow);
+        /* Not its place, which goes with the page. */
+        transition:
+          background-color var(--fui-duration-fast) var(--fui-ease),
+          scale var(--fui-duration-fast) var(--fui-ease);
+        &:active:not([aria-expanded='true']) {
+          scale: 0.94;
+        }
+      }
+    }
+    @media print {
+      @apply hidden;
+    }
+  }
+  /* With its script. It is as small as 0.86 at the end, which that script knows too. */
+  [data-fui='navbar'][data-placement='bottom'][data-appearance='floating'][data-ready] {
+    &::after,
+    > [data-part='links'],
+    > [data-part='actions'] > :not([data-fui='dropdown']),
+    > [data-part='actions'] > [data-fui='dropdown'] > :is(button, [data-part='panel']) {
+      transform: translate(
+          calc(
+            var(--_navbar-shut) * (var(--_go, 0px) - (1 - var(--_navbar-shut)) * var(--_bend, 0px))
+          ),
+          calc(var(--_navbar-shut) * 0.25rem)
+        )
+        scale(calc(1 - var(--_navbar-shut) * 0.14));
+      transform-origin: var(--_from) 100%;
+    }
+    /* The ground ends where the places do, and keeps its shadow. */
+    &::after {
+      content: '';
+      @apply absolute;
+      z-index: -1;
+      top: var(--_top);
+      left: calc(var(--_left) + var(--_navbar-shut) * var(--_cut-left));
+      width: calc(var(--_wide) - var(--_navbar-shut) * (var(--_cut-left) + var(--_cut-right)));
+      height: var(--_tall);
+      border-radius: var(--_round);
+      background: var(--_ground);
+      box-shadow: var(--_raised);
+      transform-origin: calc(var(--_from) - var(--_navbar-shut) * var(--_cut-left)) 100%;
+    }
+    > [data-part='links'] {
+      flex-basis: var(--fui-navbar-width, calc(var(--_places) * var(--_place) + 2 * var(--_inset)));
+      background: none;
+      box-shadow: none;
+      clip-path: inset(
+        0 calc(var(--_navbar-shut) * var(--_cut-right)) 0
+          calc(var(--_navbar-shut) * var(--_cut-left)) round var(--_round)
+      );
+      /* The mark goes to the place that was chosen, as fast as the places make room for it. */
+      &::before {
+        content: '';
+        @apply absolute;
+        inset-block: var(--_inset);
+        left: var(--_mark-left);
+        width: var(--_mark-wide);
+        border-radius: max(0px, calc(var(--_round) - var(--_inset)));
+        background: var(--fui-navbar-current-bg, var(--_mark));
+        opacity: calc(1 - var(--_navbar-shut));
+        transition:
+          left var(--fui-duration-slow) var(--fui-ease-settle),
+          width var(--fui-duration-slow) var(--fui-ease-settle);
+      }
+      > a[aria-current='page'] {
+        background: none;
+      }
+      /* All of them go to the chosen one with the ground, so nothing is ever cut in two. */
+      > :not([aria-current='page']) {
+        opacity: calc(1 - var(--_navbar-shut) * 2);
+        transform: translateX(calc(var(--_navbar-shut) * var(--_in, 0px)));
+      }
+    }
+    &[data-shut] > [data-part='links'] > * {
+      &:not([aria-current='page']) {
+        @apply pointer-events-none;
+      }
+      /* A finger finds all of the small bar. */
+      &[aria-current='page']::after {
+        content: '';
+        @apply absolute;
+        inset: calc(var(--_inset) * -1);
+      }
+    }
+    &[data-labels='current']:not([data-narrow]) > [data-part='links'] > a {
+      flex: none;
+      inline-size: var(--_each);
+      min-inline-size: 0;
+      padding-inline: 0;
+      /* How wide it is with its word. The script reads it here. */
+      max-inline-size: calc(var(--_word) + var(--_control-icon) + 2.125rem);
+      transition:
+        color var(--fui-duration-fast) var(--fui-ease),
+        inline-size var(--fui-duration-slow) var(--fui-ease-settle);
+      &:not([aria-current='page']) {
+        @apply max-inline-none;
+      }
+      > [data-part='label'] {
+        /* Not taken out, or it could not go. */
+        @apply static block-auto;
+        clip-path: none;
+        inline-size: 0;
+        opacity: 0;
+        transition:
+          inline-size var(--fui-duration-slow) var(--fui-ease-settle),
+          margin-inline-start var(--fui-duration-slow) var(--fui-ease-settle),
+          opacity var(--fui-duration-fade) var(--fui-ease);
+      }
+      &[aria-current='page'] {
+        inline-size: var(--_chosen);
+        > [data-part='label'] {
+          inline-size: calc(var(--_chosen) - var(--_control-icon) - 2.125rem);
+          opacity: 1;
+          /* The word comes when the mark is there. */
+          transition-delay: 0s, 0s, 60ms;
+        }
+      }
+    }
+    /* A word that is cut says so. One on its way does not. */
+    &[data-labels='current']:not([data-cut]) > [data-part='links'] > a > [data-part='label'] {
+      text-overflow: clip;
+    }
+    /* A menu beside the bar grows out of its button and covers it. The script sends its size. */
+    > [data-part='actions'] > [data-fui='dropdown'] {
+      > button > [data-fui='icon'] {
+        transition: rotate var(--fui-duration-slow) var(--fui-ease-settle);
+      }
+      > button[aria-expanded='true'] > [data-fui='icon'] {
+        rotate: 45deg;
+      }
+      > [data-part='panel'][popover] {
+        --_row-size: 2.75rem;
+        --_row-radius: var(--fui-dropdown-item-radius, var(--fui-radius-lg));
+        --_menu-radius: var(--fui-dropdown-radius, calc(var(--_row-radius) + var(--_menu-pad)));
+        inset-block: auto var(--_bottom);
+        inset-inline: auto var(--_end);
+        position-area: none;
+        position-try-fallbacks: none;
+        margin: 0;
+        min-inline-size: var(--_menu-width, 9.5rem);
+        min-block-size: 0;
+        max-block-size: calc(100dvh - 2 * var(--_bottom));
+        transform-origin: calc(100% - var(--_high) / 2) 100%;
+        transition:
+          opacity var(--fui-duration-exit) var(--fui-ease) calc(var(--fui-duration-slow) / 2),
+          overlay var(--fui-duration-slow),
+          display var(--fui-duration-slow);
+        @apply transition-discrete;
+        &:dir(rtl) {
+          transform-origin: calc(var(--_high) / 2) 100%;
+        }
+        /* The script reads here how long it takes to open, and then to close. */
+        &:popover-open {
+          transition-duration:
+            calc(var(--fui-duration-exit) / 2), var(--fui-duration-settle), var(--fui-duration-slow);
+          transition-delay: 0s;
+        }
+        &:not(:popover-open) > * {
+          opacity: 0;
+          transition: opacity var(--fui-duration-exit) var(--fui-ease);
+        }
+        /* The same kind of box on its way and at rest, because display has a transition too. */
+        &:popover-open:not(:empty) {
+          @apply flex;
+        }
+        @apply flex-col;
+        > * {
+          @apply flex-none;
+        }
+        &[data-moving] {
+          /* The rows stand on the edge that stays. */
+          @apply justify-end overflow-clip;
+          min-inline-size: 0;
+          background: var(--_menu-bg);
+          > * {
+            min-inline-size: var(--_rows);
+          }
+        }
+      }
+      /* One body with the main action. Another button opens a menu like any other. */
+      > button[popovertarget]:not(
+          [data-appearance],
+          [data-tone],
+          [data-variant]:not([data-variant='primary'])
+        )
+        ~ [data-part='panel'][popover] {
+        --_menu-bg: var(--fui-dropdown-bg, var(--fui-accent));
+        --_menu-rule: color-mix(in srgb, var(--fui-on-accent) 16%, transparent);
+        --_row-bg: color-mix(in srgb, var(--fui-on-accent) 11%, transparent);
+        --_row-pressed: color-mix(in srgb, var(--fui-on-accent) 16%, transparent);
+        color: var(--fui-on-accent);
+        /* A dialog in it has a ground of its own. */
+        > :not(dialog) {
+          --fui-text: var(--fui-on-accent);
+          --fui-muted: color-mix(in srgb, var(--fui-on-accent) 72%, transparent);
+          --fui-focus: var(--fui-on-accent);
+        }
+        /* No color of a meaning can be read here. */
+        > [data-tone] {
+          --_row-bg: inherit;
+          --_row-pressed: inherit;
+          color: inherit;
+        }
+      }
+    }
+    /* What a key does is there at once, and so is a new size. */
+    &[data-instant],
+    &[data-instant] > [data-part],
+    &[data-instant] > [data-part]::before,
+    &[data-instant] > [data-part] * {
+      transition: none !important;
+    }
+    &[data-scrolls] {
+      transition: none;
+    }
+  }
+  @media (forced-colors: active) {
+    [data-fui='navbar'][data-placement='bottom'][data-appearance='floating'] {
+      outline: 0;
+      &::before {
+        content: none;
+      }
+      &:not([data-ready]) > [data-part='links'],
+      &[data-ready]::after {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+      }
+      &[data-ready] > [data-part='links']::before {
+        content: none;
+      }
+      &[data-ready] > [data-part='links'] > a[aria-current='page'],
+      > [data-part='links'] > a[aria-current='page'] {
+        background: Highlight;
+        color: HighlightText;
+        @apply forced-color-adjust-none;
+      }
     }
   }
 

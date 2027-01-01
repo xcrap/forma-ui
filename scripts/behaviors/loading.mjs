@@ -121,6 +121,7 @@ const late = Object.fromEntries(
     'hold-button',
     'kanban',
     'knob',
+    'navbar',
     'slider',
     'swipe-list',
     'time-picker',

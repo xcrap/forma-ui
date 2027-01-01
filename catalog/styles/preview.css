@@ -222,7 +222,8 @@
 }
 
 /* A phone's bar, as wide as a phone. */
-[data-preview-content] > [data-fui='navbar'][data-placement='bottom'] {
+[data-preview-content]
+  > [data-fui='navbar'][data-placement='bottom']:not([data-appearance='floating']) {
   inline-size: min(100%, 24.5rem);
   margin-inline: auto;
   border-radius: var(--fui-radius-lg);
@@ -493,6 +494,87 @@ main[data-preview-content][data-menu-above]:not(:has(dialog[open])) {
     display: grid;
     gap: var(--fui-space-1-5);
     font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem var(--fui-font);
+  }
+}
+/* A page that scrolls in a frame as wide as a phone, under a bar that floats. */
+[data-part='screen'] {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  inline-size: 23rem;
+  max-inline-size: 100%;
+  block-size: 35rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: calc(var(--fui-radius-lg) * 2);
+  background: var(--fui-surface);
+  box-shadow: var(--fui-shadow-raised);
+  color: var(--fui-text);
+  font-size: var(--fui-type-base);
+  line-height: 1.25rem;
+  --fui-navbar-fade: var(--fui-surface);
+  /* In a layer of its own, or Chrome paints a speck in its round corners while the bar moves. */
+  will-change: transform;
+  &:focus-visible {
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: var(--fui-ring-offset);
+  }
+  > section {
+    padding: var(--fui-space-7) var(--fui-space-6) 0;
+  }
+  :is(h2, h3, p) {
+    margin: 0;
+    font-weight: var(--fui-weight-regular);
+  }
+  h2 {
+    font-size: var(--fui-type-2xl);
+    font-weight: var(--fui-weight-medium);
+    line-height: 2.25rem;
+    letter-spacing: var(--fui-tracking-2xl);
+  }
+  h3 {
+    margin-block: var(--fui-space-6) var(--fui-space-1);
+  }
+  :is(h3, small, time, [data-part='above']) {
+    color: var(--fui-muted);
+    font-size: var(--fui-type-sm);
+  }
+  [data-part='rows'] > * {
+    display: flex;
+    align-items: center;
+    gap: var(--fui-space-3);
+    min-block-size: 2.75rem;
+    font-variant-numeric: tabular-nums;
+    > span {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    small {
+      display: block;
+    }
+    b {
+      font-weight: var(--fui-weight-regular);
+    }
+  }
+  [data-part='rows'] > p {
+    min-block-size: 3.5rem;
+  }
+  &[data-full-bleed] {
+    /* A photograph goes on under the bar. */
+    --fui-navbar-fade: transparent;
+    > section {
+      display: grid;
+      gap: 2px;
+      padding: 0;
+    }
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      aspect-ratio: 1.4;
+      object-fit: cover;
+    }
   }
 }
 [data-part='stay-price'] {

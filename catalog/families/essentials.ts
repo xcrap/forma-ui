@@ -535,6 +535,35 @@ export const essentials = [
         detail:
           'The bar at the bottom of a phone: an icon over each name, all links in view, and no menu button. Write it last in the page, where it sticks to the edge and keeps clear of the system’s own line.',
       },
+      {
+        html: 'data-placement="bottom" data-appearance="floating"',
+        react: 'placement="bottom" appearance="floating"',
+        detail:
+          'The same bar, floating over the page, for two to five links. While the page scrolls down it draws itself together around the page in view, and on the way up it is back. A press on the small bar brings it back too, and a press on the page in view goes to its top. Without scripts it is a plain bar.',
+      },
+      {
+        html: 'data-labels',
+        react: 'labels',
+        detail:
+          'The words in a floating bar: all (default) has one under every icon, current only the one of the page in view, beside its icon, and none has icons alone. A screen reader says all of them. A word without room ends in an ellipsis, or in current makes room for its icon.',
+      },
+      {
+        html: '[data-part="links"] > a > [data-part="label"]',
+        react: '<span data-part="label">',
+        detail: 'The word of a link in a floating bar. Write it after the icon.',
+      },
+      {
+        html: '[data-part="links"] > a[aria-current="page"]',
+        react: 'aria-current="page"',
+        detail:
+          'The mark of a floating bar goes to this link when your router moves the attribute, and the whole bar comes back. It stays at the bottom while the page is replaced.',
+      },
+      {
+        html: '[data-part="actions"] > button, [data-fui="dropdown"]',
+        react: 'actions',
+        detail:
+          'The main action beside a floating bar: one Button with an icon, which is round and as high as the bar here. In a Dropdown its menu grows out of the button and covers it.',
+      },
     ],
   },
   {
