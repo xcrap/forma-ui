@@ -91,6 +91,7 @@ const components = {
   pillbox: '[data-part="choices"]',
   popover: '[popover]',
   resizable: '[data-part="panel"]',
+  ruler: 'input',
   select: undefined,
   slider: 'input',
   'swipe-list': 'li',

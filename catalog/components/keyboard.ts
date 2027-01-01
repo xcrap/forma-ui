@@ -188,6 +188,13 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['Escape', 'Fold the list, and go back to the text.'],
   ],
   sidebar: [['Escape', 'Close the sidebar when it covers the page on a small screen.']],
+  ruler: [
+    ['ArrowLeft ArrowRight', 'Slide it by one step, the way the arrow points.'],
+    ['ArrowDown ArrowUp', 'Go one step down or up.'],
+    ['PageUp PageDown', 'Go to the next long mark.'],
+    ['Home End', 'Go to the lowest or highest value.'],
+    ['0–9', 'Type the number. Enter takes it, Escape leaves it as it was.'],
+  ],
   slider: [
     ...range,
     ['Shift+ArrowLeft Shift+ArrowRight', 'With amounts and two thumbs, move both.'],

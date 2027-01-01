@@ -79,9 +79,9 @@ export interface FormaEventMap {
   'fui:file-remove': CustomEvent<Value>;
   'fui:filter-change': CustomEvent<{ params: URLSearchParams; count: number }>;
   /**
-   * Write other words for the value into `text`. The `index` says which end of a range it is. A knob
-   * also asks for its ends and for how it is now. When it asks for its value it has a `state`, and the
-   * words for the `line` below can change too.
+   * Write other words for the value into `text`. The `index` says which end of a range it is. A ruler
+   * also asks for the figures on its tape, and a knob for its ends and for how it is now. When a knob
+   * asks for its value it has a `state`, and the words for the `line` below can change too.
    */
   'fui:format': CustomEvent<{
     value: number;
@@ -107,6 +107,8 @@ export interface FormaEventMap {
   }>;
   'fui:resize': CustomEvent<{ sizes: number[] }>;
   'fui:reveal': CustomEvent<{ revealed: boolean }>;
+  /** The exact place of a ruler while it moves, also between two steps of its range. */
+  'fui:ruler-slide': CustomEvent<{ value: number }>;
   'fui:search': CustomEvent<{ query: string }>;
   'fui:sidebar-change': CustomEvent<{ collapsed: boolean }>;
   'fui:sidebar-sheet': CustomEvent<Open>;

@@ -33,6 +33,8 @@ export const cardPileBehaviors: BehaviorList;
 export const holdButtonBehaviors: BehaviorList;
 /** A dial around a range. */
 export const knobBehaviors: BehaviorList;
+/** A scale around a range that slides under one needle. */
+export const rulerBehaviors: BehaviorList;
 /** Rows that can be pulled aside to show what can be done with them. */
 export const swipeListBehaviors: BehaviorList;
 export const toastBehaviors: BehaviorList;

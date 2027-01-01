@@ -2,11 +2,11 @@ import { emitChange, formScope, part, writeInput } from '../advanced-forms/share
 import { byKey } from '../by-key.js';
 import { made } from '../enhance.js';
 import type { Detail } from '../events.js';
-import { localeOf } from '../locale.js';
 import { curveOf, play, timeOf } from '../motion.js';
 import { quietParts, roll } from '../roll.js';
 import { sway, type Reed } from '../sway.js';
 import { fill, word } from '../words.js';
+import { clamp, firstWords, isWhole, say, scaleOf, widthOf } from './range-text.js';
 
 /*
   A dial that is set by hand. The value lives in a native range, so forms, keys and screen readers
@@ -27,12 +27,6 @@ interface Mark extends Reed {
   isLong: boolean;
 }
 
-const clamp = (value: number, least: number, most: number) =>
-  Math.min(most, Math.max(least, value));
-const isWhole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
-/** A limit as the browser reads it: one that is no number counts as if it was not there. */
-const numberOf = (text: string, other: number) =>
-  text.trim() && Number.isFinite(Number(text)) ? Number(text) : other;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** The first of 1, 2, 5, 10, 20 … steps that is at least so large. */
@@ -40,12 +34,6 @@ function roundStep(step: number, least: number) {
   for (let ten = step; ; ten *= 10)
     for (const times of [1, 2, 5]) if (ten * times > least - 1e-9) return ten * times;
 }
-
-/** About how wide a text is, in the size of its font. */
-const widthOf = (text: string) =>
-  Array.from(text, (sign) =>
-    /[\s.,:'’°]/.test(sign) ? 0.3 : /[\u2e80-\uffff]/.test(sign) ? 1 : 0.62,
-  ).reduce((a, b) => a + b, 0);
 
 let count = 0;
 
@@ -91,7 +79,7 @@ export function enhanceKnob(root: HTMLElement) {
   /** How far the long marks are apart, and a value that has one. */
   let detent: number;
   let origin: number;
-  let numbers: [short: Intl.NumberFormat, full: Intl.NumberFormat];
+  let scale: ReturnType<typeof scaleOf>;
   let sweep = 270;
   let marks: Mark[] = [];
   /** How much of the value one mark is, and how many degrees. */
@@ -104,31 +92,18 @@ export function enhanceKnob(root: HTMLElement) {
   const size = () => style.inlineSize + style.getPropertyValue('--fui-knob-sweep');
 
   function read() {
-    min = numberOf(input.min, 0);
-    max = Math.max(numberOf(input.max, 100), min + 1e-6);
-    // Without steps of its own, it shows about a hundredth of the way.
-    step = input.step === 'any' ? 10 ** Math.floor(Math.log10((max - min) / 100)) : 0;
-    step ||= Math.max(0, numberOf(input.step, 1)) || 1;
-    const places = Math.max(
-      ...[String(step), input.min].map((at) => at.split('.')[1]?.length ?? 0),
-    );
-    numbers = [0, places].map(
-      (least) =>
-        new Intl.NumberFormat(localeOf(root), {
-          minimumFractionDigits: least,
-          maximumFractionDigits: places,
-        }),
-    ) as typeof numbers;
+    scale = scaleOf(root, input);
+    ({ min, max, step } = scale);
     // The size of the number fits the widest text, so it stays while somebody turns.
     widest = 0;
     for (const value of [min, max]) {
       const text = write(value);
-      const said = say({ value, text });
+      const said = say(root, { value, text });
       measure(said === text ? write(value, true) : said);
     }
   }
   const write = (value: number, isFull = false) =>
-    numbers[Number(isFull)]!.format(value).replace('-', '\u2212') + (root.dataset.unit ?? '');
+    scale.write(value, isFull) + (root.dataset.unit ?? '');
   function measure(text: string) {
     const wide = widthOf(text);
     if (wide > widest) paint(root, '--_wide', (widest = wide));
@@ -256,10 +231,7 @@ export function enhanceKnob(root: HTMLElement) {
   const feel = (to: number, much: number) => sway(marks, to, much, REACH / each);
 
   // ---- What it says.
-  const written = output?.textContent.trim() ?? '';
-  // A bare number is written here, in the language of the page.
-  const isOwn = /[^\p{Nd}\s.,'’+\-\u2212]/u.test(written);
-  const start = input.value === input.defaultValue ? input.valueAsNumber : NaN;
+  const first = firstWords(input, output);
   const quiet = output && quietParts(output, /^t/);
   const units = new MutationObserver(() => quiet?.(Boolean(root.dataset.unit)));
   // Also when the digits have come to rest.
@@ -268,11 +240,6 @@ export function enhanceKnob(root: HTMLElement) {
   let widest = 0;
   let last: { value: number; state: string; text: string; words: string } | undefined;
 
-  /** A page that knows the value as a time or a price puts its own words in `detail.text`. */
-  function say(detail: Format) {
-    root.dispatchEvent(new CustomEvent('fui:format', { bubbles: true, detail }));
-    return String(detail.text);
-  }
   function show(isNew = false) {
     const value = input.valueAsNumber;
     const now = root.dataset.now ? Number(root.dataset.now) : undefined;
@@ -284,12 +251,11 @@ export function enhanceKnob(root: HTMLElement) {
     root.toggleAttribute('data-instant', isNew || byKey());
     if (!isNew && value !== last?.value && !held) go(at(value));
 
-    const nowText = now === undefined ? '' : say({ value: now, text: write(now) });
+    const nowText = now === undefined ? '' : say(root, { value: now, text: write(now) });
     const short = write(value);
     const detail: Format = { value, text: short, now, state, line: line?.dataset[state] };
-    let text = say(detail);
-    // The page may listen only later, and has written the first value itself until then.
-    if (text === short && value === start && isOwn && !root.dataset.unit) text = written;
+    let text = say(root, detail);
+    if (text === short && !root.dataset.unit) text = first(value) ?? text;
     const full = text === short ? write(value, true) : text;
     const words = fill(detail.line, { value: text, now: nowText }) ?? '';
 

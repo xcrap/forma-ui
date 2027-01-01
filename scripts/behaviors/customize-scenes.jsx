@@ -506,6 +506,9 @@ export const scenes = {
       line={{ above: '~Up to {value}' }}
     />
   ),
+  ruler: (own, parts) => (
+    <F.Ruler {...own} parts={parts} label="~Length" defaultValue={60} unit="~ cm" />
+  ),
   text: (own) => <F.Text {...own}>~Text</F.Text>,
   timeline: (own, parts) => (
     <F.Timeline {...own}>

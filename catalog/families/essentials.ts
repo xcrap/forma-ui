@@ -18,6 +18,7 @@ import {
   RectangleHorizontal,
   Route,
   Rows3,
+  Ruler,
   Shapes,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -1011,6 +1012,94 @@ export const essentials = [
         html: 'disabled',
         react: 'disabled',
         detail: 'It cannot be turned and is not sent. The value stays to be read.',
+      },
+    ],
+  },
+  {
+    id: 'ruler',
+    name: 'Ruler',
+    category: 'Forms',
+    icon: Ruler,
+    description: 'Slide a scale under a needle to set an amount exactly, out of many.',
+    api: [
+      {
+        html: 'min, max, step',
+        react: 'min, max, step',
+        detail:
+          'Set limits and increments on the native range input. The scale has a mark for every step.',
+      },
+      {
+        html: 'label[for], output[for]',
+        react: 'label, id',
+        detail:
+          'The label names the input and stands over the number. In the output, put the unit into a small element, so it looks the same before the script has come.',
+      },
+      {
+        html: '<label data-part="sr-label">',
+        react: 'hideLabel',
+        detail: 'Only read the name out, where a heading already says it.',
+      },
+      {
+        html: 'value',
+        react: 'value or defaultValue, onValueChange',
+        detail:
+          'Listen to input while it slides and to change once it has come to rest. Who presses something else in the meantime, or sends the form, gets the value at which it will rest. After changing .value from a script, dispatch input or fui:refresh, and the scale glides there.',
+      },
+      {
+        html: 'fui:ruler-slide',
+        react: 'onSlide',
+        detail:
+          'The exact place while it moves, also between two steps, for a photo that turns or a light that gets brighter with it. The value of the form is always a whole step.',
+      },
+      {
+        html: 'A press on the number, or 0–9',
+        react: '<Ruler />',
+        detail:
+          'The number becomes a field to type in, because a far value takes a finger two or three throws. Enter or a press elsewhere takes the number, and Escape leaves it as it was.',
+      },
+      {
+        html: 'data-unit',
+        react: 'unit',
+        detail: 'What follows the number, such as °, % or a word with a space before it.',
+      },
+      {
+        html: 'fui:format',
+        react: 'format',
+        detail:
+          'Say the value in other words, like a time or a price. In HTML, listen to the event and set event.detail.text from event.detail.value. It also asks for the figures on the scale, so keep the words short. Such a value cannot be typed.',
+      },
+      {
+        html: 'input[list], datalist',
+        react: 'list',
+        detail:
+          'A datalist gives single figures another name, with the value and the label of an option. They are there before a script of the page has run.',
+      },
+      {
+        html: 'data-detent',
+        react: 'detent',
+        detail:
+          'How far the long marks are apart, in the unit of the value. They have the figures, and Page Up and Page Down go from one to the next. Without it, every tenth mark is long.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail:
+          'Choose sm, md (default) or lg. --fui-ruler-width sets its width and --fui-ruler-gap how far the marks are apart.',
+      },
+      {
+        html: 'data-face',
+        react: 'face',
+        detail: 'The scale lies on a straight tape (default) or on an arc.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail: 'The color of the needle, for what the value means.',
+      },
+      {
+        html: 'disabled',
+        react: 'disabled',
+        detail: 'It cannot be moved and is not sent. The value stays to be read.',
       },
     ],
   },

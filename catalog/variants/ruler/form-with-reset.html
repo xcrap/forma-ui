@@ -1,0 +1,37 @@
+<form
+  id="bike-size"
+  data-fui="stack"
+  style="inline-size: 24rem; max-inline-size: 100%; gap: var(--fui-space-8)"
+>
+  <div data-fui="ruler" data-unit=" cm">
+    <label for="bike-height">Your height</label>
+    <output for="bike-height" aria-live="off">
+      178
+      <small>cm</small>
+    </output>
+    <input id="bike-height" type="range" name="height" min="140" max="210" value="178" />
+  </div>
+  <div data-fui="ruler" data-unit=" cm">
+    <label for="bike-leg">Inside leg</label>
+    <output for="bike-leg" aria-live="off">
+      82.5
+      <small>cm</small>
+    </output>
+    <input id="bike-leg" type="range" name="leg" min="60" max="100" step="0.5" value="82.5" />
+  </div>
+  <div data-fui="cluster" data-align="between">
+    <span data-fui="text" data-size="sm" data-tone="muted" role="status">No size yet.</span>
+    <div data-fui="cluster">
+      <button type="reset" data-fui="button" data-appearance="ghost">Reset</button>
+      <button type="submit" data-fui="button">Find my size</button>
+    </div>
+  </div>
+</form>
+<script type="module">
+  const form = document.getElementById('bike-size');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const leg = Number(new FormData(form).get('leg'));
+    form.querySelector('[role="status"]').textContent = `Frame size ${Math.round(leg * 0.66)}`;
+  });
+</script>

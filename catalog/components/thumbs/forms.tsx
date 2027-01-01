@@ -18,6 +18,7 @@ import {
   Pillbox,
   Radio,
   Rating,
+  Ruler,
   Segmented,
   Select,
   Slider,
@@ -153,6 +154,7 @@ export const forms = {
     </form>
   ),
   knob: <Knob label="Brightness" unit="%" defaultValue={64} />,
+  ruler: <Ruler label="Weight" unit=" kg" min={40} max={160} step={0.1} defaultValue={72.4} />,
   slider: <Slider label="Image quality" unit="%" defaultValue={70} />,
   'number-input': (
     <FormField label="Copies">

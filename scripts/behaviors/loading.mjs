@@ -123,6 +123,7 @@ const late = Object.fromEntries(
     'contents-rail',
     'knob',
     'navbar',
+    'ruler',
     'slider',
     'swipe-list',
     'time-picker',

@@ -99,6 +99,7 @@ export const searchWords: Partial<
   resizable: 'pane split splitter',
   'rolling-number':
     'animated counter count up ticker odometer digits price balance currency text swap status rollingtext',
+  ruler: 'scale tape dial picker weight angle straighten zoom slider range scrubber',
   segmented: 'switcher toggle group view',
   select: 'searchable combobox dropdown listbox picker full width',
   separator: 'divider line rule',

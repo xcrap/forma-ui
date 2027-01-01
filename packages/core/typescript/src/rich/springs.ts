@@ -63,8 +63,9 @@ export function springs<Key extends string>(
       Object.assign(state, goal);
       return rest();
     }
-    draw();
+    // Asked for first, because what draws may send them somewhere else.
     frame = win.requestAnimationFrame(tick);
+    draw();
   }
   function stop() {
     win.cancelAnimationFrame(frame!);

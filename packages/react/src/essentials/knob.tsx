@@ -4,6 +4,7 @@ import { knobBehaviors } from 'formafui/behaviors';
 import { join, type Parts } from '../parts.js';
 import { useBehavior, usePageLanguage } from '../use-behavior.js';
 import { styleOptions, takeLooks, type ControlLooks } from './options.js';
+import { numbersOf } from './range-text.js';
 
 export type KnobState = 'above' | 'same' | 'below' | 'off';
 type KnobInput = Omit<
@@ -80,24 +81,14 @@ export function Knob({
 
   // The same text as the script writes, for a page that comes from a server.
   const { min = 0, max = 100, disabled } = props;
-  const step =
-    props.step === 'any'
-      ? 10 ** Math.floor(Math.log10((Number(max) - Number(min)) / 100))
-      : (props.step ?? 1);
+  const { step, write: numberOf } = numbersOf(props, language);
   const shown = Number(value ?? defaultValue ?? (Number(min) + Number(max)) / 2);
-  const places = Math.max(...[step, min].map((one) => String(one).split('.')[1]?.length ?? 0));
-  const write = (least: number, amount = shown) =>
-    format?.(amount) ??
-    new Intl.NumberFormat(language, {
-      minimumFractionDigits: least,
-      maximumFractionDigits: places,
-    })
-      .format(amount)
-      .replace('-', '\u2212') + unit;
-  const gap = now === undefined || Math.abs(shown - now) < Number(step) / 2 ? 0 : shown - now;
+  const write = (isFull: boolean, amount = shown) =>
+    format?.(amount) ?? numberOf(amount, isFull) + unit;
+  const gap = now === undefined || Math.abs(shown - now) < step / 2 ? 0 : shown - now;
   const state = disabled ? 'off' : gap > 0 ? 'above' : gap < 0 ? 'below' : 'same';
-  const text = write(0);
-  const figures = { value: text, now: now === undefined ? '' : write(0, now) };
+  const text = write(false);
+  const figures = { value: text, now: now === undefined ? '' : write(false, now) };
   return (
     <div
       {...parts?.root}
@@ -112,7 +103,7 @@ export function Knob({
         {label}
       </label>
       <output {...parts?.output} htmlFor={inputId} aria-live="off">
-        {write(places)}
+        {write(true)}
       </output>
       <input
         {...join(parts?.input, {

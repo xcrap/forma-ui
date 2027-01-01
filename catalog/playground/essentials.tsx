@@ -20,6 +20,7 @@ import {
   Profile,
   Radio,
   RadioGroup,
+  Ruler,
   Skeleton,
   Slider,
   Stack,
@@ -682,6 +683,31 @@ export const essentialLabs = {
             : { above: 'Up to {value}', same: 'At {value}', below: 'Down to {value}', off: 'Off' }
         }
         face={face === 'Dots' ? 'dots' : face === 'Line' ? 'line' : undefined}
+        size={sizes(size)}
+        tone={unless<Tone>('Neutral', tone)}
+        disabled={state === 'Disabled'}
+      />
+    ),
+  ),
+  ruler: defineLab(
+    [
+      choice('Face', ['Tape', 'Arc']),
+      choice('For', ['A weight', 'An angle']),
+      choice('Increment', ['0.5', '0.1'], '0.1'),
+      scale,
+      choice('Tone', ['Neutral', 'Info', 'Success', 'Warning', 'Danger']),
+      choice('State', ['Enabled', 'Disabled']),
+    ],
+    ([face, use, step, size, tone, state]) => (
+      <Ruler
+        key={use}
+        id="amount"
+        name="amount"
+        {...(use === 'An angle'
+          ? { label: 'Straighten', min: -45, max: 45, detent: 5, defaultValue: 3.5, unit: '°' }
+          : { label: 'Weight this morning', min: 40, max: 160, defaultValue: 72.5, unit: ' kg' })}
+        step={Number(step)}
+        face={unless<'arc'>('Tape', face)}
         size={sizes(size)}
         tone={unless<Tone>('Neutral', tone)}
         disabled={state === 'Disabled'}

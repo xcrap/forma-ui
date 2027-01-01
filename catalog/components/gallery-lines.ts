@@ -46,6 +46,7 @@ const lines: Partial<Record<EntryId, string>> = {
   popover: 'Open a small panel for a few settings.',
   resizable: 'Divide the space between two panels.',
   'rolling-number': 'Let digits roll to the next value.',
+  ruler: 'Slide a scale to an exact amount.',
   segmented: 'Choose one of a few that stay in view.',
   sidebar: 'Frame an app with its navigation.',
   skeleton: 'Reserve space for what is loading.',

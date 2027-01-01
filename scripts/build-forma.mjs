@@ -82,6 +82,8 @@ export async function buildForma(folder) {
                 name: 'shared',
                 test: /[\\/](common|enhance|command-open|direction-icon|edge-scroll|flip|number-text|sway)\.js$/,
               },
+              // Together, or the springs would only be asked for once the rest has come.
+              { name: 'coast', test: /[\\/](coast|springs)\.js$/ },
             ],
           },
         },

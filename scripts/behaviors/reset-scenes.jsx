@@ -166,6 +166,13 @@ const scenes = {
       draw: (own) => <F.Knob label="Volume" name="f" {...byValue(own)} />,
     },
   },
+  ruler: {
+    one: {
+      first: 20,
+      change: type('60'),
+      draw: (own) => <F.Ruler label="Length" name="f" {...byValue(own)} />,
+    },
+  },
   select: {
     native: {
       first: 'two',

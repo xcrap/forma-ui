@@ -34,6 +34,7 @@ const behaviors = [
     const { rollingNumberBehaviors } = await import('./on-demand/rolling-number.js');
     return { rollingNumberBehaviors };
   }),
+  onDemand('[data-fui="ruler"]', () => import('./on-demand/ruler.js')),
   onDemand('[data-fui="swipe-list"]', () => import('./on-demand/swipe-list.js')),
   onDemand('[data-fui="tags-input"]', () => import('./on-demand/tags-input.js')),
   onDemand('[data-fui="timer"]', () => import('./on-demand/timer.js')),
