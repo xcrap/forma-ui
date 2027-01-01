@@ -3,6 +3,7 @@ import { addStop } from '../f6.js';
 import { curveOf, isStill, play, timeOf } from '../motion.js';
 import {
   answersEscape,
+  around,
   askOpen,
   createFocusReturn,
   focusedIn,
@@ -22,11 +23,15 @@ import { word } from '../words.js';
   pill and in the panel from one to the other.
 */
 
-/** Where a body stands, in pixels from the middle of the root, and how large it is. */
+/**
+ * Where a body stands, in pixels from the middle of the root, and how large it is. An open one can
+ * be moved up or down, to stay in the window.
+ */
 interface Box {
   x: number;
   w: number;
   h: number;
+  y: number;
 }
 interface Pair {
   name: string;
@@ -146,35 +151,43 @@ export function enhanceLiveActivity(root: HTMLElement) {
   // The page has taken these out. They leave first, as the ones that it hides.
   const ghosts = new Set<HTMLElement>();
   let isSwapping = false;
+  /** The two as they stood in the page. Who has been taken out does not know that any more. */
+  let row: HTMLElement[] = [];
+  /** Whether the page shows the root. Without that there is nothing to measure. */
+  const isShown = () => root.getClientRects().length > 0;
+  let isSeen = isShown();
 
   // ---- Where everything stands.
   const write = (node: HTMLElement, values: Record<string, number>) => {
     for (const [name, value] of Object.entries(values))
       node.style.setProperty('--_' + name, value + 'px');
   };
-  function put(one: HTMLElement, x: number, w: number, h: number) {
-    const box = { x, w, h };
+  function put(one: HTMLElement, x: number, w: number, h: number, y = 0) {
+    const box = { x, w, h, y };
     places.set(one, box);
     write(one, { ...box });
   }
   /** Where it is now, also half way. */
   function boxOf(one: HTMLElement) {
-    const { marginInlineStart, inlineSize, blockSize } = getComputedStyle(one);
-    const [x, w, h] = [marginInlineStart, inlineSize, blockSize].map(parseFloat);
-    return { x: x!, w: w!, h: h! };
+    const { marginInlineStart, inlineSize, blockSize, translate } = getComputedStyle(one);
+    const [x, w, h, y] = [marginInlineStart, inlineSize, blockSize, translate.split(' ')[1]!].map(
+      parseFloat,
+    );
+    return { x: x!, w: w!, h: h!, y: y || 0 };
   }
   const gap = () => parseFloat(getComputedStyle(root).columnGap) || 0;
   const highOf = (one: HTMLElement) => pillOf(one).offsetHeight;
   const isBefore = (one: Node, other: Node) =>
     Boolean(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
   /** As small as a circle, next to another one. Who comes or goes does it from there. */
-  function besides(one: HTMLElement, other?: HTMLElement, box?: Box) {
+  function besides(one: HTMLElement, isFirst: boolean, box?: Box) {
     const high = highOf(one);
-    if (!other || !box) put(one, high / -2, high, high);
-    else put(one, isBefore(one, other) ? box.x - gap() - high : box.x + box.w + gap(), high, high);
+    if (!box) put(one, high / -2, high, high);
+    else put(one, isFirst ? box.x - gap() - high : box.x + box.w + gap(), high, high);
   }
 
-  function measure() {
+  /** While the page scrolls an open one goes along with it, and stays as far from its place. */
+  function measure(scrolls = false) {
     const [main, side] = stage;
     if (!main) return;
     const { clientWidth, clientHeight } = doc.documentElement;
@@ -194,7 +207,12 @@ export function enhanceLiveActivity(root: HTMLElement) {
       const { offsetWidth, offsetHeight } = panel;
       const most = clientWidth - offsetWidth - AIR - center;
       const start = Math.max(AIR - center, Math.min(startOf(offsetWidth), most));
-      put(main, start, offsetWidth, offsetHeight);
+      const isBelow = root.dataset.placement === 'bottom';
+      const over = isBelow
+        ? Math.max(0, AIR + offsetHeight - bottom)
+        : Math.min(0, clientHeight - AIR - offsetHeight - top);
+      const y = scrolls ? places.get(main)!.y : over;
+      put(main, start, offsetWidth, offsetHeight, y);
       // The other one waits behind it, at the end where it comes back.
       if (side) put(side, startOf(wide) + (isFirst ? 0 : wide - high), high, high);
       return;
@@ -215,6 +233,9 @@ export function enhanceLiveActivity(root: HTMLElement) {
 
   function arrange(atOnce = byKey()) {
     root.toggleAttribute('data-instant', atOnce);
+    // What was open has nothing to show any more. It goes on as a pill, or as a line to read.
+    const bare = opened && !faceOf(opened, 'panel') ? opened : undefined;
+    if (bare) opened = undefined;
     const now = onNow();
     for (const one of [...activities(), ...stage]) if (!now.includes(one)) born.delete(one);
     // Of several that begin together, the first one on the page speaks.
@@ -245,8 +266,8 @@ export function enhanceLiveActivity(root: HTMLElement) {
       else {
         one.toggleAttribute('data-tucked', !old);
         one.setAttribute('data-placing', '');
-        if (old) put(one, from!.x, from!.w, from!.h);
-        else besides(one, before[0], from);
+        if (old) put(one, from!.x, from!.w, from!.h, from!.y);
+        else besides(one, before[0] ? isBefore(one, before[0]) : false, from);
       }
     }
     // One look at all of them, and from there they set off.
@@ -277,22 +298,34 @@ export function enhanceLiveActivity(root: HTMLElement) {
         one.hidden = one.inert = true;
         root.append(one);
         observer.takeRecords();
+        // It has to be seen as it was, or there is nothing that it can leave from.
+        void one.offsetWidth;
       }
+      // An alert that asks about it would keep the whole page closed, and nobody could see it.
+      for (const dialog of one.querySelectorAll<HTMLDialogElement>('dialog:modal')) dialog.close();
       one.dataset.leaving = heir ? 'over' : 'under';
-      if (heir) put(one, box!.x, box!.w, box!.h);
-      else besides(one, next, box);
+      if (heir) put(one, box!.x, box!.w, box!.h, box!.y);
+      else besides(one, row.length > 1 && row[0] === one, box);
     }
-    if (closes) {
-      isSwapping = true;
-      if (closes.matches(':popover-open')) closes.hidePopover();
-      opened?.showPopover();
-      isSwapping = false;
+    row = [...stage].sort((a, b) => (isBefore(a, b) ? -1 : 1));
+    const shut = closes ?? bare;
+    if (shut) {
+      swap(() => {
+        if (shut.popover && shut.matches(':popover-open')) shut.hidePopover();
+        opened?.showPopover();
+      });
       // One that has left the page says nothing about it.
       report();
     }
-    if (held && gone.some((one) => one.contains(held!))) {
-      if (stage[0]) pillOf(stage[0]).focus({ preventScroll: true });
-      else back.restoreLost();
+    if (isLost || (held && gone.some((one) => one.contains(held!)))) {
+      isLost = false;
+      const now = focusedIn(root) ?? doc.activeElement;
+      // The page can have given the focus to something else already.
+      if (!now || around(root).includes(now) || gone.some((one) => one.contains(now))) {
+        const next = stop();
+        if (next) next.focus({ preventScroll: true });
+        else back.restoreLost();
+      }
     }
     watch();
     const all = [...stage, ...gone];
@@ -321,7 +354,7 @@ export function enhanceLiveActivity(root: HTMLElement) {
   function clear(one: HTMLElement) {
     for (const name of ['role', 'leaving', 'open', 'turning', 'tucked', 'heir', 'moving'])
       delete one.dataset[name];
-    for (const name of ['x', 'w', 'h', 'p']) one.style.removeProperty('--_' + name);
+    for (const name of ['x', 'w', 'h', 'y', 'p']) one.style.removeProperty('--_' + name);
     pillOf(one).ariaExpanded = null;
     if (!ghosts.delete(one)) return;
     one.remove();
@@ -330,6 +363,18 @@ export function enhanceLiveActivity(root: HTMLElement) {
   }
 
   // ---- Open and close. The browser closes it on a press outside, and when something else opens.
+  /** One takes the panel over from another, and that is nothing to tell. */
+  function swap(run: () => void) {
+    isSwapping = true;
+    run();
+    isSwapping = false;
+  }
+  const isShut = () => Boolean(opened) && !opened!.matches(':popover-open');
+  /** Safari says nothing when a dialog closes it, and no browser does when the page moves it. */
+  function settle() {
+    if (isShut()) turn(opened!, false);
+    report();
+  }
   function turn(one: HTMLElement, isOpen: boolean) {
     const [pill, panel] = [pillOf(one), faceOf(one, 'panel')!];
     const [old, next] = isOpen ? [pill, panel] : [panel, pill];
@@ -354,7 +399,8 @@ export function enhanceLiveActivity(root: HTMLElement) {
   const report = trackOpen(root, {
     isOpen: () => Boolean(opened),
     show() {
-      const one = asked ?? stage[0];
+      const one = asked && stage.includes(asked) ? asked : stage[0];
+      asked = undefined;
       if (one && !opened && faceOf(one, 'panel')) one.showPopover();
     },
     hide: () => opened?.hidePopover(),
@@ -369,13 +415,15 @@ export function enhanceLiveActivity(root: HTMLElement) {
       // The page can open one that has begun in this very moment.
       follow(observer.takeRecords());
       const isOpen = event.newState === 'open';
-      if (isOpen && !isOn(one)) return event.preventDefault();
+      if (isOpen && !onNow().includes(one)) return event.preventDefault();
       noteOutside(root, event);
       if (isOpen !== (one === opened)) turn(one, isOpen);
     },
     { capture: true, signal },
   );
-  root.addEventListener('toggle', report, { capture: true, signal });
+  // The document does not hear what happens in a shadow root.
+  for (const place of [root, doc])
+    place.addEventListener('toggle', settle, { capture: true, signal });
   root.addEventListener(
     'click',
     (event) => {
@@ -385,7 +433,12 @@ export function enhanceLiveActivity(root: HTMLElement) {
       // Safari does not focus a button that is pressed, and would not know where to go back to.
       pill.focus({ preventScroll: true });
       asked = one;
-      if (!askOpen(root, one !== opened, 'trigger', { target: one })) event.preventDefault();
+      if (!askOpen(root, one !== opened, 'trigger', { target: one })) return event.preventDefault();
+      asked = undefined;
+      if (!isShut()) return;
+      // The browser would open it.
+      event.preventDefault();
+      settle();
     },
     { signal },
   );
@@ -394,7 +447,9 @@ export function enhanceLiveActivity(root: HTMLElement) {
     (event) => {
       if (!opened || !answersEscape(event, root, opened)) return;
       event.preventDefault();
-      if (askOpen(root, false, 'escape', { target: opened })) opened.hidePopover();
+      if (!askOpen(root, false, 'escape', { target: opened })) return;
+      if (isShut()) settle();
+      else opened.hidePopover();
     },
     { signal },
   );
@@ -402,6 +457,8 @@ export function enhanceLiveActivity(root: HTMLElement) {
   // ---- The focus. It can be in one that ends.
   const back = createFocusReturn(root, signal);
   let held: Element | undefined;
+  /** The page has drawn anew what had the focus. */
+  let isLost = false;
   root.addEventListener(
     'focusin',
     ({ target, relatedTarget }) => {
@@ -420,7 +477,9 @@ export function enhanceLiveActivity(root: HTMLElement) {
       }),
     { signal },
   );
-  addStop(doc, { holder: root, target: () => stage[0] && pillOf(stage[0]) }, signal);
+  /** The first one that can be pressed. Others are a line to read. */
+  const stop = () => stage.map(pillOf).find((pill) => pill.matches('button'));
+  addStop(doc, { holder: root, target: stop }, signal);
 
   // ---- A button names one Timer. The others in its activity show the same time, and go along.
   let isPassing = false;
@@ -439,14 +498,22 @@ export function enhanceLiveActivity(root: HTMLElement) {
     { capture: true, signal },
   );
 
+  /** Without a label, its name or its own words. A figure would be heard at every change. */
+  const nameOf = (pill: HTMLElement) =>
+    partOf(pill, 'label')?.textContent.trim() ??
+    pill.ariaLabel ??
+    Array.from(pill.childNodes as NodeListOf<HTMLElement>)
+      .filter(({ dataset }) => !dataset?.part)
+      .map(({ textContent }) => textContent)
+      .join('')
+      .trim();
+
   /*
     What matters is said, and only that: what an activity is called when it begins and when that
     changes, and that it has ended when nothing takes its place. Figures have a part of their own.
   */
   function tell() {
-    const now = new Map(
-      onNow().map((one) => [one, (partOf(pillOf(one), 'label') ?? pillOf(one)).textContent.trim()]),
-    );
+    const now = new Map(onNow().map((one) => [one, nameOf(pillOf(one))]));
     const before = said;
     said = now;
     if (!before) return;
@@ -465,6 +532,20 @@ export function enhanceLiveActivity(root: HTMLElement) {
       Array.from(addedNodes as NodeListOf<HTMLElement>),
     ))
       if (ghosts.delete(one)) one.hidden = one.inert = false;
+    isLost ||= records.some(
+      ({ target, removedNodes }) =>
+        held &&
+        Array.from(removedNodes).some((node) => node.contains(held!)) &&
+        isOurs(target as Element),
+    );
+    // To move it in the page closes it, and nobody has asked for that.
+    if (
+      isShut() &&
+      records.some(({ addedNodes }) => Array.from(addedNodes).includes(opened!)) &&
+      onNow().includes(opened!) &&
+      faceOf(opened!, 'panel')
+    )
+      swap(() => opened!.showPopover());
     if (
       records.some(({ type, target }) =>
         // An activity can get a panel later on.
@@ -477,6 +558,11 @@ export function enhanceLiveActivity(root: HTMLElement) {
   const observer = new win.MutationObserver(follow);
   // Longer words, another font, a larger window.
   const sizes = new win.ResizeObserver(() => {
+    const was = isSeen;
+    isSeen = isShown();
+    // It comes back as it is, and does not grow out of nothing.
+    if (!was && isSeen) return arrange(true);
+    if (!isSeen) return;
     measure();
     for (const one of stage) void land(one);
   });
@@ -507,8 +593,8 @@ export function enhanceLiveActivity(root: HTMLElement) {
     subtree: true,
   });
   sizes.observe(root);
-  win.addEventListener('resize', measure, { signal });
-  const scrolled = () => opened && measure();
+  win.addEventListener('resize', () => measure(), { signal });
+  const scrolled = () => opened && measure(true);
   doc.addEventListener('scroll', scrolled, { capture: true, passive: true, signal });
   return () => {
     life.abort();

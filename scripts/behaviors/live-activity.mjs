@@ -305,6 +305,149 @@ const checks = {
     await expect.poll(() => focused(page)).toBe('after');
   },
 
+  'the page can change under an open one': async ({ page, expect }) => {
+    const line = (id, label) =>
+      `<div data-part="activity" id="${id}" data-rest><span data-part="pill"><span data-part="label">${label}</span></span></div>`;
+    await open(page, around(live(three + line('idle', 'Nothing'))));
+    // To move it closes it in every browser, and nobody has asked for that.
+    await on(page, 'upload', 'call');
+    await press(page, 'call');
+    await told(page, expect, 'live true trigger call');
+    await page.evaluate(() => window.$('live').prepend(window.$('call')));
+    expect(await stage(page), 'moved').toBe('call  call');
+    await page.keyboard.press('Escape');
+    expect(await stage(page)).toBe('call upload');
+    await told(page, expect, 'live false escape call');
+
+    // The request of somebody who pressed that one is long over.
+    await on(page, 'upload');
+    await page.evaluate(() => window.$('call').remove());
+    await page.evaluate(() =>
+      window
+        .$('live')
+        .dispatchEvent(new CustomEvent('fui:set-open', { detail: { open: true, reason: 'page' } })),
+    );
+    expect(await stage(page), 'asked for by the page').toBe('upload  upload');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.$('saved').showPopover());
+    expect(await stage(page), 'what is not there does not open').toBe('upload');
+
+    // Nothing is left to show in it.
+    await page.locator('#before').focus();
+    await page.keyboard.press('F6');
+    await page.keyboard.press('Enter');
+    await page.locator('#upload-end').focus();
+    await page.evaluate(() => {
+      window.$('upload').removeAttribute('popover');
+      window.$('upload').lastElementChild.remove();
+      window.pill('upload').outerHTML =
+        '<span data-part="pill"><span data-part="label">Ready</span></span>';
+    });
+    await told(page, expect, 'live false  upload');
+    expect(await stage(page)).toBe('upload');
+    expect(await page.evaluate(() => window.box('upload').height), 'small again').toBe(36);
+    await expect.poll(() => focused(page), 'there is no button').toBe('before');
+  },
+
+  'the focus goes where it can be seen': async ({ page, expect }) => {
+    const dialog =
+      `<dialog data-fui="dialog" id="more" closedby="any" aria-label="Details"><button type="button" ` +
+      `data-fui="button" data-dialog-close id="done">Done</button></dialog>`;
+    const details = `<button type="button" data-fui="button" data-dialog-open="more" id="details">Details</button>`;
+    await open(
+      page,
+      around(live(activity('upload', 'Adding', { actions: details }) + activity('call', 'Call'))) +
+        dialog,
+    );
+    await on(page, 'upload');
+    await press(page, 'upload');
+    await page.locator('#details').click();
+    await expect(page.locator('#more')).toBeVisible();
+    // Safari closes the panel for a dialog and says nothing.
+    expect(await stage(page), 'behind a dialog').toBe('upload');
+    await expect(page.locator('#upload')).not.toHaveAttribute('data-open');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#more')).toBeHidden();
+    await expect.poll(() => focused(page), 'back from the dialog').toBe('pill of upload');
+
+    // The page knows better where it goes, and says so as it ends the activity.
+    for (const how of ['hide', 'remove']) {
+      await on(page, 'upload', 'call');
+      await press(page, 'upload');
+      await page.locator('#details').focus();
+      await page.evaluate((how) => {
+        if (how === 'hide') window.$('upload').hidden = true;
+        else window.$('upload').remove();
+        window.$('after').focus();
+      }, how);
+      expect(await stage(page)).toBe('call');
+      expect(await focused(page), how).toBe('after');
+    }
+  },
+
+  'its words make way, and it leaves to its own side': async ({ page, expect }) => {
+    await open(page, around(live(three)), { motion: 'no-preference' });
+    await press(page, 'upload');
+    await still(page, expect);
+    // All of them in the middle of their way.
+    const half = () =>
+      page.evaluate(async () => {
+        await null;
+        for (const run of document.getAnimations())
+          if (run.effect.target.closest('#live')) {
+            run.pause();
+            run.currentTime = run.effect.getComputedTiming().endTime * 0.7;
+          }
+      });
+    const faint = (id, face) =>
+      page.evaluate(
+        ([id, face]) =>
+          Array.from(window.$(id).querySelector(`[data-part="${face}"]`).children, (part) =>
+            Number(getComputedStyle(part).opacity),
+          ).filter((opacity) => opacity > 0.5).length,
+        [id, face],
+      );
+    await on(page);
+    await half();
+    expect(await faint('upload', 'panel'), 'a large one over “Saved”').toBe(0);
+    await page.evaluate(() => document.getAnimations().forEach((run) => run.finish()));
+    await on(page, 'upload');
+    await on(page, 'upload', 'call');
+    await still(page, expect);
+    const left = await page.evaluate(() => {
+      window.taken = window.$('upload');
+      const { left } = window.box('upload');
+      window.taken.remove();
+      return left;
+    });
+    const way = await page.evaluate(async () => {
+      await null;
+      for (const run of window.taken.getAnimations()) {
+        run.pause();
+        run.currentTime = 30;
+      }
+      const { opacity } = getComputedStyle(window.taken);
+      return { left: window.taken.getBoundingClientRect().left, opacity: Number(opacity) };
+    });
+    expect(way.left, 'the first one goes to the start').toBeLessThanOrEqual(left);
+    expect(way.opacity, 'and fades').toBeGreaterThan(0);
+    await page.evaluate(() => window.taken.getAnimations().forEach((run) => run.play()));
+
+    // It comes back as it was, and does not grow out of nothing.
+    await still(page, expect);
+    const wide = await page.evaluate(() => window.box('call').width);
+    const shown = await page.evaluate(async () => {
+      const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+      window.$('live').hidden = true;
+      await frame();
+      await frame();
+      window.$('live').hidden = false;
+      await frame();
+      return window.box('call').width;
+    });
+    expect(shown, 'hidden and shown').toBe(wide);
+  },
+
   'an alert opens from the panel': async ({ page, expect }) => {
     const alert =
       `<div data-fui="alert-dialog"><button type="button" data-fui="button" data-dialog-open="sure" id="stop">` +
@@ -332,6 +475,14 @@ const checks = {
     await page.keyboard.press('Enter');
     await expect(page.locator('#upload')).toBeHidden();
     await expect.poll(() => focused(page)).toBe('after');
+
+    // What it asks about can be over before somebody answers.
+    await on(page, 'upload');
+    await press(page, 'upload');
+    await page.locator('#stop').click();
+    await on(page);
+    await page.locator('#after').click();
+    expect(await page.evaluate(() => document.querySelectorAll('dialog:modal').length)).toBe(0);
   },
 
   'it says what matters, and no figures': async ({ page, expect }) => {
@@ -361,6 +512,18 @@ const checks = {
     await page.evaluate(() => (window.$('live').dataset.endedLabel = '{name} acabou'));
     await change(() => window.on('call'));
     expect(await change(() => window.on())).toEqual(['Inês Moura acabou']);
+    // One can be without a label, and its figure is still a figure.
+    await change(() => window.on('call'));
+    expect(
+      await change(async () => {
+        window.pill('call').ariaLabel = 'Recording';
+        window.pill('call').children[1].remove();
+        await null;
+        window.pill('call').lastElementChild.textContent = '0:01';
+        await null;
+        window.pill('call').lastElementChild.textContent = '0:02';
+      }),
+    ).toEqual(['Recording']);
   },
 
   'it keeps inside the window': async ({ page, expect }) => {
@@ -402,7 +565,30 @@ const checks = {
     await page.locator('#do3').scrollIntoViewIfNeeded();
     await expect(page.locator('#do3')).toBeInViewport();
     expect(await panel.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+
+    // At the foot of a page that does not scroll it moves up, or its buttons are out of reach.
+    await page.setViewportSize({ width: 390, height: 500 });
+    await open(page, `<div style="block-size:440px"></div>${live(three, '')}`);
+    const closed = await page.evaluate(() => window.box('upload'));
+    await press(page, 'upload');
+    expect(await stage(page)).toBe('upload  upload');
+    const { top, height } = await page.evaluate(() => window.box('upload'));
+    expect(height).toBeGreaterThan(100);
+    expect(top + height).toBeLessThanOrEqual(490);
+    await page.locator('#upload-end').click();
+    await page.keyboard.press('Escape');
+    expect(await stage(page)).toBe('upload');
+    expect(await page.evaluate(() => window.box('upload'))).toEqual(closed);
     await page.setViewportSize({ width: 900, height: 700 });
+  },
+
+  'a link in the note can be pressed': async ({ page, expect }) => {
+    const note = 'Two are missing. <a href="#missing" id="link">Show them</a>';
+    await open(page, around(live(activity('upload', 'Adding', { note }))));
+    await press(page, 'upload');
+    await page.locator('#link').click();
+    expect(new URL(page.url()).hash).toBe('#missing');
+    expect(await stage(page)).toBe('upload  upload');
   },
 
   'the body follows its words': async ({ page, expect }) => {
@@ -625,6 +811,43 @@ const inReact = {
     await expect
       .poll(() => page.evaluate(() => window.said))
       .toEqual(['true trigger', 'false undefined', 'true trigger', 'false undefined']);
+  },
+  'an open one can lose its panel, and its place': async (tools) => {
+    const { page, expect } = tools;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const scene = await mount(
+      tools,
+      `const [done, finish] = useState(false);
+       const [order, sort] = useState(['upload', 'call']);
+       return <>
+         <LiveActivity id="live" aria-label="Going on"
+           onOpenChange={(open, { reason }) => said.push(open + ' ' + reason)}>
+           {order.map((id) => <LiveActivityItem key={id} id={id} label={done ? 'Ready' : 'The ' + id}
+             note={done ? undefined : 'A note'} />)}
+         </LiveActivity>
+         <div style={{ marginBlockStart: '12rem' }}>
+           <button type="button" id="finish" onClick={() => finish(true)}>Finish</button>
+           <button type="button" id="sort" onClick={() => sort(['call', 'upload'])}>Sort</button>
+         </div>
+       </>;`,
+    );
+    const item = scene.locator('#upload');
+    const click = (id) => page.evaluate((id) => document.getElementById(id).click(), id);
+    await scene.getByRole('button', { name: 'The upload' }).click();
+    await expect(item).toHaveAttribute('data-open', '');
+    await click('sort');
+    await expect(scene.locator('#live > :first-child')).toHaveAttribute('id', 'call');
+    await expect(item).toHaveAttribute('data-open', '');
+    expect(await item.evaluate((one) => one.matches(':popover-open'))).toBe(true);
+    await click('finish');
+    await expect(item).toHaveText('Ready');
+    await expect(item).not.toHaveAttribute('data-open');
+    await expect
+      .poll(() => item.evaluate((one) => one.getBoundingClientRect().height))
+      .toBeLessThan(50);
+    await expect
+      .poll(() => page.evaluate(() => window.said))
+      .toEqual(['true trigger', 'false undefined']);
   },
   'the page decides whether it is open': async (tools) => {
     const { page, expect } = tools;

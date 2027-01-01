@@ -157,9 +157,10 @@ const focusable =
 // bar for chosen rows fades out as well.
 const closing =
   '[popover]:not(:popover-open), dialog:not([open]), [data-part="selection"][data-empty]';
-// An open dialog can be used even when the panel around it has closed.
+// An open dialog can be used even when the panel around it has closed, and so can the button of a
+// live activity, which stands in what it opens.
 const inClosed = (node: Element) =>
-  node.closest<HTMLDialogElement>(closing + ', dialog[open]')?.matches(closing);
+  node.closest(closing + ', dialog[open], [data-part="activity"] > button')?.matches(closing);
 const canHold = (node: Element) =>
   node.matches(focusable) && node.getClientRects().length > 0 && !inClosed(node);
 

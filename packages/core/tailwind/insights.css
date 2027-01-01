@@ -1100,6 +1100,7 @@
       inline-size var(--_time) var(--fui-ease-settle),
       block-size var(--_time) var(--fui-ease-settle),
       margin-inline-start var(--_time) var(--fui-ease-settle),
+      translate var(--_time) var(--fui-ease-settle),
       opacity var(--fui-duration-fade) var(--fui-ease),
       scale var(--fui-duration-fast) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
@@ -1230,7 +1231,7 @@
     column-gap: var(--fui-space-3);
     container-type: inline-size;
     inline-size: var(--_full);
-    max-block-size: max(12rem, 100dvh - var(--_top, 0px) - var(--fui-space-3));
+    max-block-size: max(12rem, 100dvh - var(--_edge, var(--fui-space-3)) - var(--fui-space-3));
     padding: var(--fui-space-4) var(--fui-space-4) var(--fui-space-3);
 
     &:has(> [data-part='leading']) {
@@ -1297,6 +1298,7 @@
     }
     /* What has a name here is for reading. Anything else can be a control. */
     > [data-part='actions'],
+    > [data-part] :is(a, button, input, label),
     > :not([data-part], [data-fui='timer']) {
       @apply pointer-events-auto;
     }
@@ -1304,11 +1306,6 @@
     &[data-tall] {
       @apply overflow-x-hidden overflow-y-auto overscroll-contain pointer-events-auto scrollbar-thin;
     }
-  }
-  [data-fui='live-activity'][data-placement='bottom']
-    > [data-part='activity']
-    > [data-part='panel'] {
-    max-block-size: max(12rem, 100dvh - var(--_bottom, 0px) - var(--fui-space-3));
   }
 
   /*
@@ -1395,6 +1392,7 @@
       margin-inline-start: var(--_x);
       inline-size: var(--_w);
       block-size: var(--_h);
+      translate: 0 var(--_y, 0px);
       contain: size layout;
       &:not([data-role]) {
         @apply hidden;
@@ -1408,10 +1406,12 @@
       > * > * {
         transition: opacity var(--fui-duration-fade) var(--fui-ease);
       }
-      > [data-part='panel'] > *,
+      /* An open one can lose the body to a small one, and its words go in front of that. */
+      &:is(:not([data-open]), [data-leaving='over']) > [data-part='panel'] > *,
       &:is([data-open], [data-leaving]) > [data-part='pill'] > * {
         opacity: 0;
         transition-duration: var(--fui-duration-exit);
+        transition-delay: 0s;
       }
     }
     /* A Timer that does not run yet has switched its transitions off. */
@@ -1478,7 +1478,6 @@
         @apply visible;
         transition-delay: 0s;
         > * {
-          opacity: 1;
           transition-duration: max(var(--fui-duration-slow), var(--fui-duration-fade));
           transition-delay: calc(var(--fui-duration-exit) / 2);
         }
@@ -1534,11 +1533,11 @@
 
   [data-fui='live-activity'] > [data-part='activity'] {
     @media (hover: hover) {
-      &:not([data-open]):has(> button[data-part='pill']:hover) {
+      &:not([data-open], :popover-open):has(> button[data-part='pill']:hover) {
         background-color: color-mix(in srgb, var(--fui-text) 4%, var(--_ground));
       }
     }
-    &:not([data-open]):has(> button[data-part='pill']:active) {
+    &:not([data-open], :popover-open):has(> button[data-part='pill']:active) {
       scale: var(--fui-press-scale);
     }
     &:not([data-open]):has(> button[data-part='pill']:focus-visible) {
