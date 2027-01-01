@@ -104,7 +104,8 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, leaves, sign
     for (const row of leaving) {
       row.removeAttribute('data-leaving');
       row.inert = false;
-      if (ghosts.delete(row)) row.remove();
+      // The page can have put it into another list in the meantime.
+      if (ghosts.delete(row) && row.parentNode === root) row.remove();
     }
   }
 

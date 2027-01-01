@@ -98,14 +98,19 @@ const moves = async (page) =>
     ([name, frames, time]) => name && time && !frames.includes('backgroundColor'),
   );
 const pulled = (page, name) => page.evaluate((name) => pulled(name), name);
+/** Rows that slide are somewhere else for a hand. */
+const still = (page) =>
+  page.evaluate(async () => {
+    while (document.getAnimations().length) await pause(20);
+  });
 /** A mouse takes a row by its middle and moves it in small steps, and can keep it. */
-async function pull(page, name, by, { rest = 200, keep } = {}) {
+async function pull(page, name, by, { rest = 200, steps = 12, keep } = {}) {
   const { x, y, width, height } = await page.locator('#' + name).boundingBox();
   const from = x + width / 2 - by / 2;
   await page.mouse.move(from, y + height / 2);
   await page.mouse.down();
-  for (let step = 1; step <= 12; step++)
-    await page.mouse.move(from + (by * step) / 12, y + height / 2);
+  for (let step = 1; step <= steps; step++)
+    await page.mouse.move(from + (by * step) / steps, y + height / 2);
   // So it is let go without any speed.
   await page.evaluate((time) => pause(time), rest);
   if (!keep) await page.mouse.up();
@@ -212,9 +217,7 @@ async function checkFar(tools) {
   expect(back.map(([, frames]) => frames).join(), 'from where it went').toContain(
     '"translate":"-64px 0"',
   );
-  await page.evaluate(async () => {
-    while (document.getAnimations().length) await pause(20);
-  });
+  await still(page);
   expect(await seen(page)).toEqual(names);
 
   // Two that leave one after the other, and one that comes back while it is still leaving.
@@ -257,6 +260,264 @@ async function checkCatch(tools) {
   expect(await heard(page)).not.toContain('Bea delete press true');
 }
 
+/** A hand that is quick, that changes its mind, and that loses the row on the way. */
+async function checkHand(tools) {
+  const { page, expect } = tools;
+  await open(tools);
+  // A quick one comes in few steps, and the row is not left behind.
+  await pull(page, 'Bea', -330, { steps: 1, keep: true });
+  expect(await pulled(page, 'Bea')).toBeLessThan(-300);
+  expect(await page.evaluate(() => tiles('Bea'))).toContain('Delete!');
+
+  // Escape takes it out of the hand.
+  await page.keyboard.press('Escape');
+  const { x, y, width } = await page.locator('#Bea').boundingBox();
+  await page.mouse.move(x + 40, y + 30);
+  await page.mouse.move(x + 20, y + 30);
+  await page.mouse.up();
+  await expect.poll(() => seen(page), 'nothing goes on').toEqual(names);
+  expect(await page.evaluate(() => list.hasAttribute('data-dragging'))).toBe(false);
+  await expect(page.locator('#Bea')).toBeVisible();
+
+  // The system takes the pointer away, past the point where letting go does it.
+  await pull(page, 'Bea', -90);
+  await expect.poll(() => pulled(page, 'Bea')).toBe(-156);
+  await pull(page, 'Bea', -200, { keep: true });
+  expect(await page.evaluate(() => tiles('Bea'))).toContain('Delete!');
+  await page.evaluate(() =>
+    list.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true })),
+  );
+  const taken = () =>
+    page
+      .locator('#Bea')
+      .evaluate((row) => +getComputedStyle(row).getPropertyValue('--_swipe-take'));
+  await expect.poll(taken, 'open as before, with all of its tiles').toBe(0);
+  await page.mouse.up();
+  expect(await pulled(page, 'Bea')).toBe(-156);
+
+  // From a tile to the side and back is no press on it.
+  await page.mouse.move(x + width - 60, y + 30);
+  await page.mouse.down();
+  for (const by of [20, 50, 20, 0]) {
+    await page.mouse.move(x + width - 60 + by, y + 30);
+    // The browser would make one move of all of them.
+    await page.evaluate(() => pause(60));
+  }
+  await page.evaluate(() => pause(200));
+  await page.mouse.up();
+  await expect.poll(() => pulled(page, 'Bea')).toBe(-156);
+  expect(await heard(page), 'none of it did anything').toEqual([]);
+
+  // The same hand again in the last moment of a row that closes.
+  await page.locator('#outside').click();
+  await page.evaluate(async () => {
+    const row = document.querySelector('#Bea');
+    while (row.hasAttribute('data-pulled') && Math.abs(pulled('Bea')) >= 1)
+      await new Promise(requestAnimationFrame);
+    const { top } = row.getBoundingClientRect();
+    const go = (type, clientX, on = list) =>
+      on.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          isPrimary: true,
+          buttons: 1,
+          bubbles: true,
+          clientX,
+          clientY: top + 30,
+        }),
+      );
+    go('pointerdown', 400, row.querySelector('[data-part="content"]'));
+    await pause(400);
+    for (let x = 390; x > 290; x -= 10) go('pointermove', x);
+    await pause(200);
+    go('pointerup', 290);
+  });
+  await expect.poll(() => pulled(page, 'Bea')).toBe(-156);
+  await page.mouse.click(x + width - 110, y + 30);
+  expect(await heard(page), 'its tiles are alive').toEqual(['Bea archive press true']);
+}
+
+/** The page changes its rows while somebody is at them. */
+async function checkChanges(tools) {
+  const { page, mode, expect } = tools;
+  await open(tools);
+  const { width } = await page.locator('#Bea').boundingBox();
+  const isOpen = () => expect.poll(() => pulled(page, 'Bea')).toBe(-156);
+  const tile = (words) => page.locator('#Bea > [data-part="tile"]', { hasText: words });
+  const order = (rows) =>
+    page.evaluate(
+      (rows) =>
+        window.setRows
+          ? window.setRows(rows)
+          : list.append(...rows.map((name) => document.getElementById(name))),
+      rows,
+    );
+  // It stands somewhere else now, under the same hand.
+  await pull(page, 'Bea', -90, { keep: true });
+  await order(['Ana', 'Carl', 'Dora', 'Eva', 'Bea']);
+  await expect.poll(async () => (await seen(page)).at(-1)).toBe('Bea data-pulled style');
+  await page.mouse.up();
+  await isOpen();
+  expect(await page.evaluate(() => tiles('Bea'))).toEqual(['Star', 'Delete', 'Archive']);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await seen(page)).at(-1)).toBe('Bea');
+  await order(names);
+  await still(page);
+
+  // A button that is switched off, or means something else now.
+  for (const change of ['disabled', 'value']) {
+    await pull(page, 'Bea', -90);
+    await isOpen();
+    await page.evaluate((change) => {
+      const last = document.querySelector('#Bea [value="delete"]');
+      last[change] = change === 'value' ? 'keep' : true;
+    }, change);
+    await tile('Delete').click({ position: { x: width - 20, y: 20 } });
+    await expect.poll(() => seen(page)).toEqual(names);
+    expect(await heard(page), change).toEqual([]);
+    await page.evaluate((change) => {
+      const last = document.querySelector('#Bea [data-tone="danger"]');
+      last[change] = change === 'value' ? 'delete' : false;
+    }, change);
+  }
+
+  // The page takes it out, and puts it back.
+  await pull(page, 'Bea', -90);
+  await isOpen();
+  await page.evaluate((names) => {
+    window.bea = document.querySelector('#Bea');
+    if (window.setRows) window.setRows(names.filter((name) => name !== 'Bea'));
+    else window.bea.remove();
+  }, names);
+  await expect.poll(() => seen(page)).toEqual(['Ana', 'Carl', 'Dora', 'Eva']);
+  const isEaten = await page.evaluate(() => {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    return !document.body.dispatchEvent(event);
+  });
+  expect(isEaten, 'nothing is open').toBe(false);
+  if (mode === 'React') await order(names);
+  else await page.evaluate(() => document.querySelector('#Carl').before(window.bea));
+  await expect.poll(() => seen(page)).toEqual(names);
+  await still(page);
+  await pull(page, 'Bea', -90);
+  await isOpen();
+  await tile('Archive').click({ position: { x: width - 110, y: 20 } });
+  expect(await heard(page)).toEqual(['Bea archive press true']);
+  await expect.poll(() => seen(page)).toEqual(['Ana', 'Carl', 'Dora', 'Eva']);
+
+  // The first button of a toolbar that is switched off gives its place to the next.
+  await page.evaluate(() => (document.querySelector('#Ana [value="star"]').disabled = true));
+  await expect(page.locator('#Ana [value="archive"]')).toHaveAttribute('tabindex', '0');
+}
+
+/** What only HTML has: undo in any order, and rows that go to another list. */
+async function checkLists(tools) {
+  const { page, expect } = tools;
+  const html = inbox.html + '<ul data-fui="swipe-list" role="list" id="done"></ul>';
+  await open(tools, { scene: { html } });
+  await page.evaluate(() => {
+    window.undos = {};
+    list.addEventListener('fui:swipe-action', ({ target, detail }) => {
+      undos[target.id] = detail.undo;
+    });
+  });
+  const press = (name) =>
+    page.evaluate((name) => document.querySelector(`#${name} [value="delete"]`).click(), name);
+  for (const name of ['Carl', 'Bea', 'Eva', 'Dora']) {
+    await press(name);
+    await expect(page.locator(`#${name}:not([data-leaving])`)).toHaveCount(0);
+  }
+  for (const name of ['Carl', 'Dora', 'Eva', 'Bea'])
+    await page.evaluate((name) => undos[name](), name);
+  await expect.poll(() => seen(page), 'each finds its place').toEqual(names);
+  await still(page);
+
+  // The server has not answered yet, and does not take it away afterwards.
+  await page.evaluate(() => (window.answer = () => new Promise((yes) => (window.yes = yes))));
+  await pull(page, 'Bea', -330);
+  await page.evaluate(() => undos.Bea());
+  await expect.poll(() => seen(page)).toEqual(names);
+  await still(page);
+  await page.evaluate(() => yes());
+  await page.evaluate(() => pause(300));
+  expect(await seen(page)).toEqual(names);
+
+  // The list stands somewhere else when the answer comes.
+  await pull(page, 'Bea', -330);
+  await page.evaluate(async () => {
+    const around = list.parentElement;
+    list.remove();
+    await pause(50);
+    around.append(list);
+    await pause(50);
+    yes();
+  });
+  await expect.poll(() => seen(page)).toEqual(['Ana', 'Carl', 'Dora', 'Eva']);
+  await still(page);
+
+  // Into another list, at once and while it is still seen leaving.
+  for (const [name, time] of [
+    ['Ana', 0],
+    ['Carl', 150],
+  ]) {
+    await page.evaluate(
+      ([name, time]) => {
+        window.answer = async () => {};
+        const row = document.getElementById(name);
+        row.addEventListener('fui:swipe-action', async () => {
+          if (time) row.remove();
+          if (time) await pause(time);
+          document.querySelector('#done').append(row);
+        });
+      },
+      [name, time],
+    );
+    await pull(page, name, -330);
+    await page.evaluate((time) => pause(time + 50), time);
+    await still(page);
+  }
+  expect(
+    await page.evaluate(() =>
+      Array.from(document.querySelector('#done').children, (row) => [
+        row.getAttributeNames().join(),
+        row.querySelectorAll('[data-part="tile"], [aria-busy]').length,
+      ]),
+    ),
+    'nothing of the pull is left',
+  ).toEqual([
+    ['id', 0],
+    ['id', 0],
+  ]);
+
+  // The next row that can be seen has the focus.
+  await page.evaluate(() => {
+    window.answer = () => undefined;
+    list.insertAdjacentHTML('beforeend', '<li id="Hid" hidden><button>Hidden</button></li>');
+  });
+  await page.locator('#Eva [value="delete"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#Dora [value="delete"]')).toBeFocused();
+
+  // A press in a menu of a row that slips to the side is still a press.
+  await page.evaluate(() => {
+    document
+      .querySelector('#Dora [data-part="content"]')
+      .insertAdjacentHTML(
+        'beforeend',
+        '<div popover id="more"><button type="button" id="mute">Mute this thread</button></div>',
+      );
+    document.querySelector('#mute').addEventListener('click', () => heard.push('mute'));
+    document.querySelector('#more').showPopover();
+  });
+  await heard(page);
+  const mute = await page.locator('#mute').boundingBox();
+  await page.mouse.move(mute.x + 10, mute.y + 5);
+  await page.mouse.down();
+  for (const by of [12, 16, 20]) await page.mouse.move(mute.x + by, mute.y + 5);
+  await page.mouse.up();
+  expect(await heard(page)).toEqual(['mute']);
+}
+
 /** Keys have the buttons at the end, and nothing moves for them. */
 async function checkKeys(tools) {
   const { page, expect } = tools;
@@ -294,6 +555,15 @@ async function checkKeys(tools) {
   await page.keyboard.press('u');
   await expect.poll(() => seen(page)).toEqual(names);
   expect(await moves(page)).toEqual([]);
+
+  // One press is one row, however long it lasts.
+  await page.evaluate(() => document.querySelector('#Ana [value="archive"]').focus());
+  await heard(page);
+  for (let time = 0; time < 3; time++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  expect(await heard(page)).toEqual(['Ana archive press true']);
+  await page.evaluate(() => undo());
+  await expect.poll(() => seen(page)).toEqual(names);
 
   // The last one leads to the one before it, and the last of all to the list.
   await page.evaluate(() => document.querySelector('#Eva [value="archive"]').focus());
@@ -488,6 +758,18 @@ async function checkTouch({ page, mode, expect }) {
       await touch('touchEnd', []);
     };
     const mid = { x: x + width / 2, y: y + height / 2 };
+    // A second finger somewhere else does not take it out of the first one.
+    await touch('touchStart', [{ x: mid.x + 60, y: mid.y, id: 1 }]);
+    const first = (x) => ({ x: mid.x + x, y: mid.y, id: 1 });
+    for (const x of [40, 20, 0, -40]) await touch('touchMove', [first(x)]);
+    await touch('touchStart', [first(-40), { x: 20, y: 590, id: 2 }]);
+    await phone.evaluate(() => pause(500));
+    await touch('touchMove', [first(-60), { x: 20, y: 590, id: 2 }]);
+    await expect.poll(() => pulled(phone, 'Bea')).toBeLessThan(-90);
+    expect(await phone.evaluate(() => tiles('Bea'))).toHaveLength(3);
+    await touch('touchCancel', []);
+    await expect.poll(() => seen(phone)).toEqual(names);
+
     await drag({ x: mid.x + 60, y: mid.y }, { x: mid.x - 60, y: mid.y + 8 });
     await expect.poll(() => pulled(phone, 'Bea')).toBe(-156);
     const tile = phone.locator('#Bea > [data-part="tile"]', { hasText: 'Archive' });
@@ -524,12 +806,23 @@ async function checkTidy({ page, expect }) {
   const before = await page.evaluate(() => window.list.outerHTML);
   await page.evaluate(async () => {
     const { enhance, whenReady } = await import('/forma/src/index.js');
-    window.stopAll = enhance();
     document.querySelector('#around').showModal();
+    document.querySelector('#Ana [value="delete"]').focus();
+    window.stopAll = enhance();
     await whenReady(window.list);
   });
   const bar = (name) => page.locator(`#${name} [data-part="actions"]`);
   await expect(bar('Ana')).toHaveAttribute('aria-label', 'Do with Ana');
+  // The focus was there before the script.
+  await page.evaluate(() => {
+    window.ana = document.querySelector('#Ana');
+    window.ana.remove();
+  });
+  await expect(page.locator('#Bea [value="delete"]')).toBeFocused();
+  await page.evaluate(() => window.list.prepend(window.ana));
+  await page.evaluate(() => (window.list.dataset.actionsLabel = 'More for {name}'));
+  await expect(bar('Bea')).toHaveAttribute('aria-label', 'More for Bea');
+  await page.evaluate(() => (window.list.dataset.actionsLabel = 'Do with {name}'));
   await page.evaluate((row) => window.list.insertAdjacentHTML('beforeend', row), rowOf('Carl'));
   await expect(bar('Carl')).toHaveAttribute('aria-label', 'Do with Carl');
   await page.evaluate(() => {
@@ -564,6 +857,8 @@ export default {
       checkPull,
       checkFar,
       checkCatch,
+      checkHand,
+      checkChanges,
       checkKeys,
       checkServer,
       checkWheel,
@@ -571,6 +866,8 @@ export default {
       checkTouch,
     ])
       await check(tools);
-    if (tools.mode === 'HTML') await checkTidy(tools);
+    if (tools.mode !== 'HTML') return;
+    await checkLists(tools);
+    await checkTidy(tools);
   },
 };

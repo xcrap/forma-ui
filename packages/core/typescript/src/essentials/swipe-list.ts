@@ -1,5 +1,5 @@
 import { askForWork, showBusy } from '../busy.js';
-import { byKey } from '../by-key.js';
+import { byHeldKey, byKey } from '../by-key.js';
 import { made } from '../enhance.js';
 import { focusedIn } from '../focus.js';
 import { glideRows } from '../glide.js';
@@ -11,6 +11,7 @@ import { word } from '../words.js';
 
 interface Action {
   button: HTMLButtonElement;
+  value: string;
   /** What the eye and the hand have of it beside the row, while that is pulled. */
   tile?: HTMLElement;
 }
@@ -34,6 +35,8 @@ interface Row {
   keyed?: boolean;
   /** The rows that stood below it as it left. */
   followers?: HTMLElement[] | undefined;
+  /** It is no longer part of the list. */
+  gone: boolean;
   trips: Partial<Record<Moving, Animation | undefined>>;
   /** Changes with each way that it is sent. */
   way?: object | undefined;
@@ -50,7 +53,7 @@ interface Press {
   before: number;
   trail: { x: number; time: number }[];
   held?: boolean;
-  /** The action whose tile it is on. */
+  /** The action whose tile it is on, until it moves. */
   on?: Action | undefined;
 }
 interface Stroke {
@@ -67,6 +70,8 @@ interface Stroke {
 
 /** How far a hand goes before it means it. */
 const SLOP = 5;
+/** And how much of its way is lost for that. A quick one is far ahead by then. */
+const LOST = 16;
 /** How far a row gives way where nothing is behind it. */
 const GIVE = 28;
 /** Pixels per millisecond that count as a push. */
@@ -85,6 +90,8 @@ const ACTIONS = ':scope > [data-fui="item"] > [data-part="actions"]';
 /** These take a hand that moves to the side for themselves. */
 const FIELDS =
   'input:not([type="checkbox"], [type="radio"]), textarea, select, [contenteditable]:not([contenteditable="false"])';
+/** So do what scrolls to the side in a row, and what it opens above the page, such as a menu. */
+const APART = FIELDS + ', [popover], dialog';
 const { abs } = Math;
 
 /** The curve of the look, but it starts as fast as the hand was, in pixels per millisecond. */
@@ -114,8 +121,8 @@ export function enhanceSwipeList(list: HTMLElement) {
   /** The first time in the styles is for a gap that closes, the second for what answers a hand. */
   const near = () => (byKey() ? 0 : timeOf(style.transitionDuration, 1));
   const known = new WeakMap<HTMLElement, Row>();
-  // Rows that were pulled out of the list, so one that comes back does so from the same side.
-  const left: { followers: HTMLElement[]; side: number }[] = [];
+  // Rows that have left. One that comes back finds its place, and comes from the side it was pulled to.
+  const left: { li: HTMLElement; followers: HTMLElement[]; side: number }[] = [];
   // The one row that is open, or on its way.
   let open: Row | undefined;
   let press: Press | undefined;
@@ -131,16 +138,40 @@ export function enhanceSwipeList(list: HTMLElement) {
     while (li && li.parentElement !== list) li = li.parentElement;
     return li && isHere(li) ? li : undefined;
   }
+  /** All that stood below it, with those that have left in between: they can come back in any order. */
+  function below(li: HTMLElement) {
+    const rows = here();
+    const all = rows.slice(rows.indexOf(li) + 1);
+    for (const { li: one, followers } of left) {
+      const next = followers.find(isHere);
+      // One that stood above it has nothing to say.
+      if (next && !all.includes(next)) continue;
+      const at = all.findIndex((row) => followers.includes(row));
+      all.splice(at < 0 ? all.length : at, 0, one);
+    }
+    return all;
+  }
+  function isApart(target: HTMLElement, li: HTMLElement) {
+    if (li.contains(target.closest(APART))) return true;
+    for (let at = target; at !== li; at = at.parentElement!)
+      if (at.scrollWidth > at.clientWidth && /auto|scroll/.test(win.getComputedStyle(at).overflowX))
+        return true;
+    return false;
+  }
+  const isOn = (button: HTMLButtonElement) => !button.disabled && button.ariaDisabled !== 'true';
   /** Made when a row is touched, because the page can change its buttons at any time. */
   function know(li: HTMLElement) {
     const before = known.get(li);
     if (before && (before.goal || before.acting || li.hasAttribute('data-pulled'))) return before;
-    const row: Row = { li, start: [], end: [], goal: 0, trips: {} };
+    const row: Row = { li, start: [], end: [], goal: 0, gone: false, trips: {} };
     known.set(li, row);
     const bar = li.querySelector<HTMLElement>(ACTIONS);
     for (const button of bar?.querySelectorAll<HTMLButtonElement>(':scope > button[value]') ?? [])
-      if (!button.disabled && button.ariaDisabled !== 'true')
-        row[button.dataset.side === 'start' ? 'start' : 'end'].push({ button });
+      if (isOn(button))
+        row[button.dataset.side === 'start' ? 'start' : 'end'].push({
+          button,
+          value: button.value,
+        });
     row.end.reverse();
     return row;
   }
@@ -186,6 +217,8 @@ export function enhanceSwipeList(list: HTMLElement) {
     if (open !== row) close();
     open = row;
     row.way = undefined;
+    // The last of an earlier way can have ended under the resting hand.
+    known.set(li, row);
     if (!li.hasAttribute('data-pulled')) dress(row);
     const width = li.clientWidth;
     const tile = lengthOf(li, '--_swipe-tile') + lengthOf(li, '--_swipe-gap');
@@ -208,7 +241,18 @@ export function enhanceSwipeList(list: HTMLElement) {
     if (!li.getAttribute('style')) li.removeAttribute('style');
     for (const name of ['data-pulled', 'data-acting']) li.removeAttribute(name);
     if (acting) showBusy(acting.button, false);
+    row.goal = 0;
+    row.taken = row.acting = undefined;
+    letGo(row);
     known.delete(li);
+  }
+  /** Nobody has it any more, and a hand that still rests on it does nothing. */
+  function letGo(row: Row) {
+    if (open === row) open = undefined;
+    if (!press?.held || press.row !== row) return;
+    press = undefined;
+    swallow = true;
+    list.removeAttribute('data-dragging');
   }
 
   // ---- Two numbers say all of it: how far it is pulled, and how much one tile has taken over.
@@ -253,11 +297,9 @@ export function enhanceSwipeList(list: HTMLElement) {
   /** Lets it go to where it rests, with the speed that it has. */
   function settle(row: Row, goal: number, speed = 0) {
     const trip = send(row, goal, speed);
+    take(row);
     if (goal) open = row;
-    else {
-      take(row);
-      if (open === row) open = undefined;
-    }
+    else if (open === row) open = undefined;
     const way = (row.way = {});
     const rest = () => void (row.way === way && !row.goal && undress(row));
     if (trip) trip.finished.then(rest, () => {});
@@ -271,12 +313,13 @@ export function enhanceSwipeList(list: HTMLElement) {
   // ---- What an action does, whoever asked for it.
   async function act(row: Row, one: Action, reason: 'swipe' | 'press', speed = 0) {
     const { li, goal } = row;
-    const { button } = one;
-    // The page can have taken it away from under the hand.
+    const { button, value } = one;
+    // The page can have taken it away from under the hand, or made another one of it.
     if (row.acting || !isHere(li)) return;
+    if (!li.contains(button) || !isOn(button) || button.value !== value) return settle(row, 0);
     const leaves = button.hasAttribute('data-leaves');
-    const rows = here();
-    const followers = rows.slice(rows.indexOf(li) + 1);
+    const followers = below(li);
+    let undone = false;
     // Measured first, because React can have taken the row out when it has been asked.
     const sign = Math.sign(goal);
     const from = now(row);
@@ -285,14 +328,22 @@ export function enhanceSwipeList(list: HTMLElement) {
     row.keyed = byKey();
     row.followers = followers;
     const work = askForWork(li, 'fui:swipe-action', {
-      value: button.value,
+      value,
       reason,
       leaves,
       undo() {
+        // Nobody waits for the answer of the server any more.
+        if (row.acting === one && isHere(li)) {
+          undone = true;
+          return back(row);
+        }
+        if (isHere(li)) return;
+        undress(row);
         // Before the first row that stood below it and is still there.
-        if (!isHere(li)) list.insertBefore(li, followers.find(isHere) ?? null);
+        list.insertBefore(li, followers.find(isHere) ?? null);
       },
     });
+    if (undone) return;
     if (!work || !(leaves || work.length)) return back(row);
     if (open === row) open = undefined;
     row.way = undefined;
@@ -307,13 +358,14 @@ export function enhanceSwipeList(list: HTMLElement) {
       const answers = await Promise.allSettled(work);
       // Nobody else has heard of these.
       for (const answer of answers) if (answer.status === 'rejected') reportError(answer.reason);
-      if (signal.aborted) return;
+      if (undone) return;
       const went = answers.every(
         (answer) => answer.status === 'fulfilled' && answer.value !== false,
       );
       if (!went || !leaves) return back(row);
     }
     if (!isDrawn(list)) {
+      // Also when the list has been somewhere else in the meantime.
       if (isHere(li)) li.remove();
       return;
     }
@@ -325,7 +377,7 @@ export function enhanceSwipeList(list: HTMLElement) {
   }
   /** It stays. */
   function back(row: Row) {
-    showBusy(row.acting!.button, false);
+    if (row.acting) showBusy(row.acting.button, false);
     row.acting = undefined;
     row.li.removeAttribute('data-acting');
     if (row.goal) settle(row, 0);
@@ -333,9 +385,8 @@ export function enhanceSwipeList(list: HTMLElement) {
   }
 
   // ---- A finger, a pen or a mouse.
-  function hold(event: PointerEvent) {
+  function hold() {
     press!.held = true;
-    press!.x = event.clientX;
     list.setAttribute('data-dragging', '');
     write(press!.row, press!.from);
     try {
@@ -353,14 +404,16 @@ export function enhanceSwipeList(list: HTMLElement) {
     press.trail.push({ x: event.clientX, time: event.timeStamp });
     if (press.trail.length > 12) press.trail.shift();
     const { row, from, side } = press;
+    if (abs(x) >= SLOP) press.on = undefined;
     if (!press.held) {
       if (Math.hypot(x, y) < SLOP) return;
       // Up and down belongs to the page.
       if (abs(y) > abs(x)) return void (press = undefined);
       start(row);
-      return hold(event);
+      hold();
+      press.x += Math.min(LOST, Math.max(-LOST, x));
     }
-    let pull = from + x;
+    let pull = from + event.clientX - press.x;
     const sign = pull < 0 ? -1 : 1;
     const [first] = sideOf(row, sign);
     // Nothing is there, or it was open to the other side and is now closed.
@@ -373,7 +426,7 @@ export function enhanceSwipeList(list: HTMLElement) {
   }
   function lift(event: PointerEvent) {
     if (!press || event.pointerId !== press.id) return;
-    const { row, held, before, side, trail, on, x } = press;
+    const { row, held, before, side, trail, on } = press;
     press = undefined;
     list.removeAttribute('data-dragging');
     if (!held) {
@@ -387,7 +440,7 @@ export function enhanceSwipeList(list: HTMLElement) {
     swallow = true;
     if (event.type === 'pointercancel') return settle(row, before);
     // A quick press on a tile that had not arrived yet.
-    if (on && abs(event.clientX - x) < SLOP) return void act(row, on, 'press');
+    if (on) return void act(row, on, 'press');
     // The speed of the last moments, and none after a rest.
     const recent = trail.filter(({ time }) => event.timeStamp - time < 80);
     const [first, last] = [recent[0], recent.at(-1)];
@@ -409,7 +462,8 @@ export function enhanceSwipeList(list: HTMLElement) {
       swallow = false;
       const target = event.target as HTMLElement;
       const li = rowOf(target);
-      if (!li || press || !event.isPrimary || event.button || target.closest(FIELDS)) return;
+      if (!li || press || !event.isPrimary || event.button) return;
+      if (isApart(target, li)) return;
       const row = know(li);
       if (row.acting) return;
       if (open && open !== row) {
@@ -424,7 +478,8 @@ export function enhanceSwipeList(list: HTMLElement) {
         x: event.clientX,
         y: event.clientY,
         from,
-        side: Math.sign(from),
+        // The last pixel of one that closes is none.
+        side: Math.sign(Math.round(from)),
         before: row.goal,
         trail: [{ x: event.clientX, time: event.timeStamp }],
         on: actionsOf(row).find(({ tile }) => tile?.contains(target)),
@@ -432,14 +487,14 @@ export function enhanceSwipeList(list: HTMLElement) {
       // On its way it is caught, and stands still under the finger.
       if (abs(from - row.goal) < 1) return;
       start(row);
-      hold(event);
+      hold();
     },
     { signal },
   );
   list.addEventListener('pointermove', move, { signal });
-  // Before it is held, it can also be let go elsewhere.
+  // Before it is held, it can also be let go elsewhere, and where the page keeps that for itself.
   for (const type of ['pointerup', 'pointercancel'] as const)
-    doc.addEventListener(type, lift, { signal });
+    doc.addEventListener(type, lift, { signal, capture: true });
   list.addEventListener('dragstart', (event) => press && event.preventDefault(), { signal });
   list.addEventListener(
     'click',
@@ -457,7 +512,8 @@ export function enhanceSwipeList(list: HTMLElement) {
     (event) => {
       const pressed = (event.target as HTMLElement).closest('button, [data-part="tile"]');
       const li = pressed && rowOf(pressed);
-      if (!li || event.defaultPrevented) return;
+      // The focus goes on to the next row, and a key that is still down would empty the list.
+      if (!li || event.defaultPrevented || byHeldKey()) return;
       const row = know(li);
       const one = actionsOf(row).find(({ button, tile }) => button === pressed || tile === pressed);
       if (one) act(row, one, 'press');
@@ -472,6 +528,7 @@ export function enhanceSwipeList(list: HTMLElement) {
     (event) => {
       const li = rowOf(event.target);
       if (!li || press || event.ctrlKey || abs(event.deltaX) <= abs(event.deltaY)) return;
+      if (isApart(event.target as HTMLElement, li)) return;
       const by = -event.deltaX * (event.deltaMode ? 16 : 1);
       const time = event.timeStamp;
       // By the clock of the events, because a busy page is late to hear of them.
@@ -517,7 +574,7 @@ export function enhanceSwipeList(list: HTMLElement) {
   const capture = { signal, capture: true };
   doc.addEventListener(
     'pointerdown',
-    (event) => event.composedPath().includes(list) || close(),
+    (event) => press?.held || event.composedPath().includes(list) || close(),
     capture,
   );
   // The document hears nothing of what scrolls inside of a shadow root.
@@ -533,7 +590,9 @@ export function enhanceSwipeList(list: HTMLElement) {
     (event) => {
       if (event.key !== 'Escape' || !open) return;
       event.preventDefault();
+      const row = open;
       close();
+      letGo(row);
     },
     capture,
   );
@@ -589,17 +648,16 @@ export function enhanceSwipeList(list: HTMLElement) {
 
   // ---- The focus of a row that leaves goes to the same place in the next one.
   let held: { li: HTMLElement; at: number; tag: string; value: string | undefined } | undefined;
-  list.addEventListener(
-    'focusin',
-    (event) => {
-      const target = event.target as HTMLButtonElement;
-      const li = rowOf(target);
-      if (!li) return;
-      held = { li, at: here().indexOf(li), tag: target.localName, value: target.value };
-      if (!press && target.matches(':focus-visible')) close();
-    },
-    { signal },
-  );
+  function keep(target: Element | null) {
+    const li = rowOf(target);
+    if (!li) return;
+    const { localName: tag, value } = target as HTMLButtonElement;
+    held = { li, at: here().indexOf(li), tag, value };
+    if (!press && target!.matches(':focus-visible')) close();
+  }
+  list.addEventListener('focusin', (event) => keep(event.target as Element), { signal });
+  // A key can have been quicker than this script.
+  keep(focusedIn(list));
   list.addEventListener(
     'focusout',
     () =>
@@ -617,7 +675,9 @@ export function enhanceSwipeList(list: HTMLElement) {
     held = undefined;
     const active = focusedIn(list);
     if (active && active !== doc.body) return;
-    const next = rows[at] ?? rows.at(-1);
+    // A filter can have hidden some of them.
+    const isSeen = (row: HTMLElement) => row.checkVisibility();
+    const next = rows.slice(at).find(isSeen) ?? rows.findLast(isSeen);
     if (!next) {
       lend(list, 'tabindex', '-1');
       return list.focus({ preventScroll: true });
@@ -631,10 +691,15 @@ export function enhanceSwipeList(list: HTMLElement) {
   // ---- Rows come and go, whoever does it: the page, React or this.
   function goes(li: HTMLElement) {
     const row = known.get(li);
-    if (!row?.followers || isHere(li)) return;
-    if (row.goal) left.push({ followers: row.followers, side: Math.sign(row.goal) });
+    if (!row || isHere(li)) return;
+    const { followers, goal } = row;
+    if (followers) left.push({ li, followers, side: Math.sign(goal) });
     if (left.length > 10) left.shift();
     row.followers = undefined;
+    row.gone = true;
+    letGo(row);
+    // Nobody sees it here any more. The page can put it into another list.
+    if (li.parentElement !== list) undress(row);
   }
   function comes(li: HTMLElement, isAlone: boolean) {
     const row = known.get(li);
@@ -642,12 +707,14 @@ export function enhanceSwipeList(list: HTMLElement) {
     ready(li);
     const rows = here();
     const next = rows[rows.indexOf(li) + 1];
+    let at = left.findLastIndex((one) => one.li === li);
     // React makes a new one, which is known by its place.
-    const at = left.findLastIndex(({ followers }) => followers.find(isHere) === next);
-    if (!isAlone || at < 0) return;
+    if (at < 0 && isAlone)
+      at = left.findLastIndex(({ followers }) => followers.find(isHere) === next);
+    if (at < 0) return;
     const [{ side }] = left.splice(at, 1);
     const from = { translate: side * ASIDE + 'px 0' };
-    if (!byKey() && !isStill(list))
+    if (side && isAlone && !byKey() && !isStill(list))
       play(
         li.firstElementChild!,
         [from, {}],
@@ -673,17 +740,26 @@ export function enhanceSwipeList(list: HTMLElement) {
     const own = all.filter(({ target }) => target === list);
     const isRow = (node: Node): node is HTMLElement =>
       node.nodeType === 1 && isHere(node as HTMLElement);
-    for (const { removedNodes } of own)
-      for (const node of removedNodes) if (node.nodeType === 1) goes(node as HTMLElement);
+    const went = new Set(own.flatMap(({ removedNodes }) => Array.from(removedNodes)));
+    for (const node of went) goes(node as HTMLElement);
     const came = new Set(own.flatMap(({ addedNodes }) => Array.from(addedNodes).filter(isRow)));
-    for (const li of came) comes(li, came.size === 1);
+    // One that only stands somewhere else now stays as it is, also under a hand.
+    for (const li of came)
+      if (!went.has(li) || known.get(li)?.gone !== false) comes(li, came.size === 1);
     // The page has other buttons for a row now.
     for (const li of new Set(all.map(({ target }) => rowOf(target))))
       if (li && !came.has(li)) ready(li);
+    if (all.some(({ type, target }) => type === 'attributes' && target === list))
+      here().forEach(ready);
     if (own.length) keepFocus();
   });
   here().forEach(ready);
-  changes.observe(list, { childList: true, characterData: true, subtree: true });
+  changes.observe(list, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+    attributeFilter: ['disabled', 'data-actions-label'],
+  });
   const stopTips = attachTips(list, {
     selector: '[data-part="actions"]:not([data-tips]) > button[aria-label]',
   });

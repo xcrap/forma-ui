@@ -389,7 +389,7 @@ export const essentials = [
         html: 'event.detail.undo()',
         react: 'Put the row back in your data',
         detail:
-          'The row opens its gap again and comes from the side to which it left. Offer it with notifyUndo from Toast.',
+          'The row opens its gap again and comes from the side to which it left. It also brings back one whose server has not answered yet, and the answer no longer counts. Offer it with notifyUndo from Toast.',
       },
       {
         html: 'data-shape="round"',
