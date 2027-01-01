@@ -1,6 +1,8 @@
 # Forma UI changelog
 
-## Next
+## 0.8.0 (2027-01-01)
+
+Nine new components: Card stack, Swipe list, Ruler, Wheel, Work steps, Contents rail, Live activity, Signature and Week planner. A Slider can show amounts above its track, and the Navbar of a phone can float.
 
 ### Look at these when you update
 

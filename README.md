@@ -41,7 +41,7 @@ Components inherit your page’s font. To match the catalog, [use Waka Sans](#ch
 **Plain HTML.** Paste this into the head of the page. There is nothing to install. Forma leaves the page itself alone, and the rule for the body gives it the type and the colors of the theme.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.7.1/forma/styles/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.8.0/forma/styles/index.css" />
 <style>
   body {
     background: var(--fui-bg);
@@ -50,7 +50,7 @@ Components inherit your page’s font. To match the catalog, [use Waka Sans](#ch
   }
 </style>
 <script type="module">
-  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.7.1/forma/src/index.js';
+  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.8.0/forma/src/index.js';
   enhance();
 </script>
 ```
