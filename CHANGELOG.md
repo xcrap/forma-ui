@@ -1,5 +1,41 @@
 # Forma UI changelog
 
+## Next
+
+### Look at these when you update
+
+1. In a **Slider** with two thumbs, a press beside them makes the nearest one glide to its place, as with one thumb. The value is there at once, as before. The thumb you hold also stands a little taller.
+
+### New components
+
+1. **Card stack** keeps cards, passes and tickets on each other like a wallet. Press one and it comes forward while the others slide together below it. Press it again, pull it down or press Escape, and it goes back. With `data-fui="card-pile"`, or `CardPile` in React, notices lie on each other, fan out under a mouse and can be dismissed one by one.
+2. **Swipe list** is a list whose rows can be pulled aside to archive, delete or snooze. A little pull shows the actions, a far one does the outermost at once, and a mouse, keys and screen readers find the same buttons at the end of the row. Your server can take its time or refuse, and then the row comes back.
+3. **Ruler** sets an amount out of many by sliding a scale under a needle: a weight, an angle, a zoom. Throw it, press a mark, or press the number and type. It is a native range, so forms, keys and screen readers work by themselves, and `fui:ruler-slide`, or `onSlide` in React, tells your page every place between two steps.
+4. **Wheel** turns drums by hand to a time, a duration or a few words. Each drum is a select of your form, and without JavaScript the selects stay. Arrow keys, typed digits, a mouse wheel and a trackpad turn it as well.
+5. **Work steps** shows what an assistant does while it works, one question that needs a yes, and then its answer with the sources. When the work is done it folds into one line. A screen reader hears the large changes, and never every word.
+6. **Contents rail** shows the headings of a long text as fine lines beside it. They light up as you read, lean towards the pointer and open into the list. On a phone it is a button that says where you are. Write the links yourself, or name the article and it makes the list from the headings.
+7. **Live activity** shows what is going on, such as an upload, a call or a break, in a small pill that grows into a panel. The newest one speaks, and the one before it stands beside it as a circle. Without JavaScript the panels still open.
+8. **Signature** is a line to sign on with a finger, a pen or the mouse, or by typing a name. A drawing is sent as a small SVG in dark ink, whatever the theme is. It has Undo and Clear, and without JavaScript it is a text field for the name.
+9. **Week planner** shows events by day and hour, and lets people make, move and stretch them with a mouse, a finger or keys. Your page hears of every change before it happens and can refuse it. It also shows rooms or people side by side, and a plain timetable that needs no JavaScript.
+
+### New in components
+
+1. A **Slider** can show amounts above its track, as bars or as a curve: how many places there are at each price, or photos in each year. Add `data-amounts` and say in `data-amounts-label` what they show. In React these are `amounts` and `amountsLabel`.
+2. Pull between the two thumbs of a **Slider** with amounts to move both. Shift with an arrow key does the same.
+3. `data-input-target` ties a **Slider** to one or two number fields, without a script. In React it is `inputTarget`.
+4. The **Navbar** at the bottom of a phone can float over the page with `data-appearance="floating"`. It draws itself together while the page scrolls down and comes back on the way up, and its mark travels to the page you choose.
+5. `data-labels` on a floating **Navbar** shows the words under every icon, only beside the chosen one, or not at all. A **Dropdown** in its actions grows out of a round button beside the bar.
+6. `pour` from `formafui/pour` writes an answer as it arrives, from a stream of text and elements. Text is never read as HTML. In React, give the stream to `answer` of **Work steps**.
+7. `data-tap="open"` on a **Hover card** lets the first tap show the card and the next one follow the link. In React that is `tap="open"`. `SourceMark` is a small mark for a source that has it built in.
+
+### Fixed in components
+
+1. Two thumbs of a **Slider** at the same value come apart in the direction you pull. Before, one of them could be stuck.
+2. A finger that lands on a **Slider** with two thumbs and then scrolls the page leaves the value as it was.
+3. Code in a `pre` inside an article **Text** has the code face of the library. Before, it had the one of the browser.
+4. A **Slider** that your page moves while somebody holds it lets go of the thumb. Before, the thumb could follow the mouse after the button was up.
+5. A **Date picker** with one button shows the name of the period that was pressed, also when two periods have the same days. On 1 January, Year to date was shown as Today.
+
 ## 0.7.1 (2026-12-28)
 
 Keep your place in a list, save views and act on rows across pages. The fui command can now explain why a component ended up in a build.
