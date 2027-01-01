@@ -1220,6 +1220,7 @@ const checks = {
               pointerId,
               pointerType: 'touch',
               isPrimary: pointerId === 1,
+              buttons: type === 'pointerup' ? 0 : 1,
               clientX: left + width * share,
               clientY: top + height / 2,
             }),

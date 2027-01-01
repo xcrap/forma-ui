@@ -174,6 +174,25 @@ async function checkMeet(tools) {
     await expect(page.locator(`[name="${name}"]`)).toBeFocused();
     await expect(control).not.toHaveAttribute('data-together');
   }
+  // The page moves it away under the hand. What is let go elsewhere holds nothing here any more.
+  await openForm(tools, bare, listen);
+  const track = page.locator('[data-part="control"]');
+  const spot = await track.boundingBox();
+  await page.mouse.move(spot.x + spot.width * 0.5, spot.y + spot.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(spot.x + spot.width * 0.7, spot.y + spot.height / 2);
+  await track.evaluate((node) => {
+    const root = node.closest('[data-fui="slider"]');
+    root.style.marginBlockStart = '200px';
+    node.releasePointerCapture(1);
+  });
+  await page.mouse.up();
+  const given = () => page.evaluate(() => ranges.map((range) => range.valueAsNumber));
+  const then = await given();
+  await page.mouse.move(spot.x + spot.width * 0.3, spot.y + 200 + spot.height / 2);
+  await page.mouse.move(spot.x + spot.width * 0.2, spot.y + 200 + spot.height / 2);
+  expect(await given()).toEqual(then);
+  await expect(page.locator('input[data-held]')).toHaveCount(0);
   // At an end only one of them can move, and a press gives the keys that one.
   for (const [at, key, after] of [
     [0, 'ArrowRight', [0, 10]],

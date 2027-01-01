@@ -187,6 +187,8 @@ export function enhanceSlider(root: HTMLElement) {
       };
       const move = (at: PointerEvent) => {
         if (at.pointerId !== event.pointerId) return;
+        // The page moved the Slider, and nobody here heard that it was let go.
+        if (!at.buttons) return letGo();
         if (waits) {
           if (Math.abs(along(at) - start) < 3) return;
           waits = false;
@@ -196,15 +198,15 @@ export function enhanceSlider(root: HTMLElement) {
         }
         go(valueAt(at));
       };
-      hold();
-      move(event);
-      track.setPointerCapture(event.pointerId);
       const life = new AbortController();
       const during = { signal: life.signal };
       const letGo = () => {
         life.abort();
         range.removeAttribute('data-held');
       };
+      hold();
+      move(event);
+      track.setPointerCapture(event.pointerId);
       // Safari forgets what AbortSignal.any() returns, and the thumb would stay with the pointer.
       scope.options.signal.addEventListener('abort', letGo, during);
       track.addEventListener('pointermove', move, during);

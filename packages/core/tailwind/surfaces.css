@@ -1276,6 +1276,8 @@
       }
       > strong {
         @apply text-fui-md line-clamp-2;
+        /* It takes its second line before the words beside it are cut. */
+        flex-shrink: 20;
         min-inline-size: min-content;
         font-weight: var(--fui-weight-semibold);
         line-height: var(--fui-leading-tight);

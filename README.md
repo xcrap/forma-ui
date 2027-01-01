@@ -436,19 +436,19 @@ A click outside a dialog closes it. Set `dismissible={false}` when a stray click
 
 The root entry exports all public components and types. These family entry points are also available.
 
-| React import                    | Examples                                                                             |
-| ------------------------------- | ------------------------------------------------------------------------------------ |
-| `formafui/react/primitives`     | Button, CheckboxGroup, Input, Table                                                  |
-| `formafui/react/interactions`   | Accordion, Dialog, Dropdown, Tabs, ToastRegion                                       |
-| `formafui/react/essentials`     | Brand, HoldButton, Icon, Knob, Navbar, Pagination, RadioGroup, Ruler, Slider, Toggle |
-| `formafui/react/advanced-forms` | Autocomplete, DatePicker, FileUpload, PhoneInput, Pillbox, SelectMenu, Wheel         |
-| `formafui/react/rich`           | Carousel, Chart, CommandPalette, Editor, Gallery, Kanban, WorkSteps                  |
-| `formafui/react/workspace`      | Sidebar, Tree, Resizable, Stepper                                                    |
-| `formafui/react/inputs`         | Segmented, NumberInput, PasswordInput, Rating, ButtonGroup                           |
-| `formafui/react/insights`       | Stat, RollingNumber, Meter, Dial, Timer, Heatmap, DescriptionList                    |
-| `formafui/react/surfaces`       | AlertDialog, HoverCard, Banner, CardStack, EmptyState, Compare, Kbd                  |
-| `formafui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                                     |
-| `formafui/react/admin`          | ActionBar, FilterBar, MoreFilters, FilePicker                                        |
+| React import                    | Examples                                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `formafui/react/primitives`     | Button, CheckboxGroup, Input, Table                                                             |
+| `formafui/react/interactions`   | Accordion, Dialog, Dropdown, Tabs, ToastRegion                                                  |
+| `formafui/react/essentials`     | Brand, HoldButton, Icon, Knob, Navbar, Pagination, RadioGroup, Ruler, Slider, Toggle, SwipeList |
+| `formafui/react/advanced-forms` | Autocomplete, DatePicker, FileUpload, PhoneInput, Pillbox, SelectMenu, Wheel, Signature         |
+| `formafui/react/rich`           | Carousel, Chart, CommandPalette, Editor, Gallery, Kanban, WorkSteps                             |
+| `formafui/react/workspace`      | Sidebar, Tree, Resizable, Stepper, ContentsRail                                                 |
+| `formafui/react/inputs`         | Segmented, NumberInput, PasswordInput, Rating, ButtonGroup                                      |
+| `formafui/react/insights`       | Stat, RollingNumber, Meter, Dial, Timer, Heatmap, DescriptionList, LiveActivity                 |
+| `formafui/react/surfaces`       | AlertDialog, HoverCard, Banner, CardStack, EmptyState, Compare, Kbd                             |
+| `formafui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                                                |
+| `formafui/react/admin`          | ActionBar, FilterBar, MoreFilters, FilePicker                                                   |
 
 ## Filters, saved views and actions
 
