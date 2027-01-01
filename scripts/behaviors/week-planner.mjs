@@ -224,6 +224,10 @@ function checkTimes() {
   assert.equal(span('13:00', '24:00', 'en-US'), '1 PM – 12 AM');
   assert.equal(span('13:00', '14:30', 'en-US'), '1 – 2:30 PM');
   assert.equal(span('09:00', '10:30', 'ko'), '오전 9 – 10:30');
+  assert.equal(weekText('ja').range('2027-03-08', '2027-03-14'), '3月8日 – 3月14日');
+  assert.equal(weekText('en-US').range('2027-03-08', '2027-03-14'), 'March 8 – 14');
+  assert.equal(weekText('en-US').range('2027-02-27', '2027-03-01', true), 'Feb 27 – Mar 1');
+  assert.equal(weekText('en-US').range('2026-12-31', '2027-01-02', true), 'Dec 31 – Jan 2');
   assert.equal(weekOf('en-US').firstDay, 0);
   assert.equal(weekOf('pt-PT').firstDay === 0 || weekOf('pt-PT').firstDay === 1, true);
 }
@@ -519,10 +523,10 @@ async function checkDays(tools) {
   if (inChromium) {
     // Paper is wider than a phone, and nobody goes to other days by printing.
     const phone = await open(tools, { ...more, width: '30vw' });
-    await expect(phone.root.locator('[data-part="title"]')).toHaveText('March 10 – 12');
+    await expect(phone.root.locator('[data-part="title"]')).toHaveText('Mar 10 – 12');
     await page.pdf({ width: '3000px', height: '800px' });
     await page.evaluate(() => new Promise((done) => setTimeout(done, 500)));
-    await expect(phone.root.locator('[data-part="title"]')).toHaveText('March 10 – 12');
+    await expect(phone.root.locator('[data-part="title"]')).toHaveText('Mar 10 – 12');
     await expect.poll(reachable).toEqual(['10', '11', '12']);
   }
   if (mode === 'React') {

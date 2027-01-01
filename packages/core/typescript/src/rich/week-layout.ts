@@ -134,6 +134,7 @@ export function weekText(locale: string | undefined, hourCycle?: number | string
   const isHalf = clock.resolvedOptions().hour12!;
   const long = format({ weekday: 'long', day: 'numeric', month: 'long' });
   const dates = format({ day: 'numeric', month: 'long' });
+  const brief = format({ day: 'numeric', month: 'short' });
   const weekday = format({ weekday: 'short' });
   const number = format({ day: 'numeric' });
   // Browsers and servers disagree on which narrow spaces belong here.
@@ -171,12 +172,16 @@ export function weekText(locale: string | undefined, hourCycle?: number | string
     /** The short name of a day and its number. */
     head: (day: string) => [weekday.format(dateOf(day)), number.format(dateOf(day))],
     day: (day: string) => long.format(dateOf(day)),
-    range: (first: string, last = first) =>
-      plain(
-        first === last
-          ? dates.format(dateOf(first))
-          : dates.formatRange(dateOf(first), dateOf(last)),
-      ),
+    range(first: string, last = first, isBrief = false) {
+      const form = isBrief ? brief : dates;
+      const [from, to] = [form.format(dateOf(first)), form.format(dateOf(last))];
+      if (first === last) return plain(from);
+      const words = form.formatRange(dateOf(first), dateOf(last));
+      // Japanese and Chinese have no range with the name of a month, and answer 03/08～03/14. At the
+      // turn of the year all languages add both years, which takes too much room in a narrow place.
+      const isOwn = /\d\/\d/.test(words) || (isBrief && /\p{Nd}{4}/u.test(words));
+      return plain(isOwn ? from + ' – ' + to : words);
+    },
   };
 }
 export type WeekText = ReturnType<typeof weekText>;

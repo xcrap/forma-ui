@@ -155,10 +155,11 @@ async function checkWithoutReset({ page, expect }) {
           .filter((animation) => animation.effect.getComputedTiming().endTime < Infinity)
           .map((animation) => animation.finished),
       );
+      // The hand of a running clock turns, and the box around it with it.
       const read = () =>
         Array.from(
           doc.querySelectorAll(
-            'section :is([data-fui], [data-fui] :is([data-part], [data-card], [data-lane], li, label))',
+            'section :is([data-fui], [data-fui] :is([data-part]:not([data-part="hand"]), [data-card], [data-lane], li, label))',
           ),
           (element) => {
             // One list that opens can close another, and what is closed has another size.

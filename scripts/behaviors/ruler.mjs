@@ -227,10 +227,14 @@ async function checkThrow(tools) {
   await expect.poll(() => seen(page)).toEqual(['81.2', '81.2', '81 + 2']);
 
   // It is caught on the way, and that is no press on a mark.
-  await fling();
-  await page.evaluate(() => drag(tape(), []));
+  await page.evaluate(async () => {
+    heard.length = 0;
+    drag(tape(), [-30, -60, -90, -120]);
+    await new Promise(requestAnimationFrame);
+    drag(tape(), []);
+  });
   await expect.poll(() => page.evaluate(() => heard.at(-1).split(' ')[0])).toBe('change');
-  expect(Number(await input.inputValue())).toBeLessThan(85);
+  expect(Number(await input.inputValue()), 'it would rest at 88.8').toBeLessThan(88);
 
   // The form sends where it will rest, and a press elsewhere finds the same.
   const ends = async (go) => {

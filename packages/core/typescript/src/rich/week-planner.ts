@@ -714,7 +714,8 @@ export function enhanceWeekPlanner(root: HTMLElement) {
     const [first, last] = [days[0], days.at(-1)!];
     const title = root.querySelector<HTMLElement>('[data-part="title"]');
     if (title && first) {
-      const words = text.range(first, last);
+      // Under the width of a whole week the buttons would go to a second line beside long names.
+      const words = text.range(first, last, root.offsetWidth < 608);
       if (title.textContent !== words) title.textContent = words;
     }
     const today = columns().findIndex((column) => column.hasAttribute('data-today'));
