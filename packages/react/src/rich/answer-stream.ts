@@ -18,6 +18,8 @@ interface Writing {
 
 // A stream can be read once, and StrictMode and a new `key` ask for it again.
 const all = new WeakMap<AnswerStream, Writing>();
+// Whose words an element shows. The next answer can begin before the last one has ended.
+const inside = new WeakMap<HTMLElement, Writing>();
 
 const whole = ({ key, node }: { key: number; node: ReactNode }) =>
   createElement(Fragment, { key }, node);
@@ -32,6 +34,13 @@ function draw(blocks: Block[], isOver: boolean) {
     });
     return createElement('p', { key: block.key }, inside);
   });
+}
+
+/** The element is free again. What the page shows there next has not failed or been stopped. */
+function release(own: Writing) {
+  if (inside.get(own.box) !== own) return;
+  own.box.removeAttribute('aria-busy');
+  if (!own.readers.size) delete own.box.dataset.state;
 }
 
 function begin(from: AnswerStream, box: HTMLElement, onEnd: (end: AnswerEnd) => void) {
@@ -64,7 +73,7 @@ function begin(from: AnswerStream, box: HTMLElement, onEnd: (end: AnswerEnd) => 
   };
   function end(result: AnswerEnd) {
     own.isOver = true;
-    own.box.removeAttribute('aria-busy');
+    release(own);
     onEnd(result);
   }
   write(box, from as AsyncIterable<ReactNode>, writer, life.signal).then(
@@ -84,6 +93,7 @@ export function follow(
   const known = all.get(from);
   const writing = known ?? begin(from, box, onEnd);
   all.set(from, writing);
+  inside.set(box, writing);
   // The message has a new `key`, and its answer goes on in another element.
   if (!writing.isOver && writing.box !== box) {
     writing.box = box;
@@ -93,8 +103,15 @@ export function follow(
   show(writing.shown);
   return () => {
     writing.readers.delete(show);
-    setTimeout(() => writing.readers.size || writing.life.abort());
+    setTimeout(() => {
+      if (writing.readers.size) return;
+      if (writing.isOver) release(writing);
+      else writing.life.abort();
+    });
   };
 }
+
+/** What there is of an answer that has been shown before, so it is there at once. */
+export const shownOf = (from: AnswerStream) => all.get(from)?.shown;
 
 export const stop = (from: AnswerStream) => all.get(from)?.life.abort();

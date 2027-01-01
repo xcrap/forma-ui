@@ -95,7 +95,7 @@ function WrittenAnswer({
   state: WorkState;
   onEnd: WorkStepsProps['onAnswerEnd'];
 }) {
-  const [shown, show] = useState<ReactNode>();
+  const [shown, show] = useState<ReactNode>(() => writing?.shownOf(from));
   const latest = useRef(onEnd);
   useLayoutEffect(() => {
     latest.current = onEnd;

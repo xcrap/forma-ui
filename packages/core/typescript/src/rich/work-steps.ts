@@ -151,18 +151,24 @@ export function enhanceWorkSteps(root: HTMLElement) {
     if (height === before || doc.hidden) endFold();
     else frame = requestAnimationFrame(() => settle(height));
   }
+  /** Nobody has opened the steps by hand, and nobody has the focus in them. */
+  function isFree() {
+    const focused = focusedIn(root);
+    const isUsed = focused !== summary && details?.contains(focused);
+    return details?.open && !isChosen && !isUsed && rows().length > 0;
+  }
   /** An answer waits for this, so that no word moves which somebody has begun to read. */
   function fold() {
     endFold();
-    const focused = focusedIn(root);
-    const isUsed = focused !== summary && details?.contains(focused);
-    if (!details?.open || isChosen || isUsed || !rows().length) return;
+    if (!isFree()) return;
     root.setAttribute('data-folding', '');
     folding = setTimeout(() => {
+      // Somebody may have gone into them since.
+      if (!isFree()) return endFold();
       root.removeAttribute('data-instant');
       if (isAllowed(false)) setOpen(false);
       hasFolded = true;
-      folding = setTimeout(settle, details.open ? 0 : timeFor(1));
+      folding = setTimeout(settle, details!.open ? 0 : timeFor(1));
     }, REST);
   }
   summary?.addEventListener(

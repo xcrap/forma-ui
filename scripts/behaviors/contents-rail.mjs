@@ -317,6 +317,44 @@ async function checkHand(tools) {
   }
 }
 
+/** The lines are never on the words, nor in the way of who selects them. */
+async function checkRoom(tools) {
+  const { page, expect } = tools;
+  const { nav } = await open(tools, { motion: 'no-preference' });
+  // A hand that selects a line goes past its end.
+  const [x, y] = await lineAt(page, 3);
+  const [left, top] = await page.evaluate(() => {
+    const { left, top } = document.querySelector('p').getBoundingClientRect();
+    return [left, top];
+  });
+  await page.mouse.move(left + 5, top + 8);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 6 });
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 400)));
+  await expect(nav, 'it is not in the way').not.toHaveAttribute('data-open', '');
+  expect(await page.evaluate(() => String(getSelection()))).toContain('Text.');
+  await page.mouse.up();
+  await page.mouse.move(x - 4, y);
+  await expect(nav, 'and then it is there again').toHaveAttribute('data-open', '');
+
+  // With less room beside the text than the lines need, it is the button of a phone.
+  for (const placement of ['end', 'start'])
+    for (const [room, mode] of [
+      [64, 'lines'],
+      [50, 'pill'],
+    ]) {
+      const { nav } = await open(tools, {
+        css: `article { max-inline-size: none; margin-inline: ${room}px }`,
+        attributes: { 'data-placement': placement },
+      });
+      await expect(nav, `${room}px at the ${placement}`).toHaveAttribute('data-mode', mode);
+      const at = await page.evaluate(
+        () => document.elementFromPoint(innerWidth / 2, innerHeight / 2).localName,
+      );
+      expect(at).not.toBe('nav');
+    }
+}
+
 /** What a key does is there at once, and a folded link is never in front of the keys. */
 async function checkKeys(tools) {
   const { page, expect } = tools;
@@ -517,6 +555,16 @@ async function checkMade(tools) {
   await page.evaluate(() => (document.getElementById('new').hidden = true));
   await expect(nav.getByRole('link', { name: 'Newer' })).toHaveCount(0);
 
+  // Who is in the list stays there while the text grows.
+  await nav.getByRole('link', { name: 'Smaller' }).focus();
+  await page.evaluate((mode) => {
+    if (mode === 'React') return setHeads((heads) => [...heads, ['last', 2, 'Last']]);
+    document.querySelector('#text').insertAdjacentHTML('beforeend', '<h2 id="last">Last</h2>');
+  }, mode);
+  await expect(nav.getByRole('link', { name: 'Last' })).toHaveCount(1);
+  await expect(nav.getByRole('link', { name: 'Smaller' })).toBeFocused();
+  await page.evaluate(() => document.activeElement.blur());
+
   // Only some of them.
   await page.evaluate(() => (nav.dataset.headings = 'h3'));
   await expect(nav.getByRole('link')).toHaveCount(1);
@@ -527,6 +575,29 @@ async function checkMade(tools) {
   if (mode === 'HTML') {
     await open(tools, { heads, made: true, before: () => (location.hash = 'same-2') });
     await expect.poll(() => page.evaluate(() => scroller.scrollTop)).toBeGreaterThan(0);
+    // Only once: when it is taken out and put back, the page stays where somebody is.
+    await scrollTo(page, 0);
+    await page.evaluate(() => nav.remove());
+    await expect(nav).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => nav.hasAttribute('data-mode'))).toBe(false);
+    await page.evaluate(() => document.querySelector('main').prepend(nav));
+    await expect(nav).toHaveAttribute('data-ready', '');
+    expect(await page.evaluate(() => scroller.scrollTop)).toBe(0);
+  }
+
+  // Where nothing can scroll, the title is lit, although a heading stands right below it, and the
+  // line of a link lights up all the same.
+  const small = await open(tools, {
+    heads,
+    made: true,
+    css: 'p { block-size: auto } #text { padding-block-end: 1px } footer { block-size: auto }',
+  });
+  expect(await page.evaluate(() => scroller.scrollHeight - scroller.clientHeight)).toBe(0);
+  await expect(small.current).toHaveText('Élan & vital');
+  for (const name of ['Smaller', 'Élan & vital']) {
+    await small.nav.getByRole('link', { name }).focus();
+    await page.keyboard.press('Enter');
+    await expect(small.current).toHaveText(name);
   }
 
   // Nothing stays of it.
@@ -592,6 +663,7 @@ export default {
   },
   'contents-rail-way': checkWay,
   'contents-rail-hand': checkHand,
+  'contents-rail-room': checkRoom,
   'contents-rail-keys': checkKeys,
   'contents-rail-phone': checkPhone,
   'contents-rail-long': checkLong,

@@ -237,9 +237,22 @@
       &::after {
         inset: -0.95rem;
       }
+      /* Not over the mark beside it: each one is on top at its own place. */
+      &::before {
+        @apply absolute;
+        inset: 0;
+        z-index: 1;
+        content: '';
+      }
     }
     @media (forced-colors: active) {
       outline: 1px solid;
+    }
+  }
+  /* On top of its text alone, and not of a header that stays. */
+  @media (pointer: coarse) {
+    :has(> [data-fui='hover-card'] > [data-part='source']) {
+      isolation: isolate;
     }
   }
 

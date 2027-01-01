@@ -190,7 +190,7 @@ export const workspace = [
         html: 'The place of the <nav>',
         react: 'The place of ContentsRail',
         detail:
-          'Put it first in the element that holds the text. It takes no room there, and stays in sight for as long as that element does. What scrolls can be the page or any box around it.',
+          'Put it first in the element that holds the text. It takes no room there, and stays in sight for as long as that element does. Leave 4rem beside the text for the lines. Where there is less, it is the button of a phone. What scrolls can be the page or any box around it.',
       },
       {
         html: 'data-placement="start | end"',

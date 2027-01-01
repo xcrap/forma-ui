@@ -57,8 +57,9 @@ function open<N>(parts: AnswerParts<N>) {
 }
 
 // A group ends before a space, so no word is cut or moves to the next line. Some scripts have none.
+// There it ends before the next letter that has come, or a vowel sign would stand without its letter.
 const end =
-  /(?=\s)|(?<=[\p{sc=Han}\p{sc=Hira}\p{sc=Kana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmr}\p{sc=Mymr}])/u;
+  /(?=\s)|(?<=[\p{sc=Han}\p{sc=Hira}\p{sc=Kana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmr}\p{sc=Mymr}])(?<![\u17d2\u1039])(?=\P{M})/u;
 
 async function run<N>(
   parts: AnswerParts<N>,
@@ -210,17 +211,20 @@ export async function write<N>(
     throw error;
   } finally {
     watch.disconnect();
-    // Another answer may have taken the place of this one.
-    if (writing.get(answer) === life) {
-      writing.delete(answer);
+    // Another answer may have taken the place of this one, also while its last words fade in.
+    const isHere = () => writing.get(answer) === life;
+    if (isHere()) {
       if (state) answer.dataset.state = state;
       await wait(time);
-      fresh.disconnect();
+    }
+    fresh.disconnect();
+    if (isHere()) {
+      writing.delete(answer);
       const selection = answer.ownerDocument.getSelection();
       // What somebody has selected would be lost with the elements around it.
       if (selection?.isCollapsed !== false || !selection.containsNode(answer, true)) writer.join();
       answer.removeAttribute('aria-busy');
-    } else fresh.disconnect();
+    }
   }
   return state === 'stopped' ? state : 'done';
 }

@@ -34,7 +34,7 @@ const jsx = (first) => `
     app.set = (more) => change((old) => ({ ...old, ...more }));
     app.show = setAnswer;
   }, []);
-  return <WorkSteps id="work" aria-label="Costs" state={own.state} label={own.line || undefined}
+  return <WorkSteps key={own.key} id="work" aria-label="Costs" state={own.state} label={own.line || undefined}
     steps={own.steps} open={own.isOpen} defaultOpen={own.open}
     onOpenChange={(open, { reason }) => app.opened.push([open, reason])}
     ask={<><p>${question}</p><button type="submit" value="yes">Allow</button>
@@ -273,6 +273,81 @@ async function checkEnds(tools) {
   }
 }
 
+/** The next answer comes before the last one is quite over. Each one is heard once. */
+async function checkNext(tools) {
+  const { page, mode, expect } = tools;
+  const first = { state: 'done', line: 'Worked', steps: [invoices] };
+  const root = await open(tools, first, { motion: 'no-preference' });
+  const box = root.locator('[data-part="answer"]');
+  const busy = () => box.getAttribute('aria-busy');
+  await answer(page, mode, ['The first one. ', 'And']);
+  await expect(box).toContainText('The first one.');
+  // While the last words fade in, or in the middle of them.
+  for (const [name, end] of [
+    ['over', () => page.evaluate(() => feed.add(app.end))],
+    ['cut', () => {}],
+  ]) {
+    await end();
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
+    await heard(page);
+    await answer(page, mode, [`The one after ${name}. `, 'And']);
+    await expect(box).toContainText('after ' + name);
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 700)));
+    expect([await busy(), await heard(page)], name).toEqual(['true', []]);
+  }
+  await page.evaluate(() => feed.add(app.end));
+  await expect.poll(() => heard(page)).toEqual(['Answer ready']);
+  expect(await busy()).toBeNull();
+  if (mode === 'HTML') return;
+
+  // The words of the page in place of a stream have not failed with it, and are not stopped.
+  for (const [end, state] of [
+    [() => page.evaluate(() => feed.add(new Error('Lost'))), 'failed'],
+    [() => {}, null],
+  ]) {
+    await answer(page, mode, ['These words go. ']);
+    await expect(box).toContainText('These words');
+    await end();
+    if (state) await expect(box).toHaveAttribute('data-state', state);
+    await heard(page);
+    await page.evaluate(() => app.show('Words of the page'));
+    await expect(box).toHaveText('Words of the page');
+    await expect.poll(() => heard(page)).toEqual(['Answer ready']);
+    await expect(box).not.toHaveAttribute('data-state');
+  }
+  // An answer that is over is no news when its message is drawn again.
+  await answer(page, mode, ['Here to stay.']);
+  await page.evaluate(() => feed.add(app.end));
+  await expect.poll(() => heard(page)).toEqual(['Answer ready']);
+  await set(page, { key: 2 });
+  await expect(box).toHaveText('Here to stay.');
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+  expect(await heard(page)).toEqual([]);
+}
+
+/** A vowel sign or a mark never stands without its letter, also when it comes later. */
+async function checkLetters(tools) {
+  const { page, mode, expect } = tools;
+  const root = await open(tools, { state: 'done', line: 'Worked', steps: [invoices] });
+  const box = root.locator('[data-part="answer"]');
+  await page.evaluate(() => {
+    window.alone = [];
+    new MutationObserver(() => {
+      for (const group of document.querySelectorAll('[data-part="answer"] span'))
+        if (/^\p{M}/u.test(group.textContent)) alone.push(group.textContent);
+    }).observe(document.querySelector('#work'), { childList: true, subtree: true });
+  });
+  const words =
+    'ค่าใช้จ่ายของเดือนเมษายนสูงกว่าเดือนก่อน' + 'がぎぐげござじずぜぞだぢづでど'.normalize('NFD');
+  for (const pieces of [[words], [...words]]) {
+    await answer(page, mode, pieces);
+    await page.evaluate(() => feed.add(app.end));
+    await expect(box).not.toHaveAttribute('aria-busy');
+    await expect(box).toHaveText(words);
+  }
+  expect(await page.evaluate(() => alone)).toEqual([]);
+}
+
 /** The one line: what it says while it is folded, and who decides that it is. */
 async function checkLine(tools) {
   const { page, mode, expect } = tools;
@@ -309,6 +384,23 @@ async function checkLine(tools) {
   await expect(line).toHaveText(/^Worked/);
   await page.evaluate(() => new Promise((done) => setTimeout(done, 900)));
   await expect(details).toHaveAttribute('open', '');
+
+  // Who goes into the steps before they fold stays in them.
+  await page.evaluate(() => document.activeElement.blur());
+  await set(page, { state: 'working', steps });
+  await expect(line).toHaveText(/^Worked/);
+  await set(page, { state: 'done', steps: [invoices, bank('done')] });
+  await expect(root).toHaveAttribute('data-folding', '');
+  await root
+    .getByRole('listitem')
+    .first()
+    .evaluate((row) => {
+      row.tabIndex = -1;
+      row.focus();
+    });
+  await expect(root).not.toHaveAttribute('data-folding');
+  await expect(details).toHaveAttribute('open', '');
+  await expect(root.getByRole('listitem').first()).toBeFocused();
 
   // The app can keep it open as well.
   await open(tools, { state: 'working', steps, ...(mode === 'React' && { isOpen: true }) });
@@ -454,6 +546,11 @@ async function checkTouch(tools) {
         );
       }, reach);
     await mark.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    // Of two side by side, a finger finds the one that it is on.
+    await mark.evaluate((node) => node.parentElement.after(node.parentElement.cloneNode(true)));
+    expect(await missed(mark.first(), 5), 'the first of two').toEqual([]);
+    expect(await missed(mark.last(), 5), 'the second of two').toEqual([]);
+    await mark.last().evaluate((node) => node.parentElement.remove());
     expect(await missed(root.locator('summary'), 21), 'the line').toEqual([]);
     expect(await missed(mark, 21), 'the mark').toEqual([]);
     await mark.tap();
@@ -589,6 +686,8 @@ export default {
     const checks = [
       checkWay,
       checkEnds,
+      checkNext,
+      checkLetters,
       checkLine,
       checkAnswers,
       checkPlaces,

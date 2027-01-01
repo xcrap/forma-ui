@@ -3294,7 +3294,8 @@
         content: '';
       }
       &::after {
-        @apply flex-none;
+        @apply flex-none forced-color-adjust-none;
+        forced-color-adjust: preserve-parent-color;
         inline-size: 0.875rem;
         block-size: 0.875rem;
         margin-block-start: calc((1lh - 0.875rem) / 2);

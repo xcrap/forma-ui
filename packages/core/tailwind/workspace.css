@@ -2415,6 +2415,10 @@
         block-size: var(--_strip);
         content: '';
       }
+      /* While somebody selects text, they are not there. */
+      &[data-away]::after {
+        @apply pointer-events-none;
+      }
       a {
         @apply overflow-hidden text-ellipsis whitespace-nowrap;
         transition:

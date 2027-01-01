@@ -20,13 +20,15 @@ const LINE = 96;
 const BELOW = 24;
 /** Over this way one heading hands over to the next. */
 const TURN = 72;
+/** So far apart they are at least. */
+const NEXT = 8;
 /** What scrolls is as narrow as a phone, in rem. The styles have the same for the list. */
 const SMALL = 36;
 /** From how far the lines feel the pointer, and how many pixels of them do to each side of it. */
 const NEAR = 112;
 const SPREAD = 44;
-/** What the lines and the list need of the room beside the text. */
-const STRIP = 48;
+/** What the lines and the list need of the room beside the text, the lines in rem. */
+const LINES = 3;
 const LEAST = 176;
 const AIR = 12;
 
@@ -71,6 +73,8 @@ function scrollerOf(node: Element, doc: Document) {
 }
 
 let count = 0;
+/** Headings that have had a name from here. The address has led to them once. */
+const met = new WeakSet<Element>();
 
 export function enhanceContentsRail(root: HTMLElement) {
   const doc = root.ownerDocument;
@@ -148,6 +152,7 @@ export function enhanceContentsRail(root: HTMLElement) {
   let outline = '';
   /** Writes the list from the headings that can be seen. One that only got other words stays. */
   function write() {
+    let again: HTMLElement | undefined;
     const pattern = root.dataset.headings || 'h1, h2, h3';
     const heads = Array.from(article()?.querySelectorAll<HTMLElement>(pattern) ?? [], (head) => ({
       head,
@@ -158,6 +163,9 @@ export function enhanceContentsRail(root: HTMLElement) {
     const next = heads.map(({ level }, i) => level + links[i]).join();
     if (next !== outline) {
       outline = next;
+      // Somebody can be in the list while the text still grows.
+      const focused = focusedIn(root);
+      const held = focused && list.contains(focused) && focused.getAttribute('href');
       list.replaceChildren();
       const open = [{ list, level: heads[0]?.level ?? 2 }];
       heads.forEach(({ level }, i) => {
@@ -168,10 +176,12 @@ export function enhanceContentsRail(root: HTMLElement) {
         const row = open.at(-1)!.list.appendChild(doc.createElement('li'));
         row.appendChild(doc.createElement('a')).href = links[i];
       });
+      again = held ? list.querySelectorAll('a')[links.indexOf(held)] : undefined;
     }
     list.querySelectorAll('a').forEach((node, i) => {
       if (node.textContent !== heads[i].text) node.textContent = heads[i].text;
     });
+    again?.focus({ preventScroll: true });
   }
   const isHere = (link: HTMLAnchorElement) =>
     link.getAttribute('href')?.startsWith('#') ||
@@ -192,7 +202,7 @@ export function enhanceContentsRail(root: HTMLElement) {
     known = rows.filter((row): row is (typeof known)[number] => !!row.head);
     rows.forEach(({ node }, i) => node.style.setProperty('--_i', String(i)));
     paint('--_count', rows.length);
-    current = undefined;
+    current = rest = undefined;
     return true;
   }
   const release = (node: HTMLElement) => {
@@ -205,17 +215,22 @@ export function enhanceContentsRail(root: HTMLElement) {
   let last = 0;
   let current: Row | undefined;
   let seen = 0;
+  let strip = 0;
   /** The heading one is on the way to. Those in between do not call. */
   let goal: Row | undefined;
+  /** Where a link has led. Its line stays lit there, also where several headings are in sight. */
+  let rest: { row: Row; top: number } | undefined;
 
   function measure() {
     const box = scrollerOf(known[0]?.head ?? article() ?? root, doc);
     if (box !== scroller || !listening) listen(box);
     root.toggleAttribute('data-ready', rows.length > 0);
     const { clientWidth, clientHeight, scrollHeight, scrollTop } = scroller;
-    const isSmall =
-      clientWidth < SMALL * parseFloat(getComputedStyle(doc.documentElement).fontSize);
-    mode = style.getPropertyValue('--_list').trim() ? 'list' : isSmall ? 'pill' : 'lines';
+    const rem = parseFloat(getComputedStyle(doc.documentElement).fontSize);
+    const isSmall = clientWidth < SMALL * rem;
+    strip = LINES * rem;
+    const isPill = isSmall || sides().room < strip + AIR;
+    mode = style.getPropertyValue('--_list').trim() ? 'list' : isPill ? 'pill' : 'lines';
     root.dataset.mode = mode;
     const above = parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
     const edge = isPage ? 0 : scroller.getBoundingClientRect().top + scroller.clientTop;
@@ -231,6 +246,8 @@ export function enhanceContentsRail(root: HTMLElement) {
       row.mark = row.head.getBoundingClientRect().top - edge + scrollTop - line;
     }
     if (known[0]) known[0].mark = 0;
+    // One right below a title has its turn after it, or the line of the title would never be lit.
+    known.forEach((row, i) => i && (row.mark = Math.max(row.mark, known[i - 1].mark + NEXT)));
     // What can never get up to the line has its turn in what is left of the way, if there is any.
     const late = known.findIndex(({ mark }) => mark > last - 1);
     if (late > 0) {
@@ -238,7 +255,6 @@ export function enhanceContentsRail(root: HTMLElement) {
       const share = (last - from) / (known.length - late);
       known.slice(late).forEach((row, i) => (row.mark = from + share * (i + 1) || Infinity));
     }
-    known.forEach((row, i) => (row.mark = Math.max(row.mark, known[i - 1]?.mark ?? 0)));
     list.toggleAttribute('data-long', list.scrollHeight > list.clientHeight + 1);
     fit();
     follow();
@@ -249,7 +265,7 @@ export function enhanceContentsRail(root: HTMLElement) {
     const one = known[index];
     const next = known[index + 1];
     const from = next && Math.max(one.mark, next.mark - TURN);
-    const share = next ? Math.max(0, now - from) / (next.mark - from || 1) : 0;
+    const share = next && !rest ? Math.max(0, now - from) / (next.mark - from || 1) : 0;
     for (const row of rows) {
       const on = Math.round((row === one ? 1 - share : row === next ? share : 0) * 100) / 100;
       if (on !== (row.on ?? 0)) row.node.style.setProperty('--_on', String((row.on = on)));
@@ -257,9 +273,10 @@ export function enhanceContentsRail(root: HTMLElement) {
   }
   function follow() {
     const now = (seen = scroller.scrollTop);
+    if (rest && Math.abs(rest.top - now) > 1) rest = undefined;
     const index = Math.max(
       0,
-      known.findLastIndex(({ mark }) => mark <= now + 1),
+      known.findLastIndex((row) => (rest ? row === rest.row : row.mark <= now + 1)),
     );
     if (!known.length) return;
     light(now, index);
@@ -293,6 +310,18 @@ export function enhanceContentsRail(root: HTMLElement) {
 
   // ---- The room around it.
   const fitPill = () => paint('--_pill', pill.offsetWidth + 'px');
+  /** The edges on the side of the lines, measured outwards, so both sides are one. */
+  function sides() {
+    const isRight = (root.dataset.placement === 'start') === (style.direction === 'rtl');
+    const edgeOf = ({ left, right }: DOMRect) => (isRight ? right : -left);
+    const view = isPage
+      ? isRight
+        ? scroller.clientWidth
+        : 0
+      : edgeOf(scroller.getBoundingClientRect());
+    const text = Math.max(...known.map(({ head }) => edgeOf(head.getBoundingClientRect())));
+    return { view, text, room: view - text, stands: edgeOf(root.getBoundingClientRect()) };
+  }
   /**
    * The list covers what somebody reads only when there is no other room. The lines stand at the edge
    * of what the nav is in, or beside the text if that is all there is.
@@ -303,23 +332,14 @@ export function enhanceContentsRail(root: HTMLElement) {
       return fitPill();
     }
     if (mode === 'list' || !known.length) return;
-    const isRight = (root.dataset.placement === 'start') === (style.direction === 'rtl');
-    // All of it is measured outwards, so both sides are one.
-    const edgeOf = ({ left, right }: DOMRect) => (isRight ? right : -left);
-    const view = isPage
-      ? isRight
-        ? scroller.clientWidth
-        : 0
-      : edgeOf(scroller.getBoundingClientRect());
-    const text = Math.max(...known.map(({ head }) => edgeOf(head.getBoundingClientRect())));
-    let edge = edgeOf(root.getBoundingClientRect());
-    const stands = edge;
+    const { view, text, stands } = sides();
+    let edge = stands;
     // Not over the text if there is room beside it, and never at the very edge of what scrolls.
-    if (edge - text < STRIP) edge = Math.max(stands, text + 2 * AIR + STRIP);
+    if (edge - text < strip) edge = Math.max(stands, text + 2 * AIR + strip);
     edge = Math.min(edge, view - AIR);
     paint('--_fit', '100vw');
     const inside = edge - text - AIR;
-    const outside = view - edge + STRIP - AIR;
+    const outside = view - edge + strip - AIR;
     const wide = list.offsetWidth;
     const isOut = inside < wide && outside > inside && outside >= Math.min(wide, LEAST);
     const room = isOut ? outside : inside;
@@ -339,6 +359,8 @@ export function enhanceContentsRail(root: HTMLElement) {
   }
   function feel(event?: PointerEvent) {
     pointer = undefined;
+    // After a system menu or a drag nobody has told of the release.
+    if (event && !event.buttons) isBack();
     if (!rows.length || mode === 'pill') return;
     const isWide = isOpen || mode === 'list';
     const isInside = !!event?.composedPath().includes(root);
@@ -347,8 +369,8 @@ export function enhanceContentsRail(root: HTMLElement) {
     const { left, right } = rows[0].node.getBoundingClientRect();
     const isRight = style.getPropertyValue('--_way').trim() === '1';
     const away = isRight
-      ? Math.max(right - STRIP - x, x - right, 0)
-      : Math.max(left - x, x - left - STRIP, 0);
+      ? Math.max(right - strip - x, x - right, 0)
+      : Math.max(left - x, x - left - strip, 0);
     const { at, pitch } = rowAt(y);
     // Folded, the lines feel it from afar. In the open list only its neighbors do.
     const spread = isWide ? 1.7 : SPREAD / pitch;
@@ -416,9 +438,16 @@ export function enhanceContentsRail(root: HTMLElement) {
   pill.addEventListener('click', () => show(!isOpen));
   doc.addEventListener(
     'pointerdown',
-    (event) => isOpen && !event.composedPath().includes(root) && show(false),
+    (event) => {
+      if (event.composedPath().includes(root)) return;
+      // Who selects text goes past the end of a line, and does not mean what stands there.
+      if (event.pointerType !== 'touch') root.setAttribute('data-away', '');
+      show(false);
+    },
     { signal, capture: true },
   );
+  const isBack = () => root.removeAttribute('data-away');
+  doc.addEventListener('pointerup', isBack, { signal, capture: true });
   doc.addEventListener(
     'keydown',
     (event) => {
@@ -476,8 +505,10 @@ export function enhanceContentsRail(root: HTMLElement) {
       // Safari has already gone to the heading of the address.
       places.set(entry, seen);
       trip?.abort();
+      rest = undefined;
       const place = places.get((entry = next));
       if (!isPage && place !== undefined) jump(place);
+      follow();
     },
     { signal },
   );
@@ -528,8 +559,12 @@ export function enhanceContentsRail(root: HTMLElement) {
     const from = scroller.scrollTop;
     const way = Math.abs(to - from);
     const answer = time(0);
+    const arrive = () => {
+      rest = { row, top: scroller.scrollTop };
+    };
     if (!answer || way < 2) {
       jump(to);
+      arrive();
       return follow();
     }
     trip = new AbortController();
@@ -553,7 +588,10 @@ export function enhanceContentsRail(root: HTMLElement) {
       if (signal.aborted) return;
       const { progress } = clock.effect!.getComputedTiming();
       jump(from + (to - from) * (progress ?? 1));
-      if (progress === null) return trip!.abort();
+      if (progress === null) {
+        arrive();
+        return trip!.abort();
+      }
       win.requestAnimationFrame(step);
     };
     step();
@@ -609,7 +647,10 @@ export function enhanceContentsRail(root: HTMLElement) {
     attributeFilter: ['id', 'hidden', 'href'],
   });
   // A name that was given here is new to the browser, so the address did not lead to it yet.
-  const asked = known.find(({ head }) => named.has(head) && head.id === plain(win.location.hash));
+  const asked = known.find(
+    ({ head }) => named.has(head) && !met.has(head) && head.id === plain(win.location.hash),
+  );
+  for (const head of named) met.add(head);
   if (asked && !scroller.scrollTop) asked.head.scrollIntoView({ behavior: 'instant' });
   win.addEventListener('resize', () => soon(), { signal });
   root.addEventListener('fui:refresh', () => soon(), { signal });
@@ -638,6 +679,7 @@ export function enhanceContentsRail(root: HTMLElement) {
     if (!hadLabel) root.removeAttribute('aria-label');
     if (!hadId) root.removeAttribute('id');
     clean(root, painted);
-    for (const name of ['ready', 'mode', 'open', 'out', 'instant']) delete root.dataset[name];
+    for (const name of ['ready', 'mode', 'open', 'out', 'away', 'instant'])
+      delete root.dataset[name];
   };
 }
