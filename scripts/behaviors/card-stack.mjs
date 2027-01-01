@@ -207,7 +207,40 @@ async function checkPull(tools) {
   if (isBack) expect(await places(page)).toEqual(rest);
   await page.keyboard.press('Escape');
 
+  // A press on a link that slips by a few pixels is still a press on the link.
+  await open(tools, wallet({ open: 'books' }));
+  const link = await root.getByRole('link').nth(1).boundingBox();
+  await page.mouse.move(link.x + 9, link.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(link.x + 9, link.y + 10, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => new URL(page.url()).hash).toBe('#books');
+  expect(await heard(page)).toEqual([]);
+
+  // Nobody has heard that the button was let go, and then the mouse only passes by.
+  const before = await places(page);
+  const passed = await page.evaluate(() => {
+    const card = document.querySelectorAll('summary')[1];
+    hand('pointerdown', card, 100);
+    for (const y of [120, 160, 200]) hand('pointermove', card, y, { buttons: 0 });
+    return places();
+  });
+  expect(passed, 'a card only goes with a hand that holds it').toEqual(before);
+
+  // The page brings another card while one is in the hand.
+  await page.evaluate(async () => {
+    const all = document.querySelectorAll('summary');
+    hand('pointerdown', all[1], 100);
+    hand('pointermove', all[1], 130);
+    all[3].parentElement.open = true;
+    await pause(60);
+    hand('pointerup', all[1], 130);
+  });
+  await expect.poll(() => heard(page), 'the page has the last word').toEqual(['air']);
+  expect((await places(page)).map(([, , , isOpen]) => isOpen)).toEqual([false, false, false, true]);
+
   // Caught on its way, it stands still, and the press turns it round from there.
+  await open(tools, wallet(), 'no-preference');
   const turned = await page.evaluate(async () => {
     const card = document.querySelectorAll('summary')[1];
     hand('pointerdown', card, 90);
@@ -271,6 +304,24 @@ async function checkKeys(tools) {
   expect((await now())[1][3][3]).toBe(true);
   await heads.nth(3).evaluate((head) => head.blur());
 
+  // What has the focus is covered or taken away, and the focus stays in the stack.
+  {
+    const root = await open(tools, wallet({ open: 'books' }));
+    await root.getByRole('link').nth(1).focus();
+    await root
+      .locator('details')
+      .nth(1)
+      .evaluate((box) => (box.open = false));
+    await expect(root.locator('summary').nth(1)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await root.getByRole('link').nth(1).focus();
+    await root
+      .locator('li')
+      .nth(1)
+      .evaluate((li) => (li.hidden = true));
+    await expect(root.locator('summary').nth(2)).toBeFocused();
+  }
+
   for (const [dir, key] of [
     ['ltr', 'ArrowLeft'],
     ['rtl', 'ArrowRight'],
@@ -325,7 +376,75 @@ async function checkTall(tools) {
     expect(y + height).toBeLessThanOrEqual(421);
     await press(root, at);
   }
+  // A key puts a card back where somebody can see it.
+  await page.evaluate(() => scrollTo(0, 0));
+  await press(root, 0);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Escape');
+  await expect(root.locator('summary').nth(13)).toBeFocused();
+  await expect(root.locator('summary').nth(13)).toBeInViewport({ ratio: 0.95 });
+  // And when most of the others go, the one in front does not hang out of the stack.
+  await press(root, 12);
+  await root.evaluate((list) => {
+    for (const li of Array.from(list.children).slice(0, 10)) li.hidden = true;
+  });
+  const below = () =>
+    root.evaluate((list) => {
+      const card = list.querySelector('details[open]').getBoundingClientRect();
+      return card.bottom - list.getBoundingClientRect().bottom;
+    });
+  await expect.poll(below).toBeLessThan(0);
   await page.setViewportSize(size);
+}
+
+/** What stands in a card works as it does elsewhere. */
+async function checkBody(tools) {
+  const { page, mode, expect } = tools;
+  if (mode !== 'HTML') return;
+  const button = (id, more = '') =>
+    `<button type="button" id="${id}" data-fui="button" data-variant="secondary" ${more}>${id}</button>`;
+  const choice = (
+    name,
+  ) => `<fieldset data-fui="segmented" aria-label="${name}"><div data-part="track">
+    <label><input type="radio" name="${name}" checked /><span>One</span></label>
+    <label><input type="radio" name="${name}" /><span>Two</span></label></div></fieldset>`;
+  const root = await open(tools, {
+    html: `<form style="inline-size: 320px">
+      <ul data-fui="card-stack" role="list" aria-label="Wallet"><li data-ink="light"><details open>
+        <summary><strong>Air</strong></summary><div data-part="body">
+          <div data-fui="button-group" role="group" aria-label="Group">${button('grouped')}</div>
+          ${choice('inner')} ${button('opens', 'popovertarget="panel"')}
+          <div data-fui="popover" id="panel" popover>Words ${button('inside')}</div>
+        </div></details></li></ul>
+      <div>${button('plain')}${choice('outer')}</div></form>`,
+  });
+  await page.evaluate(() => {
+    window.pressed = [];
+    document.addEventListener('click', ({ target }) => pressed.push(target.id));
+  });
+  await page.locator('#grouped').click();
+  await page.locator('#opens').click();
+  const panel = page.locator('#panel');
+  await expect(panel).toBeVisible();
+  const color = (id) => page.locator(id).evaluate((node) => getComputedStyle(node).color);
+  for (const id of ['#grouped', '#panel', '#inside'])
+    expect(await color(id), id + ' has the ink of the page').toBe(await color('#plain'));
+  await page.keyboard.press('Escape');
+  await expect(panel, 'Escape belongs to the panel').toBeHidden();
+  await expect(root.locator('details').first()).toHaveAttribute('open');
+  expect(await page.evaluate(() => pressed)).toEqual(['grouped', 'opens']);
+  const spots = (name) =>
+    page.locator(`[aria-label="${name}"] input`).evaluateAll((all) =>
+      all.map((input) => {
+        const [own, { x, y }] = [input, input.closest('[data-fui]')].map((node) =>
+          node.getBoundingClientRect(),
+        );
+        return [own.x - x, own.y - y, own.width, own.height].map(Math.round);
+      }),
+    );
+  expect(await spots('inner'), 'and every part is in its place').toEqual(await spots('outer'));
+  await root.locator('label').nth(1).click();
+  await expect(root.locator('input').nth(1)).toBeChecked();
 }
 
 async function checkControlled(tools) {
@@ -351,6 +470,19 @@ async function checkControlled(tools) {
   await page.evaluate(() => setCard('transit'));
   await expect.poll(front).toBe(0);
   expect(await page.evaluate(() => asked)).toEqual(['books', 'house', 'air', null]);
+  // Also while another one is in the hand.
+  await page.evaluate(async () => {
+    const [card] = document.querySelectorAll('summary');
+    hand('pointerdown', card, 100);
+    hand('pointermove', card, 130);
+    setCard('house');
+    await pause(60);
+    hand('pointerup', card, 130);
+    await pause(60);
+  });
+  expect(await front()).toBe(2);
+  await page.evaluate(() => setCard('transit'));
+  await expect.poll(front).toBe(0);
   // The browser can open one by itself, to show a word that somebody looked for.
   await root
     .locator('details')
@@ -458,6 +590,33 @@ async function checkPile(tools) {
     expect((await tops(page))[0]).toBe(0);
   }
 
+  // The mouse leaves the fan, and the focus does not stay with what is covered then.
+  const fanned = await open(tools, pile());
+  await fanned.locator('li').first().hover();
+  await expect(fanned).toHaveAttribute('data-fan');
+  await fanned.getByRole('button', { name: 'Dismiss Eva' }).focus();
+  await page.mouse.move(600, 5);
+  await expect(fanned).not.toHaveAttribute('data-fan');
+  await expect(fanned.locator('summary')).toBeFocused();
+
+  // One that is taken out can come back, while it still fades and later.
+  if (mode === 'HTML')
+    for (const wait of [60, 900]) {
+      const root = await open(tools, pile({ open: true }), 'no-preference');
+      await root.locator('ul').evaluate(async (list, wait) => {
+        const row = list.children[1];
+        row.remove();
+        await pause(wait);
+        list.prepend(row);
+      }, wait);
+      await expect(root.locator('li')).toHaveCount(4);
+      await still(page, expect);
+      expect((await tops(page))[0], `after ${wait} ms`).toBe(0);
+      await expect(root.locator('li').first()).toHaveAttribute('data-value', 'Rui');
+      await expect(root.locator('li').first()).toHaveCSS('opacity', '1');
+      await expect(root.locator('[data-part="count"]')).toHaveText('4');
+    }
+
   // With a mouse the others slide, and after the last one the pile is gone.
   const few = await open(tools, pile({ count: 2, open: true }), 'no-preference');
   await few.getByRole('button', { name: 'Dismiss Ana' }).click();
@@ -532,7 +691,11 @@ async function checkTidy({ page, expect }) {
 
   await silent(page, html + other, async (tab) => {
     const root = tab.locator('[data-fui="card-stack"]');
+    const reachable = () =>
+      root.locator('a').evaluateAll((all) => all.map((link) => link.checkVisibility()));
+    expect(await reachable(), 'nobody lands behind a card').toEqual([false, false, false, true]);
     await press(root, 1);
+    expect(await reachable()).toEqual([false, true, false, false]);
     await expect(tab.locator('details[open]')).toHaveCount(1);
     await press(root, 2);
     await expect(tab.locator('details[open]'), 'one at a time').toContainText('House');
@@ -606,6 +769,7 @@ export default {
       checkKeys,
       checkCounts,
       checkTall,
+      checkBody,
       checkControlled,
       checkPile,
       checkTouch,

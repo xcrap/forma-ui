@@ -705,7 +705,7 @@ export const surfaces = {
       '--fui-card-stack-height',
       'Card height',
       'By itself a card has the shape of a payment card.',
-      'max(100cqi / 1.586, 12rem)',
+      'max(100cqi / 1.586, 12rem, 21rem - 70cqi)',
       '320px',
       { min: 112, max: 480 },
     ),

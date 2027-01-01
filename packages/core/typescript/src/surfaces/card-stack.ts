@@ -1,4 +1,6 @@
 import { followInput } from '../by-key.js';
+import { composing } from '../composing.js';
+import { focusAfter, focusedIn } from '../focus.js';
 import { timeOf } from '../motion.js';
 
 /*
@@ -26,6 +28,8 @@ interface Press {
   y: number;
   began: number;
   time: number;
+  /** A button or a link on the card, and not the card itself. */
+  onControl: boolean;
   trail: { y: number; time: number }[];
   /** Where the cards were when the hand took them. */
   all?: Place[];
@@ -41,6 +45,8 @@ const ENOUGH = 0.4;
 const GIVE = 22;
 /** Less than this was a press. */
 const TAP = 6;
+/** What has a hand of its own, or lies over the card. */
+const OWN = 'input, select, textarea, canvas, [contenteditable], [popover], dialog';
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 const soft = (past: number) => GIVE * (1 - Math.exp(-past / 90));
@@ -117,24 +123,35 @@ export function enhanceCardStack(root: HTMLElement) {
     if (!isKnown && value !== shown) followInput(root);
     isKnown = false;
     // What is covered cannot be reached. The last card is seen in full while all of them lie there.
+    const focus = focusedIn(root);
     for (const card of cards)
-      for (const part of card.box.querySelectorAll<HTMLElement>(':scope > :not(summary)'))
+      for (const part of card.box.querySelectorAll<HTMLElement>(':scope > :not(summary)')) {
         part.inert = card !== (front ?? cards.at(-1));
+        // A button on a card can put the card back.
+        if (part.inert && part.contains(focus)) (front ?? card).head.focus({ preventScroll: true });
+      }
     if (front) {
       last = front;
       if (shown === null) bringToSight(front);
     }
     if (value === shown) return;
     shown = value;
+    // In a tall stack the card that a key puts back may lie out of sight.
+    if (!front && root.hasAttribute('data-instant') && last?.head === focusedIn(root))
+      last!.head.scrollIntoView({ block: 'nearest' });
     send('fui:card-change', front, false);
   }
-  /** In a stack that is taller than the window, a card comes forward where somebody looks. */
-  function bringToSight({ style }: Card) {
+  /**
+   * In a stack that is taller than the window, a card comes forward where somebody looks. It `stays`
+   * there when the others change, as long as it does not hang out of the stack.
+   */
+  function bringToSight({ style }: Card, stays?: boolean) {
+    const was = lengthOf(style, '--_card-front');
     root.style.removeProperty('--_sight');
     const middle = lengthOf(style, '--_card-front');
     const { top, bottom, height } = root.getBoundingClientRect();
     const seen = (Math.max(0, top) + Math.min(win.innerHeight, bottom)) / 2 - top;
-    const sight = clamp(seen - height / 2 + middle, 0, 2 * middle);
+    const sight = clamp(stays ? was : seen - height / 2 + middle, 0, 2 * middle);
     if (Math.abs(sight - middle) > 1) root.style.setProperty('--_sight', sight + 'px');
   }
 
@@ -187,15 +204,18 @@ export function enhanceCardStack(root: HTMLElement) {
     'pointerdown',
     (event) => {
       swallow = false;
-      const card = cards.find(({ li }) => li.contains(event.target as Node));
+      const target = event.target as Element;
+      const card = cards.find(({ li }) => li.contains(target));
       if (!card || !event.isPrimary || event.button || press) return;
-      if ((event.target as Element).closest('input, select, textarea')) return;
+      const own = target.closest(OWN);
+      if (own && card.li.contains(own)) return;
       root.removeAttribute('data-instant');
       for (const { li } of cards)
         for (const name of ['--_trip', '--_curve']) li.style.removeProperty(name);
       const { clientX: x, clientY: y, pointerId: id, timeStamp } = event;
       const time = timeOf(card.style.transitionDuration);
-      press = { card, id, x, y, began: y, time, trail: [{ y, time: timeStamp }] };
+      const onControl = !card.head.contains(target);
+      press = { card, id, x, y, began: y, time, onControl, trail: [{ y, time: timeStamp }] };
       // On its way it is caught, and stands still under the finger.
       if (isMoving()) press.all = freeze();
     },
@@ -221,7 +241,9 @@ export function enhanceCardStack(root: HTMLElement) {
     'pointermove',
     (event) => {
       if (event.pointerId !== press?.id) return;
-      const { trail, all: caught } = press;
+      // Nobody heard that the button was let go, as over a menu of the system.
+      if (!event.buttons) return letGo(event);
+      const { trail, all: caught, onControl } = press;
       trail.push({ y: event.clientY, time: event.timeStamp });
       if (trail.length > 12) trail.shift();
       if (!press.hold) {
@@ -229,7 +251,9 @@ export function enhanceCardStack(root: HTMLElement) {
         const y = event.clientY - press.y;
         // Down is the way back. Up only means something while the card is on its way.
         if (press.card !== (inFront() ?? (caught && last)) || Math.abs(y) <= x) return;
-        if (!(y > 0 || caught) || (event.pointerType !== 'touch' && Math.abs(y) < 4)) return;
+        // A press on a button may slip by a few pixels and is still a press.
+        const least = onControl ? TAP : event.pointerType === 'touch' ? 0 : 4;
+        if (!(y > 0 || caught) || Math.abs(y) < least) return;
         take(press, event.clientY);
       }
       const hold = press.hold!;
@@ -273,7 +297,7 @@ export function enhanceCardStack(root: HTMLElement) {
   );
   function letGo(event: PointerEvent) {
     if (event.pointerId !== press?.id) return;
-    const { hold, trail, began, all, time } = press;
+    const { hold, trail, began, all, time, onControl } = press;
     press = undefined;
     // A press that caught it: the click that follows turns it round.
     if (!hold) return void (all && free());
@@ -285,7 +309,7 @@ export function enhanceCardStack(root: HTMLElement) {
     const isHeld = first === end || event.timeStamp - end.time >= 80;
     const speed = isHeld ? 0 : (end.y - first.y) / (end.time - first.time);
     const isUp = event.type === 'pointerup';
-    const isTap = isUp && Math.abs(event.clientY - began) < TAP;
+    const isTap = isUp && !onControl && Math.abs(event.clientY - began) < TAP;
     const goes = isTap || (isUp && (speed > PUSH || (speed > -PUSH && hold.part > ENOUGH)));
     // The page is asked from what it knows.
     const wasOpen = valueOf(card) === shown;
@@ -325,10 +349,22 @@ export function enhanceCardStack(root: HTMLElement) {
   );
 
   // ---- Keys. With one in front the arrows turn it over to the next, so nobody lands on a card of
-  // which only an edge is to be seen.
+  // which only an edge is to be seen. `inside` has the focus, or had it when the page took it away.
+  let inside: Card | undefined;
   root.addEventListener(
     'focusin',
-    ({ target }) => stopAt(cards.find(({ head }) => head === target) ?? stop),
+    ({ target }) => {
+      inside = cards.find(({ li }) => li.contains(target as Node));
+      if (inside?.head === target) stopAt(inside);
+    },
+    { signal },
+  );
+  root.addEventListener(
+    'focusout',
+    () =>
+      queueMicrotask(() => {
+        if (inside?.li.isConnected && !inside.li.contains(focusedIn(root))) inside = undefined;
+      }),
     { signal },
   );
   root.addEventListener(
@@ -338,6 +374,8 @@ export function enhanceCardStack(root: HTMLElement) {
       if (altKey || ctrlKey || metaKey || event.defaultPrevented) return;
       const front = inFront();
       if (key === 'Escape' && front) {
+        // It belongs to what has opened from the card, and to an input method.
+        if (composing(event) || root.querySelector(':popover-open, dialog:modal')) return;
         event.preventDefault();
         if (ask()) front.box.open = false;
         return front.head.focus({ preventScroll: true });
@@ -363,6 +401,11 @@ export function enhanceCardStack(root: HTMLElement) {
     { signal },
   );
 
+  /** The page has changed what the hand holds. */
+  function drop() {
+    if (press) free();
+    press = undefined;
+  }
   const changes = new win.MutationObserver((all) => {
     // A server can also replace what is in a card.
     const isList = ({ type, target }: MutationRecord) => {
@@ -371,14 +414,23 @@ export function enhanceCardStack(root: HTMLElement) {
       return above === root || (type === 'childList' && isNear);
     };
     if (all.some(isList)) {
-      if (press) {
-        press = undefined;
-        free();
-      }
+      drop();
+      const at = cards.indexOf(inside!);
       look();
+      if (inside && !cards.includes(inside)) {
+        inside = undefined;
+        const next = cards[at] ?? cards.at(-1);
+        if (next) next.head.focus({ preventScroll: true });
+        else focusAfter(root);
+      }
+      const front = inFront();
+      if (front && shown !== null) bringToSight(front, true);
     }
-    // Until it is let go, the hand decides.
-    if (press?.hold) return;
+    // Until it is let go the hand decides, unless the page brings another card.
+    if (press?.hold) {
+      if (cards[press.hold.front].box.open) return;
+      drop();
+    }
     // Firefox before 130 does not know that only one of them is open.
     const opened = all.findLast(({ target }) =>
       cards.some(({ box }) => box === target && box.open),

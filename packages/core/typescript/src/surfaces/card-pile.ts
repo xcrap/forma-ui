@@ -1,4 +1,5 @@
 import { followInput } from '../by-key.js';
+import { composing } from '../composing.js';
 import { made } from '../enhance.js';
 import type { OpenReason } from '../events.js';
 import { focusAfter, focusedIn } from '../focus.js';
@@ -77,7 +78,11 @@ export function enhanceCardPile(pile: HTMLElement) {
     if (count && count.data !== String(rows.length)) count.data = String(rows.length);
   }
   function cover() {
-    for (const [at, row] of rows.entries()) row.inert = at > 0 && !isSpread();
+    const focus = focusedIn(root);
+    for (const [at, row] of rows.entries()) {
+      row.inert = at > 0 && !isSpread();
+      if (row.inert && row.contains(focus)) head!.focus({ preventScroll: true });
+    }
   }
   function look() {
     for (const row of rows) sizes.unobserve(row);
@@ -137,6 +142,8 @@ export function enhanceCardPile(pile: HTMLElement) {
     'keydown',
     (event) => {
       if (event.key !== 'Escape' || event.defaultPrevented || !isSpread()) return;
+      // It belongs to what has opened from a notice, and to an input method.
+      if (composing(event) || root.querySelector(':popover-open, dialog:modal')) return;
       event.preventDefault();
       fan(false);
       followInput(root);
@@ -190,18 +197,20 @@ export function enhanceCardPile(pile: HTMLElement) {
       },
     });
   }
-  /** The page has taken it away, and it still fades where it was. */
+  /** The page has taken it away, and a copy still fades where it was. The page may put it back. */
   function fade(row: HTMLElement) {
     const past = performance.now() - (went.get(row) ?? performance.now());
     went.delete(row);
+    row.hidden = false;
+    const copy = made(row.cloneNode(true) as HTMLElement);
+    settle(cardOf(row));
     const time = timeOf(style.transitionDuration);
     if (past >= time) return;
-    made(row).inert = true;
-    row.hidden = false;
-    list!.append(row);
-    const run = play(row, { opacity: [1, 0] }, time, curveOf(style, 'ease'), { fill: 'both' });
+    copy.inert = true;
+    list!.append(copy);
+    const run = play(copy, { opacity: [1, 0] }, time, curveOf(style, 'ease'), { fill: 'both' });
     run.currentTime = past;
-    run.onfinish = () => row.remove();
+    run.onfinish = () => copy.remove();
   }
 
   // The notice that has the focus, or had it when it was taken out of the page.

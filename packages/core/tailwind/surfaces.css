@@ -1123,8 +1123,8 @@
       /* The script says them too, for browsers that cannot count. */
       --_i: calc(sibling-index() - 1);
       --_n: sibling-count();
-      /* The shape of a payment card. */
-      --_high: var(--fui-card-stack-height, max(100cqi / 1.586, 12rem));
+      /* The shape of a payment card. Large text in a narrow one needs more lines. */
+      --_high: var(--fui-card-stack-height, max(100cqi / 1.586, 12rem, 21rem - 70cqi));
       --_far: max(0, var(--_n) - 6);
       --_foot: calc(var(--_far) * var(--_close) + (min(var(--_n), 6) - 1) * var(--_peek));
       --_card-rest: calc(
@@ -1147,6 +1147,9 @@
       );
       --_card-small: calc(1 - 0.045 * (var(--_deep) + 1));
       --_ink: var(--fui-card-stack-text, var(--fui-text));
+      --_page-text: var(--fui-text);
+      --_page-muted: var(--fui-muted);
+      --_page-border: var(--fui-border);
       grid-area: 1 / 1;
       /* Only the card itself can be pressed, and not the room of what is cut off. */
       @apply relative pointer-events-none;
@@ -1193,6 +1196,9 @@
     }
     > li[data-ink='dark'] {
       --_ink: var(--fui-card-stack-text, #17171c);
+    }
+    > li:is([data-ink], [data-appearance='solid']) {
+      --fui-link-text: var(--_ink);
     }
     > li > details {
       --fui-text: var(--_ink);
@@ -1267,8 +1273,10 @@
       }
     }
     > li > details > [data-part='body'] {
-      @apply absolute px-fui-5 pbs-fui-2 pbe-fui-5;
+      /* It lies above the button that the card is, and lets every press through to it. */
+      @apply absolute pointer-events-none px-fui-5 pbs-fui-2 pbe-fui-5;
       inset: var(--_peek) 0 0;
+      z-index: 2;
       /* The large words, the facts at the foot, and beside both what else there is. */
       &:has(> :is([data-part='figure'], [data-part='facts'])) {
         --_rest: 1 / 2 / span 2;
@@ -1283,11 +1291,6 @@
       }
       > [data-part='facts'] {
         grid-area: 2 / 1;
-      }
-      /* What can be pressed on a card lies above the button that the card is. */
-      :is(a, button, input, select, textarea, label) {
-        @apply relative;
-        z-index: 2;
       }
     }
     [data-part='figure'] {
@@ -1333,6 +1336,7 @@
     }
     &:where(:has(> li > details[open])) > li:where(:not(:has(> details[open]))) {
       --_card-low: 1;
+      --_behind: hidden;
       translate: 0 var(--_card-aside);
       scale: var(--_card-small);
       &::before {
@@ -1370,6 +1374,56 @@
       > details > summary > * {
         transition: none;
       }
+    }
+  }
+  /* What can be pressed on a card, and what opens over the page from there. */
+  :where([data-fui='card-stack'] > li > details > [data-part='body'])
+    :where(
+      a,
+      button,
+      input,
+      select,
+      textarea,
+      label,
+      summary,
+      canvas,
+      audio,
+      video,
+      iframe,
+      [tabindex],
+      [contenteditable],
+      [popover],
+      dialog
+    ) {
+    @apply pointer-events-auto;
+  }
+  /* With a ground of its own it keeps the ink of the page, whatever the card has. */
+  :where([data-fui='card-stack'] > li > details > [data-part='body'])
+    :where(
+      input,
+      select,
+      textarea,
+      [data-part='prefix'],
+      [data-fui='input-group'],
+      [data-fui='button'][data-variant='secondary'],
+      [popover],
+      dialog
+    ) {
+    --fui-text: var(--_page-text);
+    --fui-muted: var(--_page-muted);
+    --fui-border: var(--_page-border);
+  }
+  :where([data-fui='card-stack'] > li > details > [data-part='body']) :where([popover], dialog) {
+    --fui-link-text: initial;
+    user-select: text;
+  }
+  /* Until the script comes, what is covered must not take the focus. */
+  [data-fui='card-stack']:not([data-ready]) > li {
+    &:not(:last-child) {
+      --_behind: hidden;
+    }
+    > details:not([open])::details-content {
+      content-visibility: var(--_behind, visible);
     }
   }
   /* Without this part of a <details> its words come and go at once, and so does the card. */
@@ -1625,6 +1679,11 @@
         --fui-muted: CanvasText;
         > summary > :is(img, picture) {
           @apply hidden;
+        }
+        /* A code to scan is often drawn in black on nothing. */
+        > [data-part='body'] > img {
+          forced-color-adjust: none;
+          background: #fff;
         }
       }
     }
