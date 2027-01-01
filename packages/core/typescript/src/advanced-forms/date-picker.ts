@@ -25,15 +25,22 @@ function rangeButton(root: HTMLElement, inputs: HTMLInputElement[]) {
   const icon = glyph(doc, 'calendar');
   icon.dataset.part = 'symbol';
   trigger.append(icon, name, value);
+  let pressed: string | null;
   return {
     trigger,
+    /** The preset that somebody pressed. On 1 January the year to date has the same days as today. */
+    choose(name: string | null) {
+      pressed = name;
+      this.draw();
+    },
     draw() {
       const days = inputs.map((input) => dayOf(input.value));
-      const preset = Array.from(
+      const same = Array.from(
         root.querySelectorAll<HTMLButtonElement>('button[data-preset]'),
-      ).find((button) =>
+      ).filter((button) =>
         days.every((day, index) => day && day === daysOf(root, button.dataset)[index]),
       );
+      const preset = same.find((button) => button.textContent === pressed) ?? same[0];
       name.textContent = root.dataset.label ?? '';
       const text = daysText(days, localeOf(root), isIso(root));
       value.textContent = (text && preset?.textContent) || text || word(root, 'emptyLabel');
@@ -100,7 +107,10 @@ export function enhanceDatePicker(root: HTMLElement) {
     body.append(bar);
     root.dataset.presets = 'panel';
     copy.addEventListener('click', ({ target }) => {
-      if ((target as HTMLElement).closest('button')) flyout.close('pick');
+      const button = (target as HTMLElement).closest('button');
+      if (!button) return;
+      face?.choose(button.textContent);
+      flyout.close('pick');
     });
   }
   const stopRange = enhanceRange(root);

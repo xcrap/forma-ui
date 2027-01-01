@@ -516,6 +516,26 @@ export default inSight({
     await expect(page.locator('form [data-part="error"]')).toBeVisible();
     await expect(shown).toBeFocused();
     await expect(shown).toHaveAttribute('aria-invalid', 'true');
+
+    // Two presets can mean the same days, as today and the year to date do on 1 January.
+    const same = ['First', 'Second'];
+    await mount(
+      tools,
+      `<div data-fui="date-picker" data-layout="button" data-label="Period">
+        <div data-part="fields">
+          <input type="date" name="from" aria-label="From"><input type="date" name="to" aria-label="To">
+        </div>
+        <div data-part="presets">${same.map((name) => `<button type="button" data-preset="2027-01-01" data-end="2027-01-01">${name}</button>`).join('')}</div>
+      </div>`,
+      `<Forma.DatePicker layout="button" buttonLabel="Period" label="From" name="from" end={{ label: 'To', name: 'to' }}
+        presets={${JSON.stringify(same.map((label) => ({ label, value: '2027-01-01', end: '2027-01-01' })))}} />`,
+    );
+    const period = page.locator('[data-fui="date-picker"] [data-part="trigger"]');
+    for (const name of [...same].reverse()) {
+      await period.click();
+      await page.getByRole('dialog').getByRole('button', { name }).click();
+      await expect(period).toHaveText('Period' + name);
+    }
   },
 
   async 'color-picker'(tools) {
