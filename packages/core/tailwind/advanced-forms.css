@@ -3710,7 +3710,8 @@
       position: relative;
       @apply grid content-center justify-items-center cursor-grab;
       block-size: calc(5 * var(--_row));
-      min-inline-size: 2.75rem;
+      /* For a finger. It does not grow with the text, so a unit stays beside its drum on a phone. */
+      min-inline-size: 44px;
       padding-inline: 0.28em;
       outline: 0;
       /* A swipe to the side still belongs to the page. */
@@ -3778,7 +3779,8 @@
     }
     > [data-part='drum']:focus-visible:not([data-pressed]) {
       --_rest: var(--fui-muted);
-      > [data-part='rows'] {
+      > [data-part='rows'],
+      > [data-part='rows'] > span {
         transition: none;
       }
       &::after {
@@ -3816,19 +3818,17 @@
       /* On the line that the figures stand on. */
       translate: 0 calc((var(--_type) - 1em) * 0.35);
     }
-    /* A band behind the chosen row, a little wider than the drums. */
+    /* A band behind the chosen row of the first line, from side to side of the wheel. */
     &[data-band] {
-      --_side: 0.5rem;
-      padding-inline: var(--_side);
+      padding-inline: 0.5rem;
     }
     &[data-band]::before {
       content: '';
-      /* So it takes no room itself, also where the drums say how wide all of it is. */
-      box-sizing: content-box;
-      @apply flex-none inline-full;
+      position: absolute;
+      inset-inline: 0;
+      align-self: flex-start;
       block-size: var(--_row);
-      padding-inline: var(--_side);
-      margin-inline: calc(-1 * var(--_side)) calc(-100% - var(--_side));
+      margin-block-start: calc(2 * var(--_row));
       border-radius: var(--fui-radius-lg);
       background: var(--fui-wheel-band, var(--fui-subtle));
     }

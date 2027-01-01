@@ -230,6 +230,13 @@ async function checkKeys(tools) {
   expect(await go('End')).toBe('Thursday');
   expect(await go('ArrowDown')).toBe('Tuesday');
   expect(await go('m')).toBe('Monday');
+  expect(await go('t')).toBe('Tuesday');
+  expect(await go('t'), 'the same letter goes on to the next').toBe('Thursday');
+  await page.evaluate(() => (document.body.style.paddingBlockEnd = '3000px'));
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => scrollY), 'a space belongs to what is typed').toBe(0);
+  await day.press('Home');
   expect(await go('w'), 'not one that is off').toBe('Monday');
   await expect(day).toBeFocused();
   await page.evaluate(() => (document.documentElement.dir = 'rtl'));
@@ -248,6 +255,22 @@ async function checkTurned(tools) {
   await expect.poll(() => page.evaluate(() => heard.at(-1)), 'a notch is a step').toBe('change 07');
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await expect.poll(() => seen(page)).toEqual(['07', '40']);
+  // A key right after it has the last word.
+  await page.evaluate(() => {
+    const [drum] = drums();
+    drum.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }));
+    drum.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+  });
+  await page.waitForTimeout(400);
+  expect(await seen(page)).toEqual(['00', '40']);
+
+  const other = await open(tools, words);
+  const day = await other.drum('Day').boundingBox();
+  await page.mouse.move(day.x + day.width / 2, day.y + day.height / 2);
+  await page.mouse.wheel(0, 100);
+  await expect
+    .poll(() => page.evaluate(() => heard.at(-1)), 'past one that is off')
+    .toBe('change Thursday');
 }
 
 async function checkForm(tools) {
@@ -348,6 +371,25 @@ async function checkPage(tools) {
       select.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect.poll(() => seen(page)).toEqual(['Monday', 'morning']);
+    // Another select takes the place of one.
+    await page.evaluate(() => {
+      const { part } = document.forms[0].elements;
+      const next = part.cloneNode(true);
+      next.value = 'evening';
+      part.replaceWith(next);
+    });
+    await expect.poll(() => seen(page)).toEqual(['Monday', 'evening']);
+    await drum('Part').press('ArrowDown');
+    expect(await data(page)).toEqual({ day: 'Monday', part: 'afternoon' });
+    // One without values waits for them, and says nothing.
+    await page.evaluate(() => {
+      document.forms[0].elements.part.replaceChildren();
+      heard.length = 0;
+    });
+    await expect(drum('Part')).toHaveAttribute('aria-valuemax', '0');
+    await drum('Part').press('ArrowUp');
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => heard)).toEqual([]);
     await page.evaluate(() => {
       document.forms[0].elements.day.innerHTML = '<option>Saturday</option><option>Sunday</option>';
       root.querySelectorAll('label')[1].remove();
@@ -401,6 +443,17 @@ async function checkPlace(tools) {
   await expect.poll(over, 'with large text on a small phone').toBeLessThanOrEqual(0);
   await page.evaluate(() => (document.documentElement.style.fontSize = ''));
   await page.setViewportSize(window);
+  for (const dir of ['ltr', 'rtl']) {
+    await page.evaluate((dir) => {
+      document.documentElement.dir = dir;
+      root.dataset.band = '';
+    }, dir);
+    expect(await over(), 'the band ends with the wheel').toBeLessThanOrEqual(0);
+  }
+  await page.evaluate(() => {
+    document.documentElement.dir = '';
+    delete root.dataset.band;
+  });
 
   // One in a closed panel is drawn when that opens.
   await page.evaluate(() => (root.style.cssText = 'display: none'));

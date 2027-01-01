@@ -111,6 +111,7 @@ export function enhanceRuler(root: HTMLElement) {
     const width = tape.clientWidth;
     // Nothing yet while it is hidden.
     if (!width) return;
+    const before = gap;
     gap = parseFloat(style.width) || 10;
     dots = win.devicePixelRatio || 1;
     isCalm = isStill(root);
@@ -129,7 +130,8 @@ export function enhanceRuler(root: HTMLElement) {
     figures.push(...fill('figure', Math.ceil(most / wide) + 1));
     marks = fill('mark', most);
     for (const digit of counter) digit.wide = digit.node.offsetWidth;
-    show(place());
+    if (gap === before) show(here);
+    else row.set();
   }
   const figureAt = (step: number) => {
     const value = valueOf(step);
@@ -266,7 +268,7 @@ export function enhanceRuler(root: HTMLElement) {
 
   // ---- The hand.
   const scope = formScope(root, input, () => {
-    if (input.matches(':disabled')) row.letGo();
+    if (input.matches(':disabled')) row.stop();
     row.follow();
     speak();
     // The page can have other words by now.
@@ -282,8 +284,11 @@ export function enhanceRuler(root: HTMLElement) {
     settle() {},
   });
   const lift = (to: number) => reeds.run({ lift: to });
-  const offset = ({ clientX }: PointerEvent) =>
-    (clientX - tape.getBoundingClientRect().left - middle) * side;
+  /** In pixels of its own, also where the page shows it larger or smaller. */
+  const offset = ({ clientX }: PointerEvent) => {
+    const { left, width } = tape.getBoundingClientRect();
+    return (((clientX - left) / width) * tape.clientWidth - middle) * side;
+  };
   let here = 0;
   let exact: number | undefined;
   const place = () => here;
@@ -298,10 +303,7 @@ export function enhanceRuler(root: HTMLElement) {
     along: offset,
     aside: (event) => Math.round(offset(event) / gap),
     // To the side it always slides. Up and down belongs to the page until the ruler has the focus.
-    turned({ deltaX, deltaY }, line) {
-      if (Math.abs(deltaX) > Math.abs(deltaY)) return (deltaX * line * side) / gap;
-      return input.matches(':focus') ? clamp((-deltaY * line) / gap, -1, 1) : 0;
-    },
+    turned: (x, y) => (x ? (x * side) / gap : input.matches(':focus') ? clamp(-y / gap, -1, 1) : 0),
     slow: 0.5,
     focus() {
       // A script that moves the focus would show the frame for the keys.
@@ -411,10 +413,19 @@ export function enhanceRuler(root: HTMLElement) {
 
   // ---- What the page changes.
   const observer = new MutationObserver((records) => {
-    if (records.every(({ attributeName }) => attributeName === 'value')) return row.follow();
-    read();
-    row.set();
-    watch();
+    if (records.some(({ attributeName }) => attributeName !== 'value')) {
+      const steps = () => [scale.min, scale.step, count, side].join();
+      const before = steps();
+      read();
+      if (steps() !== before) row.set();
+      else {
+        // Another unit, as in 1 day and 2 days. Who holds it goes on.
+        speak(!row.moves);
+        show(here);
+      }
+      watch();
+    }
+    row.follow();
   });
   observer.observe(root, { attributeFilter: ['data-unit', 'data-detent', 'data-face'] });
   observer.observe(input, { attributeFilter: ['min', 'max', 'step', 'value'] });

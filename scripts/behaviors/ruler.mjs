@@ -35,6 +35,7 @@ export const byHand = () => {
         isPrimary: true,
         pointerId: 1,
         pointerType: 'touch',
+        buttons: type === 'pointerup' ? 0 : 1,
         clientX: box.x + box.width / 2 + (axis === 'x' ? place : 0),
         clientY: box.y + box.height / 2 + (axis === 'y' ? place : 0),
       });
@@ -153,6 +154,52 @@ async function checkHand(tools) {
   expect(Number((await page.evaluate(() => place())).split(' + ')[1])).toBeLessThan(-2);
   await page.mouse.up();
   await expect.poll(() => seen(page)).toEqual(['40', '40.0', '40 + 0']);
+}
+
+/** What a hand does by accident, and what the page does while a hand is on it. */
+async function checkHeld(tools) {
+  const { page, expect, mode } = tools;
+  const { root, input, tape } = await open(tools, {
+    html: weight.html,
+    jsx: `const [value, setValue] = useState(72.4);
+      return <form><Forma.Ruler label="Weight" id="w" name="weight" unit={value < 73 ? ' kg' : ' kilos'}
+        min={40} max={160} step={0.1} value={value} onValueChange={setValue} /></form>;`,
+  });
+  // A finger that scrolls the page also drifts to the side.
+  await page.evaluate(() => drag(tape(), [-10, -20], { up: 'pointercancel' }));
+  await expect(input, 'the page took the finger').toHaveValue('72.4');
+  expect(await page.evaluate(() => heard.filter((one) => one.startsWith('change')))).toEqual([]);
+  await expect.poll(() => seen(page)).toEqual(['72.4', '72.4', '72 + 4']);
+
+  // Another unit on the way does not take it out of the hand.
+  if (mode === 'HTML')
+    await page.evaluate(() => {
+      input.addEventListener('input', () => input.value >= 73 && (root.dataset.unit = ' kilos'));
+    });
+  const { x, y, width } = await tape.boundingBox();
+  await page.mouse.move(x + width / 2, y + 30);
+  await page.mouse.down();
+  for (const [way, value] of Object.entries({ 20: '72.6', 60: '73', 80: '73.2', 100: '73.4' })) {
+    await page.mouse.move(x + width / 2 - way, y + 30);
+    await expect(input).toHaveValue(value);
+  }
+  await expect(root.locator('[data-part="unit"]')).toHaveText('kilos');
+
+  // It is hidden while somebody holds it, and let go elsewhere.
+  await page.evaluate(() => (root.style.display = 'none'));
+  await page.mouse.move(x + 400, y + 300);
+  await page.mouse.up();
+  await expect(input).toHaveValue('73.4');
+  await page.evaluate(() => (root.style.display = ''));
+  await expect(tape).not.toHaveAttribute('data-held');
+  await page.mouse.move(x + width / 2, y + 30);
+  await page.mouse.move(x + width / 2 - 50, y + 30, { steps: 3 });
+  await expect(input, 'a mouse that only passes').toHaveValue('73.4');
+
+  // The control key makes it the right button of a Mac.
+  await tape.click({ position: { x: width / 2 + 60, y: 30 }, modifiers: ['Control'] });
+  await expect(input).toHaveValue('73.4');
+  await expect.poll(() => page.evaluate(() => heard.at(-1))).toBe('change 73.4');
 }
 
 /** A throw ends on a step that is known at once. Who goes on does not have to wait for it. */
@@ -323,6 +370,13 @@ async function checkWheel(tools) {
   await expect(input).toHaveValue('72.4');
   await page.evaluate(() => scrollTo(0, 0));
   await page.waitForTimeout(400);
+  // Two fingers that go down begin with a little to the side.
+  await page.mouse.wheel(2, 0);
+  await page.mouse.wheel(1, 60);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(60);
+  await page.waitForTimeout(400);
+  await expect(input).toHaveValue('72.4');
+  await page.evaluate(() => scrollTo(0, 0));
   await page.mouse.wheel(60, 0);
   await expect.poll(() => page.evaluate(() => heard.at(-1))).toBe('change 73');
   await input.focus();
@@ -517,7 +571,21 @@ async function checkPlace(tools) {
   expect(await marks()).toBeGreaterThan(50);
   await page.evaluate(() => root.style.setProperty('--fui-ruler-gap', '20px'));
   await expect.poll(marks, 'half as many').toBeLessThan(32);
+  const input = root.locator('input[type="range"]');
+  const slide = (places) => page.evaluate((places) => drag(tape(), places, { rest: 200 }), places);
+  await slide([-20, -40]);
+  await expect(input, 'and each as wide as it looks').toHaveValue('72.6');
   await page.evaluate(() => root.style.removeProperty('--fui-ruler-gap'));
+  await expect.poll(marks).toBeGreaterThan(50);
+  // On a page that shows it smaller, the scale stays under the finger.
+  await page.evaluate(() => (root.parentElement.style.transform = 'scale(0.5)'));
+  await slide([-5, -10]);
+  await expect(input).toHaveValue('72.8');
+  await page.evaluate(() => {
+    root.parentElement.style.transform = '';
+    document.forms[0].reset();
+  });
+  await expect(input).toHaveValue('72.4');
   for (const face of ['tape', 'arc']) {
     await page.evaluate((face) => {
       root.dataset.face = face;
@@ -599,10 +667,16 @@ async function checkTouch(tools) {
     await expect(input).toHaveValue('72.4');
     await expect(tape).not.toHaveAttribute('data-held');
     // The page runs on for a while, and can take the ruler out of view.
-    await phone.evaluate(async () => {
-      for (let y; y !== scrollY; await new Promise((done) => setTimeout(done, 150))) y = scrollY;
-      scrollTo(0, 100);
-    });
+    const rest = () =>
+      phone.evaluate(async () => {
+        for (let y; y !== scrollY; await new Promise((done) => setTimeout(done, 150))) y = scrollY;
+        scrollTo(0, 100);
+      });
+    await rest();
+    await swipe(-5, -12);
+    await expect.poll(() => phone.evaluate(() => scrollY)).toBeGreaterThan(100);
+    await expect(input, 'also when it goes a little to the side').toHaveValue('72.4');
+    await rest();
     await swipe(-12, 0);
     await expect.poll(async () => Number(await input.inputValue())).toBeGreaterThan(72.9);
     expect(await phone.evaluate(() => scrollY)).toBe(100);
@@ -640,6 +714,7 @@ export default {
   ruler: async (tools) => {
     for (const check of [
       checkHand,
+      checkHeld,
       checkThrow,
       checkKeys,
       checkTyped,

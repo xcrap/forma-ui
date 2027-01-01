@@ -16,6 +16,7 @@ interface Row {
 }
 interface Drum {
   node: HTMLElement;
+  select: HTMLSelectElement;
   dispose: () => void;
 }
 
@@ -40,11 +41,13 @@ export function enhanceWheel(root: HTMLElement) {
         label.querySelector('select'),
       ]),
     );
-    for (const [label, { dispose }] of drums)
-      if (!labels.get(label)) drums.delete(label) && dispose();
+    for (const [label, { select, dispose }] of drums)
+      if (labels.get(label) !== select) drums.delete(label) && dispose();
     const known = new Map(drums);
     drums.clear();
     for (const [label, select] of labels) {
+      // The page can put another select in its place.
+      observer.observe(label, { childList: true });
       if (!select) continue;
       const one = known.get(label) ?? drum(root, label, select, move);
       drums.set(label, one);
@@ -127,9 +130,8 @@ function drum(
 
   const aside = ({ clientY }: PointerEvent) => {
     const { top, height } = node.getBoundingClientRect();
-    return Math.round(
-      Math.asin(clamp(((clientY - top - height / 2) * TURN) / pitch, -1, 1)) / TURN,
-    );
+    const rows = (((clientY - top) / height - 0.5) * node.offsetHeight) / pitch;
+    return Math.round(Math.asin(clamp(rows * TURN, -1, 1)) / TURN);
   };
   const row = coast(node, {
     field: select,
@@ -141,10 +143,10 @@ function drum(
     write: (step) => (select.selectedIndex = step),
     size: () => pitch,
     give: 1.1,
-    along: ({ clientY }) => clientY,
+    // In pixels of its own, also where the page shows it larger or smaller.
+    along: ({ clientY }) => (clientY * node.offsetHeight) / node.getBoundingClientRect().height,
     aside,
-    turned: ({ deltaX, deltaY }, line) =>
-      Math.abs(deltaY) > Math.abs(deltaX) ? clamp((deltaY * line) / pitch, -1, 1) : 0,
+    turned: (_, y) => clamp(y / pitch, -1, 1),
     slow: 0.12,
     focus() {
       point();
@@ -178,8 +180,11 @@ function drum(
   function look(text: string) {
     const isSame = (one: string) =>
       plain(one) === text || (/^\d+$/.test(text) && Number(one) === Number(text));
+    // One letter looks behind the chosen value first, so the same again goes on, as in a select.
+    const after = /^\D$/.test(text) ? mod(row.goal, texts.length) : -1;
+    const all = [...texts.keys()].sort((a, b) => Number(a <= after) - Number(b <= after));
     const find = (fits: (one: string) => boolean) =>
-      texts.findIndex((one, i) => one.trim() !== '' && !shut[i] && fits(one));
+      all.find((i) => texts[i]!.trim() && !shut[i] && fits(texts[i]!)) ?? -1;
     const same = find(isSame);
     return same < 0 ? find((one) => plain(one).startsWith(text)) : same;
   }
@@ -216,7 +221,7 @@ function drum(
       if (key in to) row.go(to[key]!, true);
       else if (key === 'ArrowLeft' || key === 'ArrowRight')
         move(node, key === 'ArrowLeft' ? -1 : 1, true);
-      else if (key.length === 1 && key !== ' ') type(plain(key), event.timeStamp);
+      else if (key.length === 1) type(key.toLocaleLowerCase(), event.timeStamp);
       else return;
       event.preventDefault();
     },
@@ -236,7 +241,7 @@ function drum(
     node.tabIndex = isOff() ? -1 : 0;
     node.ariaDisabled = isOff() ? 'true' : null;
     node.ariaRequired = select.required ? 'true' : null;
-    if (isOff()) row.letGo();
+    if (isOff()) row.stop();
     row.follow();
   }
   function build() {
@@ -249,7 +254,7 @@ function drum(
     room.replaceChildren(...Array.from(words, (text) => part(doc, 'span', 'value', text)));
     for (const row of [...rows, ...crisp]) row.at = undefined;
     node.ariaValueMin = '0';
-    node.ariaValueMax = String(texts.length - 1);
+    node.ariaValueMax = String(Math.max(0, texts.length - 1));
     row.set();
     refresh();
   }
@@ -272,6 +277,7 @@ function drum(
   const stand = standFor(select, node);
   return {
     node,
+    select,
     dispose() {
       observer.disconnect();
       sizes.disconnect();

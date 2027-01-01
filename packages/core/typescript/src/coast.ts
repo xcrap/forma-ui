@@ -25,8 +25,8 @@ export interface CoastOptions {
   /** Where a pointer is along the row, in pixels, and how many steps from the middle a press was. */
   along: (event: PointerEvent) => number;
   aside: (event: PointerEvent) => number;
-  /** How many steps a turn of the mouse wheel is. `line` is the pixels that it counts in. */
-  turned: (event: WheelEvent, line: number) => number;
+  /** How many steps a turn of the mouse wheel is, in pixels to the side or down. One of them is 0. */
+  turned: (x: number, y: number) => number;
   /** A turn by less than this is the end of a push on a trackpad. */
   slow: number;
   /** The hand has it, so it takes the focus. */
@@ -49,14 +49,19 @@ export const mod = (value: number, by: number) => ((value % by) + by) % by;
 
 /*
   A turn of the mouse wheel belongs to what it began on, until it pauses. So a page that scrolls past
-  never stops on a row.
+  never stops on a row. Two fingers also drift, so all of a push says whether it goes to the side.
 */
 const rows = new WeakSet<EventTarget>();
 let turning: EventTarget | undefined;
 let turnedAt = -Infinity;
+let aslant = 0;
 function noteTurn(event: WheelEvent) {
-  if (event.timeStamp - turnedAt > 300) turning = event.composedPath().find((one) => rows.has(one));
+  if (event.timeStamp - turnedAt > 300) {
+    turning = event.composedPath().find((one) => rows.has(one));
+    aslant = 0;
+  }
   turnedAt = event.timeStamp;
+  aslant += Math.abs(event.deltaX) - Math.abs(event.deltaY);
 }
 
 export function coast(
@@ -109,7 +114,8 @@ export function coast(
   let bounce = 0;
 
   const at = () => state.at / size();
-  const ends = () => (loops() ? [-Infinity, Infinity] : [0, count() - 1]) as [number, number];
+  const ends = () =>
+    (loops() ? [-Infinity, Infinity] : [0, Math.max(0, count() - 1)]) as [number, number];
   const inside = (place: number) => clamp(place, ...ends());
   const stepOf = (place: number) => {
     const step = Math.round(inside(place));
@@ -123,7 +129,8 @@ export function coast(
     for (let far = 0; far < count(); far++)
       for (const one of way ? [step + way * far] : [step - far, step + far])
         if (inside(one) === one && !isShut(stepOf(one))) return one;
-    return way ? open(step) : step;
+    // Where none can be chosen it stays.
+    return way ? open(step) : read();
   }
   function put(place: number) {
     const step = stepOf(place);
@@ -160,6 +167,7 @@ export function coast(
   }
   /** The field has the last value now. What is drawn can take its time. */
   function arrive() {
+    if (isTurned) return fall();
     if (!motion.goal || isAhead || hand) return;
     isAhead = true;
     put(goal);
@@ -167,6 +175,7 @@ export function coast(
   }
 
   function travel(to: number, instant: boolean) {
+    endTurn();
     goal = to;
     bounce = 0;
     isAhead = true;
@@ -177,7 +186,12 @@ export function coast(
     if (!motion.goal && way && time) play(node, { opacity: [0.3, 1] }, time, 'ease');
   }
   function go(to: number, instant = byKey()) {
-    travel(open(inside(to), Math.sign(to - goal)), instant);
+    take(open(inside(to), Math.sign(to - goal)), instant);
+  }
+  /** To a step at once for the field, and for who sees it on its way. */
+  function take(step: number, instant = false) {
+    // One that cannot be chosen is left alone where the field has it already.
+    travel(stepOf(step) === value ? step : open(step), instant);
     put(goal);
     say();
     follow();
@@ -192,14 +206,26 @@ export function coast(
   }
   /** Takes the place of the field at once: the steps have another size, or are other ones. */
   function set() {
+    endTurn();
     motion.stop();
-    hand = undefined;
     goal = read();
-    value = said = Math.round(goal);
+    // What was on its way has said `input`, and owes a `change`.
+    const isNew = value !== said;
+    value = Math.round(goal);
+    said = isNew ? NaN : value;
     state.at = goal * size();
     bounce = 0;
     draw(goal);
-    rest();
+    if (!hand) return say();
+    // A hand that is on it goes on from here.
+    hand.start = hand.trail.at(-1)!.place;
+    hand.from = goal;
+  }
+  /** Ends what moves the field here, or at another place. */
+  function stop(place = at()) {
+    hand = undefined;
+    delete node.dataset.held;
+    take(Math.round(inside(place)));
   }
 
   // ---- The hand.
@@ -233,11 +259,13 @@ export function coast(
     );
   }
   function letGo(event?: PointerEvent) {
-    if (!hand || (event && hand.id !== event.pointerId)) return;
-    const { trail, far, wasMoving } = hand;
+    if (!hand || (event && (hand.id !== event.pointerId || event.button > 0))) return;
+    const { trail, far, from, wasMoving } = hand;
+    // It was a finger that scrolls the page, so what it did on the way does not count.
+    if (event?.type === 'pointercancel') return stop(from);
+    if (event?.type !== 'pointerup') return stop();
     hand = undefined;
     delete node.dataset.held;
-    if (event?.type !== 'pointerup') return fling(0);
     focus();
     if (far < SLACK && !wasMoving) return go(Math.round(at()) + aside(event), false);
     // The speed of the last moments, and none after a rest.
@@ -250,11 +278,13 @@ export function coast(
   node.addEventListener(
     'pointerdown',
     (event) => {
-      if (hand || event.button || !event.isPrimary || isOff()) return;
+      // With the control key it is the right button of a Mac.
+      if (hand || event.button || event.ctrlKey || !event.isPrimary || isOff()) return;
       // The focus goes where the component puts it.
       event.preventDefault();
       const place = along(event);
       const wasMoving = Boolean(motion.goal) && Math.abs(goal - at()) > 0.3;
+      endTurn();
       motion.stop();
       bounce = 0;
       isAhead = isThrown = false;
@@ -275,6 +305,8 @@ export function coast(
     'pointermove',
     (event) => {
       if (hand?.id !== event.pointerId) return;
+      // It was let go elsewhere, or the row is hidden by now.
+      if (!event.buttons || !node.offsetWidth) return letGo();
       const place = along(event);
       const way = place - hand.start;
       const isFirst = hand.far < SLACK;
@@ -287,7 +319,7 @@ export function coast(
     },
     options,
   );
-  for (const type of ['pointerup', 'pointercancel'] as const)
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
     node.addEventListener(type, letGo, options);
   // Somebody goes on with something else, or sends the form, and it may still be on its way.
   for (const type of ['pointerdown', 'keydown', 'submit'] as const)
@@ -302,22 +334,36 @@ export function coast(
   let way = 0;
   let before = 0;
   let isTaken = false;
+  /** It goes on, and nobody knows yet where it will end. */
+  let isTurned = false;
+  let isSide = false;
   let sizes: number[] = [];
   let timer: number;
+  function endTurn() {
+    clearTimeout(timer);
+    isTurned = false;
+    sizes = [];
+  }
   /** Into the step where it would have ended, and always one further than it was. */
   function fall(left = 0) {
-    clearTimeout(timer);
-    sizes = [];
     const to = Math.round(aim + way * left);
-    go(to === Math.round(from) ? to + way : to, false);
+    // Seen from where it began, so it also passes a step that cannot be chosen.
+    goal = Math.round(from);
+    go(to === goal ? to + way : to, false);
   }
   rows.add(node);
   win.addEventListener('wheel', noteTurn, { capture: true, passive: true });
   node.addEventListener(
     'wheel',
     (event) => {
-      const by = turned(event, event.deltaMode ? 24 : 1);
-      if (!by || event.ctrlKey || turning !== node || hand || isOff()) return;
+      if (event.ctrlKey || turning !== node || hand || isOff()) return;
+      const wasSide = isSide;
+      isSide = aslant > 0;
+      // It began with a little drift, and goes the other way.
+      if (isTurned && isSide !== wasSide) stop(from);
+      const line = event.deltaMode ? 24 : 1;
+      const by = isSide ? turned(event.deltaX * line, 0) : turned(0, event.deltaY * line);
+      if (!by) return;
       event.preventDefault();
       const much = Math.abs(by);
       const isBack = Math.sign(by) !== way;
@@ -334,6 +380,7 @@ export function coast(
         if (isBack || isTaken || isLate) from = aim;
       }
       isTaken = isThrown = false;
+      isTurned = true;
       way = Math.sign(by);
       sizes = [...sizes.slice(-6), much];
       aim = inside(aim + by);
@@ -355,7 +402,7 @@ export function coast(
   );
 
   signal.addEventListener('abort', () => {
-    clearTimeout(timer);
+    endTurn();
     motion.stop();
     delete node.dataset.held;
   });
@@ -370,6 +417,9 @@ export function coast(
     go,
     follow,
     set,
-    letGo: () => letGo(),
+    /** For a field that is switched off. It keeps the value that it has. */
+    stop() {
+      if (hand || isTurned || (motion.goal && !isAhead)) stop();
+    },
   };
 }
