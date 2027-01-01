@@ -681,6 +681,7 @@ export function enhanceWeekPlanner(root: HTMLElement) {
   /** Once it rests, what is out of sight is out of reach of Tab and of a screen reader too. */
   function settle() {
     win.clearTimeout(settling);
+    settling = undefined;
     const count = columns().length;
     reach();
     if (columns().length !== count) refresh();
@@ -783,9 +784,13 @@ export function enhanceWeekPlanner(root: HTMLElement) {
     places.clear();
     const { first, count } = view;
     refresh();
-    if (view.first === first && view.count === count)
-      scroller.scrollTo({ left: stride() * first, behavior: 'instant' });
+    if (view.first === first && view.count === count) stay();
   });
+  const stay = () => scroller.scrollTo({ left: stride() * view.first, behavior: 'instant' });
+  // On paper, and for a moment in a window that changes, the days have another width. The browser
+  // pushes them along to fit, and nobody has gone to other days.
+  win.matchMedia('print').addEventListener('change', stay, { signal });
+  win.addEventListener('resize', () => settling === undefined && stay(), { signal });
 
   /* ---- The hours, and now */
   const given = root.querySelector<HTMLElement>('[data-part="hours"]');

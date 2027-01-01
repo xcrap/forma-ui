@@ -516,6 +516,15 @@ async function checkDays(tools) {
       '2027-03-11',
     );
   }
+  if (inChromium) {
+    // Paper is wider than a phone, and nobody goes to other days by printing.
+    const phone = await open(tools, { ...more, width: '30vw' });
+    await expect(phone.root.locator('[data-part="title"]')).toHaveText('March 10 – 12');
+    await page.pdf({ width: '3000px', height: '800px' });
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 500)));
+    await expect(phone.root.locator('[data-part="title"]')).toHaveText('March 10 – 12');
+    await expect.poll(reachable).toEqual(['10', '11', '12']);
+  }
   if (mode === 'React') {
     const five = await open(tools, { props: 'days={5} last="2027-03-12"' });
     await expect(five.root.locator('section[data-date]:not([inert])')).toHaveCount(5);
