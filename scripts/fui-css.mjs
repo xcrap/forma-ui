@@ -47,6 +47,7 @@ const registrations = new Map(
     '--_frame-time': 'action-bar',
     '--_none': 'gallery',
     '--_slider-lag': 'slider',
+    '--_slider-low-lag': 'slider',
     '--_level': 'hold-button',
     '--_knob-set': 'knob',
     '--_knob-lag': 'knob',

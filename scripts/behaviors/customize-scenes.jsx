@@ -491,6 +491,8 @@ export const scenes = {
       defaultValue={[20, 60]}
       unit="%"
       marks={[0, 50, 100]}
+      amounts={[1, 3, 2]}
+      amountsLabel="~Most are in the middle"
     />
   ),
   knob: (own, parts) => (

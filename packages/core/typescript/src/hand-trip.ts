@@ -60,7 +60,7 @@ export function travel(
     doc.addEventListener(type, () => press && end(), capture);
   // A press on a mark sets the value with its click.
   root.addEventListener('click', () => (begin(), end()), capture);
-  range.addEventListener('pointermove', () => press && (press.drags = true), options);
+  root.addEventListener('pointermove', () => press && (press.drags = true), options);
   root.addEventListener(
     'input',
     () => {

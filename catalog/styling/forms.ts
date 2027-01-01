@@ -138,6 +138,9 @@ const choice = (id: 'checkbox' | 'radio', sign: string): readonly Knob[] => [
   },
 ];
 
+/** A Slider with something above its line. */
+const withAmounts: Record<string, string> = { 'data-amounts': '1 2 4 6 5 3 2 1' };
+
 export const forms = {
   field: [
     gap,
@@ -472,6 +475,26 @@ export const forms = {
       min: 48,
       max: 400,
       when: { 'data-orientation': 'vertical' },
+    },
+    {
+      name: '--fui-slider-amounts-height',
+      label: 'Height of the amounts',
+      detail: 'How high the greatest amount stands. 4.5rem when it is small and 9rem when large.',
+      kind: 'length',
+      initial: '7rem',
+      sample: '48px',
+      min: 24,
+      max: 240,
+      when: withAmounts,
+    },
+    {
+      name: '--fui-slider-amounts-bg',
+      label: 'Amounts',
+      detail: 'The amounts that are not chosen. The others have the color of the fill.',
+      kind: 'color',
+      initial: 'var(--fui-control-border)',
+      sample: '#fca5a5',
+      when: withAmounts,
     },
   ],
   knob: [

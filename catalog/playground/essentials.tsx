@@ -37,6 +37,11 @@ import { choice, defineLab, unless } from './model';
 
 const scale = choice('Size', ['Small', 'Medium', 'Large'], 'Medium');
 const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : undefined);
+/** How many proofs were printed at each scale. */
+const proofs = [
+  2, 2, 3, 5, 6, 8, 7, 10, 14, 14, 17, 14, 17, 16, 18, 17, 13, 13, 12, 12, 10, 7, 8, 6, 7, 6, 6, 8,
+  7, 7, 8, 7, 5, 5, 3, 2, 1, 1, 1, 0,
+];
 const desk = '/examples/html/';
 const drafts = desk + '?status=draft';
 const published = desk + '?status=published';
@@ -607,12 +612,13 @@ export const essentialLabs = {
       choice('Increment', ['1', '5', '10'], '5'),
       choice('Maximum', ['50', '100'], '100'),
       choice('Thumbs', ['One', 'Two']),
+      choice('Amounts', ['None', 'Bars', 'Curve']),
       choice('Marks', ['Hidden', 'Shown']),
       choice('Direction', ['Horizontal', 'Vertical']),
       scale,
       choice('State', ['Enabled', 'Disabled']),
     ],
-    ([step, max, thumbs, marks, direction, size, state]) => (
+    ([step, max, thumbs, amounts, marks, direction, size, state]) => (
       <Slider
         label="Proof scale"
         id="proof-scale"
@@ -622,6 +628,9 @@ export const essentialLabs = {
         step={Number(step)}
         unit="%"
         defaultValue={thumbs === 'Two' ? [10, 40] : Number(max) === 50 ? 30 : 60}
+        amounts={amounts === 'None' ? undefined : proofs}
+        face={amounts === 'Curve' ? 'curve' : undefined}
+        amountsLabel={amounts === 'None' ? undefined : 'Most proofs are between 20% and 50%.'}
         marks={marks === 'Shown' ? [0, 25, 50] : undefined}
         orientation={unless<'vertical'>('Horizontal', direction)}
         size={sizes(size)}

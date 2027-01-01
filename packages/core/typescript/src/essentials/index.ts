@@ -1,4 +1,5 @@
 import type { BehaviorList } from '../enhance.js';
+import { onDemand } from '../enhance.js';
 import { enhanceItemList } from './item-list.js';
 import { enhanceNavbar } from './navbar.js';
 import { enhancePagination } from './pagination.js';
@@ -17,5 +18,10 @@ export const sliderBehaviors: BehaviorList = [
     (root: HTMLElement) =>
       root.querySelectorAll<HTMLInputElement | HTMLOutputElement>('input, output'),
   ],
+  // What stands above the line, and fields beside it, come with the first that has them.
+  /* @__PURE__ */ onDemand(
+    '[data-fui="slider"]:is([data-amounts], [data-input-target])',
+    () => import('./slider-amounts.js'),
+  ),
 ];
 export const toggleBehaviors: BehaviorList = [['button[data-fui="toggle"]', enhanceToggle]];

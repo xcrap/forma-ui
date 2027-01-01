@@ -1074,6 +1074,11 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     size: "'lg' | 'md' | 'sm'",
     tone: "'accent' | 'danger' | 'info' | 'success' | 'warning'",
     showValue: 'boolean',
+    amounts: 'number[]',
+    face: "'bars' | 'curve'",
+    amountsLabel: 'string',
+    inputTarget: 'string',
+    hideLabel: 'boolean',
   },
   knob: {
     min: 'string | number',

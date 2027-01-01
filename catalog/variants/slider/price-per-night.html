@@ -1,0 +1,90 @@
+<form data-part="stay-price" id="stays">
+  <h3 data-part="title" id="stays-title">Price per night</h3>
+  <div data-part="figures">
+    <label>
+      €
+      <input
+        data-fui="input"
+        data-appearance="ghost"
+        id="stays-from"
+        type="number"
+        min="20"
+        max="300"
+        step="5"
+        value="80"
+        aria-label="Lowest price in euros"
+      />
+    </label>
+    <label>
+      €
+      <input
+        data-fui="input"
+        data-appearance="ghost"
+        id="stays-to"
+        type="number"
+        min="20"
+        max="300"
+        step="5"
+        value="195"
+        aria-label="Highest price in euros"
+      />
+    </label>
+  </div>
+  <div
+    data-fui="slider"
+    role="group"
+    aria-labelledby="stays-title"
+    data-input-target="stays-from stays-to"
+    data-amounts="0 0 0 0 1 1 1 2 3 3 4 6 5 6 6 8 7 6 6 8 7 7 7 6 6 6 4 5 5 5 3 4 5 4 2 3 4 2 4 1 4 4 5 3 2 3 3 2 2 2 1 0 1 0 2 1"
+    data-amounts-label="Most places cost between €75 and €160."
+  >
+    <div data-part="control">
+      <input
+        type="range"
+        name="from"
+        min="20"
+        max="300"
+        step="5"
+        value="80"
+        aria-label="Lowest price"
+      />
+      <input
+        type="range"
+        name="to"
+        min="20"
+        max="300"
+        step="5"
+        value="195"
+        aria-label="Highest price"
+      />
+    </div>
+  </div>
+  <div data-fui="cluster" data-align="between">
+    <button type="button" data-fui="button" data-appearance="ghost">Any price</button>
+    <button type="submit" data-fui="button">
+      <span>
+        Show
+        <data data-fui="rolling-number" value="128">128</data>
+        places
+      </span>
+    </button>
+  </div>
+</form>
+<script type="module">
+  const form = document.getElementById('stays');
+  const slider = form.querySelector('[data-fui="slider"]');
+  const [from, to] = slider.querySelectorAll('input');
+  const places = slider.dataset.amounts.split(' ').map(Number);
+  // One amount for every step of five euros, from twenty on.
+  const step = (range) => (range.value - 20) / 5;
+  slider.addEventListener('input', () => {
+    const chosen = places.slice(step(from), step(to));
+    form.querySelector('data').value = chosen.reduce((sum, one) => sum + one, 0);
+  });
+  form.querySelector('[type="button"]').addEventListener('click', () => {
+    from.value = from.min;
+    to.value = to.max;
+    to.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  form.addEventListener('submit', (event) => event.preventDefault());
+</script>

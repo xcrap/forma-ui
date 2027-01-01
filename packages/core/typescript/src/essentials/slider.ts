@@ -60,6 +60,8 @@ export function enhanceSlider(root: HTMLElement) {
       paint('--_slider-start', portion(low.valueAsNumber));
       // Where both sit at the far end, the lower one is the one that can still move.
       low.style.zIndex = portion(low.valueAsNumber) > 0.5 ? '1' : '';
+      // Then a press goes through the thumbs to the track, which waits to see which way it goes.
+      track?.toggleAttribute('data-together', low.value === high.value);
     }
     const text = ranges.map(describe).join(' – ');
     const shown = written && text === atStart ? written : text;
@@ -99,6 +101,8 @@ export function enhanceSlider(root: HTMLElement) {
       // Between two that share a place, the one that can go there.
     )[value > low.valueAsNumber && low.value === high?.value ? free().length - 1 : 0];
 
+  const track = high?.closest<HTMLElement>('[data-part="control"]');
+
   const observer = new MutationObserver((records) => {
     if (records.some(({ target }) => target !== root)) drawMarks();
     update();
@@ -120,15 +124,13 @@ export function enhanceSlider(root: HTMLElement) {
     );
   drawMarks();
   update();
-  // Two values on one line would need a second lag. They stay as they are.
-  if (!high) {
-    const style = getComputedStyle(low);
-    travel(root, low, scope.options, {
-      carrier: low,
-      lag: '--_slider-lag',
+  const style = getComputedStyle(low);
+  for (const range of ranges)
+    travel(root, range, scope.options, {
+      carrier: track ?? low,
+      lag: high && range === low ? '--_slider-low-lag' : '--_slider-lag',
       room: () => parseFloat(style.inlineSize) - parseFloat(style.textIndent),
     });
-  }
 
   root.addEventListener(
     'click',
@@ -144,7 +146,6 @@ export function enhanceSlider(root: HTMLElement) {
     },
     scope.options,
   );
-  const track = high?.closest<HTMLElement>('[data-part="control"]');
   track?.addEventListener(
     'pointerdown',
     (event) => {
@@ -154,38 +155,66 @@ export function enhanceSlider(root: HTMLElement) {
       const box = low.getBoundingClientRect();
       const upright = root.dataset.orientation === 'vertical';
       // The styles put the size of the thumb where it can be read in pixels.
-      const inset = (parseFloat(getComputedStyle(low).textIndent) || 0) / 2;
-      const valueAt = ({ clientX, clientY }: PointerEvent) => {
-        const [from, length] = upright
-          ? [box.bottom - clientY, box.height]
-          : [root.matches(':dir(rtl)') ? box.right - clientX : clientX - box.left, box.width];
-        const share = Math.max(0, Math.min(1, (from - inset) / (length - 2 * inset)));
-        return Number(low.min || 0) + share * (Number(low.max || 100) - Number(low.min || 0));
-      };
-      const range = nearest(valueAt(event));
+      const inset = (parseFloat(style.textIndent) || 0) / 2;
+      const room = (upright ? box.height : box.width) - 2 * inset;
+      const isRtl = root.matches(':dir(rtl)');
+      /** How many pixels a pointer is from where the line starts. */
+      const along = ({ clientX, clientY }: PointerEvent) =>
+        (upright ? box.bottom - clientY : isRtl ? box.right - clientX : clientX - box.left) - inset;
+      const start = along(event);
+      const beside = start - portion(low.valueAsNumber) * room;
+      // Two that share a place part in the direction of the pull.
+      let waits = low.value === high!.value && Math.abs(beside) <= inset;
+      const grip = waits ? beside : 0;
+      const valueAt = (at: PointerEvent) =>
+        Number(low.min || 0) +
+        Math.max(0, Math.min(1, (along(at) - grip) / room)) *
+          (Number(low.max || 100) - Number(low.min || 0));
+      let range = nearest(valueAt(event))!;
       if (!range) return;
+      const hold = () => {
+        range.toggleAttribute('data-held', true);
+        range.focus({ preventScroll: true });
+      };
       const before = range.value;
-      const move = (at: PointerEvent) => {
-        if (at.pointerId !== event.pointerId) return;
+      const go = (value: string | number) => {
         const last = range.value;
-        put(range, valueAt(at));
+        put(range, value);
         if (range.value !== last) range.dispatchEvent(new Event('input', { bubbles: true }));
       };
-      range.focus({ preventScroll: true });
+      const move = (at: PointerEvent) => {
+        if (at.pointerId !== event.pointerId) return;
+        if (waits) {
+          if (Math.abs(along(at) - start) < 3) return;
+          waits = false;
+          range.removeAttribute('data-held');
+          range = nearest(valueAt(at))!;
+          hold();
+        }
+        go(valueAt(at));
+      };
+      hold();
       move(event);
       track.setPointerCapture(event.pointerId);
-      const hold = new AbortController();
-      const during = { signal: hold.signal };
+      const life = new AbortController();
+      const during = { signal: life.signal };
+      const letGo = () => {
+        life.abort();
+        range.removeAttribute('data-held');
+      };
       // Safari forgets what AbortSignal.any() returns, and the thumb would stay with the pointer.
-      scope.options.signal.addEventListener('abort', () => hold.abort(), during);
+      scope.options.signal.addEventListener('abort', letGo, during);
       track.addEventListener('pointermove', move, during);
       for (const type of ['pointerup', 'pointercancel'] as const)
         track.addEventListener(
           type,
           ({ pointerId }) => {
             if (pointerId !== event.pointerId) return;
-            hold.abort();
-            if (range.value !== before) range.dispatchEvent(new Event('change', { bubbles: true }));
+            letGo();
+            // The finger scrolls the page instead, so nothing was chosen.
+            if (type === 'pointercancel') go(before);
+            else if (range.value !== before)
+              range.dispatchEvent(new Event('change', { bubbles: true }));
           },
           during,
         );

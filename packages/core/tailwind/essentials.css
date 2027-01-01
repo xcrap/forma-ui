@@ -16,6 +16,11 @@
   inherits: true;
   initial-value: 0px;
 }
+@property --_slider-low-lag {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
 /* Where the needle of a knob goes, what is left of its way, and how the thing is now. */
 @property --_knob-set {
   syntax: '<number>';
@@ -2327,6 +2332,11 @@
     @apply wrap-break-word;
     font-weight: var(--fui-weight-medium);
   }
+  [data-fui='slider'] > [data-part='sr-label'] {
+    @apply absolute overflow-hidden inline-px block-px;
+    margin: 0;
+    clip-path: inset(50%);
+  }
   /* Figures of one width, so the value does not shift while the thumb moves. */
   [data-fui='slider'] output {
     align-self: start;
@@ -2363,7 +2373,9 @@
       var(--_slider-at) - var(--_slider-air),
       max(0px, (var(--_slider-at) - var(--_slider-thumb) / 2) * 1000)
     );
-    --_slider-trip: var(--_slider-lag, 0px);
+    /* The lower one of two has a way of its own. */
+    --_slider-own: var(--_slider-lag, 0px);
+    --_slider-trip: var(--_slider-own);
     /* A quarter taller in the hand, and 1 where a theme or the system wants no motion. */
     --_slider-held: calc(1 + 0.25 * min(1, tan(atan2(var(--fui-motion-duration), 1ms))));
     --_slider-paint: linear-gradient(
@@ -2401,10 +2413,10 @@
   }
   [data-fui='slider'] input:dir(rtl) {
     --_slider-dir: to left;
-    --_slider-trip: calc(-1 * var(--_slider-lag, 0px));
+    --_slider-trip: calc(-1 * var(--_slider-own));
   }
   [data-fui='slider'][data-orientation='vertical'] input {
-    --_slider-trip: 0px calc(-1 * var(--_slider-lag, 0px));
+    --_slider-trip: 0px calc(-1 * var(--_slider-own));
   }
   [data-fui='slider'] input::-webkit-slider-runnable-track {
     block-size: var(--_slider-track);
@@ -2438,14 +2450,14 @@
     transition: scale var(--fui-duration-settle) var(--fui-ease-spring);
   }
   /* In the hand the bar stands a little taller, and it settles back when it is let go. */
-  [data-fui='slider'] input:enabled:active::-webkit-slider-thumb {
+  [data-fui='slider'] input:enabled:is(:active, [data-held])::-webkit-slider-thumb {
     scale: var(--_slider-held);
   }
-  [data-fui='slider'] input:enabled:active::-moz-range-thumb {
+  [data-fui='slider'] input:enabled:is(:active, [data-held])::-moz-range-thumb {
     scale: var(--_slider-held);
   }
   /* The rest of the line shows a little more while the slider is in use. */
-  [data-fui='slider'] input:enabled:active {
+  [data-fui='slider'] :is(input:active, [data-part='control']:has(> [data-held]) > input):enabled {
     --_slider-rail: var(--fui-slider-track-bg, var(--fui-control-edge));
   }
   @media (hover: hover) {
@@ -2456,6 +2468,9 @@
   @media (prefers-contrast: more) {
     [data-fui='slider'] input {
       --_slider-rail: var(--fui-slider-track-bg, var(--fui-control-strong));
+    }
+    [data-fui='slider'] > [data-part='amounts'] {
+      --_idle: var(--fui-slider-amounts-bg, var(--fui-control-strong));
     }
     [data-fui='pagination'] :is(a, button)[aria-current='page'] {
       @apply border-fui-control-strong;
@@ -2492,12 +2507,16 @@
   [data-fui='slider'] > [data-part='control'] {
     @apply grid cursor-pointer;
     touch-action: pan-y;
+    /* For the script to read, as on a single range. */
+    transition: none var(--fui-duration-slow) var(--fui-ease-settle);
     > input {
       grid-area: 1 / 1;
       @apply pointer-events-none;
       &:first-of-type {
+        --_slider-own: var(--_slider-low-lag, 0px);
         --_slider-from: calc(
-          var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--_slider-start, -1)
+          var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--_slider-start, -1) +
+            var(--_slider-own)
         );
         --_slider-paint: linear-gradient(
           var(--_slider-dir),
@@ -2522,6 +2541,15 @@
       }
       &:is(:active, :focus) {
         z-index: 1;
+      }
+    }
+    /* Two at one place let a press through, and the track sees which one the hand means. */
+    &[data-together] > input:not(:active) {
+      &::-webkit-slider-thumb {
+        @apply pointer-events-none;
+      }
+      &::-moz-range-thumb {
+        @apply pointer-events-none;
       }
     }
     &:has(> :disabled) {
@@ -2612,6 +2640,189 @@
           inline-size: 0.25rem;
           @apply block-px;
         }
+      }
+    }
+  }
+
+  /*
+    How much there is at each place, above the line, which is a little finer then. The box reaches
+    down over the line, because it is the hand for the thumbs as well.
+  */
+  [data-fui='slider'][data-amounts]:not([data-orientation='vertical']) {
+    --_track: 0.1875rem;
+    --_tall: var(--fui-slider-amounts-height, 7rem);
+    --_idle: var(--fui-slider-amounts-bg, var(--fui-control-border));
+    --_lit: var(--fui-slider-bg, var(--_field-tone, var(--fui-accent)));
+    /* As high as the line with its thumb. */
+    --_thumb-tall: var(--fui-slider-thumb-height, calc(var(--_choice-size, 1.125rem) + 0.125rem));
+    --_deep: max(1.5rem, calc(var(--_thumb-tall) + 0.75rem));
+    --_slider-thumb: max(1.25rem, var(--fui-slider-thumb-width, 0px));
+    /* The bars stand just over the thumbs. */
+    --_sink: calc((var(--_thumb-tall) - var(--_deep)) / 2 + 1px);
+    &[data-size='sm'] {
+      --_track: 0.125rem;
+      --_tall: var(--fui-slider-amounts-height, 4.5rem);
+    }
+    &[data-size='lg'] {
+      --_track: 0.25rem;
+      --_tall: var(--fui-slider-amounts-height, 9rem);
+    }
+    @media (pointer: coarse) {
+      --_deep: 2.75rem;
+    }
+    > :is(label, output, [data-part='label']):not([data-part='sr-label']) {
+      margin-block-end: var(--fui-space-4);
+    }
+    /* Their room until the script has drawn them. */
+    @media not (scripting: none) {
+      &:not(:has(> [data-part='amounts'])) > :is(input, [data-part='control']) {
+        margin-block-start: calc(var(--_tall) + var(--_sink));
+      }
+    }
+    &[data-held] > [data-part='amounts'] {
+      @apply cursor-grabbing;
+    }
+    &[data-over='middle']:not([data-held]) > [data-part='amounts'] {
+      @apply cursor-grab;
+    }
+    &[data-over='thumb']:not([data-held]) > [data-part='amounts'] {
+      cursor: ew-resize;
+    }
+    /* A hand knows which one it holds. */
+    &[data-pressed] input:focus-visible {
+      &::-webkit-slider-thumb {
+        outline: 0;
+      }
+      &::-moz-range-thumb {
+        outline: 0;
+      }
+    }
+    /* What a key does is there at once. */
+    &[data-instant] [data-part='amounts'] * {
+      transition: none;
+    }
+  }
+  [data-fui='slider'] > [data-part='amounts'] {
+    @apply relative z-1 cursor-pointer select-none;
+    grid-column: 1/-1;
+    block-size: var(--_tall);
+    margin-block-end: var(--_sink);
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    /* The script reads these: an answer, a short way and a long one. */
+    transition-property: none;
+    transition-duration:
+      var(--fui-duration-fast), var(--fui-duration-slow), var(--fui-duration-settle);
+    &::after {
+      content: '';
+      @apply absolute;
+      inset: 0 0 calc(-1 * (var(--_deep) + var(--_sink)));
+    }
+    /* They have a hand and trips of their own. */
+    + :is(input, [data-part='control']) {
+      @apply pointer-events-none;
+      transition-duration: 0s;
+    }
+    + [data-part='control'] > input {
+      &::-webkit-slider-thumb {
+        @apply pointer-events-none;
+      }
+      &::-moz-range-thumb {
+        @apply pointer-events-none;
+      }
+    }
+    &:has(+ :is(:disabled, [data-part='control']:not(:has(> :enabled)))) {
+      --_lit: var(--_idle);
+      @apply cursor-not-allowed;
+    }
+    /* As wide as the way of the thumbs. What is above is free to grow, and each foot is cut off. */
+    > [data-part='plot'] {
+      @apply relative block-full;
+      margin-inline: calc(var(--_slider-thumb) / 2);
+      clip-path: inset(-1rem -1rem 0);
+    }
+    [data-part='bar'] {
+      @apply absolute;
+      --_wide: max(1px, calc(100% / var(--_count) * 0.4));
+      inset-block: 0;
+      inset-inline-start: calc(var(--_at) * 100% - var(--_wide) / 2);
+      inline-size: var(--_wide);
+      border-radius: var(--fui-radius-full) var(--fui-radius-full) 0 0;
+      background: var(--_idle);
+      /* Nothing at all lies just under the line, so its round end does not show. */
+      transform: translateY(calc((1 - var(--_size)) * 100% - var(--_grow, 0px)));
+      transition:
+        background-color var(--fui-duration-slow) var(--fui-ease) var(--_wait, 0ms),
+        transform var(--fui-duration-settle) var(--fui-ease-settle) var(--_wait, 0ms);
+      /* On whole pixels, so all of them look equally wide. */
+      @supports (width: round(1px, 1px)) {
+        --_wide: max(1px, round(calc(100% / var(--_count) * 0.4), 1px));
+        inset-inline-start: round(calc(var(--_at) * 100% - var(--_wide) / 2), 1px);
+      }
+      &[data-in] {
+        background: var(--_lit);
+      }
+      [data-held] > [data-part='amounts'] & {
+        transition-duration: var(--fui-duration-fast);
+        transition-timing-function: var(--fui-ease);
+      }
+    }
+    [data-part='curve'] {
+      @apply absolute inline-full block-full overflow-visible;
+      inset: 0;
+      &:dir(rtl) {
+        scale: -1 1;
+      }
+    }
+    [data-part='area'] {
+      fill: var(--_idle);
+      fill-opacity: 0.22;
+    }
+    [data-part='edge'] {
+      fill: none;
+      stroke: var(--_idle);
+      stroke-width: 1.5px;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+    [data-part='chosen'] {
+      --_start: calc(var(--_from) * 100% + var(--_slider-low-lag, 0px));
+      --_stop: calc((1 - var(--_to)) * 100% - var(--_slider-lag, 0px));
+      @apply absolute;
+      inset: 0;
+      clip-path: inset(-1rem var(--_stop) 0 var(--_start));
+      &:dir(rtl) {
+        clip-path: inset(-1rem var(--_start) 0 var(--_stop));
+      }
+      [data-part='area'] {
+        fill: var(--_lit);
+        fill-opacity: 0.07;
+      }
+      [data-part='edge'] {
+        stroke: var(--_lit);
+      }
+    }
+    /* Rides on the curve above a thumb for as long as that is held. */
+    [data-part='point'] {
+      @apply absolute pointer-events-none;
+      inset-block-start: -0.25rem;
+      inset-inline-start: calc(var(--_at) * 100% - 0.25rem);
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      border-radius: 50%;
+      background: var(--_lit);
+      box-shadow: 0 0 0 2px var(--fui-bg);
+      opacity: 0;
+      scale: 0.6;
+      transform: translateY(calc((1 - var(--_size, 0)) * var(--_tall)));
+      transition:
+        opacity var(--fui-duration-fast) var(--fui-ease),
+        scale var(--fui-duration-slow) var(--fui-ease-spring);
+      &[data-held] {
+        opacity: 1;
+        scale: 1;
       }
     }
   }
@@ -3325,6 +3536,11 @@
     }
     [data-fui='slider'] > [data-part='marks'] > span::before {
       background: CanvasText;
+    }
+    [data-fui='slider'] > [data-part='amounts'] {
+      --_idle: GrayText;
+      --_lit: CanvasText;
+      @apply forced-color-adjust-none;
     }
   }
 }

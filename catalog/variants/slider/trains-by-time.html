@@ -1,0 +1,42 @@
+<div
+  data-fui="slider"
+  id="departure"
+  role="group"
+  aria-labelledby="departure-label"
+  data-face="curve"
+  data-amounts="0 0 1 2 3 4 6 8 8 7 6 5 2 2 1 0 1 0 2 1 2 2 2 2 3 2 2 2 3 2 3 2 1 1 2 1 1 1 2 1 2 3 4 5 8 8 9 8 7 6 5 4 2 1 1 1"
+  data-amounts-label="Most trains leave around 8:00 and around 17:30."
+>
+  <span data-part="label" id="departure-label">Departure</span>
+  <output for="departure-from" aria-live="off">7:00 – 9:30</output>
+  <div data-part="control">
+    <input
+      id="departure-from"
+      type="range"
+      name="from"
+      min="360"
+      max="1200"
+      step="15"
+      value="420"
+      aria-label="Earliest"
+    />
+    <input
+      id="departure-to"
+      type="range"
+      name="to"
+      min="360"
+      max="1200"
+      step="15"
+      value="570"
+      aria-label="Latest"
+    />
+  </div>
+</div>
+<script type="module">
+  const slider = document.getElementById('departure');
+  slider.addEventListener('fui:format', ({ detail }) => {
+    const minutes = String(detail.value % 60).padStart(2, '0');
+    detail.text = Math.floor(detail.value / 60) + ':' + minutes;
+  });
+  slider.dispatchEvent(new Event('fui:refresh'));
+</script>

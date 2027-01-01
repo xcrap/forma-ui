@@ -516,6 +516,7 @@ async function checkSmallPhone(page, draw) {
     'variants/navbar/bottom-of-a-phone',
     'variants/pagination/large-result-list',
     'variants/rating/average-score',
+    'variants/slider/price-per-night',
     'variants/swipe-list/round-buttons',
     'variants/work-steps/with-a-composer',
     'snippets/file-picker',

@@ -339,8 +339,21 @@ export type SliderProps = SliderInput &
     format?: ((value: number) => string) | undefined;
     /** Values to aim for, under the track. */
     marks?: readonly (number | { value: number; label?: string | undefined })[] | undefined;
+    /** How much there is at each place, from the lowest value to the highest. Drawn above the line. */
+    amounts?: readonly number[] | undefined;
+    /** How the amounts are drawn. */
+    face?: 'bars' | 'curve' | undefined;
+    /** What the amounts show, in a short sentence for a screen reader. */
+    amountsLabel?: string | undefined;
+    /**
+     * The id of a number field that always has the same value, for who would rather type. With two
+     * thumbs two ids with a space between them, the lower one first.
+     */
+    inputTarget?: string | undefined;
     /** Leave the value out where something else shows it. */
     showValue?: boolean | undefined;
+    /** Keeps the label for a screen reader only, where a title says the same. */
+    hideLabel?: boolean | undefined;
     orientation?: 'horizontal' | 'vertical' | undefined;
     /** `className` and `style` go to the outer element, and everything else goes to the input. */
     parts?:
@@ -383,7 +396,12 @@ export function Slider({
   onChange,
   thumbLabels,
   marks,
+  amounts,
+  face,
+  amountsLabel,
+  inputTarget,
   showValue = true,
+  hideLabel = false,
   orientation,
   className,
   style,
@@ -401,8 +419,8 @@ export function Slider({
   const root = useBehavior<HTMLDivElement>(sliderBehaviors, {
     event: 'fui:format',
     onEvent: speak,
-    // Another number of thumbs, or an output that was not there.
-    structure: `${range} ${showValue}`,
+    // Another number of thumbs, or something that was not there.
+    structure: `${range} ${showValue} ${!amounts} ${!inputTarget}`,
   });
   const word = useWords('slider');
   const [looks, input] = takeLooks(props);
@@ -448,14 +466,22 @@ export function Slider({
       data-fui="slider"
       data-orientation={orientation}
       data-unit={unit}
+      data-amounts={amounts?.join(' ')}
+      data-face={face}
+      data-amounts-label={amountsLabel}
+      data-input-target={inputTarget}
       ref={root}
     >
       {range ? (
-        <span {...parts?.label} id={inputId + '-label'} data-part="label">
+        <span
+          {...parts?.label}
+          id={inputId + '-label'}
+          data-part={hideLabel ? 'sr-label' : 'label'}
+        >
           {label}
         </span>
       ) : (
-        <label {...parts?.label} htmlFor={inputId}>
+        <label {...parts?.label} htmlFor={inputId} data-part={hideLabel ? 'sr-label' : undefined}>
           {label}
         </label>
       )}

@@ -104,7 +104,7 @@ export const searchWords: Partial<
   showcase: 'demo examples templates',
   sidebar: 'drawer navigation rail shell menu categories labels chips',
   skeleton: 'loading placeholder shimmer',
-  slider: 'range',
+  slider: 'bars curve distribution filter histogram price range',
   stack: 'layout grid row column flex gap spacing hstack vstack',
   stat: 'kpi metric number sparkline trend statcard filter clickable link',
   stepper: 'progress steps wizard',

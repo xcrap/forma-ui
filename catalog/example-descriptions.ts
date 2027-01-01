@@ -115,6 +115,11 @@ export const notes: Record<string, string> = {
     'The tick stays, because there is nothing left to do here. The message says what comes next.',
   'hold-button/round-with-words': 'For one large action by itself. This one takes a little longer.',
   'input/copy-a-key': 'The button copies the value, and selects it where copying is not allowed.',
+  'slider/price-per-night':
+    'Type a price, pull one end, or pull between the two to move both. The fields need no script.',
+  'slider/photos-by-year': 'One number more than there are steps, so each bar stands on its year.',
+  'slider/trains-by-time': 'The same amounts as one soft curve, with the values in other words.',
+  'slider/precise-entry': 'The slider names the field, and both always have the same value.',
   'knob/': 'Turn the ring, or press anywhere on it. It is lit from how it is now to what you want.',
   'knob/temperature-by-mode':
     'A value that the page sets glides to its place. Dots are one of three faces.',

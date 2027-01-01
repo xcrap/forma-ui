@@ -1,0 +1,31 @@
+<div
+  data-fui="slider"
+  data-size="sm"
+  role="group"
+  aria-labelledby="taken-label"
+  data-amounts="0 1 1 0 1 0 2 4 5 8 10 9 8 6 5 5 2 0 2 0 0 0 1 1 0 1 1 1 2 5 7 11 9 10 15 17 15 21 25 27 26 33 33 35 32 33 30 29 24 12 4 6 9 11 14 15 13"
+  data-amounts-label="Most of your photos are from 2009 to 2018."
+>
+  <span data-part="label" id="taken-label">Taken</span>
+  <output for="taken-from" aria-live="off">1999 – 2016</output>
+  <div data-part="control">
+    <input
+      id="taken-from"
+      type="range"
+      name="from"
+      min="1970"
+      max="2026"
+      value="1999"
+      aria-label="First year"
+    />
+    <input
+      id="taken-to"
+      type="range"
+      name="to"
+      min="1970"
+      max="2026"
+      value="2016"
+      aria-label="Last year"
+    />
+  </div>
+</div>

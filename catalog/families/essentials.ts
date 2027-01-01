@@ -878,6 +878,34 @@ export const essentials = [
         html: 'no output',
         detail: 'Leave the value out where something else shows it.',
       },
+      {
+        react: 'amounts={[0, 2, 5, 3]}',
+        html: 'data-amounts="0 2 5 3"',
+        detail:
+          'How much there is at each place, from the lowest value to the highest, above the line. 30 to 60 numbers look best. One for each step stands between two values, and one more stands on the values, as with years. Press or pull anywhere on it, and pull between two thumbs to move both. Not for an upright slider.',
+      },
+      {
+        react: 'face="curve"',
+        html: 'data-face="curve"',
+        detail: 'One soft curve instead of bars.',
+      },
+      {
+        react: 'amountsLabel',
+        html: 'data-amounts-label',
+        detail:
+          'What the amounts show, in a short sentence for a screen reader, such as “Most places cost between €75 and €160.”',
+      },
+      {
+        react: 'inputTarget="from-id to-id"',
+        html: 'data-input-target="from-id to-id"',
+        detail:
+          'The ids of number fields that say the same as the thumbs, the lower one first. What is typed moves the thumb, and what does not fit goes to the nearest value that does when the field is left. In React, give these fields a defaultValue.',
+      },
+      {
+        react: 'hideLabel',
+        html: 'data-part="sr-label" on the label',
+        detail: 'Keeps the label for a screen reader only, where a title says the same.',
+      },
     ],
   },
   {

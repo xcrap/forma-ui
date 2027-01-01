@@ -287,8 +287,13 @@ const slideBack = (root) => root.locator('input').press('ArrowLeft');
 export default {
   async slider(tools) {
     await checkReset(tools, part(tools.example(), 'slider'), slideBack);
-    const entry = await variant(tools, 'precise-entry');
-    await checkReset(tools, part(entry, 'slider'), slideBack, { controlled: true });
+    const price = await variant(tools, 'price-per-night');
+    await checkReset(
+      tools,
+      part(price, 'slider'),
+      (root) => root.locator('input').first().press('ArrowLeft'),
+      { controlled: true },
+    );
   },
   'otp-input': (tools) =>
     checkReset(tools, part(tools.example(), 'otp-input'), (root) =>

@@ -1,9 +1,6 @@
-import { useState } from 'react';
 import { Slider, Input } from 'formafui/react';
 
 export default function Example() {
-  const [scale, setScale] = useState(100);
-  const [typed, setTyped] = useState('100');
   return (
     <div data-part="slider-fields">
       <Slider
@@ -11,27 +8,12 @@ export default function Example() {
         min={25}
         max={200}
         unit="%"
-        value={scale}
-        onChange={(event) => {
-          const next = event.currentTarget.valueAsNumber;
-          setScale(next);
-          setTyped(String(next));
-        }}
+        defaultValue={100}
+        inputTarget="exact-scale"
       />
       <label>
         Exact percentage
-        <Input
-          type="number"
-          min={25}
-          max={200}
-          value={typed}
-          onChange={(event) => {
-            const input = event.currentTarget;
-            setTyped(input.value);
-            if (input.value !== '' && input.validity.valid) setScale(input.valueAsNumber);
-          }}
-          onBlur={() => setTyped(String(scale))}
-        />
+        <Input id="exact-scale" type="number" min={25} max={200} defaultValue={100} />
       </label>
     </div>
   );
