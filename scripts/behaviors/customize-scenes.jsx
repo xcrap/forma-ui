@@ -345,6 +345,19 @@ export const scenes = {
       ]}
     />
   ),
+  'week-planner': (own, parts) => (
+    <F.WeekPlanner
+      {...own}
+      parts={parts}
+      label="~Week"
+      day="2027-03-10"
+      kinds={['~Work']}
+      notes={{ '2027-03-10': '~Holiday' }}
+      defaultEvents={[
+        { id: '1', name: '~Proofs', day: '2027-03-10', start: '09:00', end: '11:00', kind: 1 },
+      ]}
+    />
+  ),
   kanban: (own, parts) => (
     <F.Kanban
       {...own}

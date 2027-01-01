@@ -58,11 +58,13 @@
   > :is(
     [data-fui='gallery'],
     [data-fui='kanban'],
+    [data-fui='week-planner'],
     [data-fui='table-scroll'],
     [data-fui='navbar'],
     search
   )
-) {
+),
+[data-preview-content]:has(> [data-fui='stack'] > [data-fui='week-planner']) {
   inline-size: min(100%, 45rem);
 }
 /* A pill has the width of what it floats over, and its own words give it none. */

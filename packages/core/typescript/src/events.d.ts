@@ -9,7 +9,7 @@ export type Submission = SubmitEvent & {
   submitter: Submitter | null;
 };
 
-export type { OpenReason, ContextAbout } from '../../src/events.js';
+export type { OpenReason, ContextAbout, PlannerChange, PlannerEvent } from '../../src/events.js';
 
 export type FlyoutReason = OpenReason | 'dismiss' | 'selection';
 

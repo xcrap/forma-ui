@@ -3143,6 +3143,1093 @@
   }
 
   /*
+    Some days side by side with their hours going down. An event stands at the minutes that its
+    attributes say, and the rules read them digit by digit, so a timetable needs no script. Events
+    that overlap get their lane from week-layout.ts.
+  */
+  [data-fui='week-planner'] {
+    /* Half an hour is the least that a finger can choose. */
+    --_hour: var(--fui-week-planner-hour, 3rem);
+    --_minute: calc(var(--_hour) / 60);
+    --_gap: var(--fui-week-planner-gap, 0.375rem);
+    --_corner: var(--fui-week-planner-radius, min(var(--fui-radius-sm), 0.5rem));
+    --_gutter: 2.75rem;
+    /* What the scroller leaves for the ring of the focus. */
+    --_room: 4px;
+    --_from: calc((var(--_start-ten, 0) * 10 + var(--_start-one, 0)) * 60);
+    --_to: calc((var(--_end-ten, 2) * 10 + var(--_end-one, 4)) * 60);
+    --_tall: calc((var(--_to) - var(--_from)) * var(--_minute));
+    position: relative;
+    container: week-planner / inline-size;
+    display: grid;
+    grid-template-columns: var(--_gutter) minmax(0, 1fr);
+    @apply box-border;
+    inline-size: 100%;
+    min-inline-size: 0;
+    @apply text-fui-text;
+    font: var(--fui-type-sm) / 1.125rem sans-serif;
+    @apply font-fui;
+    -webkit-tap-highlight-color: transparent;
+    /* The script reads the times for what it moves. */
+    transition: none var(--fui-duration-settle);
+    transition-duration:
+      var(--fui-duration-settle), var(--fui-duration-fade), var(--fui-duration-fast);
+    &[data-size='sm'] {
+      --_hour: var(--fui-week-planner-hour, 2rem);
+    }
+    :is(ul, ol, li, h2, h3, h4, h5) {
+      margin: 0;
+      padding: 0;
+      font: inherit;
+      list-style: none;
+    }
+
+    /* Above the days */
+    > [data-part='header'] {
+      grid-column: 1 / -1;
+      @apply flex flex-wrap items-center gap-fui-2;
+      min-block-size: 2.25rem;
+      margin-block-end: var(--fui-space-5);
+    }
+    > [data-part='header'] > :is([data-part='title'], [data-part='heading']) {
+      font-size: var(--fui-type-lg);
+      font-weight: var(--fui-weight-semibold);
+      line-height: 1.5rem;
+      letter-spacing: var(--fui-tracking-lg);
+      unicode-bidi: plaintext;
+    }
+    [data-part='controls'] {
+      @apply flex flex-wrap items-center justify-end gap-fui-1;
+      min-inline-size: 0;
+      margin-inline-start: auto;
+    }
+    /* There is nothing to go back to, and it keeps its place. */
+    [data-part='today'] {
+      transition:
+        opacity var(--fui-duration-fade) var(--fui-ease),
+        visibility var(--fui-duration-fade);
+      &:not([aria-disabled='false'], :focus) {
+        @apply invisible;
+        opacity: 0;
+      }
+    }
+    [data-part='add'] {
+      margin-inline-start: var(--fui-space-2);
+      @apply whitespace-nowrap;
+    }
+    /* All days are in view. */
+    &[data-whole] [data-part='controls'] > :is([data-part='previous'], [data-part='next']) {
+      @apply hidden;
+    }
+
+    /* The hours, as lines behind the days. A figure stands beside its line and not on it. */
+    > :is([data-part='hours'], [data-part='marks']) {
+      grid-area: 2 / 1 / auto / -1;
+      align-self: end;
+      position: relative;
+      block-size: var(--_tall);
+      margin-block-end: var(--_room);
+      @apply text-fui-faint select-none;
+      font-size: var(--fui-type-2xs);
+      line-height: 1rem;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+    > [data-part='hours'] {
+      @apply grid;
+      grid-auto-rows: var(--_hour);
+      > li {
+        position: relative;
+        display: block;
+        justify-self: start;
+        line-height: 0;
+        white-space: nowrap;
+        unicode-bidi: plaintext;
+        &::before {
+          content: '';
+          position: absolute;
+          inset-block-start: 0;
+          inset-inline-start: var(--_gutter);
+          inline-size: calc(100cqi - var(--_gutter));
+          border-block-start: 1px solid var(--fui-border);
+          @media (forced-colors: active) {
+            border-color: GrayText;
+          }
+        }
+        transition: color var(--fui-duration-fast) var(--fui-ease);
+      }
+      > [data-near] {
+        color: transparent;
+      }
+    }
+    > [data-part='marks'] {
+      z-index: 2;
+      > span {
+        position: absolute;
+        inset-block-start: calc((var(--_at) - var(--_from)) * var(--_minute) - 0.5rem);
+        inset-inline-start: 0;
+        @apply text-fui-text;
+        font-weight: var(--fui-weight-medium);
+        unicode-bidi: plaintext;
+      }
+    }
+
+    /* The days. They scroll sideways where not all of them have room. */
+    > [data-part='columns'] {
+      --_shown: 7;
+      grid-area: 2 / 2;
+      position: relative;
+      display: grid;
+      grid-template-rows: auto auto auto;
+      grid-auto-flow: column;
+      grid-auto-columns: calc((100% - (var(--_shown) - 1) * var(--_gap)) / var(--_shown));
+      column-gap: var(--_gap);
+      margin-inline: calc(var(--_room) * -1);
+      padding: var(--_room);
+      overflow: auto hidden;
+      overscroll-behavior-x: contain;
+      scroll-padding-inline: var(--_room);
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      @apply select-none;
+      -webkit-touch-callout: none;
+    }
+    &[data-days='1'] > [data-part='columns'] {
+      --_shown: 1;
+    }
+    &[data-days='2'] > [data-part='columns'] {
+      --_shown: 2;
+    }
+    &[data-days='3'] > [data-part='columns'] {
+      --_shown: 3;
+    }
+    &[data-days='4'] > [data-part='columns'] {
+      --_shown: 4;
+    }
+    &[data-days='5'] > [data-part='columns'] {
+      --_shown: 5;
+    }
+    &[data-days='6'] > [data-part='columns'] {
+      --_shown: 6;
+    }
+    @container week-planner (width < 38rem) {
+      &:is(:not([data-days]), [data-days='7'], [data-days='6']) > [data-part='columns'] {
+        --_shown: 3;
+      }
+    }
+    @container week-planner (width < 28rem) {
+      &:is([data-days='4'], [data-days='5']) > [data-part='columns'] {
+        --_shown: 3;
+      }
+      [data-part='today']:not([aria-disabled='false'], :focus) {
+        @apply hidden;
+      }
+      [data-part='add'] {
+        margin-inline-start: 0;
+        > span:not([data-fui]) {
+          @apply hidden;
+        }
+      }
+    }
+    @container week-planner (width < 17.5rem) {
+      & > [data-part='columns'][data-part] {
+        --_shown: 1;
+      }
+    }
+    > [data-part='columns'] > section {
+      grid-row: 1 / -1;
+      display: grid;
+      grid-template-rows: subgrid;
+      position: relative;
+      min-inline-size: 0;
+      scroll-snap-align: start;
+      > :is(h2, h3, h4, h5) {
+        grid-row: 1;
+        @apply flex items-center;
+        gap: 0.3125rem;
+        min-block-size: 1.75rem;
+        padding-inline: 0.5rem 0;
+        margin-block-end: 0.75rem;
+        @apply text-fui-muted whitespace-nowrap;
+        font-size: var(--fui-type-xs);
+        b {
+          @apply text-fui-text font-fui-numeric;
+          font-weight: var(--fui-weight-medium);
+          font-variant-numeric: tabular-nums;
+        }
+      }
+      > [data-part='note'] {
+        grid-row: 2;
+        margin: 0 0 0.5rem;
+        padding-inline: 0.5rem;
+        @apply text-fui-muted wrap-anywhere;
+        font-size: var(--fui-type-2xs);
+        line-height: 0.875rem;
+      }
+      > ul {
+        grid-row: 3;
+        position: relative;
+        block-size: var(--_tall);
+        contain: layout style;
+      }
+      &[data-column] > :is(h2, h3, h4, h5) {
+        @apply text-fui-text;
+      }
+      &[data-rest] > :is(h2, h3, h4, h5) b {
+        @apply text-fui-muted;
+        font-weight: var(--fui-weight-regular);
+      }
+      &[data-today] > :is(h2, h3, h4, h5) {
+        @apply text-fui-text;
+        b {
+          min-inline-size: 1.5rem;
+          @apply box-border;
+          padding: 0.1875rem 0.3125rem;
+          @apply rounded-fui-full text-fui-on-accent text-center;
+          background: var(--fui-accent);
+          line-height: 1.125rem;
+        }
+      }
+    }
+    /* A note belongs to the day above it. */
+    > [data-part='columns']:has(> section > [data-part='note']) > section {
+      > :is(h2, h3, h4, h5) {
+        margin-block-end: 0;
+      }
+      > [data-part='note'] {
+        margin-block-end: 0.75rem;
+      }
+    }
+    /* A whole week stops at its first day. */
+    @container week-planner (width >= 38rem) {
+      &:is(:not([data-days]), [data-days='7'], [data-days='5'])
+        > [data-part='columns']
+        > [data-date]:not([data-first], :first-child) {
+        scroll-snap-align: none;
+      }
+    }
+    /* Now. The line goes on behind the events, or it would strike out a name. */
+    [data-today] > ul {
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block-start: calc((var(--_now, 0) - var(--_from)) * var(--_minute));
+        z-index: -2;
+        inset-inline: 0;
+        block-size: 1px;
+        background: var(--fui-week-planner-now, var(--fui-text));
+        visibility: hidden;
+        pointer-events: none;
+        @media (forced-colors: active) {
+          background: CanvasText;
+        }
+      }
+      &::after {
+        z-index: 4;
+        inset-inline: -2px auto;
+        inline-size: 5px;
+        block-size: 5px;
+        margin-block-start: -2px;
+        border-radius: 50%;
+      }
+    }
+    &[data-clock] [data-today] > ul::before,
+    &[data-clock] [data-today] > ul::after {
+      visibility: visible;
+    }
+
+    /* An event. Its color says what kind it is, and the words say it too. */
+    [data-start],
+    [data-kind] {
+      --_ink: var(--fui-chart-series-1);
+    }
+    [data-kind='2'] {
+      --_ink: var(--fui-chart-series-2);
+    }
+    [data-kind='3'] {
+      --_ink: var(--fui-chart-series-3);
+    }
+    [data-kind='4'] {
+      --_ink: var(--fui-chart-series-4);
+    }
+    li[data-start] {
+      --_start-ten: 0;
+      --_start-one: 0;
+      --_start-ten-minute: 0;
+      --_start-one-minute: 0;
+      --_end-ten: 0;
+      --_end-one: 0;
+      --_end-ten-minute: 0;
+      --_end-one-minute: 0;
+      --_start: calc(
+        (var(--_start-ten) * 10 + var(--_start-one)) * 60 + var(--_start-ten-minute) * 10 +
+          var(--_start-one-minute)
+      );
+      --_end: calc(
+        (var(--_end-ten) * 10 + var(--_end-one)) * 60 + var(--_end-ten-minute) * 10 +
+          var(--_end-one-minute)
+      );
+      /* Half an hour is the least that can be read. What is outside the hours stands at their edge. */
+      --_top: max(var(--_from), min(var(--_start), var(--_to) - 30));
+      --_low: min(var(--_to), max(var(--_end), var(--_top) + 30));
+      --_mix: var(--_light, 15%) var(--_dark, 26%);
+      --_tint: color-mix(
+        in oklab,
+        var(--_ink) calc(var(--_mix) + var(--_more, 0%)),
+        var(--fui-surface)
+      );
+      --_word: color-mix(in oklab, var(--_ink) 62%, var(--fui-text));
+      position: absolute;
+      inset-block-start: calc((var(--_top) - var(--_from)) * var(--_minute) + 1px);
+      inset-inline-start: calc(var(--_lane, 0) * (100% + 2px));
+      @apply block box-border;
+      inline-size: calc(var(--_wide, 1) * (100% + 2px) - 2px);
+      block-size: calc((var(--_low) - var(--_top)) * var(--_minute) - 1px);
+      container: planner-event / size;
+      border-radius: var(--_corner);
+      color: var(--_word);
+      &::before {
+        content: '';
+        position: absolute;
+        /* Under the words, which stand there without a place of their own. */
+        z-index: -1;
+        inset: 0;
+        @apply box-border;
+        border-radius: var(--_corner);
+        background: var(--_tint);
+        transition: background-color var(--fui-duration-fast) var(--fui-ease);
+      }
+      &:is([data-kind='1'], :not([data-kind])) {
+        --_mix: var(--_light, 13%) var(--_dark, 17%);
+      }
+      /* As many whole lines as there is room for. */
+      > :is(button, a, span):not([data-part]) {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        @apply box-border;
+        inline-size: 100%;
+        block-size: calc(0.3125rem + max(1rem, round(down, 100cqb - 0.5rem, 1rem)));
+        margin: 0;
+        padding: 0.3125rem 0.5rem 0;
+        border: 0;
+        @apply overflow-hidden;
+        outline: 0;
+        background: none;
+        color: inherit;
+        font: var(--fui-weight-medium) var(--fui-type-xs) / 1rem sans-serif;
+        @apply font-fui;
+        letter-spacing: inherit;
+        text-align: start;
+        text-decoration: none;
+        overflow-wrap: break-word;
+        hyphens: auto;
+        hyphenate-limit-chars: 10;
+        white-space: normal;
+        cursor: inherit;
+        appearance: none;
+      }
+      small {
+        flex: none;
+        align-self: start;
+        text-align: -webkit-match-parent;
+        text-align: match-parent;
+        unicode-bidi: plaintext;
+        font-size: var(--fui-type-2xs);
+        font-weight: var(--fui-weight-regular);
+        line-height: 0.875rem;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.86;
+        > span {
+          @apply whitespace-nowrap;
+        }
+      }
+      /* Half an hour: the name alone, and its time beside it where there is room. */
+      @container planner-event (height < 2.125rem) {
+        > :is(button, a, span):not([data-part]) {
+          flex-direction: row;
+          align-items: baseline;
+          gap: 0.5rem;
+          block-size: 100%;
+          padding-block-start: calc((100cqb - 1rem) / 2);
+          white-space: nowrap;
+        }
+        small {
+          align-self: baseline;
+          &:not([data-part='time']) {
+            @apply hidden;
+          }
+        }
+      }
+      @container planner-event (height < 2.125rem) and (width < 9rem) {
+        [data-part='time'] {
+          @apply absolute inline-px block-px overflow-hidden;
+          clip-path: inset(50%);
+        }
+      }
+      @container planner-event (width < 6rem) {
+        > :is(button, a, span):not([data-part]) {
+          padding-inline-end: 0.125rem;
+        }
+      }
+      @container planner-event (width < 5rem) {
+        > :is(button, a, span):not([data-part]) {
+          padding-inline: 0.3125rem;
+        }
+      }
+      /* Two beside each other in a narrow day: a word that is too long fades out at the side. */
+      @container planner-event (width < 3.75rem) {
+        &:not([data-naming]) > :is(button, a, span):not([data-part]) {
+          padding-inline-end: 0;
+          font-size: var(--fui-type-2xs);
+          overflow-wrap: normal;
+          hyphens: manual;
+          mask-image: linear-gradient(
+            to right,
+            #000 calc(100% - 0.75rem),
+            transparent calc(100% - 0.125rem)
+          );
+          &:dir(rtl) {
+            mask-image: linear-gradient(
+              to left,
+              #000 calc(100% - 0.75rem),
+              transparent calc(100% - 0.125rem)
+            );
+          }
+          small:not([data-part='time']) {
+            @apply hidden;
+          }
+          [data-part='time'] {
+            @apply absolute inline-px block-px overflow-hidden;
+            clip-path: inset(50%);
+          }
+        }
+      }
+      [data-part='kind'] {
+        @apply absolute inline-px block-px overflow-hidden whitespace-nowrap;
+        clip-path: inset(50%);
+      }
+      &:not([data-naming]):has(> :focus-visible) {
+        z-index: 2;
+        outline: var(--fui-ring-width) solid var(--fui-focus);
+      }
+      &:has(> a) {
+        @apply cursor-pointer;
+      }
+      @media (hover: hover) {
+        &:has(> :is(a, button)):hover {
+          --_more: 5%;
+        }
+      }
+      @media (prefers-contrast: more) {
+        &::before {
+          border: 1px solid var(--_word);
+        }
+      }
+      /* All of it can be pressed, and not only its words. */
+      > :is(a, button):not([data-part])::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+      /* A short event is still high enough for a finger. This is below the others, which are never
+         covered by it. */
+      @media (pointer: coarse) {
+        > :is(a, button):not([data-part])::after {
+          content: '';
+          position: absolute;
+          z-index: -1;
+          inset: clamp(-100cqb, 100cqb - var(--fui-touch-target), 0px) 0;
+          @container planner-event (width < 3.75rem) {
+            content: none;
+          }
+        }
+      }
+    }
+    /* The digits of 09:45, which are all that a place needs. */
+    &[data-from^='0'] {
+      --_start-ten: 0;
+    }
+    &[data-from^='1'],
+    li[data-start^='1'] {
+      --_start-ten: 1;
+    }
+    &[data-from^='2'],
+    li[data-start^='2'] {
+      --_start-ten: 2;
+    }
+    &[data-from*='0:'] {
+      --_start-one: 0;
+    }
+    &[data-from*='1:'],
+    li[data-start*='1:'] {
+      --_start-one: 1;
+    }
+    &[data-from*='2:'],
+    li[data-start*='2:'] {
+      --_start-one: 2;
+    }
+    &[data-from*='3:'],
+    li[data-start*='3:'] {
+      --_start-one: 3;
+    }
+    &[data-from*='4:'],
+    li[data-start*='4:'] {
+      --_start-one: 4;
+    }
+    &[data-from*='5:'],
+    li[data-start*='5:'] {
+      --_start-one: 5;
+    }
+    &[data-from*='6:'],
+    li[data-start*='6:'] {
+      --_start-one: 6;
+    }
+    &[data-from*='7:'],
+    li[data-start*='7:'] {
+      --_start-one: 7;
+    }
+    &[data-from*='8:'],
+    li[data-start*='8:'] {
+      --_start-one: 8;
+    }
+    &[data-from*='9:'],
+    li[data-start*='9:'] {
+      --_start-one: 9;
+    }
+    li[data-start*=':1'] {
+      --_start-ten-minute: 1;
+    }
+    li[data-start*=':2'] {
+      --_start-ten-minute: 2;
+    }
+    li[data-start*=':3'] {
+      --_start-ten-minute: 3;
+    }
+    li[data-start*=':4'] {
+      --_start-ten-minute: 4;
+    }
+    li[data-start*=':5'] {
+      --_start-ten-minute: 5;
+    }
+    li[data-start$='1'] {
+      --_start-one-minute: 1;
+    }
+    li[data-start$='2'] {
+      --_start-one-minute: 2;
+    }
+    li[data-start$='3'] {
+      --_start-one-minute: 3;
+    }
+    li[data-start$='4'] {
+      --_start-one-minute: 4;
+    }
+    li[data-start$='5'] {
+      --_start-one-minute: 5;
+    }
+    li[data-start$='6'] {
+      --_start-one-minute: 6;
+    }
+    li[data-start$='7'] {
+      --_start-one-minute: 7;
+    }
+    li[data-start$='8'] {
+      --_start-one-minute: 8;
+    }
+    li[data-start$='9'] {
+      --_start-one-minute: 9;
+    }
+    &[data-to^='0'] {
+      --_end-ten: 0;
+    }
+    &[data-to^='1'],
+    li[data-end^='1'] {
+      --_end-ten: 1;
+    }
+    &[data-to^='2'],
+    li[data-end^='2'] {
+      --_end-ten: 2;
+    }
+    &[data-to*='0:'] {
+      --_end-one: 0;
+    }
+    &[data-to*='1:'],
+    li[data-end*='1:'] {
+      --_end-one: 1;
+    }
+    &[data-to*='2:'],
+    li[data-end*='2:'] {
+      --_end-one: 2;
+    }
+    &[data-to*='3:'],
+    li[data-end*='3:'] {
+      --_end-one: 3;
+    }
+    &[data-to*='4:'],
+    li[data-end*='4:'] {
+      --_end-one: 4;
+    }
+    &[data-to*='5:'],
+    li[data-end*='5:'] {
+      --_end-one: 5;
+    }
+    &[data-to*='6:'],
+    li[data-end*='6:'] {
+      --_end-one: 6;
+    }
+    &[data-to*='7:'],
+    li[data-end*='7:'] {
+      --_end-one: 7;
+    }
+    &[data-to*='8:'],
+    li[data-end*='8:'] {
+      --_end-one: 8;
+    }
+    &[data-to*='9:'],
+    li[data-end*='9:'] {
+      --_end-one: 9;
+    }
+    li[data-end*=':1'] {
+      --_end-ten-minute: 1;
+    }
+    li[data-end*=':2'] {
+      --_end-ten-minute: 2;
+    }
+    li[data-end*=':3'] {
+      --_end-ten-minute: 3;
+    }
+    li[data-end*=':4'] {
+      --_end-ten-minute: 4;
+    }
+    li[data-end*=':5'] {
+      --_end-ten-minute: 5;
+    }
+    li[data-end$='1'] {
+      --_end-one-minute: 1;
+    }
+    li[data-end$='2'] {
+      --_end-one-minute: 2;
+    }
+    li[data-end$='3'] {
+      --_end-one-minute: 3;
+    }
+    li[data-end$='4'] {
+      --_end-one-minute: 4;
+    }
+    li[data-end$='5'] {
+      --_end-one-minute: 5;
+    }
+    li[data-end$='6'] {
+      --_end-one-minute: 6;
+    }
+    li[data-end$='7'] {
+      --_end-one-minute: 7;
+    }
+    li[data-end$='8'] {
+      --_end-one-minute: 8;
+    }
+    li[data-end$='9'] {
+      --_end-one-minute: 9;
+    }
+
+    /* The lower edge makes it longer. */
+    [data-part='edge'] {
+      position: absolute;
+      inset: auto 0 0;
+      block-size: min(0.5rem, 35%);
+      cursor: ns-resize;
+      touch-action: none;
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block-end: 3px;
+        inset-inline-start: calc(50% - 0.5rem);
+        inline-size: 1rem;
+        block-size: 2px;
+        border-radius: 1px;
+        background: var(--_word);
+        opacity: 0;
+        transition: opacity var(--fui-duration-fast) var(--fui-ease);
+      }
+      @media (pointer: coarse) {
+        /* Most of it is below the event, so a short one can still be tapped. */
+        inset-block-end: -1.25rem;
+        block-size: calc(1.25rem + min(1rem, 30%));
+        &::after {
+          inset-block-end: calc(1.25rem + 3px);
+        }
+      }
+    }
+    @media (hover: hover) {
+      li:hover > [data-part='edge']::after {
+        opacity: 0.45;
+      }
+    }
+    li:is([data-naming], [data-sizing]) > [data-part='edge']::after {
+      opacity: 0.7;
+    }
+    @media (pointer: coarse) {
+      li:not([data-naming], [data-sizing], :focus-within) > [data-part='edge'] {
+        @apply hidden;
+      }
+      li:focus-within > [data-part='edge']::after {
+        opacity: 0.7;
+      }
+    }
+
+    /* The place that waits for the one in the hand. */
+    li[data-part='slot']::before {
+      opacity: 0.55;
+    }
+    /* In the hand: the event itself, in the top layer, where nothing cuts it off. */
+    li[data-held] {
+      position: fixed;
+      z-index: 5;
+      inset: 0 auto auto 0;
+      margin: 0;
+      overflow: visible;
+      border: 0;
+      padding: 0;
+      background: none;
+      box-shadow: var(--fui-shadow);
+      direction: inherit;
+      cursor: grabbing;
+      /* After it has grown to the width of a day. */
+      transition: box-shadow var(--fui-duration-slow) var(--fui-ease) var(--fui-duration-fast);
+      @starting-style {
+        box-shadow: 0 0 0 transparent;
+      }
+    }
+    :is([data-held], [data-settling]) > [data-part='edge'] {
+      @apply hidden;
+    }
+    /* On its way down it still passes over the others. */
+    [data-settling='down'] {
+      z-index: 3;
+    }
+    li[data-sizing] {
+      z-index: 3;
+      cursor: ns-resize;
+    }
+    &[data-busy] > [data-part='columns'] {
+      cursor: grabbing;
+      /* The days stay where the hand has brought them. */
+      scroll-snap-type: none;
+    }
+    &[data-busy='size'] > [data-part='columns'] {
+      cursor: ns-resize;
+    }
+
+    /* Its name, written where it stands. The words below the field give it its lines. */
+    li[data-naming] {
+      z-index: 3;
+      /* Half a day is too narrow to write in. */
+      inset-inline-start: 0;
+      inline-size: 100%;
+      &::before {
+        box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--_ink) 55%, transparent);
+      }
+      > button:not([data-part]) {
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+        white-space: pre-wrap;
+        small {
+          color: var(--_word);
+          -webkit-text-fill-color: currentColor;
+          white-space: normal;
+        }
+      }
+      > textarea {
+        position: absolute;
+        inset: 0;
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+        @apply box-border overflow-hidden;
+        margin: 0;
+        padding: 0.3125rem 0.5rem 0;
+        border: 0;
+        border-radius: var(--_corner);
+        outline: 0;
+        background: none;
+        color: inherit;
+        font: var(--fui-weight-medium) var(--fui-type-xs) / 1rem sans-serif;
+        @apply font-fui;
+        letter-spacing: inherit;
+        overflow-wrap: break-word;
+        hyphens: auto;
+        hyphenate-limit-chars: 10;
+        resize: none;
+        cursor: text;
+        appearance: none;
+        user-select: text;
+        -webkit-user-select: text;
+        &::placeholder {
+          color: inherit;
+          opacity: 0.6;
+        }
+        @container planner-event (height < 2.125rem) {
+          padding-block-start: calc((100cqb - 1rem) / 2);
+          white-space: nowrap;
+        }
+        @container planner-event (width < 6rem) {
+          padding-inline-end: 0.125rem;
+        }
+        @container planner-event (width < 5rem) {
+          padding-inline: 0.3125rem;
+        }
+      }
+      /* Safari zooms into smaller letters when they take the focus. */
+      @media (pointer: coarse) {
+        > :is(textarea, button:not([data-part])) {
+          font-size: 1rem;
+          line-height: 1.25rem;
+        }
+        @container planner-event (height < 6rem) {
+          small {
+            @apply hidden;
+          }
+        }
+      }
+    }
+
+    /* What else there is to do with it: its kind, another time, and away with it. */
+    li > [data-part='bar'],
+    > [data-part='panel'] {
+      position: fixed;
+      inset: auto;
+      margin: 0;
+      border: 0;
+      @apply text-fui-text overflow-visible;
+      background: var(--fui-overlay);
+      box-shadow: var(--fui-shadow);
+      opacity: 0;
+      translate: 0 -4px;
+      transition:
+        opacity var(--fui-duration-exit) var(--fui-ease),
+        translate var(--fui-duration-exit) var(--fui-ease),
+        display var(--fui-duration-exit) allow-discrete,
+        overlay var(--fui-duration-exit) allow-discrete;
+      &[data-side='top'] {
+        translate: 0 4px;
+      }
+      &:popover-open {
+        opacity: 1;
+        translate: none;
+        transition-duration: var(--fui-duration-fast);
+        @starting-style {
+          opacity: 0;
+          translate: 0 -4px;
+        }
+      }
+      &[data-instant] {
+        transition: none;
+      }
+      @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+      }
+    }
+    [data-part='bar'] {
+      padding: 0.25rem;
+      @apply rounded-fui-full;
+      &:popover-open {
+        @apply flex items-center;
+      }
+      label {
+        position: relative;
+        @apply grid place-items-center cursor-pointer;
+        inline-size: 1.75rem;
+        block-size: 1.75rem;
+        border-radius: 50%;
+      }
+      input {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: inherit;
+      }
+      i {
+        @apply box-border;
+        inline-size: 0.75rem;
+        block-size: 0.75rem;
+        border-radius: 50%;
+        background: var(--_ink);
+        outline: 1.5px solid transparent;
+        outline-offset: 2px;
+        transition: outline-color var(--fui-duration-fast) var(--fui-ease);
+      }
+      input:checked + i {
+        outline-color: var(--_ink);
+      }
+      input:focus-visible + i {
+        outline: var(--fui-ring-width) solid var(--fui-focus);
+        outline-offset: 5px;
+      }
+      > button {
+        --fui-button-height: 1.75rem;
+        --fui-button-radius: var(--fui-radius-full);
+      }
+      > label + button {
+        margin-inline-start: var(--fui-space-1);
+      }
+      @media (pointer: coarse) {
+        label {
+          inline-size: var(--fui-touch-target);
+          block-size: var(--fui-touch-target);
+        }
+        > button {
+          --fui-button-height: var(--fui-touch-target);
+        }
+      }
+    }
+    > [data-part='panel'] {
+      @apply box-border;
+      inline-size: min(17rem, 100vi - 1rem);
+      padding: var(--fui-space-4);
+      border-radius: var(--fui-radius);
+      &:popover-open {
+        @apply grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--fui-space-3);
+      }
+      > :first-child {
+        grid-column: 1 / -1;
+      }
+    }
+    > [data-part='menu'] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+    }
+
+    /* What the colors mean. */
+    > [data-part='kinds'] {
+      grid-column: 2;
+      @apply flex flex-wrap text-fui-muted;
+      gap: var(--fui-space-1) var(--fui-space-5);
+      margin-block-start: var(--fui-space-4);
+      padding-inline-start: 0.5rem;
+      font-size: var(--fui-type-xs);
+      line-height: 1rem;
+      > li {
+        @apply flex items-center;
+        gap: 0.4375rem;
+        &::before {
+          content: '';
+          @apply box-border;
+          flex: none;
+          inline-size: 0.5rem;
+          block-size: 0.5rem;
+          border-radius: 50%;
+          background: var(--_ink);
+        }
+      }
+    }
+
+    /* Without colors a kind is an edge of its own, here and beside its name. */
+    @media (forced-colors: active) {
+      li[data-start]::before,
+      > [data-part='kinds'] > li::before,
+      [data-part='bar'] i {
+        border: 1px solid CanvasText;
+        background: Canvas;
+      }
+      li[data-kind='2']::before,
+      [data-part='kinds'] > [data-kind='2']::before,
+      [data-part='bar'] [data-kind='2'] i {
+        border-inline-start-width: 5px;
+      }
+      li[data-kind='3']::before,
+      [data-part='kinds'] > [data-kind='3']::before,
+      [data-part='bar'] [data-kind='3'] i {
+        border-style: dashed;
+      }
+      li[data-kind='4']::before,
+      [data-part='kinds'] > [data-kind='4']::before,
+      [data-part='bar'] [data-kind='4'] i {
+        border: 3px double CanvasText;
+      }
+      > [data-part='kinds'] > li::before,
+      [data-part='bar'] i {
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+        border-radius: 2px;
+      }
+      [data-part='bar'] input:checked + i {
+        outline-color: Highlight;
+      }
+      [data-part='edge']::after {
+        background: CanvasText;
+      }
+      [data-today] > :is(h2, h3, h4, h5) b {
+        outline: 1px solid;
+      }
+    }
+
+    @media print {
+      print-color-adjust: exact;
+      > [data-part='header'] > [data-part='controls'] {
+        @apply hidden;
+      }
+    }
+
+    /* Nothing can be changed without a script, so it is a list for each day, which says it all. */
+    @media (scripting: none) {
+      [data-part='controls'] {
+        @apply hidden;
+      }
+      &:not([data-readonly]) {
+        @apply block;
+        > [data-part='hours'] {
+          @apply hidden;
+        }
+        > [data-part='columns'] {
+          @apply grid overflow-visible;
+          grid-template: none / repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+          grid-auto-flow: row;
+          gap: var(--fui-space-4) var(--_gap);
+          > section {
+            grid-row: auto;
+            display: block;
+            > ul {
+              @apply grid;
+              gap: 2px;
+              block-size: auto;
+            }
+          }
+        }
+        li[data-start] {
+          position: relative;
+          inset: auto;
+          inline-size: auto;
+          block-size: auto;
+          container: none;
+          padding-block-end: 0.3125rem;
+          > :is(button, a, span):not([data-part]) {
+            display: block;
+            block-size: auto;
+            padding-block-start: 0.3125rem;
+          }
+          &::after {
+            content: attr(data-start) ' \2013  ' attr(data-end);
+            position: relative;
+            display: block;
+            padding-inline: 0.5rem;
+            font-size: var(--fui-type-2xs);
+            line-height: 0.875rem;
+          }
+          &:has(small)::after {
+            content: none;
+          }
+        }
+      }
+    }
+  }
+
+  /*
     Work steps. Every mark is one pen: a dot is the pen when it rests, and a tick is what it writes
     from there. The line that holds the steps together folds into the mark of the line above them.
   */

@@ -18,6 +18,7 @@ import {
   SourceMark,
   Stack,
   Tooltip,
+  WeekPlanner,
   WorkSteps,
   type OverlayPosition,
   type WorkState,
@@ -513,6 +514,46 @@ export const richLabs = {
               }))
             : []
         }
+      />
+    ),
+  ),
+  'week-planner': defineLab(
+    [
+      choice('Days', ['One', 'Three', 'Five', 'Seven'], 'Five'),
+      choice('Clock', ['12 hours', '24 hours']),
+      choice('Colors', ['One', 'By kind'], 'By kind'),
+      choice('Changes', ['Allowed', 'None']),
+      choice('Size', ['Small', 'Medium'], 'Medium'),
+    ],
+    ([days, clock, colors, changes, size]) => (
+      <WeekPlanner
+        label="Edition week"
+        days={({ One: 1, Three: 3, Five: 5, Seven: 7 } as const)[days as 'One']}
+        day="2027-03-09"
+        now="2027-03-09T11:20"
+        to="16:00"
+        weekStartsOn="monday"
+        hourCycle={clock === '24 hours' ? 24 : undefined}
+        size={size === 'Small' ? 'sm' : undefined}
+        readOnly={changes === 'None' || undefined}
+        kinds={colors === 'By kind' ? ['Together', 'On my own'] : undefined}
+        defaultEvents={[
+          { id: 'start', name: 'Week start', day: '2027-03-08', start: '09:00', end: '10:00' },
+          { id: 'proofs', name: 'Proofs', day: '2027-03-09', start: '09:30', end: '11:00' },
+          { id: 'layout', name: 'Layout', day: '2027-03-09', start: '13:00', end: '15:30' },
+          { id: 'preface', name: 'Preface', day: '2027-03-10', start: '10:00', end: '12:00' },
+          { id: 'press', name: 'Press check', day: '2027-03-11', start: '11:00', end: '14:00' },
+          { id: 'mail', name: 'Letters', day: '2027-03-12', start: '09:00', end: '10:30' },
+        ]
+          // The days in view, which are all that the HTML has.
+          .filter(({ day }) => {
+            const last = { One: '2027-03-09', Three: '2027-03-11' }[days];
+            return !last || (day >= '2027-03-09' && day <= last);
+          })
+          .map((event) => ({
+            ...event,
+            kind: colors === 'One' ? undefined : event.id.startsWith('p') ? 2 : 1,
+          }))}
       />
     ),
   ),

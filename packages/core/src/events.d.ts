@@ -15,6 +15,28 @@ type Section = Value & Open & { values: string[] };
 /** All values, and those that come or go. */
 type Tags = { value: string[]; added: string[]; removed: string[] };
 
+/**
+ * An event of a week planner. Its day is a text such as `2027-03-10` and its times are texts such as
+ * `09:00`, as the clock on the wall shows them, without a time zone. The last one of a day is `24:00`.
+ */
+export interface PlannerEvent {
+  id: string;
+  name: string;
+  /** Missing where the columns are no days. */
+  day?: string | undefined;
+  /** The `data-column` it is in, where the columns are rooms, people or days without a date. */
+  column?: string | undefined;
+  start: string;
+  end: string;
+  /** Its color, from 1 to 4. */
+  kind?: number | undefined;
+}
+/** What somebody asks for. An event that is there already comes with how it was `before`. */
+export type PlannerChange = PlannerEvent & {
+  type: 'add' | 'move' | 'resize' | 'rename' | 'kind' | 'remove';
+  before?: PlannerEvent;
+};
+
 /** What a context menu was opened on. Other components, and a menu opened by a script, say nothing. */
 export interface ContextAbout {
   /** The element that was pressed, or that had the focus when a key asked for the menu. */
@@ -34,8 +56,8 @@ export interface ContextAbout {
  * `fui:tab-close`, `fui:table-expand`, `fui:table-sort`, `fui:tree-expand` and `fui:tree-select`.
  *
  * With these, `preventDefault()` means that the page does the work itself: `fui:action`,
- * `fui:autocomplete-select`, `fui:compose`, `fui:confirm`, `fui:create`, `fui:filter-change`,
- * `fui:toast-action` and `fui:upload`.
+ * `fui:autocomplete-select`, `fui:compose`, `fui:confirm`, `fui:create`, `fui:event-open`,
+ * `fui:filter-change`, `fui:toast-action` and `fui:upload`.
  */
 export interface FormaEventMap {
   'fui:accordion-change': CustomEvent<Section>;
@@ -51,6 +73,7 @@ export interface FormaEventMap {
   'fui:before-accordion-change': CustomEvent<Section>;
   /** The card that comes forward, or null when all of them go back. */
   'fui:before-card-change': CustomEvent<{ value: string | null }>;
+  'fui:before-events-change': CustomEvent<PlannerChange>;
   'fui:before-open-change': CustomEvent<OpenChange & ContextAbout>;
   'fui:before-page-change': CustomEvent<Page>;
   /** An empty value clears the choice. */
@@ -72,10 +95,15 @@ export interface FormaEventMap {
   'fui:country-change': CustomEvent<{ country: string }>;
   'fui:create': CustomEvent<Value>;
   'fui:day-select': CustomEvent<Value & { date: string }>;
+  /** Other days of a week planner are in view. */
+  'fui:days-change': CustomEvent<{ first: string; last: string }>;
   'fui:dismiss': CustomEvent<null>;
   'fui:dropdown-select': CustomEvent<Value>;
   'fui:editor-change': CustomEvent<{ html: string }>;
   'fui:editor-error': CustomEvent<null>;
+  /** Somebody has pressed an event of a week planner. Prevent it to show your own dialog. */
+  'fui:event-open': CustomEvent<PlannerEvent>;
+  'fui:events-change': CustomEvent<PlannerChange>;
   'fui:file-remove': CustomEvent<Value>;
   'fui:filter-change': CustomEvent<{ params: URLSearchParams; count: number }>;
   /**

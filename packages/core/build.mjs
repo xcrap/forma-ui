@@ -36,6 +36,7 @@ export async function buildCore() {
     join('src', 'advanced-forms', 'tag-list.d.ts'),
     join('src', 'insights', 'timer-face.d.ts'),
     join('src', 'insights', 'dial-text.d.ts'),
+    join('src', 'rich', 'week-layout.d.ts'),
     join('admin', 'file-picker.d.ts'),
   ]);
   const config = await resolveConfig(import.meta.filename);

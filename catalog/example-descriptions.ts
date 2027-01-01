@@ -23,6 +23,7 @@ export const overviewNames: Record<string, string> = {
   'date-picker': 'Date range',
   calendar: 'Single date',
   tooltip: 'Button tooltip',
+  'week-planner': 'Studio week',
   'work-steps': 'A question about costs',
   popover: 'Reading settings',
   editor: 'Formatting toolbar',
@@ -316,6 +317,16 @@ export const notes: Record<string, string> = {
     'Build the menu from a list of items. Each can be an action, a link, a checkbox or a radio choice.',
   'toast/progress-and-result':
     'One message follows a request from start to finish, so results never pile up.',
+  'week-planner/':
+    'Drag an event, pull its lower edge, or draw a new one in an empty place. The clock of this page stands still at 11:20. Leave out data-now, or now in React, and the line follows the time.',
+  'week-planner/rooms-side-by-side':
+    'Two bookings cannot share a room: one that is put on another goes back. The cleaning is locked.',
+  'week-planner/timetable':
+    'Nothing here can be changed, and the HTML looks the same without a script.',
+  'week-planner/notes-for-whole-days':
+    'What lasts all day is a line above the hours. The days of rest are left out.',
+  'week-planner/classes-to-book':
+    'Press a class to see how many places are left. The color then shows which ones are yours.',
   'wheel/': 'Throw a drum, press a neighbor, or type the digits. The line below hears every value.',
   'wheel/duration': 'Each number has its unit beside it. The hours end, and the minutes go round.',
   'wheel/day-and-part-of-the-day': 'Any words will do. The drum is as wide as the longest.',

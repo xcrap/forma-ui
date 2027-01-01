@@ -1,0 +1,90 @@
+<div data-fui="stack">
+  <section
+    id="rooms"
+    data-fui="week-planner"
+    aria-label="Rooms on Wednesday"
+    data-days="4"
+    data-from="08:00"
+    data-to="17:00"
+  >
+    <header data-part="header">
+      <h2 data-part="heading">Rooms on Wednesday</h2>
+      <div data-part="controls">
+        <button
+          type="button"
+          data-fui="button"
+          data-size="sm"
+          data-part="add"
+          aria-label="New event"
+        >
+          <span data-fui="icon" data-icon="plus" aria-hidden="true"></span>
+          <span>New event</span>
+        </button>
+      </div>
+    </header>
+    <div data-part="columns">
+      <section data-column="garden">
+        <h3>Garden room</h3>
+        <p data-part="note">12 chairs</p>
+        <ul role="list">
+          <li data-event="editors" data-start="09:00" data-end="10:30">
+            <button type="button">Editors</button>
+          </li>
+          <li data-event="reading" data-start="13:00" data-end="15:00">
+            <button type="button">Reading group</button>
+          </li>
+        </ul>
+      </section>
+      <section data-column="blue">
+        <h3>Blue room</h3>
+        <p data-part="note">6 chairs</p>
+        <ul role="list">
+          <li data-event="interviews" data-start="10:00" data-end="12:30">
+            <button type="button">Interviews</button>
+          </li>
+        </ul>
+      </section>
+      <section data-column="studio">
+        <h3>Studio</h3>
+        <p data-part="note">With a screen</p>
+        <ul role="list">
+          <li data-event="cleaning" data-start="08:00" data-end="09:00" data-locked>
+            <button type="button">Cleaning</button>
+          </li>
+          <li data-event="photos" data-start="11:00" data-end="14:00">
+            <button type="button">Photo session</button>
+          </li>
+        </ul>
+      </section>
+      <section data-column="attic">
+        <h3>Attic</h3>
+        <p data-part="note">4 chairs</p>
+        <ul role="list">
+          <li data-event="ana" data-start="14:00" data-end="15:30">
+            <button type="button">Ana and Rui</button>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </section>
+  <div id="rooms-notice" data-fui="toast-region" role="status" aria-atomic="true"></div>
+</div>
+<script type="module">
+  // Use the address that your page loads Forma from.
+  import { notify } from '/forma/src/index.js';
+
+  const rooms = document.getElementById('rooms');
+  const notice = document.getElementById('rooms-notice');
+  rooms.addEventListener('fui:before-events-change', (event) => {
+    const { type, id, column, start, end } = event.detail;
+    if (type === 'remove') return;
+    const room = rooms.querySelector('[data-column="' + column + '"]');
+    const other = Array.from(room.querySelectorAll('li[data-event]')).find(
+      ({ dataset }) => dataset.event !== id && dataset.start < end && start < dataset.end,
+    );
+    if (!other) return;
+    // The booking goes back to where it was.
+    event.preventDefault();
+    notify(notice, 'The ' + room.querySelector('h3').textContent + ' is taken at that time.');
+  });
+</script>

@@ -64,6 +64,7 @@ const lines: Partial<Record<EntryId, string>> = {
   toast: 'Acknowledge an action in a few words.',
   toggle: 'Press to turn a choice on or off.',
   tooltip: 'Name a control on hover or focus.',
+  'week-planner': 'Plan a week with events you can drag.',
   wheel: 'Turn drums to a time, a duration or a day.',
   'work-steps': 'Show what an assistant does, and its answer.',
 };

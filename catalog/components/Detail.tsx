@@ -50,6 +50,7 @@ const wide = new Set<string>([
   'stat',
   'stepper',
   'table',
+  'week-planner',
 ]);
 function Pager({ entry }: { entry: Entry }) {
   const siblings = entries

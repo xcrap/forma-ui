@@ -63,6 +63,7 @@ export const dependencies = {
   'time-picker': ['input', 'icon'],
   toast: ['toast-region', 'icon', 'progress'],
   'toast-region': ['toast'],
+  'week-planner': ['button', 'icon', 'dropdown', 'select-menu', 'toast', 'tooltip'],
   wheel: ['select'],
   'work-steps': ['text'],
 };

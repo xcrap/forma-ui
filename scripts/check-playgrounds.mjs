@@ -59,6 +59,14 @@ async function compareMarkup(page, generated, expected, description) {
           dial.querySelector('[data-part="face"]')?.remove();
           for (const name of ['data-level', 'style']) dial.removeAttribute(name);
         }
+        for (const week of template.content.querySelectorAll('[data-fui="week-planner"]')) {
+          for (const node of week.querySelectorAll('[data-part="hours"], li > * > [data-part]'))
+            node.remove();
+          const made = 'aria-labelledby id style data-first data-rest data-today'.split(' ');
+          for (const node of week.querySelectorAll('li, section, ul, h3'))
+            for (const name of made) node.removeAttribute(name);
+          week.removeAttribute('data-endless');
+        }
         function visit(node) {
           if (node.nodeType === Node.TEXT_NODE) return node.textContent.trim() || null;
           if (node.nodeType !== Node.ELEMENT_NODE || node.localName === 'script') return null;

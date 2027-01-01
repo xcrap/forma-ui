@@ -129,6 +129,7 @@ try {
     ['countdown', 'timer'],
     ['dynamic island', 'live-activity'],
     ['thermostat', 'knob'],
+    ['timetable', 'week-planner'],
     ['streaming answer', 'work-steps'],
     ['table of contents', 'contents-rail'],
     ['speedometer', 'dial'],

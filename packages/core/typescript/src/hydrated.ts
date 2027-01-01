@@ -8,6 +8,17 @@ export { daysText, exampleOf, isoText, lettersOf, sizeOf } from './advanced-form
 // The first face of a timer too.
 export { startsWithOne, timerFace, timerMarks } from './insights/timer-face.js';
 export { dialText } from './insights/dial-text.js';
+// And the days, the hours and the places of a week.
+export {
+  dayAfter,
+  daysAround,
+  lanesOf,
+  minutesOf,
+  seen,
+  weekdayOf,
+  weekLike,
+  weekText,
+} from './rich/week-layout.js';
 
 /** As enhanceWith(), below an element that React has rendered, where a part can still be late. */
 export function enhanceHydrated(behaviors: BehaviorList, root: Element): () => void {

@@ -198,6 +198,23 @@ function undrawn(content: DocumentFragment) {
     time.parentElement!.querySelector('[data-part="ring"]')?.remove();
     time.removeAttribute('data-one');
   }
+  for (const week of content.querySelectorAll<HTMLElement>('[data-fui="week-planner"]')) {
+    for (const node of week.querySelectorAll('[data-part="hours"], li > * > [data-part]'))
+      node.remove();
+    for (const node of week.querySelectorAll<HTMLElement>('li, section, ul, h3')) {
+      for (const name of [
+        'aria-labelledby',
+        'id',
+        'style',
+        'data-first',
+        'data-rest',
+        'data-today',
+      ])
+        node.removeAttribute(name);
+    }
+    // React adds the other days by itself.
+    if (week.querySelector('[data-date]')) week.dataset.endless = '';
+  }
   for (const state of content.querySelectorAll('[data-fui="work-steps"] li > [data-part="state"]'))
     state.remove();
 }

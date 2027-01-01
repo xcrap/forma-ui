@@ -1,0 +1,143 @@
+<section
+  data-fui="week-planner"
+  aria-label="Studio week"
+  data-endless
+  data-day="2027-03-10"
+  data-week-start="monday"
+  data-from="08:00"
+  data-to="18:00"
+  data-now="2027-03-10T11:20"
+>
+  <header data-part="header">
+    <h2 data-part="title" aria-live="polite">March 8 – 14</h2>
+    <div data-part="controls">
+      <button type="button" data-fui="button" data-variant="ghost" data-size="sm" data-part="today">
+        Today
+      </button>
+      <button
+        type="button"
+        data-fui="button"
+        data-variant="ghost"
+        data-size="sm"
+        data-icon-only
+        data-part="previous"
+        aria-label="Earlier"
+      >
+        <span data-fui="icon" data-icon="chevron-left" aria-hidden="true"></span>
+      </button>
+      <button
+        type="button"
+        data-fui="button"
+        data-variant="ghost"
+        data-size="sm"
+        data-icon-only
+        data-part="next"
+        aria-label="Later"
+      >
+        <span data-fui="icon" data-icon="chevron-right" aria-hidden="true"></span>
+      </button>
+      <button type="button" data-fui="button" data-size="sm" data-part="add" aria-label="New event">
+        <span data-fui="icon" data-icon="plus" aria-hidden="true"></span>
+        <span>New event</span>
+      </button>
+    </div>
+  </header>
+  <div data-part="columns">
+    <section data-date="2027-03-08">
+      <h3>
+        Mon
+        <b>8</b>
+      </h3>
+      <ul role="list">
+        <li data-event="week-start" data-start="09:00" data-end="10:00" data-kind="2">
+          <button type="button">Week start</button>
+        </li>
+        <li data-event="layout" data-start="11:00" data-end="13:00" data-kind="1">
+          <button type="button">Layout, chapter two</button>
+        </li>
+      </ul>
+    </section>
+    <section data-date="2027-03-09">
+      <h3>
+        Tue
+        <b>9</b>
+      </h3>
+      <ul role="list">
+        <li data-event="printer" data-start="10:00" data-end="11:00" data-kind="2">
+          <button type="button">Printer call</button>
+        </li>
+        <li data-event="pictures" data-start="14:00" data-end="16:30" data-kind="1">
+          <button type="button">Choose pictures</button>
+        </li>
+      </ul>
+    </section>
+    <section data-date="2027-03-10">
+      <h3>
+        Wed
+        <b>10</b>
+      </h3>
+      <ul role="list">
+        <li data-event="preface" data-start="09:00" data-end="10:30" data-kind="1">
+          <button type="button">Write the preface</button>
+        </li>
+        <li data-event="lunch" data-start="12:30" data-end="13:30" data-kind="3">
+          <button type="button">Lunch with Rui</button>
+        </li>
+        <li data-event="ines" data-start="14:00" data-end="14:15" data-kind="2">
+          <button type="button">Call Inês</button>
+        </li>
+        <li data-event="stand-up" data-start="14:30" data-end="15:00" data-kind="2">
+          <button type="button">Stand-up</button>
+        </li>
+      </ul>
+    </section>
+    <section data-date="2027-03-11">
+      <h3>
+        Thu
+        <b>11</b>
+      </h3>
+      <ul role="list">
+        <li data-event="proofs" data-start="10:00" data-end="12:00" data-kind="2">
+          <button type="button">Proofs</button>
+        </li>
+        <li data-event="dentist" data-start="16:00" data-end="17:00" data-kind="3">
+          <button type="button">Dentist</button>
+        </li>
+      </ul>
+    </section>
+    <section data-date="2027-03-12">
+      <h3>
+        Fri
+        <b>12</b>
+      </h3>
+      <ul role="list">
+        <li data-event="press" data-start="09:00" data-end="11:00" data-kind="2">
+          <button type="button">Press check</button>
+        </li>
+        <li data-event="invoices" data-start="15:00" data-end="16:00" data-kind="4">
+          <button type="button">Invoices</button>
+        </li>
+      </ul>
+    </section>
+    <section data-date="2027-03-13">
+      <h3>
+        Sat
+        <b>13</b>
+      </h3>
+      <ul role="list"></ul>
+    </section>
+    <section data-date="2027-03-14">
+      <h3>
+        Sun
+        <b>14</b>
+      </h3>
+      <ul role="list"></ul>
+    </section>
+  </div>
+  <ul role="list" data-part="kinds" aria-label="Kind">
+    <li data-kind="1">On my own</li>
+    <li data-kind="2">Together</li>
+    <li data-kind="3">Private</li>
+    <li data-kind="4">Money</li>
+  </ul>
+</section>

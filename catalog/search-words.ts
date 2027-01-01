@@ -148,6 +148,8 @@ export const searchWords: Partial<
   'uploads?section=more': 'csrf token cors cookies credentials',
   'uploads?section=protocol': 'tus chunks parts offset',
   validation: 'errors invalid messages required submit',
+  'week-planner':
+    'agenda appointments booking calendar day view diary event calendar rooms schedule scheduler timetable week view',
   'work-steps':
     'agent ai answer assistant chain of thought chat citation llm markdown pour reasoning source sources steps stream streaming thinking tool calls',
 };

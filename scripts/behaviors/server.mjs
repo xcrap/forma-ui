@@ -102,6 +102,7 @@ const components = {
   textarea: undefined,
   'time-picker': 'input',
   tree: 'li',
+  'week-planner': 'section',
   wheel: 'select',
   'work-steps': 'details',
 };

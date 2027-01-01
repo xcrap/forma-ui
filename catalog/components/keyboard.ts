@@ -277,6 +277,16 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['Escape', 'Close the card.'],
   ],
   kanban: [['Escape', 'Put a card back while you are dragging it.']],
+  'week-planner': [
+    ['ArrowUp ArrowDown', 'Move the event one step earlier or later.'],
+    ['ArrowLeft ArrowRight', 'Move the event to the day on that side.'],
+    ['Shift+ArrowUp Shift+ArrowDown', 'Make the event shorter or longer.'],
+    ['Enter F2', 'Write its name. Enter keeps the new one and Escape the old one.'],
+    ['Shift+F10', 'Open the menu of the event, with Rename, Day and time, and Delete.'],
+    ['Delete', 'Delete the event. The message after it has Undo.'],
+    ['Mod+Z', 'Take the last change back.'],
+    ['Escape', 'Put an event back while you are dragging it.'],
+  ],
   navbar: [
     ['Enter Space', 'On a menu among the links, open or close it.'],
     ['Enter', 'In a floating bar, on the page in view: go to its top.'],

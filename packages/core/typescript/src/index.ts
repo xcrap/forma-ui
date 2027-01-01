@@ -41,6 +41,7 @@ const behaviors = [
   onDemand('[data-fui="tags-input"]', () => import('./on-demand/tags-input.js')),
   onDemand('[data-fui="timer"]', () => import('./on-demand/timer.js')),
   onDemand('[data-fui="tree"]', () => import('./on-demand/tree.js')),
+  onDemand('[data-fui="week-planner"]', () => import('./on-demand/week-planner.js')),
   onDemand('[data-fui="wheel"]', () => import('./on-demand/wheel.js')),
   onDemand(dates.map((id) => `[data-fui="${id}"]`).join(), () => import('./on-demand/dates.js')),
   onDemand('[data-fui="work-steps"]', () => import('./on-demand/work-steps.js')),

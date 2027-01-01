@@ -485,6 +485,30 @@ export const display = {
       { max: 160, when: { 'data-times': 'start' } },
     ),
   ],
+  'week-planner': [
+    length('--fui-week-planner-hour', 'Hour', 'How tall an hour is.', '3rem', '64px', {
+      min: 28,
+      max: 96,
+    }),
+    length('--fui-week-planner-gap', 'Day gap', 'The space between two days.', '0.375rem', '14px', {
+      max: 24,
+    }),
+    length(
+      '--fui-week-planner-radius',
+      'Event radius',
+      'How round the corners of an event are.',
+      'min(var(--fui-radius-sm), 0.5rem)',
+      '2px',
+      { max: 16 },
+    ),
+    color(
+      '--fui-week-planner-now',
+      'Now',
+      'The line at this moment.',
+      'var(--fui-text)',
+      '#be123c',
+    ),
+  ],
   kanban: [
     length(
       '--fui-kanban-lane-width',

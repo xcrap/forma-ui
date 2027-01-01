@@ -1,4 +1,5 @@
 import {
+  CalendarRange,
   ChartNoAxesCombined,
   Command,
   GalleryHorizontal,
@@ -1046,6 +1047,138 @@ export const rich = [
         react: 'size, style',
         detail:
           'Choose sm, md (default) or lg, and the least width of a lane. When the lanes no longer fit, the board scrolls sideways.',
+      },
+    ],
+  },
+  {
+    id: 'week-planner',
+    name: 'Week planner',
+    category: 'Data display',
+    icon: CalendarRange,
+    description:
+      'Show events by day and hour, and make, move and stretch them with a mouse, a finger or keys.',
+    api: [
+      {
+        html: 'section[data-fui="week-planner"]',
+        react: '<WeekPlanner label events />',
+        detail:
+          'Some days side by side with their hours going down. Times are those on the wall, without a time zone. There are no repeats, no events that last all day, and none that go past midnight: your app writes each day of them as an event or a note.',
+      },
+      {
+        html: 'section[data-date="2027-03-10"] with a heading and a <ul>',
+        react: 'first, last',
+        detail:
+          'Each day is a section. In React the days come by themselves, from the first to the last one. Without these two, somebody can go on and on.',
+      },
+      {
+        html: 'data-day="2027-03-10"',
+        react: 'day',
+        detail:
+          'The day to begin with, or today. In React it goes to another one when it changes. Name it if a server renders the page, because today can be another day there.',
+      },
+      {
+        html: 'li[data-event][data-start="09:00"][data-end="10:30"]',
+        react: 'events, defaultEvents',
+        detail:
+          'An event in the list of its day, with an id of your own and its times in 24 hours. In HTML the name stands in a button. In a span or a link it cannot be changed. Events at the same time share the width.',
+      },
+      {
+        html: 'fui:before-events-change',
+        react: 'events, onEventsChange(next, change)',
+        detail:
+          'Sent before anything changes, with { type, id, name, day, column, start, end, kind, before }. The type is add, move, resize, rename, kind or remove. preventDefault() refuses, and the event goes back to where it was. In React, a list that you do not set is a no. If you answer later, return the promise.',
+      },
+      {
+        html: 'fui:events-change',
+        react: 'onEventsChange',
+        detail: 'Sent when the change is there, with the same content. This is the moment to save.',
+      },
+      {
+        html: 'data-kind="1" to "4", [data-part="kinds"]',
+        react: 'events[].kind, kinds',
+        detail:
+          'The color of an event. The list under the days says what each color means, and the name is read out with the event too. In forced colors each kind has its own line.',
+      },
+      {
+        html: '<small> in the button',
+        react: 'events[].note, events[].href',
+        detail: 'A second line, such as a place or a person. With an address the event is a link.',
+      },
+      {
+        html: 'data-locked on an event, data-readonly',
+        react: 'events[].locked, readOnly',
+        detail:
+          'One event that stays as it is, or a plain timetable. A timetable looks the same without a script if you write its hours in an <ol data-part="hours">, and events that overlap are the only thing that needs one.',
+      },
+      {
+        html: 'section[data-column="blue"]',
+        react: 'columns',
+        detail:
+          'Rooms, people or days without a date, side by side. The event says where it is with its column.',
+      },
+      {
+        html: 'p[data-part="note"] in a day',
+        react: 'notes, columns[].note',
+        detail: 'A line above the hours. Use it for what lasts all day, such as a holiday.',
+      },
+      {
+        html: 'data-days="1" to "7"',
+        react: 'days',
+        detail:
+          'How many are side by side. 5 leaves out the days of rest. In a narrow place three are in view, and then one. The others come with a swipe or the buttons.',
+      },
+      {
+        html: 'data-endless',
+        react: 'onDaysChange(first, last)',
+        detail:
+          'The script adds the days before and after those you wrote. fui:days-change says which ones are in view, so you can load their events.',
+      },
+      {
+        html: 'data-from, data-to, data-step',
+        react: 'from, to, step',
+        detail:
+          'The first and the last full hour, and the minutes that an event moves and grows by. The step is 15 unless you say so, and the shortest event is one step long.',
+      },
+      {
+        html: 'data-week-start, data-hour-cycle="12 | 24"',
+        react: 'weekStartsOn, hourCycle',
+        detail:
+          'The language of the page decides on the names, the first day and the clock. Name a day such as monday, or the clock, to choose yourself.',
+      },
+      {
+        html: 'data-now="2027-03-10T11:20"',
+        react: 'now',
+        detail:
+          'Shows this moment in place of the clock. Leave it out, and the line follows the time of the device.',
+      },
+      {
+        html: '[data-part="today | previous | next | add"]',
+        react: 'title, actions',
+        detail:
+          'Buttons above the days. New event finds the next free hour. actions puts more of yours in front of it.',
+      },
+      {
+        html: 'fui:event-open',
+        react: 'onEventOpen(event)',
+        detail:
+          'Sent when somebody presses an event. preventDefault() keeps its name from being edited, so you can open a dialog of your own. It comes for a button in a timetable too.',
+      },
+      {
+        html: 'Generated menu',
+        react: 'Generated menu',
+        detail:
+          'Everything works without dragging. The menu of an event has Rename, Day and time, and Delete. A tap shows the same beside its name. A screen reader hears the name, the time, the kind and every change.',
+      },
+      {
+        html: 'data-undo="none"',
+        react: 'undo={false}',
+        detail:
+          'A deletion shows a message with Undo in the toast region of the page. Turn it off if you show one of your own.',
+      },
+      {
+        html: 'data-size="sm", --fui-week-planner-hour',
+        react: 'size, style',
+        detail: 'Shorter hours, or any height for an hour.',
       },
     ],
   },

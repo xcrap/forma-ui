@@ -26,6 +26,7 @@ import {
   Timeline,
   TimelineItem,
   Tree,
+  WeekPlanner,
 } from 'formafui/react';
 import dawn from '../../../examples/html/art/dawn.webp';
 import dusk from '../../../examples/html/art/dusk.webp';
@@ -141,6 +142,23 @@ export const data = {
         { id: 'guide', title: 'Field guide', lane: 'draft', meta: 'Travel' },
         { id: 'boats', title: 'Whaleboat race', lane: 'draft', meta: 'Dispatches' },
         { id: 'tide', title: 'Tide tables', lane: 'review', meta: 'Dispatches' },
+      ]}
+    />
+  ),
+  'week-planner': (
+    <WeekPlanner
+      label="Week"
+      title={null}
+      readOnly
+      size="sm"
+      columns={['Mon', 'Tue', 'Wed'].map((id) => ({ id, title: id }))}
+      from="09:00"
+      to="14:00"
+      defaultEvents={[
+        { id: 'a', name: 'Proofs', column: 'Mon', start: '09:00', end: '11:00', kind: 1 },
+        { id: 'b', name: 'Lunch', column: 'Mon', start: '12:30', end: '13:30', kind: 3 },
+        { id: 'c', name: 'Layout', column: 'Tue', start: '10:00', end: '13:00', kind: 2 },
+        { id: 'd', name: 'Press check', column: 'Wed', start: '09:30', end: '11:00', kind: 1 },
       ]}
     />
   ),

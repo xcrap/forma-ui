@@ -1,16 +1,9 @@
 'use client';
 import { kanbanBehaviors } from 'formafui/behaviors';
-import {
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentPropsWithRef,
-  type ReactNode,
-} from 'react';
-import { atOnce } from '../at-once.js';
+import { useImperativeHandle, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { Icon } from '../essentials.js';
 import { styleOptions } from '../essentials/options.js';
+import { useOwnedList } from '../owned-list.js';
 import { join, type PartProps, type Parts } from '../parts.js';
 import type { ComponentSize, Tone } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
@@ -99,19 +92,7 @@ export function Kanban({
 }: KanbanProps) {
   const say = useWords('kanban');
   const Title = `h${level}` as const;
-  const [local, setLocal] = useState(defaultCards);
-  const current = cards ?? local;
-  // A second move can come before React has rendered the first one.
-  const latest = useRef(current);
-  // How many moves the page is working on, and the lists it got for them. The next move starts from
-  // the last of these. Other cards of the page win.
-  const running = useRef(0);
-  const given = useRef<(readonly KanbanCard[])[]>([]);
-  const rendered = useRef(current);
-  useLayoutEffect(() => {
-    if (current !== rendered.current && !given.current.includes(current)) latest.current = current;
-    rendered.current = current;
-  });
+  const { current, latest, change } = useOwnedList(cards, defaultCards);
   const root = useBehavior<HTMLDivElement>(kanbanBehaviors, {
     event: 'fui:kanban-move',
     onEvent(event) {
@@ -122,20 +103,7 @@ export function Kanban({
       const result = latest.current.filter((card) => card.id !== id);
       const index = before == null ? -1 : result.findIndex((card) => card.id === before);
       result.splice(index < 0 ? result.length : index, 0, { ...moving, lane: to });
-      atOnce(() => {
-        if (!cards) setLocal((latest.current = result));
-        const answer = onCardsChange?.(result);
-        // Without a promise, cards that stay as they are were a no.
-        if (!(answer instanceof Promise)) return;
-        running.current++;
-        given.current.push((latest.current = result));
-        // One that fails is a no as well, and the browser still reports it.
-        answer.finally(() => {
-          if (--running.current) return;
-          given.current = [];
-          latest.current = rendered.current;
-        });
-      });
+      change(result, () => onCardsChange?.(result));
     },
   });
   useImperativeHandle(ref, () => root.current!, [root]);
