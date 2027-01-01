@@ -832,6 +832,7 @@ async function checkTidy({ page, expect }) {
   await expect(bar('Carl')).toHaveAttribute('aria-label', 'Do with Carla');
   await expect(bar('Carl').locator('button').first()).toHaveAttribute('tabindex', '0');
 
+  await still(page);
   await pull(page, 'Ana', -90);
   await expect.poll(() => pulled(page, 'Ana')).toBe(-156);
   await page.keyboard.press('Escape');
