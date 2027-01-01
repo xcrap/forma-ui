@@ -562,6 +562,21 @@ async function checkTouch({ page: tab, mode, origin, expect }) {
         type,
         touchPoints: points.map(([x, y]) => ({ x, y })),
       });
+    // Just above a short event a finger that rests begins a new one, and a tap still opens that one.
+    const ines = await box('ines');
+    const field = root.getByRole('textbox', { name: 'Name' });
+    const above = [ines.x + 20, ines.y - 8];
+    await send('touchStart', above);
+    await expect(root).toHaveAttribute('data-busy', 'size');
+    await send('touchEnd');
+    await expect(field).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await expect(field).toHaveCount(0);
+    await page.touchscreen.tap(...above);
+    await expect(field).toHaveValue('Call Ines');
+    await page.keyboard.press('Escape');
+    await expect(field).toHaveCount(0);
+    await heard('event-open ines 2027-03-10 14:00 14:15');
     const odd = await box('odd');
     const [x, y] = [odd.x + 20, odd.y + 15];
     await send('touchStart', [x, y]);
