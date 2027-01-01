@@ -1,0 +1,160 @@
+<div data-part="reader" role="region" aria-label="Settings" tabindex="0">
+  <nav data-fui="contents-rail" aria-label="Settings">
+    <ol>
+      <li><a href="#desk-profile">Profile</a></li>
+      <li><a href="#desk-reading">Reading</a></li>
+      <li><a href="#desk-mail">Email</a></li>
+      <li><a href="#desk-sound">Sound</a></li>
+      <li><a href="#desk-privacy">Privacy</a></li>
+      <li><a href="#desk-devices">Devices</a></li>
+    </ol>
+  </nav>
+  <form>
+    <div data-fui="stack">
+      <fieldset id="desk-profile" data-fui="settings-group">
+        <legend>Profile</legend>
+        <label data-fui="settings-row">
+          <span>
+            <strong>Show my name</strong>
+            <small>Readers see who wrote a story.</small>
+          </span>
+          <input switch="" type="checkbox" role="switch" data-fui="switch" name="name" checked="" />
+        </label>
+        <label data-fui="settings-row">
+          <span>
+            <strong>Show my photograph</strong>
+            <small>A small one, beside the name.</small>
+          </span>
+          <input
+            switch=""
+            type="checkbox"
+            role="switch"
+            data-fui="switch"
+            name="photo"
+            checked=""
+          />
+        </label>
+      </fieldset>
+      <fieldset id="desk-reading" data-fui="settings-group">
+        <legend>Reading</legend>
+        <label data-fui="settings-row">
+          <span>
+            <strong>Larger text</strong>
+            <small>One step up, in every story.</small>
+          </span>
+          <input switch="" type="checkbox" role="switch" data-fui="switch" name="large" />
+        </label>
+        <label data-fui="settings-row">
+          <span>
+            <strong>Show photo credits</strong>
+            <small>Under each picture.</small>
+          </span>
+          <input
+            switch=""
+            type="checkbox"
+            role="switch"
+            data-fui="switch"
+            name="credits"
+            checked=""
+          />
+        </label>
+      </fieldset>
+      <fieldset id="desk-mail" data-fui="settings-group">
+        <legend>Email</legend>
+        <label data-fui="settings-row">
+          <span>
+            <strong>Morning briefing</strong>
+            <small>Five stories at seven.</small>
+          </span>
+          <input
+            switch=""
+            type="checkbox"
+            role="switch"
+            data-fui="switch"
+            name="briefing"
+            checked=""
+          />
+        </label>
+        <label data-fui="settings-row">
+          <span>
+            <strong>When somebody answers</strong>
+            <small>At most once an hour.</small>
+          </span>
+          <input switch="" type="checkbox" role="switch" data-fui="switch" name="answers" />
+        </label>
+        <label data-fui="settings-row">
+          <span>
+            <strong>News from the desk</strong>
+            <small>A few times a year.</small>
+          </span>
+          <input switch="" type="checkbox" role="switch" data-fui="switch" name="news" />
+        </label>
+      </fieldset>
+      <fieldset id="desk-sound" data-fui="settings-group">
+        <legend>Sound</legend>
+        <label data-fui="settings-row">
+          <span>
+            <strong>Read stories aloud</strong>
+            <small>With the voice of this device.</small>
+          </span>
+          <input switch="" type="checkbox" role="switch" data-fui="switch" name="aloud" />
+        </label>
+        <label data-fui="settings-row">
+          <span>
+            <strong>A tone for breaking news</strong>
+            <small>Never at night.</small>
+          </span>
+          <input switch="" type="checkbox" role="switch" data-fui="switch" name="tone" checked="" />
+        </label>
+      </fieldset>
+      <fieldset id="desk-privacy" data-fui="settings-group">
+        <legend>Privacy</legend>
+        <label data-fui="settings-row">
+          <span>
+            <strong>Remember what I have read</strong>
+            <small>Only in this browser.</small>
+          </span>
+          <input
+            switch=""
+            type="checkbox"
+            role="switch"
+            data-fui="switch"
+            name="history"
+            checked=""
+          />
+        </label>
+        <label data-fui="settings-row">
+          <span>
+            <strong>Count my visits</strong>
+            <small>Without your name.</small>
+          </span>
+          <input switch="" type="checkbox" role="switch" data-fui="switch" name="visits" />
+        </label>
+      </fieldset>
+      <fieldset id="desk-devices" data-fui="settings-group">
+        <legend>Devices</legend>
+        <label data-fui="settings-row">
+          <span>
+            <strong>Keep stories for the boat</strong>
+            <small>The last twenty, without a network.</small>
+          </span>
+          <input
+            switch=""
+            type="checkbox"
+            role="switch"
+            data-fui="switch"
+            name="offline"
+            checked=""
+          />
+        </label>
+        <label data-fui="settings-row">
+          <span>
+            <strong>Only download on Wi-Fi</strong>
+            <small>Pictures too.</small>
+          </span>
+          <input switch="" type="checkbox" role="switch" data-fui="switch" name="wifi" checked="" />
+        </label>
+      </fieldset>
+    </div>
+  </form>
+</div>

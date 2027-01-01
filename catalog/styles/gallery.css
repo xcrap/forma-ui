@@ -64,16 +64,16 @@
   @apply text-ellipsis whitespace-nowrap;
 }
 /* The link is the whole tile. */
-.gallery-tile a::after {
+.gallery-tile > h3 a::after {
   content: '';
   @apply absolute;
   z-index: 1;
   inset: 0;
 }
-.gallery-tile a:focus-visible {
+.gallery-tile > h3 a:focus-visible {
   outline: 0;
 }
-.gallery-tile a:focus-visible::after {
+.gallery-tile > h3 a:focus-visible::after {
   inset: -0.5rem;
   border-radius: calc(var(--fui-radius-lg) + 0.5rem);
   outline: var(--fui-ring-width) solid var(--fui-focus);

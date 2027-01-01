@@ -3,6 +3,7 @@ import {
   Brand,
   Breadcrumbs,
   Carousel,
+  ContentsRail,
   Icon,
   Link,
   Navbar,
@@ -113,6 +114,22 @@ export const navigation = {
         ),
       }))}
     />
+  ),
+  'contents-rail': (
+    // A box of its own, so the page around it does not move the lines.
+    <div style={{ inlineSize: '13rem', blockSize: '10.5rem', overflow: 'auto' }}>
+      <ContentsRail
+        layout="list"
+        label="Tide tables"
+        items={['The moon', 'Four numbers', 'The wind', 'A walk'].map((label, index) => ({
+          label,
+          href: '#thumb-tides-' + index,
+        }))}
+      />
+      {[0, 1, 2, 3].map((index) => (
+        <div key={index} id={'thumb-tides-' + index} />
+      ))}
+    </div>
   ),
   stepper: (
     <Stepper

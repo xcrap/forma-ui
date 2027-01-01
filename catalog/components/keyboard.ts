@@ -182,6 +182,11 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['Enter', 'Choose the option.'],
     ['Escape', 'Close the list.'],
   ],
+  'contents-rail': [
+    ['Tab', 'Go through the links. The lines open into the list, and fold again behind you.'],
+    ['Enter', 'Go to the heading. The next Tab starts there.'],
+    ['Escape', 'Fold the list, and go back to the text.'],
+  ],
   sidebar: [['Escape', 'Close the sidebar when it covers the page on a small screen.']],
   slider: [
     ...range,

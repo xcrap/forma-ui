@@ -120,6 +120,7 @@ const late = Object.fromEntries(
     'heatmap',
     'hold-button',
     'kanban',
+    'contents-rail',
     'knob',
     'navbar',
     'slider',

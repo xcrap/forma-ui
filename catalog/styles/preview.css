@@ -249,6 +249,9 @@
 [data-preview-content]:has(> [data-fui='card'] [data-fui='card-stack']) {
   inline-size: min(100%, 20rem);
 }
+[data-preview-content]:has(> [data-part='reader']) {
+  inline-size: min(100%, 45rem);
+}
 [data-preview-content]:has(> :is([data-fui='tree'], [data-fui='card-pile'])) {
   inline-size: min(100%, 23rem);
 }
@@ -298,6 +301,39 @@ main[data-preview-content][data-menu-above]:not(:has(dialog[open])) {
   What the samples bring along themselves. A copied sample gets these rules with its code, so each
   one stands on its own.
 */
+/* A page in a small window, so its text has something to scroll in. */
+[data-part='reader'] {
+  block-size: 30rem;
+  overflow-y: auto;
+  border-radius: var(--fui-radius-lg);
+  background: var(--fui-surface);
+  box-shadow: var(--fui-shadow);
+  scrollbar-width: none;
+  /* To one side, so the list has room beside the text. */
+  > :is(article, form) {
+    max-inline-size: 27rem;
+    margin-inline: clamp(0rem, 100% - 32rem, 2rem) auto;
+    padding: 2.5rem 1.5rem 7rem;
+  }
+  > [data-placement='start'] ~ article {
+    margin-inline: auto clamp(0rem, 100% - 32rem, 2rem);
+  }
+}
+[data-part='handbook'] {
+  > article {
+    padding: 2rem min(1.25rem, 5vw) 7rem;
+  }
+  @media (width >= 36rem) {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 27rem);
+    justify-content: center;
+    gap: 2.5rem;
+    padding-inline: 1.25rem;
+    > article {
+      padding-inline: 0;
+    }
+  }
+}
 [data-part='photograph'],
 [data-part='photo-proof'] {
   overflow: hidden;

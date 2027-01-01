@@ -192,6 +192,7 @@ async function observableState(container, settle = false) {
                     css.display,
                     css.borderColor,
                     css.transform,
+                    css.clipPath,
                     css.order,
                   ];
             })

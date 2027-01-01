@@ -712,6 +712,14 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     { name: 'target', detail: 'How far it is from its goal' },
     { name: 'trend', detail: 'The small line' },
   ],
+  'contents-rail': [
+    native('list', 'The list, and each list in it', 'ol'),
+    native('item', 'One row with what is below it', 'li'),
+    native('link', 'The name of a heading. Its ::after is the line', 'a'),
+    made('pill', 'The button of a phone'),
+    made('ring', 'How far somebody has read'),
+    made('here', 'The heading that is read'),
+  ],
   stepper: [
     { name: 'step', detail: 'One step' },
     { name: 'marker', detail: 'The number or tick' },

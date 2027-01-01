@@ -5,6 +5,7 @@ import type { Detail } from '../events.js';
 import { localeOf } from '../locale.js';
 import { curveOf, play, timeOf } from '../motion.js';
 import { quietParts, roll } from '../roll.js';
+import { sway, type Reed } from '../sway.js';
 import { fill, word } from '../words.js';
 
 /*
@@ -21,10 +22,9 @@ const PULL = 0.55;
 const REACH = 36;
 
 type Format = Detail<'fui:format'>;
-interface Mark {
+interface Mark extends Reed {
   node: SVGElement;
   isLong: boolean;
-  grow?: number;
 }
 
 const clamp = (value: number, least: number, most: number) =>
@@ -253,14 +253,7 @@ export function enhanceKnob(root: HTMLElement) {
     } else if (way > 1 && time(2))
       play(hand.lastElementChild!, { opacity: [0.3, 1] }, time(2), 'ease');
   }
-  /** The marks around the pointer grow, like reeds. Only those that change are touched. */
-  function sway(to?: number, much = 0) {
-    for (const [i, mark] of marks.entries()) {
-      const away = to === undefined ? 1 : Math.min(1, (Math.abs(i - to) * each) / REACH);
-      const grow = Math.round(much * (1 - away * away) ** 2 * 100) / 100;
-      if (grow !== (mark.grow ?? 0)) paint(mark.node, '--_grow', (mark.grow = grow));
-    }
-  }
+  const feel = (to: number, much: number) => sway(marks, to, much, REACH / each);
 
   // ---- What it says.
   const written = output?.textContent.trim() ?? '';
@@ -345,7 +338,7 @@ export function enhanceKnob(root: HTMLElement) {
     const inside = clamp(raw, min, max);
     const passed = Math.round((inside - origin) / detent);
     if (timeOf(transitionDuration)) {
-      sway(at(inside), 1);
+      feel(at(inside), 1);
       // A long mark jumps a little when the needle passes it.
       const mark =
         Math.abs(passed - held!.passed) === 1 && marks[Math.round(at(origin + passed * detent))];
@@ -372,7 +365,7 @@ export function enhanceKnob(root: HTMLElement) {
     const { from } = held;
     held = undefined;
     root.removeAttribute('data-held');
-    sway();
+    sway(marks);
     // It falls into its place. A needle that is still on a long way just goes on.
     go(at(input.valueAsNumber), isMoving() ? 'ease-settle' : 'ease-spring');
     if (input.value !== from) input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -411,11 +404,11 @@ export function enhanceKnob(root: HTMLElement) {
         held.last = turn;
         paint(hand, '--_knob-set', (goal = turnTo(held.turn)));
       } else if (!held && event.pointerType === 'mouse' && !input.matches(':disabled'))
-        sway(at(valueAt(turn)), timeOf(pace.transitionDuration) ? 0.6 : 0);
+        feel(at(valueAt(turn)), timeOf(pace.transitionDuration) ? 0.6 : 0);
     },
     options,
   );
-  ring.addEventListener('pointerleave', () => held || sway(), options);
+  ring.addEventListener('pointerleave', () => held || sway(marks), options);
   for (const type of ['pointerup', 'pointercancel'] as const)
     ring.addEventListener(type, ({ pointerId }) => held?.id === pointerId && letGo(), options);
   // The other keys belong to the range. These two go to the next long mark.

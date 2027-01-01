@@ -738,6 +738,39 @@ export const actions = {
       { max: 80, part: 'body' },
     ),
   ],
+  'contents-rail': [
+    color(
+      '--fui-contents-rail-color',
+      'Lines',
+      'The lines, and the name of the heading that is read.',
+      'var(--fui-text)',
+      '#0f766e',
+    ),
+    length(
+      '--fui-contents-rail-gap',
+      'Space between lines',
+      'While they are folded. Many headings share the height of the window.',
+      '0.75rem',
+      '18px',
+      { min: 5, max: 30 },
+    ),
+    length(
+      '--fui-contents-rail-width',
+      'Width',
+      'The most that the open list gets. Longer names end in dots.',
+      '18rem',
+      '200px',
+      { min: 176, max: 420 },
+    ),
+    length(
+      '--fui-contents-rail-height',
+      'Height',
+      'The most that the open list takes, and then it scrolls. On a large screen it can be as high as the window.',
+      '21rem',
+      '200px',
+      { min: 132, max: 560 },
+    ),
+  ],
   tree: [
     color('--fui-tree-text', 'Text', 'The names of the rows.', 'var(--fui-text)', '#0f766e'),
     color(

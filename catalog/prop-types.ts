@@ -1178,6 +1178,15 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     linkAs: 'string | ComponentClass<any, any> | FunctionComponent<any>',
     style: 'CSSProperties',
   },
+  'contents-rail': {
+    items: 'ContentsRailItem[]',
+    article: 'string',
+    headings: 'string',
+    label: 'string',
+    placement: "'end' | 'start'",
+    face: "'dots' | 'lines'",
+    layout: "'list' | 'rail'",
+  },
   tree: {
     items: 'TreeItem[]',
     label: 'string',
@@ -1671,6 +1680,7 @@ export const partProps: Readonly<Record<string, readonly string[]>> = {
     'section',
     'toggle',
   ],
+  'contents-rail': ['item', 'link', 'list'],
   tree: ['check', 'chevron', 'item', 'label', 'meta'],
   resizable: ['grip', 'handle', 'panel'],
   stepper: ['content', 'description', 'label', 'marker', 'state', 'step', 'text'],

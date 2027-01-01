@@ -1,4 +1,4 @@
-import { FolderTree, ListChecks, PanelLeft, PanelsLeftBottom } from 'lucide-react';
+import { FolderTree, ListChecks, PanelLeft, PanelsLeftBottom, TableOfContents } from 'lucide-react';
 import type { ComponentDoc } from './types';
 
 export const workspace = [
@@ -154,6 +154,72 @@ export const workspace = [
         react: 'style',
         detail:
           'Set the width of the open panel and the space around the page. The defaults are 16rem and 1.5rem.',
+      },
+    ],
+  },
+  {
+    id: 'contents-rail',
+    name: 'Contents rail',
+    category: 'Navigation',
+    icon: TableOfContents,
+    description: 'Show the headings of a long text as fine lines that open into a list.',
+    api: [
+      {
+        html: '<nav> with <ol> and <a href="#id">',
+        react: 'items',
+        detail:
+          'A link for each heading, with a list in the list for the smaller ones. They are normal links: the address changes, Back works, and without a script it is a plain list. A link can lead to any element with an id.',
+      },
+      {
+        html: 'data-article',
+        react: 'article',
+        detail:
+          'In place of a list: the id of the element with the text. The list is made from the headings in it, and follows when they change. A heading without an id gets one from its words.',
+      },
+      {
+        html: 'data-headings',
+        react: 'headings',
+        detail: 'Which headings to take from it, as a selector. The default is h1, h2, h3.',
+      },
+      {
+        html: 'aria-label on <nav>',
+        react: 'label',
+        detail: 'Names the list for a screen reader. Without it the name is “On this page”.',
+      },
+      {
+        html: 'The place of the <nav>',
+        react: 'The place of ContentsRail',
+        detail:
+          'Put it first in the element that holds the text. It takes no room there, and stays in sight for as long as that element does. What scrolls can be the page or any box around it.',
+      },
+      {
+        html: 'data-placement="start | end"',
+        react: 'placement',
+        detail:
+          'At which edge the lines stand: end (default) or start. The list opens where it covers no text. If there is no such room it lies over the text while it is open.',
+      },
+      {
+        html: 'data-face="dots"',
+        react: 'face',
+        detail: 'Lines (default), or dots of which the one that is read is long.',
+      },
+      {
+        html: 'data-layout="list"',
+        react: 'layout="list"',
+        detail:
+          'Always open, in a column that you make for it. Below 36rem it is a button like the others, so make the column from that width on.',
+      },
+      {
+        html: 'scroll-margin-top, scroll-padding-top',
+        react: 'scroll-margin-top, scroll-padding-top',
+        detail:
+          'Under a header that stays in place, give the page (html) a scroll-padding-top of its height. The rail keeps clear of it too.',
+      },
+      {
+        html: 'aria-current="location"',
+        react: 'aria-current="location"',
+        detail:
+          'The script puts it on the link of the heading that is read. Watch it if your page has to know.',
       },
     ],
   },

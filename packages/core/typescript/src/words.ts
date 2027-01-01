@@ -132,6 +132,7 @@ export const english: WordList = {
     mentionsLabel: 'Suggestions',
     stopLabel: 'Stop',
   },
+  'contents-rail': { label: 'On this page' },
   'date-picker': {
     chooseLabel: 'Choose date',
     chooseRangeLabel: 'Choose date range',

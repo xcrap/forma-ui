@@ -8,6 +8,18 @@
   initial-value: 0;
 }
 
+/* Contents rail: whether the lines stand beside words, and how near the pointer is to each. */
+@property --_rail-open {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --_rail-grow {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @layer fui.components {
   /*
     Sidebar: a shell with a side navigation and a content area. Icons keep their place when the
@@ -2142,6 +2154,439 @@
     [data-fui='stepper'] [data-part='step']:is(a, button):focus-visible {
       outline: 2px solid Highlight;
       outline-offset: var(--fui-space-1);
+    }
+  }
+
+  /*
+    Contents rail: the headings of a long text as fine lines at its edge, which open into the list
+    that they stand for. The list always has its open layout. Folded, its rows only stand closer
+    together, so nothing is laid out again while it opens. Without a script it is a plain list.
+    See contents-rail.ts.
+  */
+  [data-fui='contents-rail'] {
+    --_ink: var(--fui-contents-rail-color, var(--fui-text));
+    --_quiet: var(--fui-muted);
+    --_row: max(1.875rem, 1lh);
+    --_deep: 0px;
+    font: var(--fui-type-sm) / var(--fui-leading-note) sans-serif;
+    @apply font-fui box-border;
+    color: var(--_quiet);
+    -webkit-tap-highlight-color: transparent;
+    ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    ol ol {
+      --_deep: var(--fui-space-3);
+    }
+    ol ol ol {
+      --_deep: var(--fui-space-6);
+    }
+    a {
+      @apply block box-border rounded-fui-sm;
+      padding-block: calc((var(--_row) - 1lh) / 2);
+      padding-inline: calc(var(--fui-space-3) + var(--_deep)) var(--fui-space-3);
+      color: inherit;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+      &:focus-visible {
+        outline: var(--fui-ring-width) solid var(--fui-focus);
+        outline-offset: -2px;
+      }
+      &[aria-current] {
+        color: var(--_ink);
+      }
+      @media (hover: hover) {
+        &:hover {
+          background: var(--fui-hover);
+          color: var(--_ink);
+        }
+      }
+    }
+  }
+  @media (scripting: enabled) {
+    [data-fui='contents-rail'] {
+      /* The script asks for this one. It is set where the list is always open. */
+      --_list: ;
+      --_time: var(--fui-duration-slow);
+      --_fade: var(--fui-duration-fade);
+      --_open: 0;
+      --_seen: 0px;
+      --_shift: 0px;
+      --_pill: 0px;
+      --_tall: 0px;
+      @media (pointer: coarse) {
+        --_row: var(--fui-touch-target);
+      }
+      /* It takes no room, and floats in front of the text for as long as its parent is in sight. */
+      @apply sticky z-fui-sticky;
+      block-size: 0;
+      transition: opacity var(--fui-duration-fade) var(--fui-ease);
+      &:not([data-ready]) {
+        @apply invisible overflow-clip;
+        opacity: 0;
+      }
+      &[data-instant] {
+        --_time: 0s;
+        --_fade: 0s;
+      }
+      &[data-open] {
+        --_open: 1;
+      }
+      > [data-part='pill'] {
+        @apply hidden;
+        /* The script reads here how long an answer and a fade take. */
+        transition:
+          color var(--fui-duration-fast) var(--fui-ease),
+          opacity var(--fui-duration-fade) var(--fui-ease);
+      }
+      > ol {
+        overflow: hidden auto;
+        @apply scrollbar-none;
+      }
+      a {
+        @apply relative;
+      }
+    }
+    [data-fui='contents-rail'] > [data-long] {
+      @apply overscroll-contain;
+      /* Rows dissolve where there are more of them. */
+      @supports (animation-timeline: scroll()) and (animation-range: 0 1rem) {
+        mask: linear-gradient(
+          transparent,
+          #000 var(--_fade-start) calc(100% - var(--_fade-end)),
+          transparent
+        );
+        /* Without a duration the minified file says 0s, and the fade is over at once. */
+        animation:
+          fui-fade-start 1ms linear both,
+          fui-fade-end 1ms linear both;
+        animation-timeline: scroll(self);
+        animation-range:
+          1px 1.75rem,
+          calc(100% - 1.75rem) 100%;
+      }
+    }
+
+    /* ---- The line of a heading. It is as long as it can get, and cut to what it is now. So nothing
+       around it is laid out again, and its ends are as smooth on half a pixel as on a whole one. */
+    [data-fui='contents-rail']:is([data-mode='lines'], [data-mode='list']) {
+      --_way: 1; /* To which side of the words the lines stand: 1 is right, and -1 left. */
+      &:is([data-placement='start']:not([data-out]), [data-out]:not([data-placement='start'])) {
+        --_way: -1;
+      }
+      &:dir(rtl) {
+        --_way: -1;
+        &:is([data-placement='start']:not([data-out]), [data-out]:not([data-placement='start'])) {
+          --_way: 1;
+        }
+      }
+      a {
+        /* 1 for the heading that is read. While one hands over to the next, both share it. */
+        --_on: 0;
+        --_grow: 0;
+        padding-inline-end: 2.75rem;
+        &::after {
+          /* Beside their words the lines are shorter. */
+          --_base: calc(1rem - 0.25rem * var(--_rail-open) - var(--_less, 0rem));
+          --_more: calc(0.625rem - 0.125rem * var(--_rail-open));
+          --_reach: calc(0.875rem - 0.375rem * var(--_rail-open));
+          --_thin: 2.75px;
+          --_near: 0px;
+          --_far: calc(
+            100% - var(--_near) - var(--_base) - var(--_on) * var(--_more) - var(--_rail-grow) *
+              var(--_reach)
+          );
+          --_rail-open: var(--_open);
+          --_rail-grow: var(--_grow);
+          @apply pointer-events-none absolute;
+          inset-block-start: calc((var(--_row) - 7px) / 2 + 0.25px);
+          inset-inline-end: 0.5rem;
+          inline-size: 2.5rem;
+          block-size: 7px;
+          background: var(--_ink);
+          opacity: min(1, var(--_faint, 0.24) + 0.76 * var(--_on) + 0.3 * var(--_rail-grow));
+          clip-path: inset(
+            var(--_thin)
+              calc((var(--_near) * (1 + var(--_way)) + var(--_far) * (1 - var(--_way))) / 2)
+              var(--_thin)
+              calc((var(--_near) * (1 - var(--_way)) + var(--_far) * (1 + var(--_way))) / 2) round
+              1rem
+          );
+          transition:
+            --_rail-open var(--_time) var(--fui-ease-settle),
+            --_rail-grow var(--fui-duration-fast) var(--fui-ease),
+            transform var(--_time) var(--fui-ease-settle);
+          content: '';
+        }
+      }
+      ol ol a::after {
+        --_less: calc(0.4375rem - 0.125rem * var(--_rail-open));
+      }
+      &:is([data-placement='start']:not([data-out]), [data-out]:not([data-placement='start'])) a {
+        padding-inline: calc(2.75rem + var(--_deep)) var(--fui-space-3);
+        &::after {
+          inset-inline: 0.5rem auto;
+        }
+      }
+      &[data-face='dots'] {
+        a::after {
+          --_base: 5px;
+          --_more: 9px;
+          --_reach: 4px;
+          --_thin: 1px;
+          inset-block-start: calc((var(--_row) - 7px) / 2);
+        }
+        /* A small dot until it is read. */
+        ol ol a::after {
+          --_base: 3px;
+          --_near: calc(1px - 1px * var(--_on));
+          --_thin: calc(2px - 1px * var(--_on));
+        }
+      }
+    }
+
+    /* ---- At the edge of the text */
+    [data-fui='contents-rail'][data-mode='lines'] {
+      --_pitch: min(var(--fui-contents-rail-gap, 0.75rem), (var(--_view) - 6rem) / var(--_count));
+      /* Never lower than the folded lines. */
+      --_box: max(
+        var(--_count) * var(--_pitch) + 2 * var(--fui-space-2),
+        min(
+          var(--_count) * var(--_row) + 2 * var(--fui-space-2),
+          var(--_view) - 2 * var(--fui-space-4),
+          var(--fui-contents-rail-height, 100vh)
+        )
+      );
+      --_strip: calc(var(--_count) * var(--_pitch) + 2rem);
+      --_from: auto calc(-1 * var(--_shift));
+      --_at: var(--_from);
+      @apply pointer-events-none;
+      inset-block-start: calc(50% + var(--_head, 0px) / 2);
+      &[data-out] {
+        --_at: calc(100% + var(--_shift) - 3rem) auto;
+      }
+      &[data-placement='start'] {
+        --_from: calc(-1 * var(--_shift)) auto;
+        &[data-out] {
+          --_at: auto calc(100% + var(--_shift) - 3rem);
+        }
+      }
+      > ol {
+        @apply absolute box-border;
+        inset-block-start: calc(var(--_box) / -2);
+        inset-inline: var(--_at);
+        inline-size: max-content;
+        min-inline-size: 11rem;
+        max-inline-size: min(var(--fui-contents-rail-width, 18rem), var(--_fit, 100vw));
+        block-size: var(--_box);
+        padding: var(--fui-space-2);
+      }
+      &[data-open] > ol {
+        @apply pointer-events-auto;
+      }
+      /* The ground of the open list. It comes from the edge that the lines stand on. It is there before
+         the words and leaves after them, so words never lie on words. */
+      &::before {
+        @apply absolute rounded-fui-lg;
+        inset-block-start: calc(var(--_box) / -2);
+        inset-inline: var(--_at);
+        z-index: -1;
+        inline-size: var(--_wide);
+        block-size: var(--_box);
+        background: var(--fui-overlay);
+        box-shadow: var(--fui-shadow);
+        opacity: var(--_open);
+        scale: calc(0.94 + 0.06 * var(--_open));
+        transform-origin: calc(50% + 50% * var(--_way)) 50%;
+        transition:
+          opacity calc(var(--_fade) / 2) var(--fui-ease) calc(var(--_fade) / 2 * (1 - var(--_open))),
+          scale var(--_time) var(--fui-ease-settle);
+        content: '';
+      }
+      /* What the pointer finds of the folded one. */
+      &::after {
+        @apply pointer-events-auto absolute;
+        inset-block-start: calc(var(--_strip) / -2);
+        inset-inline: var(--_from);
+        z-index: -1;
+        inline-size: 3rem;
+        block-size: var(--_strip);
+        content: '';
+      }
+      a {
+        @apply overflow-hidden text-ellipsis whitespace-nowrap;
+        transition:
+          background calc(var(--_fade) / 2) var(--fui-ease),
+          color calc(var(--_fade) / 2) var(--fui-ease),
+          -webkit-text-fill-color calc(var(--_fade) / 2) var(--fui-ease)
+            calc(var(--_fade) / 2 * var(--_open)),
+          transform var(--_time) var(--fui-ease-settle);
+      }
+      &:not([data-open]) a {
+        /* Not the color, which belongs to the page: its links would show here. */
+        -webkit-text-fill-color: transparent;
+        transform: translate(
+          calc(var(--_way) * 0.5rem),
+          calc(
+            (var(--_box) - var(--_row)) / 2 + (var(--_i, 0) - (var(--_count) - 1) / 2) *
+              var(--_pitch) - var(--fui-space-2) - var(--_i, 0) * var(--_row) + var(--_seen)
+          )
+        );
+        &::after {
+          transform: translateX(calc(var(--_way) * -0.5rem));
+        }
+      }
+    }
+
+    /* ---- On a phone: a button that says where one is, and grows into the list. */
+    [data-fui='contents-rail'][data-mode='pill'] {
+      --_row: var(--fui-touch-target);
+      --_bar: max(2.75rem, 1lh + 1rem);
+      --_most: min(20rem, 100%, 100vw - 2 * var(--fui-space-3));
+      @apply pointer-events-none;
+      inset-block-start: calc(
+        var(--_foot, 100dvh) - var(--_bar) - 1.25rem - env(safe-area-inset-bottom, 0px)
+      );
+      &::before {
+        @apply absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+        inline-size: var(--_pill);
+        block-size: var(--_bar);
+        margin-inline: auto;
+        border-radius: min(var(--fui-radius-full), 1.375rem);
+        background: var(--fui-overlay);
+        box-shadow: var(--fui-shadow);
+        transition: var(--_time) var(--fui-ease-settle);
+        transition-property: inset-block-start, inline-size, block-size, border-radius;
+        content: '';
+      }
+      &[data-open]::before {
+        inset-block-start: calc(-1 * var(--_tall));
+        inline-size: var(--_most);
+        block-size: calc(var(--_bar) + var(--_tall));
+        border-radius: 1.125rem;
+      }
+      > ol {
+        @apply invisible absolute box-border;
+        inset-block-end: 0;
+        inset-inline: 0;
+        inline-size: var(--_most);
+        max-block-size: min(
+          var(--fui-contents-rail-height, 21rem),
+          var(--_view) - var(--_bar) - 3rem
+        );
+        margin-inline: auto;
+        padding: var(--fui-space-2) var(--fui-space-2) 0;
+        clip-path: inset(100% calc((100% - var(--_pill)) / 2) 0 round 1.125rem 1.125rem 0 0);
+        transition:
+          clip-path var(--_time) var(--fui-ease-settle),
+          visibility 0s var(--_time);
+      }
+      &[data-open] > ol {
+        @apply visible pointer-events-auto;
+        clip-path: inset(0 0 0 round 1.125rem 1.125rem 0 0);
+        transition-delay: 0s;
+      }
+      a {
+        font-size: var(--fui-type-base);
+        &[aria-current] {
+          font-weight: var(--fui-weight-medium);
+        }
+      }
+      > [data-part='pill'] {
+        @apply pointer-events-auto absolute box-border flex items-center;
+        inset-block-start: 0;
+        inset-inline: 0;
+        gap: 0.625rem;
+        inline-size: fit-content;
+        max-inline-size: var(--_most);
+        block-size: var(--_bar);
+        margin-block: 0;
+        margin-inline: auto;
+        padding-block: 0;
+        padding-inline: 0.875rem 1.125rem;
+        border: 0;
+        border-radius: min(var(--fui-radius-full), 1.375rem);
+        background: none;
+        color: var(--_ink);
+        font: inherit;
+        font-weight: var(--fui-weight-medium);
+        cursor: pointer;
+        @apply touch-manipulation;
+        &:focus-visible {
+          outline: var(--fui-ring-width) solid var(--fui-focus);
+          outline-offset: var(--fui-ring-offset);
+        }
+      }
+      [data-part='here'] {
+        min-inline-size: 0;
+        @apply overflow-hidden text-ellipsis whitespace-nowrap;
+      }
+      [data-part='ring'] {
+        @apply flex-none;
+        inline-size: 1.125rem;
+        block-size: 1.125rem;
+        fill: none;
+        stroke-width: 2px;
+        rotate: -90deg;
+        > :first-child {
+          stroke: var(--fui-rail-bg);
+        }
+        > :last-child {
+          stroke: var(--_ink);
+          stroke-linecap: round;
+        }
+      }
+    }
+
+    /* ---- Always open, in a column of its own. */
+    @media (width >= 36rem) {
+      [data-fui='contents-rail'][data-layout='list'] {
+        --_list: 1;
+        --_open: 1;
+        inset-block-start: calc(var(--_head, 0px) + var(--fui-space-6));
+        @apply visible self-start;
+        block-size: auto;
+        min-inline-size: 0;
+        opacity: 1;
+        > ol {
+          @apply relative;
+          max-block-size: min(
+            var(--fui-contents-rail-height, 100vh),
+            var(--_view, 100dvh) - 2 * var(--fui-space-6)
+          );
+        }
+      }
+    }
+  }
+  @media (prefers-contrast: more) {
+    [data-fui='contents-rail'] a {
+      --_faint: 0.6;
+    }
+  }
+  @media (forced-colors: active) {
+    [data-fui='contents-rail'] {
+      --_ink: CanvasText;
+      --_quiet: LinkText;
+      /* Folded words would be seen again. */
+      a {
+        --_faint: 0.6;
+        @apply forced-color-adjust-none;
+      }
+      &[data-mode]::before {
+        border: 1px solid CanvasText;
+      }
+      [data-part='ring'] > :first-child {
+        stroke: GrayText;
+      }
+    }
+  }
+  @media print and (scripting: enabled) {
+    [data-fui='contents-rail'] {
+      @apply hidden;
     }
   }
 }

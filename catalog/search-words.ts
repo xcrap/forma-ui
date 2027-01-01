@@ -36,6 +36,8 @@ export const searchWords: Partial<
   context: 'right click menu',
   control: 'css custom properties density override size styling tone variables classname',
   'control?section=words': 'i18n translation translate language locale localization l10n lang',
+  'contents-rail':
+    'table of contents toc on this page scrollspy scroll spy outline headings anchor progress reading article jump',
   'date-picker':
     'daterange range period day month year first iso format data-format natural language yesterday',
   'datetime-picker': '24 hours clock am pm iso format data-format',

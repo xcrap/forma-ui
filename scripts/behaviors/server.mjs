@@ -76,6 +76,7 @@ const components = {
   chart: 'table',
   'color-picker': 'input[type="color"]',
   command: '[data-part="actions"]',
+  'contents-rail': 'ol',
   'date-picker': 'input',
   'datetime-picker': 'input',
   dial: 'meter',

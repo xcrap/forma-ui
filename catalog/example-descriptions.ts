@@ -47,6 +47,7 @@ export const overviewNames: Record<string, string> = {
   'hold-button': 'Deleting something',
   icon: 'Interface icons',
   item: 'Linked item',
+  'contents-rail': 'A long article',
   knob: 'How it is now, and how it will be',
   link: 'By itself with an arrow',
   navbar: 'Workspace navigation',
@@ -125,6 +126,14 @@ export const notes: Record<string, string> = {
   'slider/photos-by-year': 'One number more than there are steps, so each bar stands on its year.',
   'slider/trains-by-time': 'The same amounts as one soft curve, with the values in other words.',
   'slider/precise-entry': 'The slider names the field, and both always have the same value.',
+  'contents-rail/':
+    'Scroll, and the line of each heading lights up in turn. Go near the lines, and they open into the list.',
+  'contents-rail/settings-page':
+    'A link can lead to anything with an id, such as a group of settings.',
+  'contents-rail/beside-a-handbook':
+    'In a column of its own the list is always open. Where there is no room for one it folds like the others.',
+  'contents-rail/dots-from-the-headings':
+    'The list is made from the headings of the recipe, and follows when one comes or goes.',
   'knob/': 'Turn the ring, or press anywhere on it. It is lit from how it is now to what you want.',
   'knob/temperature-by-mode':
     'A value that the page sets glides to its place. Dots are one of three faces.',

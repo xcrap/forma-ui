@@ -129,6 +129,7 @@ try {
     ['countdown', 'timer'],
     ['thermostat', 'knob'],
     ['streaming answer', 'work-steps'],
+    ['table of contents', 'contents-rail'],
     ['speedometer', 'dial'],
     ['swipe to delete', 'swipe-list'],
     ['animated counter', 'rolling-number'],

@@ -17,6 +17,7 @@ const lines: Partial<Record<EntryId, string>> = {
   compare: 'Drag a line between two images.',
   composer: 'Write a message and send it.',
   context: 'Show the actions of one item.',
+  'contents-rail': 'Find the way in a long text.',
   'date-picker': 'Choose a day, or a first and a last one.',
   'datetime-picker': 'Choose a day and a time in one panel.',
   'description-list': 'Pair each term with its detail.',

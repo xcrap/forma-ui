@@ -575,6 +575,14 @@ export const scenes = {
       ~Page
     </F.Sidebar>
   ),
+  'contents-rail': (own, parts) => (
+    <F.ContentsRail
+      {...own}
+      parts={parts}
+      label="~In this text"
+      items={[{ label: '~One', href: '#one', items: [{ label: '~Two', href: '#two' }] }]}
+    />
+  ),
   tree: (own, parts) => (
     <F.Tree
       {...own}

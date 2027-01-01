@@ -3,6 +3,7 @@ import {
   Avatar,
   Badge,
   Brand,
+  ContentsRail,
   Heading,
   Icon,
   Profile,
@@ -18,6 +19,14 @@ import {
 import { choice, defineLab, unless, type Lab } from './model';
 
 const desk = '/examples/html/?view=';
+/** What a day at sea has to say. */
+const log = [
+  'Wind from the northwest, and a sea that makes up its own mind. Nobody slept.',
+  'A whale at breakfast. It looked at us longer than we looked at it.',
+  'Flat water. We mended the small net and talked about soup.',
+  'Rain from two until six, then a sky as if nothing had happened.',
+  'Land on the left, for an hour. Then clouds, and we had dreamed it.',
+];
 const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : undefined);
 
 export const workspaceLabs = {
@@ -116,6 +125,49 @@ export const workspaceLabs = {
         </Text>
       </Sidebar>
     ),
+  ),
+  'contents-rail': defineLab(
+    [
+      choice('Layout', ['Folded', 'Always open']),
+      choice('Face', ['Lines', 'Dots']),
+      choice('Placement', ['End', 'Start']),
+      choice('Headings', ['8', '40'], '8'),
+    ],
+    ([layout, face, placement, count]) => {
+      const rail = (
+        <ContentsRail
+          article="log"
+          label="In this log"
+          layout={layout === 'Folded' ? undefined : 'list'}
+          face={face === 'Dots' ? 'dots' : undefined}
+          placement={unless('End', placement)}
+        />
+      );
+      const text = (
+        <Text as="article" id="log" layout="article">
+          <h2>The log of the Santa Rita</h2>
+          {Array.from({ length: Number(count) - 1 }, (_, index) => [
+            <h3 key={index}>Day {index + 1}</h3>,
+            <p key={'text ' + index}>{log[index % log.length]}</p>,
+          ])}
+        </Text>
+      );
+      return (
+        <div data-part="reader" role="region" aria-label="Log" tabIndex={0}>
+          {layout === 'Folded' ? (
+            <>
+              {rail}
+              {text}
+            </>
+          ) : (
+            <div data-part="handbook">
+              {rail}
+              {text}
+            </div>
+          )}
+        </div>
+      );
+    },
   ),
   tree: defineLab(
     [

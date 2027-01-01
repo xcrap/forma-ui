@@ -66,6 +66,7 @@ const references = [
   'data-dialog-open',
   'data-command-open',
   'data-toast-target',
+  'data-article',
   ...['activedescendant', 'controls', 'describedby', 'details', 'errormessage', 'labelledby'].map(
     (name) => 'aria-' + name,
   ),
@@ -90,6 +91,8 @@ function stillOf(markup: string, prefix: string) {
         name,
         node.getAttribute(name)!.replace(/\S+/g, (id) => prefix + id),
       );
+  for (const link of content.querySelectorAll('a[href^="#"]'))
+    link.setAttribute('href', '#' + prefix + link.getAttribute('href')!.slice(1));
   return template.innerHTML;
 }
 

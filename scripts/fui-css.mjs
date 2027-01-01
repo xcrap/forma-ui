@@ -54,6 +54,8 @@ const registrations = new Map(
     '--_knob-lag': 'knob',
     '--_knob-now': 'knob',
     '--_knob-at': 'knob',
+    '--_rail-open': 'contents-rail',
+    '--_rail-grow': 'contents-rail',
     '--_timer-edge': 'timer',
     '--_timer-close': 'timer',
     '--_swipe-pull': 'swipe-list',
