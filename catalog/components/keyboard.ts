@@ -230,6 +230,16 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['ArrowLeft ArrowRight', 'Go to the other column.'],
     ...figures,
   ],
+  wheel: [
+    [
+      'ArrowUp ArrowDown',
+      'Choose the next or the previous value. Up is more, and turns the drum up.',
+    ],
+    ['PageUp PageDown', 'Go a quarter of the values further or back.'],
+    ['Home End', 'Go to the first or last value.'],
+    ['ArrowLeft ArrowRight', 'Go to the other drum.'],
+    ['0–9 A–Z', 'Type the value. After a whole number the next drum has the focus.'],
+  ],
   'hold-button': [
     [
       'Enter Space',

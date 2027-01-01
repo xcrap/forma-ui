@@ -125,6 +125,7 @@ export const searchWords: Partial<
   timer: 'countdown stopwatch clock pomodoro time left seconds minutes interval deadline undo',
   toast: 'message notification notify undo notifyUndo snackbar flash saved after redirect',
   toggle: 'pressed button',
+  wheel: 'drum scroll picker alarm time duration minutes spinner roller barrel',
   theming: 'accent brand color dark mode customize',
   'theming?section=font': 'font family typeface webfont tabular figures dm sans dmsans',
   'theming?section=modes': 'darkmode lightmode appearance system',

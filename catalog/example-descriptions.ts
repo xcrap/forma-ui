@@ -61,6 +61,7 @@ export const overviewNames: Record<string, string> = {
   'tags-input': 'Story keywords',
   text: 'Supporting text',
   'time-picker': 'Opening time',
+  wheel: 'An alarm, with the hours of sleep',
   timeline: 'Publication history',
   toggle: 'Bookmark',
   gallery: 'Photo album',
@@ -294,6 +295,10 @@ export const notes: Record<string, string> = {
     'Build the menu from a list of items. Each can be an action, a link, a checkbox or a radio choice.',
   'toast/progress-and-result':
     'One message follows a request from start to finish, so results never pile up.',
+  'wheel/': 'Throw a drum, press a neighbor, or type the digits. The line below hears every value.',
+  'wheel/duration': 'Each number has its unit beside it. The hours end, and the minutes go round.',
+  'wheel/day-and-part-of-the-day': 'Any words will do. The drum is as wide as the longest.',
+  'wheel/form-with-reset': 'The drums are native selects, and pass by the hours that are off.',
   'work-steps/':
     'Allow it, or not: the answer is another one. The small numbers show where it comes from.',
   'work-steps/asks-before-it-sends':

@@ -100,6 +100,7 @@ const components = {
   textarea: undefined,
   'time-picker': 'input',
   tree: 'li',
+  wheel: 'select',
   'work-steps': 'details',
 };
 

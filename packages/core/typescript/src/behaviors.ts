@@ -11,6 +11,7 @@ import { holdButtonBehaviors as holdButton } from './on-demand/hold-button.js';
 import { knobBehaviors as knob } from './on-demand/knob.js';
 import { rulerBehaviors as ruler } from './on-demand/ruler.js';
 import { swipeListBehaviors as swipeList } from './on-demand/swipe-list.js';
+import { wheelBehaviors as wheel } from './on-demand/wheel.js';
 
 export { enhanceWith } from './enhance.js';
 export * from './common.js';
@@ -25,3 +26,4 @@ export const holdButtonBehaviors: BehaviorList = holdButton;
 export const knobBehaviors: BehaviorList = knob;
 export const rulerBehaviors: BehaviorList = ruler;
 export const swipeListBehaviors: BehaviorList = swipeList;
+export const wheelBehaviors: BehaviorList = wheel;

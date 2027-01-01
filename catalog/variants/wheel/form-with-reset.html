@@ -1,0 +1,53 @@
+<form
+  id="table-booking"
+  data-fui="stack"
+  style="inline-size: 22rem; max-inline-size: 100%; gap: var(--fui-space-8)"
+>
+  <fieldset data-fui="wheel">
+    <legend>A table for two at</legend>
+    <label>
+      Hour
+      <select data-fui="select" name="hour">
+        <option>12</option>
+        <option>13</option>
+        <option>14</option>
+        <option disabled>15</option>
+        <option disabled>16</option>
+        <option disabled>17</option>
+        <option>18</option>
+        <option selected>19</option>
+        <option>20</option>
+        <option>21</option>
+        <option>22</option>
+      </select>
+    </label>
+    <span data-part="sign" aria-hidden="true">:</span>
+    <label>
+      Minute
+      <select data-fui="select" name="minute" data-loop>
+        <option>00</option>
+        <option>15</option>
+        <option selected>30</option>
+        <option>45</option>
+      </select>
+    </label>
+  </fieldset>
+  <div data-fui="cluster" data-align="between">
+    <span data-fui="text" data-size="sm" data-tone="muted" role="status">
+      Closed from 15 to 18.
+    </span>
+    <div data-fui="cluster">
+      <button type="reset" data-fui="button" data-appearance="ghost">Reset</button>
+      <button type="submit" data-fui="button">Book</button>
+    </div>
+  </div>
+</form>
+<script type="module">
+  const form = document.getElementById('table-booking');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    form.querySelector('[role="status"]').textContent =
+      `Booked for ${data.get('hour')}:${data.get('minute')}.`;
+  });
+</script>

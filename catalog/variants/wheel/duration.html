@@ -1,0 +1,52 @@
+<div id="baking" data-fui="stack" style="gap: var(--fui-space-5); justify-items: center">
+  <fieldset data-fui="wheel" data-band>
+    <legend>Bake for</legend>
+    <label>
+      Hours
+      <select data-fui="select" name="hours">
+        <option>0</option>
+        <option selected>1</option>
+        <option>2</option>
+        <option>3</option>
+        <option>4</option>
+        <option>5</option>
+        <option>6</option>
+        <option>7</option>
+        <option>8</option>
+        <option>9</option>
+      </select>
+    </label>
+    <span data-part="unit" aria-hidden="true">h</span>
+    <label>
+      Minutes
+      <select data-fui="select" name="minutes" data-loop>
+        <option>0</option>
+        <option>5</option>
+        <option>10</option>
+        <option>15</option>
+        <option>20</option>
+        <option selected>25</option>
+        <option>30</option>
+        <option>35</option>
+        <option>40</option>
+        <option>45</option>
+        <option>50</option>
+        <option>55</option>
+      </select>
+    </label>
+    <span data-part="unit" aria-hidden="true">min</span>
+  </fieldset>
+  <output data-fui="text" data-size="sm" data-tone="muted" aria-live="off">
+    In at 18:00, ready at 19:25
+  </output>
+</div>
+<script type="module">
+  const baking = document.getElementById('baking');
+  const [hours, minutes] = baking.querySelectorAll('select');
+  const two = (number) => String(number).padStart(2, '0');
+  baking.addEventListener('input', () => {
+    const end = (18 + Number(hours.value)) * 60 + Number(minutes.value);
+    const time = two(Math.floor(end / 60) % 24) + ':' + two(end % 60);
+    baking.querySelector('output').textContent = `In at 18:00, ready at ${time}`;
+  });
+</script>

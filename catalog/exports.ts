@@ -29,6 +29,7 @@ const exportNames: Partial<Record<EntryId, readonly string[]>> = {
   tabs: ['Tabs', 'TabLinks'],
   timeline: ['Timeline', 'TimelineItem'],
   toast: ['ToastTrigger', 'ToastRegion'],
+  wheel: ['Wheel', 'WheelColumn'],
   'work-steps': ['WorkSteps', 'SourceMark'],
 };
 export const exportsFor = (id: EntryId): readonly string[] =>

@@ -26,7 +26,7 @@ const pick =
   (form) => {
     const list = form.querySelector('select');
     for (const option of list.options) option.selected = values.includes(option.value);
-    list.dispatchEvent(new Event('change', { bubbles: true }));
+    for (const name of ['input', 'change']) list.dispatchEvent(new Event(name, { bubbles: true }));
   };
 
 /** For a component that hands on the event of its control. */
@@ -286,6 +286,19 @@ const scenes = {
       first: '09:00',
       change: type('10:30'),
       draw: (own) => <F.TimePicker label="Start" name="f" {...byValue(own)} />,
+    },
+  },
+  wheel: {
+    words: {
+      first: 'two',
+      change: pick('three'),
+      draw: (own) => (
+        <F.Wheel legend="Number">
+          <F.WheelColumn label="Number" name="f" {...byValue(own)}>
+            {list}
+          </F.WheelColumn>
+        </F.Wheel>
+      ),
     },
   },
   'color-picker': {

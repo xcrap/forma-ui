@@ -73,6 +73,7 @@ const groupSelector = [
   'select-menu',
   'tags-input',
   'time-picker',
+  'wheel',
 ]
   .map((name) => '[data-fui="' + name + '"]')
   .join(',');

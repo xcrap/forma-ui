@@ -26,6 +26,8 @@ import {
   TagsInput,
   Textarea,
   TimePicker,
+  Wheel,
+  WheelColumn,
 } from 'formafui/react';
 
 /* A form of its own keeps the choices apart when the same specimen is on the page twice. */
@@ -121,6 +123,20 @@ export const forms = {
   'date-picker': <DatePicker label="Activity date" defaultValue="2027-04-01" />,
   'datetime-picker': <DatetimePicker label="Release at" defaultValue="2027-05-12T09:00" />,
   'time-picker': <TimePicker label="Opening time" defaultValue="09:00" />,
+  wheel: (
+    <Wheel legend="Wake me at" hideLegend>
+      <WheelColumn label="Hour" loop sign=":" defaultValue="06">
+        {['04', '05', '06', '07', '08'].map((hour) => (
+          <option key={hour}>{hour}</option>
+        ))}
+      </WheelColumn>
+      <WheelColumn label="Minute" loop defaultValue="40">
+        {['30', '35', '40', '45', '50'].map((minute) => (
+          <option key={minute}>{minute}</option>
+        ))}
+      </WheelColumn>
+    </Wheel>
+  ),
   'otp-input': <OtpInput label="Verification code" defaultValue="482" />,
   'color-picker': (
     <ColorPicker

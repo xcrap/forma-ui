@@ -199,6 +199,14 @@ export const scenes = {
       presets={[{ label: '~Noon', value: '12:00' }]}
     />
   ),
+  wheel: (own, parts) => (
+    <F.Wheel {...own} parts={parts} legend="~Bake for">
+      <F.WheelColumn parts={parts} label="~Hours" unit="~h" sign="~:" defaultValue="1">
+        <option>1</option>
+        <option>2</option>
+      </F.WheelColumn>
+    </F.Wheel>
+  ),
   'color-picker': (own, parts) => (
     <F.ColorPicker
       {...own}

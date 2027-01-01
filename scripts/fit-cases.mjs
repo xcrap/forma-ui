@@ -493,6 +493,7 @@ async function checkLargeText(page, draw) {
     'variants/ruler/form-with-reset',
     'variants/calendar/crossing-prices',
     'snippets/swipe-list',
+    'variants/wheel/form-with-reset',
     'variants/work-steps/try-a-step-again',
     'snippets/tree',
   ]);
@@ -524,6 +525,7 @@ async function checkSmallPhone(page, draw) {
     'variants/rating/average-score',
     'variants/slider/price-per-night',
     'variants/swipe-list/round-buttons',
+    'variants/wheel/day-and-part-of-the-day',
     'variants/work-steps/with-a-composer',
     'snippets/file-picker',
     'snippets/work-steps',

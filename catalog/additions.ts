@@ -15,6 +15,7 @@ export const added: Partial<Record<EntryId, `${number}-${number}-${number}`>> = 
   'swipe-list': '2027-01-01',
   'tags-input': '2026-12-26',
   timer: '2026-12-27',
+  wheel: '2027-01-01',
   'work-steps': '2027-01-01',
 };
 

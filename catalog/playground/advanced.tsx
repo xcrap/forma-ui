@@ -10,6 +10,8 @@ import {
   Pillbox,
   TagsInput,
   TimePicker,
+  Wheel,
+  WheelColumn,
 } from 'formafui/react';
 import { choice, defineLab, unless } from './model';
 
@@ -183,6 +185,55 @@ export const advancedLabs = {
             : undefined
         }
       />
+    ),
+  ),
+  wheel: defineLab(
+    [
+      choice('Values', ['Time', 'Duration', 'Words']),
+      choice('Band', ['Hidden', 'Visible']),
+      scale,
+      choice('State', ['Enabled', 'Disabled']),
+    ],
+    ([values, band, size, state]) => (
+      <Wheel
+        key={values}
+        legend={{ Time: 'Wake me at', Duration: 'Bake for', Words: 'Remind me on' }[values]}
+        band={band === 'Visible'}
+        size={sizes(size)}
+        disabled={state === 'Disabled'}
+      >
+        <WheelColumn
+          label={{ Time: 'Hour', Duration: 'Hours', Words: 'Day' }[values]}
+          name="first"
+          defaultValue={{ Time: '08', Duration: '1', Words: 'Thursday' }[values]}
+          loop={values === 'Words'}
+          sign={values === 'Time' ? ':' : undefined}
+          unit={values === 'Duration' ? 'h' : undefined}
+        >
+          {(values === 'Words'
+            ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+            : values === 'Time'
+              ? ['06', '07', '08', '09', '10', '11', '12']
+              : ['0', '1', '2', '3', '4', '5']
+          ).map((text) => (
+            <option key={text}>{text}</option>
+          ))}
+        </WheelColumn>
+        <WheelColumn
+          label={{ Time: 'Minute', Duration: 'Minutes', Words: 'Part of the day' }[values]}
+          name="second"
+          defaultValue={{ Time: '30', Duration: '20', Words: 'noon' }[values]}
+          loop={values !== 'Words'}
+          unit={values === 'Duration' ? 'min' : undefined}
+        >
+          {(values === 'Words'
+            ? ['morning', 'noon', 'afternoon', 'evening']
+            : ['00', '10', '20', '30', '40', '50']
+          ).map((text) => (
+            <option key={text}>{text}</option>
+          ))}
+        </WheelColumn>
+      </Wheel>
     ),
   ),
   'time-picker': defineLab(

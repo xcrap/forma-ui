@@ -37,5 +37,7 @@ export const knobBehaviors: BehaviorList;
 export const rulerBehaviors: BehaviorList;
 /** Rows that can be pulled aside to show what can be done with them. */
 export const swipeListBehaviors: BehaviorList;
+/** Drums around the selects of a fieldset. */
+export const wheelBehaviors: BehaviorList;
 export const toastBehaviors: BehaviorList;
 export const dialogBehaviors: BehaviorList;

@@ -4,6 +4,7 @@ import {
   CalendarRange,
   Clock3,
   FileUp,
+  GalleryVertical,
   Palette,
   Phone,
   RectangleEllipsis,
@@ -458,6 +459,91 @@ export const advancedForms = [
         'The name of the button and its panel, the Clear and Done buttons, the name of a list of whole times and the error of a range. Hour, Minute and AM/PM follow the closest lang attribute.',
       ),
       formatWords,
+    ],
+  },
+  {
+    id: 'wheel',
+    name: 'Wheel',
+    category: 'Forms',
+    icon: GalleryVertical,
+    description: 'Turn drums by hand to a time, a duration or a few words.',
+    api: [
+      {
+        html: 'fieldset, legend',
+        react: '<Wheel legend>',
+        detail:
+          'The fieldset holds the drums, and its legend says what they are for. It stands over them in the middle.',
+      },
+      {
+        html: 'label, select, option',
+        react: '<WheelColumn label>, <option>',
+        detail:
+          'Each select becomes a drum with the name of its label. It keeps the value, so a form sends it and a reset takes it back. Without JavaScript the selects stay, and work.',
+      },
+      {
+        html: '<legend data-part="sr-label">',
+        react: 'hideLegend',
+        detail: 'Only read the name out, where a heading already says it.',
+      },
+      {
+        html: 'value',
+        react: 'value or defaultValue, onValueChange, onChange',
+        detail:
+          'Listen to input for every value on the way and to change for the one at which it came to rest. In React these are onValueChange and onChange. Who presses something else in the meantime, or sends the form, gets the value at which it will rest. After changing .value from a script, dispatch change on the select or fui:refresh on the fieldset, and the drum turns there.',
+      },
+      {
+        html: 'Arrow up',
+        react: '<WheelColumn />',
+        detail:
+          'Up chooses the next value, as on every spin button, in the time field of the browser and for a screen reader that counts up. The next value stands below the chosen one, so the drum turns up, as under a finger that pushes it.',
+      },
+      {
+        html: 'data-loop',
+        react: 'loop',
+        detail:
+          'The first value follows the last one, as with the minutes of an hour. Without it the drum has two ends, where it gives way a little and comes back.',
+      },
+      {
+        html: '<span data-part="sign">',
+        react: 'sign',
+        detail:
+          'A sign between two drums, such as the colon of a time. Drums with a sign stand from left to right in every language. Hide it from screen readers with aria-hidden, as React does.',
+      },
+      {
+        html: '<span data-part="unit">',
+        react: 'unit',
+        detail:
+          'A short unit beside the chosen value, such as h or min. The label still says the whole word, because the unit is not read out.',
+      },
+      {
+        html: 'option[disabled]',
+        react: '<option disabled>',
+        detail:
+          'The value can be seen on the drum and not be chosen. The drum goes on to the next.',
+      },
+      {
+        html: 'required',
+        react: 'required',
+        detail:
+          'Begin with an empty option, such as a dash. The form then asks for a value, and the message stands under the drums.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail:
+          'Choose sm, md (default) or lg. Long words need sm or md on a phone. Where the drums have no room beside each other, they go to the next line.',
+      },
+      {
+        html: 'data-band',
+        react: 'band',
+        detail: 'A quiet band behind the chosen row, as wide as its container.',
+      },
+      {
+        html: 'disabled',
+        react: 'disabled',
+        detail:
+          'On the fieldset for all of them or on one select. A drum that is off cannot be turned and is not sent.',
+      },
     ],
   },
   {

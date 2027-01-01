@@ -1,0 +1,36 @@
+<div id="reminder" data-fui="stack" style="gap: var(--fui-space-5); justify-items: center">
+  <fieldset data-fui="wheel">
+    <legend>Remind me on</legend>
+    <label>
+      Day
+      <select data-fui="select" name="day" data-loop>
+        <option>Monday</option>
+        <option>Tuesday</option>
+        <option>Wednesday</option>
+        <option selected>Thursday</option>
+        <option>Friday</option>
+        <option>Saturday</option>
+        <option>Sunday</option>
+      </select>
+    </label>
+    <label>
+      Part of the day
+      <select data-fui="select" name="part">
+        <option value="9:00" selected>morning</option>
+        <option value="12:00">noon</option>
+        <option value="15:00">afternoon</option>
+        <option value="19:00">evening</option>
+      </select>
+    </label>
+  </fieldset>
+  <output data-fui="text" data-size="sm" data-tone="muted" aria-live="off">
+    Every Thursday at 9:00
+  </output>
+</div>
+<script type="module">
+  const reminder = document.getElementById('reminder');
+  const [day, part] = reminder.querySelectorAll('select');
+  reminder.addEventListener('input', () => {
+    reminder.querySelector('output').textContent = `Every ${day.value} at ${part.value}`;
+  });
+</script>

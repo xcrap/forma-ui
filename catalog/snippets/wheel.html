@@ -1,0 +1,70 @@
+<form id="alarm" data-fui="stack" style="gap: var(--fui-space-6); justify-items: center">
+  <fieldset data-fui="wheel" data-size="lg">
+    <legend>Wake me at</legend>
+    <label>
+      Hour
+      <select data-fui="select" name="hour" data-loop>
+        <option>00</option>
+        <option>01</option>
+        <option>02</option>
+        <option>03</option>
+        <option>04</option>
+        <option>05</option>
+        <option selected>06</option>
+        <option>07</option>
+        <option>08</option>
+        <option>09</option>
+        <option>10</option>
+        <option>11</option>
+        <option>12</option>
+        <option>13</option>
+        <option>14</option>
+        <option>15</option>
+        <option>16</option>
+        <option>17</option>
+        <option>18</option>
+        <option>19</option>
+        <option>20</option>
+        <option>21</option>
+        <option>22</option>
+        <option>23</option>
+      </select>
+    </label>
+    <span data-part="sign" aria-hidden="true">:</span>
+    <label>
+      Minute
+      <select data-fui="select" name="minute" data-loop>
+        <option>00</option>
+        <option>05</option>
+        <option>10</option>
+        <option>15</option>
+        <option>20</option>
+        <option>25</option>
+        <option>30</option>
+        <option>35</option>
+        <option selected>40</option>
+        <option>45</option>
+        <option>50</option>
+        <option>55</option>
+      </select>
+    </label>
+  </fieldset>
+  <output data-fui="text" data-size="sm" data-tone="muted" aria-live="off">
+    7 hours and 40 minutes of sleep
+  </output>
+</form>
+<script type="module">
+  const alarm = document.getElementById('alarm');
+  const bedtime = 23 * 60;
+  const count = (number, word) => (number ? `${number} ${word}${number === 1 ? '' : 's'}` : '');
+  function tell() {
+    const time = alarm.elements.hour.value * 60 + Number(alarm.elements.minute.value);
+    const sleep = (time - bedtime + 1440) % 1440;
+    const parts = [count(Math.floor(sleep / 60), 'hour'), count(sleep % 60, 'minute')];
+    alarm.querySelector('output').textContent =
+      (parts.filter(Boolean).join(' and ') || 'No time') + ' of sleep';
+  }
+  // It hears every value on the way.
+  alarm.addEventListener('input', tell);
+  alarm.addEventListener('reset', () => setTimeout(tell));
+</script>

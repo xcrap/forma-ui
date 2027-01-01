@@ -1594,3 +1594,9 @@ export function FileUpload({
   );
 }
 export { SelectMenu, type SelectMenuProps, type SelectMenuOption } from './select-menu.js';
+export {
+  Wheel,
+  WheelColumn,
+  type WheelColumnProps,
+  type WheelProps,
+} from './advanced-forms/wheel.js';

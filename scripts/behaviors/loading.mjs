@@ -128,6 +128,7 @@ const late = Object.fromEntries(
     'swipe-list',
     'time-picker',
     'tree',
+    'wheel',
     'work-steps',
   ].map((id) => [id, only('HTML', comesLate)]),
 );
