@@ -362,6 +362,18 @@ async function checkChangelog(browser, origin) {
   await expect(more.locator('li').first()).toBeVisible();
   await page.goto(origin + '/changelog/#0.1.0');
   await expect(names.filter({ hasText: '0.1.0' })).toBeInViewport();
+  // The rail beside them leads to a version, and Back to where somebody was.
+  await page.evaluate(() => {
+    scrollBy({ top: -200, behavior: 'instant' });
+    addEventListener('click', () => (window.left = scrollY), { capture: true, once: true });
+  });
+  const rail = page.getByRole('navigation', { name: 'Versions' });
+  await expect(rail.getByRole('link')).toHaveCount(versions.length);
+  await rail.getByRole('link').nth(1).press('Enter');
+  await expect(names.nth(1)).toBeInViewport();
+  await expect(page).toHaveURL(origin + '/changelog/#' + versions[1].split(' ')[0]);
+  await page.evaluate(() => history.back());
+  await expect.poll(() => page.evaluate(() => scrollY - left)).toBe(0);
   await page.close();
 }
 

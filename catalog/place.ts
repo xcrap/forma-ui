@@ -25,6 +25,8 @@ let entry = '';
 let drawn = false;
 let returning: Place | undefined;
 let letGo: (() => void) | undefined;
+// Where the reader has seen the page. Safari is at the heading of a link before it tells of it.
+let seen = 0;
 
 function enter() {
   letGo?.();
@@ -39,15 +41,16 @@ function enter() {
 function leave() {
   // The page that shows is still the one before it.
   if (!drawn) return;
+  const topOf = (node: HTMLElement) => node.getBoundingClientRect().top + scrollY - seen;
   let nearest: HTMLElement | undefined;
   for (const node of document.querySelectorAll<HTMLElement>(landmarks)) {
-    if (node.getBoundingClientRect().top > innerHeight / 3) break;
+    if (topOf(node) > innerHeight / 3) break;
     nearest = node;
   }
   places.set(entry, {
-    y: scrollY,
+    y: seen,
     landmark: nearest && selectorOf(nearest),
-    top: nearest?.getBoundingClientRect().top,
+    top: nearest && topOf(nearest),
   });
 }
 
@@ -90,6 +93,7 @@ export function settle() {
 }
 
 history.scrollRestoration = 'manual';
+window.addEventListener('scroll', () => (seen = scrollY), { passive: true });
 enter();
 // Registered first, so everything else that hears about a new address can ask isReturning().
 onAddress(() => {

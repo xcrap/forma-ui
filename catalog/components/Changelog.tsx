@@ -1,11 +1,14 @@
 import { Title } from '../intros';
 import { useEffect } from 'react';
-import { Accordion } from 'formafui/react';
+import { Accordion, ContentsRail } from 'formafui/react';
 import { dayInWords, releases, type ChangeGroup, type Release } from '../changelog';
-import { onAddress, sectionInAddress } from '../navigate';
+import { isAgain, onAddress, sectionInAddress } from '../navigate';
+import { isReturning } from '../place';
 import { Changes, Words } from './Changes';
 import '../styles/guides.css';
 import '../styles/changelog.css';
+
+const nameOf = (id: string) => (id === 'next' ? 'Next' : id);
 
 /** What is new stands open. The rest of a version is a line for each group, to open. */
 function Groups({ release: { id, groups } }: { release: Release }) {
@@ -39,27 +42,30 @@ function Groups({ release: { id, groups } }: { release: Release }) {
 
 export function Changelog() {
   useEffect(() => {
-    // /changelog/#0.2.0
+    // /changelog/#0.2.0 is for the browser, but it does not look again once the page is drawn.
     const follow = () => {
-      const asked = sectionInAddress();
-      if (releases.some(({ id }) => id === asked))
-        document.getElementById('release-' + asked)?.scrollIntoView({ behavior: 'instant' });
+      if (!isReturning())
+        document.getElementById(sectionInAddress())?.scrollIntoView({ behavior: 'instant' });
     };
     follow();
-    return onAddress(follow);
+    return onAddress(() => isAgain() && follow());
   }, []);
   return (
     <article className="component-doc guide">
+      <ContentsRail
+        label="Versions"
+        items={releases.map(({ id }) => ({ label: nameOf(id), href: '#' + id }))}
+      />
       <header className="doc-heading">
         <Title of="changelog" />
       </header>
       {releases.map((release) => {
         const { id, day, about } = release;
         return (
-          <section className="release" id={'release-' + id} aria-labelledby={'name-' + id} key={id}>
+          <section className="release" id={id} aria-labelledby={'name-' + id} key={id}>
             <header>
               <h2 id={'name-' + id}>
-                <a href={'/changelog/#' + id}>{id === 'next' ? 'Next' : id}</a>
+                <a href={'/changelog/#' + id}>{nameOf(id)}</a>
               </h2>
               {day ? <time dateTime={day}>{dayInWords(day)}</time> : <p>Not on npm yet</p>}
             </header>
