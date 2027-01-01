@@ -29,5 +29,7 @@ export const copyBehaviors: BehaviorList;
 export const holdButtonBehaviors: BehaviorList;
 /** A dial around a range. */
 export const knobBehaviors: BehaviorList;
+/** Rows that can be pulled aside to show what can be done with them. */
+export const swipeListBehaviors: BehaviorList;
 export const toastBehaviors: BehaviorList;
 export const dialogBehaviors: BehaviorList;

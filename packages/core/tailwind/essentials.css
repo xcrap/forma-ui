@@ -37,6 +37,32 @@
   inherits: true;
   initial-value: 0;
 }
+/*
+  How far a row of a swipe list is pulled, in pixels: to the right above 0, to the left below it. The
+  row, its tiles, their icons and the hairlines all follow from this one number, so they cannot drift
+  apart. The second one goes from 0 to 1 when a tile takes the whole width.
+*/
+@property --_swipe-pull {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --_swipe-take {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+/* Lengths, so the script can read them in pixels. */
+@property --_swipe-tile {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 72px;
+}
+@property --_swipe-gap {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 6px;
+}
 
 @layer fui.components {
   [data-fui='brand'] {
@@ -1052,6 +1078,349 @@
   }
   [data-fui='card'] > [data-part='header'] + [data-fui='item-list'] {
     @apply mbs-fui-2;
+  }
+
+  /* Rows that can be pulled aside, with their actions as tiles behind them. */
+  [data-fui='swipe-list'] {
+    --_round: var(--fui-swipe-list-radius, var(--fui-radius-lg));
+    --_paper: var(--fui-swipe-list-bg, var(--fui-surface));
+    --_pad: var(--fui-space-3);
+    container: fui-swipe-list / inline-size;
+    /* In a place as wide as its content, a container has no width of its own. */
+    contain-intrinsic-inline-size: 20rem;
+    min-inline-size: 0;
+    @apply relative isolate grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    /* So a row that leaves at the end does not make the page longer. */
+    @apply overflow-clip;
+    /* The script reads here how long a gap takes to close, and then a row that is let go. */
+    transition:
+      --_slide var(--fui-duration-settle) var(--fui-ease-settle),
+      --_near var(--fui-duration-slow) var(--fui-ease);
+
+    > li {
+      /* The script says how wide the longest word of a tile is. */
+      --_swipe-tile: max(
+        var(--fui-swipe-list-tile-width, var(--_least, 4.5rem)),
+        var(--_words, 0) * 1px
+      );
+      --_swipe-gap: var(--fui-swipe-list-gap, var(--_apart, 0.375rem));
+      --_held: min(1, max(var(--_swipe-pull), -1 * var(--_swipe-pull)) / 20);
+      @apply relative overflow-clip;
+      min-inline-size: 0;
+      border-radius: var(--_round);
+      translate: var(--_slide, none);
+      transition: --_slide var(--fui-duration-settle) var(--fui-ease-settle);
+      touch-action: pan-y pinch-zoom;
+    }
+    /* What goes out of sight does so softly, on the side to which the row is pulled. */
+    > li[data-pulled]::after {
+      --_soft-left: min(
+        2rem,
+        max(0px, var(--_swipe-pull) * -0.5px),
+        100% + var(--_swipe-pull) * 1px
+      );
+      --_soft-right: min(
+        2rem,
+        max(0px, var(--_swipe-pull) * 0.5px),
+        100% - var(--_swipe-pull) * 1px
+      );
+      content: '';
+      @apply absolute pointer-events-none;
+      inset: 0;
+      z-index: 1;
+      background:
+        linear-gradient(to right, var(--_paper), transparent) left / max(0px, var(--_soft-left))
+          100% no-repeat,
+        linear-gradient(to left, var(--_paper), transparent) right / max(0px, var(--_soft-right))
+          100% no-repeat;
+    }
+
+    > li > [data-fui='item'] {
+      --_ground: var(--fui-item-bg, transparent);
+      min-block-size: var(--fui-item-height, 4.5rem);
+      padding: var(--fui-item-padding, var(--fui-space-2) var(--_pad));
+      border: 0;
+      border-radius: inherit;
+      translate: calc(var(--_swipe-pull) * 1px) 0;
+      outline-offset: calc(var(--fui-ring-width) * -1);
+      -webkit-user-select: none;
+      user-select: none;
+      /* Its ground comes as soon as it moves, so its own edge is round all the way. */
+      &::before {
+        content: '';
+        @apply absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--_paper);
+        opacity: var(--_held);
+      }
+    }
+    > li > [data-fui='item'][data-size='sm'] {
+      min-block-size: var(--fui-item-height, 3.5rem);
+    }
+
+    /* One for each button, beside the row that uncovers it. */
+    [data-part='tile'] {
+      /* Its room without a unit, its width, its place from the outer edge, and its part of a take-over. */
+      --_wide: calc(max(0, var(--_swipe-pull) * var(--_way)) / var(--_count));
+      --_share: max(0px, var(--_wide) * 1px - var(--_swipe-gap));
+      --_grown: calc(var(--_mine, 0) * var(--_swipe-take));
+      --_from: calc(var(--_at) * (var(--_share) + var(--_swipe-gap)) * (1 - var(--_grown)));
+      --_size: calc(
+        var(--_share) + var(--_grown) * (var(--_count) - 1) * (var(--_share) + var(--_swipe-gap))
+      );
+      --_far: calc(100% - var(--_from) - var(--_size));
+      --_trim: 0px;
+      @apply absolute cursor-pointer;
+      inset: 0;
+      background: color-mix(in srgb, var(--_tint-line) 42%, var(--_tint-soft));
+      color: var(--_tint);
+      opacity: calc(min(1, var(--_wide) / 20) * (1 - (1 - var(--_mine, 0)) * var(--_swipe-take)));
+      clip-path: inset(var(--_trim) var(--_right) var(--_trim) var(--_left) round var(--_round));
+      -webkit-tap-highlight-color: transparent;
+      /* Where letting go does it, the tile says so in more of its color. */
+      &::before {
+        content: '';
+        @apply absolute;
+        inset: 0;
+        background: var(--_tint-line);
+        opacity: var(--_grown);
+      }
+    }
+    [data-part='tile'][data-at='left'] {
+      --_way: 1;
+      --_left: var(--_from);
+      --_right: var(--_far);
+    }
+    [data-part='tile'][data-at='right'] {
+      --_way: -1;
+      --_left: var(--_far);
+      --_right: var(--_from);
+    }
+    [data-part='tile'][data-taken] {
+      --_mine: 1;
+      z-index: 1;
+    }
+    [data-part='tile'][data-tone='neutral'] {
+      --_tint: var(--fui-text);
+      --_tint-soft: var(--fui-accent-soft);
+      --_tint-line: var(--fui-control-border);
+    }
+    /* The icon stands in the middle of its tile. In one that takes over it keeps close to the row. */
+    [data-part='face'] {
+      --_middle: calc(
+        var(--_from) + var(--_size) / 2 + var(--_grown) *
+          max(0px, var(--_size) / 2 - var(--_swipe-tile) / 2)
+      );
+      /* They come as soon as they fit. */
+      --_seen: clamp(0, 1 + (var(--_wide) - var(--_words, 0)) / 14, 1);
+      @apply absolute grid pointer-events-none;
+      inset-block: 0;
+      inline-size: 0;
+      place-content: center;
+      justify-items: center;
+      gap: 0.3125rem;
+      font: var(--fui-weight-medium) var(--fui-type-2xs) / 1 sans-serif;
+      @apply font-fui whitespace-nowrap;
+      opacity: var(--_seen);
+      > :is([data-fui='icon'], svg) {
+        --fui-icon-size: 1.125rem;
+        inline-size: 1.125rem;
+        block-size: 1.125rem;
+        scale: calc(0.7 + 0.3 * var(--_seen));
+      }
+    }
+    [data-at='left'] > [data-part='face'] {
+      left: 0;
+      translate: var(--_middle) 0;
+    }
+    [data-at='right'] > [data-part='face'] {
+      right: 0;
+      translate: calc(-1 * var(--_middle)) 0;
+    }
+
+    /* A row on its way out is no longer part of the list, only to be seen. */
+    > li[data-leaving] {
+      @apply absolute;
+      inset: 0 0 auto;
+      z-index: -1;
+      [data-part='face'] {
+        @apply opacity-0;
+        transition: opacity var(--fui-duration-exit) var(--fui-ease);
+        @starting-style {
+          opacity: 1;
+        }
+      }
+    }
+
+    /* A server takes its time. The tile waits with the ring of a button, after a moment. */
+    > li:has([data-part='actions'] > [aria-busy='true']) > [data-taken] > [data-part='face'] {
+      > :is([data-fui='icon'], svg) {
+        grid-row: 1;
+        grid-column: 1;
+        @apply opacity-0;
+        transition: opacity var(--fui-duration-fast) 100ms var(--fui-ease);
+      }
+      &::before {
+        content: '';
+        @apply box-border;
+        inline-size: 1rem;
+        block-size: 1rem;
+        grid-row: 1;
+        grid-column: 1;
+        place-self: center;
+        border: 2px solid;
+        @apply border-bs-transparent;
+        border-radius: 50%;
+        animation:
+          fui-spin 640ms linear infinite,
+          fui-ring var(--fui-duration-settle) var(--fui-ease-spring) 100ms backwards,
+          fui-wait 100ms;
+        @media (prefers-reduced-motion: reduce) {
+          animation-duration: 1.8s, 0s, 100ms;
+        }
+      }
+    }
+
+    &[data-shape='round'] {
+      --_least: 2.75rem;
+      --_apart: 0.5rem;
+      [data-part='tile'] {
+        --_trim: max(0px, 50% - min(var(--_swipe-tile), var(--_share)) / 2);
+        --_round: var(--fui-radius-full);
+      }
+      [data-part='label'] {
+        @apply hidden;
+      }
+    }
+    @media (forced-colors: active) {
+      /* The edge of the row, which is all that is left of its ground. */
+      > li[data-pulled] > [data-fui='item'] {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+      }
+      [data-part='tile'] {
+        @apply forced-color-adjust-none;
+        background: ButtonText;
+        color: ButtonFace;
+      }
+      [data-part='tile'][data-taken] {
+        background: SelectedItem;
+        color: SelectedItemText;
+      }
+      [data-part='tile']::before,
+      > li[data-pulled]::after {
+        content: none;
+      }
+    }
+  }
+  /* A hairline between two rows makes way for one that is touched, and a row on its way out has none. */
+  :is([data-fui='swipe-list'] > li):is(* + li)::before {
+    content: '';
+    @apply absolute pointer-events-none;
+    z-index: 1;
+    inset: 0 var(--_pad) auto;
+    border-block-start: 1px solid var(--fui-swipe-list-border, var(--fui-border));
+    opacity: calc(1 - var(--_held));
+    transition: opacity var(--fui-duration-fast) var(--fui-ease);
+  }
+  :is([data-fui='swipe-list'] > li):is([data-pulled] + li)::before {
+    opacity: 0;
+  }
+  [data-fui='swipe-list'] > li[data-leaving]::before {
+    content: none;
+  }
+  /*
+    The buttons are the truth: a mouse, keys and a screen reader press them, and the hand their tiles.
+    They share one place at the end with what stands there, and it is as wide as the wider of the two,
+    so words never lie below them. Without a script they stand beside it, as in any other row.
+  */
+  @media (scripting: enabled) {
+    [data-fui='swipe-list'] > li > [data-fui='item'] {
+      @apply grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      &:has(> [data-part='leading']) {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+      }
+      > [data-part='trailing'],
+      > [data-part='actions'] {
+        grid-column: -2;
+        grid-row: 1;
+        justify-self: end;
+      }
+      /* Only what comes fades, so the two are never seen through each other. */
+      > [data-part='trailing'] {
+        transition: opacity var(--fui-duration-fast) var(--fui-ease);
+      }
+      > [data-part='actions'] {
+        margin: 0;
+        @apply opacity-0 pointer-events-none;
+      }
+    }
+    /* With large letters on a phone they stand below the words, which keep all of the width. */
+    @container fui-swipe-list (inline-size < 16rem) {
+      [data-fui='swipe-list'] > li > [data-fui='item'] {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--fui-space-1);
+        &:has(> [data-part='leading']) {
+          grid-template-columns: auto minmax(0, 1fr);
+        }
+        > [data-part='trailing'],
+        > [data-part='actions'] {
+          grid-row: 2;
+          justify-self: start;
+          margin-inline-start: 0;
+          @apply flex-wrap;
+        }
+      }
+    }
+    @media (hover: none), (pointer: coarse) {
+      [data-fui='swipe-list'] > li > [data-fui='item'] > [data-part='actions'] {
+        @apply absolute;
+        inset-block: 0;
+        inset-inline-end: var(--_pad);
+        @apply items-center;
+      }
+    }
+    /* Seen with the focus of a key, while one of them is at work, and under a pointer. */
+    [data-fui='swipe-list']
+      > li:is([data-acting], :has(:focus-visible, [aria-expanded='true'])):not([data-pulled])
+      > [data-fui='item'] {
+      > [data-part='trailing'] {
+        @apply opacity-0;
+        transition: none;
+      }
+      > [data-part='actions'] {
+        @apply static opacity-100 pointer-events-auto;
+        transition: none;
+      }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      [data-fui='swipe-list']:not([data-dragging])
+        > li:hover:not([data-pulled], [data-leaving])
+        > [data-fui='item'] {
+        > [data-part='trailing'] {
+          @apply opacity-0;
+          transition: none;
+        }
+        > [data-part='actions'] {
+          @apply opacity-100 pointer-events-auto;
+          transition: opacity var(--fui-duration-fast) var(--fui-ease);
+        }
+      }
+    }
+  }
+  /* In the row all of them are quiet, whatever they mean. The tiles have the color. */
+  [data-fui='swipe-list'] > li > [data-fui='item'] > [data-part='actions'] > [data-fui='button'] {
+    --_button-ink: var(--fui-text);
+  }
+  /* The words of the rows stand below the title of the card. */
+  [data-fui='card'] > [data-fui='swipe-list'] {
+    margin-inline: calc(var(--fui-space-3) * -1);
   }
 
   [data-fui='profile'] {

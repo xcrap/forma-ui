@@ -130,6 +130,7 @@ try {
     ['thermostat', 'knob'],
     ['streaming answer', 'work-steps'],
     ['speedometer', 'dial'],
+    ['swipe to delete', 'swipe-list'],
     ['animated counter', 'rolling-number'],
     ['modal', 'dialog'],
     ['notification', 'toast'],

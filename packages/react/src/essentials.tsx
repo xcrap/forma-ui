@@ -28,6 +28,13 @@ export type {
   ToggleProps,
 } from './essentials/controls.js';
 export { Callout, type CalloutProps } from './essentials/callout.js';
+export { SwipeAction, SwipeList, SwipeListItem } from './essentials/swipe-list.js';
+export type {
+  SwipeActionDetails,
+  SwipeActionProps,
+  SwipeListItemProps,
+  SwipeListProps,
+} from './essentials/swipe-list.js';
 
 export function Brand({
   mark,

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import {
   Avatar,
   AvatarGroup,
@@ -236,6 +236,35 @@ export const data = {
     >
       Draft stories
     </Item>
+  ),
+  // Pulled open, as its script would leave it.
+  'swipe-list': (
+    <ul data-fui="swipe-list" style={{ inlineSize: '17.5rem' }}>
+      <li>
+        <Item description="Lunch on Thursday?" trailing="8:30">
+          Inês Moura
+        </Item>
+      </li>
+      <li data-pulled style={{ '--_swipe-pull': -124 } as CSSProperties}>
+        <Item description="Your bike has a new chain" trailing="9:12">
+          Rui Carvalho
+        </Item>
+        {(['trash-2', 'archive'] as const).map((icon, at) => (
+          <span
+            key={icon}
+            data-part="tile"
+            data-at="right"
+            data-tone={at ? 'neutral' : 'danger'}
+            style={{ '--_at': at, '--_count': 2 } as CSSProperties}
+          >
+            <span data-part="face">
+              <Icon name={icon} />
+              <span data-part="label">{at ? 'Archive' : 'Delete'}</span>
+            </span>
+          </span>
+        ))}
+      </li>
+    </ul>
   ),
   avatar: (
     <AvatarGroup aria-label="Four people">

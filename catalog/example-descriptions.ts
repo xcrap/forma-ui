@@ -8,6 +8,7 @@ export const overviewNames: Record<string, string> = {
   badge: 'Status colors',
   avatar: 'Team members',
   accordion: 'Content sections',
+  'swipe-list': 'Archive, delete and undo',
   switch: 'Notification settings',
   card: 'Cover story',
   textarea: 'Character count',
@@ -112,6 +113,14 @@ export const notes: Record<string, string> = {
   'knob/form-with-reset': 'It is a native range, so the form sends it and takes it back.',
   'knob/in-other-words':
     'A time says more than 75. The needle rests on every full hour as it goes past.',
+  'swipe-list/':
+    'Pull a message to the left, or point at it. A pull all the way deletes it at once.',
+  'swipe-list/done-or-later':
+    'One side for what is done, the other for what can wait. In a card the words stand below its title.',
+  'swipe-list/round-buttons':
+    'Icons alone, for actions that everybody knows. Star and Download leave the file where it is.',
+  'swipe-list/a-server-that-can-refuse':
+    'The row waits for the answer. Try to remove Ana, and the row comes back.',
   'tabs/': 'The default tabs share one track, so they sit comfortably inside a card.',
   'tabs/pill-tabs': 'Pills carry the accent tint and suit filters above a list.',
   'tabs/underline-tabs':

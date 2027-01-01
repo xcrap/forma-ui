@@ -30,8 +30,8 @@ export interface ContextAbout {
  * Some ask first without that in their name. The page still shows the old state when they come, no
  * second event reports the change, and `preventDefault()` refuses it: `fui:day-select`,
  * `fui:dismiss`, `fui:file-remove`, `fui:kanban-move`, `fui:panel-change`, `fui:sidebar-change`,
- * `fui:sidebar-sheet`, `fui:sort` of a gallery, `fui:swatch-add`, `fui:tab-close`,
- * `fui:table-expand`, `fui:table-sort`, `fui:tree-expand` and `fui:tree-select`.
+ * `fui:sidebar-sheet`, `fui:sort` of a gallery, `fui:swatch-add`, `fui:swipe-action`,
+ * `fui:tab-close`, `fui:table-expand`, `fui:table-sort`, `fui:tree-expand` and `fui:tree-select`.
  *
  * With these, `preventDefault()` means that the page does the work itself: `fui:action`,
  * `fui:autocomplete-select`, `fui:compose`, `fui:confirm`, `fui:create`, `fui:filter-change`,
@@ -117,6 +117,19 @@ export interface FormaEventMap {
   }>;
   'fui:stop': CustomEvent<null>;
   'fui:swatch-add': CustomEvent<Value>;
+  /**
+   * From a row of a swipe list, for the button with this value: pulled out to the end (`swipe`), or
+   * pressed. It waits for the promises that it is handed, and the row comes back if one fails or
+   * answers `false`. A row that `leaves` is taken out of the list after that, and `undo` puts it back.
+   */
+  'fui:swipe-action': CustomEvent<
+    Value & {
+      reason: 'swipe' | 'press';
+      leaves: boolean;
+      waitUntil(work: Promise<unknown>): void;
+      undo(): void;
+    }
+  >;
   'fui:tab-change': CustomEvent<Value>;
   'fui:tab-close': CustomEvent<Value>;
   'fui:table-expand': CustomEvent<Open & { id: string }>;

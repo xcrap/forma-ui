@@ -9,6 +9,7 @@ export const added: Partial<Record<EntryId, `${number}-${number}-${number}`>> = 
   link: '2026-12-26',
   'page-header': '2026-12-26',
   'rolling-number': '2026-12-27',
+  'swipe-list': '2027-01-01',
   'tags-input': '2026-12-26',
   timer: '2026-12-27',
   'work-steps': '2027-01-01',

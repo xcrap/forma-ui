@@ -180,6 +180,12 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['PageUp PageDown', 'Turn it to the next long mark.'],
     ['Home End', 'Go to the lowest or highest value.'],
   ],
+  'swipe-list': [
+    ['Tab', 'Go to the link of a row, and then to its buttons, which are one stop.'],
+    ['ArrowLeft ArrowRight', 'Move between the buttons of a row.'],
+    ['Home End', 'Go to the first or last button of the row.'],
+    ['Escape', 'Put back a row that is pulled open.'],
+  ],
   switch: [['Space', 'Turn it on or off.']],
   table: [
     ['Space', 'Check the row whose box has focus.'],

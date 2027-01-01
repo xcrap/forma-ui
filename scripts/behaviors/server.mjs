@@ -91,6 +91,7 @@ const components = {
   resizable: '[data-part="panel"]',
   select: undefined,
   slider: 'input',
+  'swipe-list': 'li',
   tabs: '[role="tabpanel"]',
   'tags-input': 'datalist',
   textarea: undefined,

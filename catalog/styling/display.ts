@@ -610,6 +610,46 @@ export const display = {
       '#b45309',
     ),
   ],
+  'swipe-list': [
+    color(
+      '--fui-swipe-list-bg',
+      'Ground',
+      'The fill of a row while it is pulled. Give it the color of what the list stands on.',
+      'var(--fui-surface)',
+      '#fef3c7',
+    ),
+    length(
+      '--fui-swipe-list-tile-width',
+      'Tile width',
+      'The least width of a tile. Long words make all of them wider.',
+      '4.5rem',
+      '112px',
+      { min: 44, max: 160 },
+    ),
+    length(
+      '--fui-swipe-list-gap',
+      'Gap',
+      'The space between the row and its tiles.',
+      '0.375rem',
+      '16px',
+      { max: 24 },
+    ),
+    length(
+      '--fui-swipe-list-radius',
+      'Radius',
+      'How round the rows and the tiles are.',
+      'var(--fui-radius-lg)',
+      '0px',
+      { max: 36 },
+    ),
+    color(
+      '--fui-swipe-list-border',
+      'Hairline',
+      'The line between two rows.',
+      'var(--fui-border)',
+      '#0f766e',
+    ),
+  ],
   avatar: [
     length(
       '--fui-avatar-size',

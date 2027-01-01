@@ -107,6 +107,8 @@ export const searchWords: Partial<
   stack: 'layout grid row column flex gap spacing hstack vstack',
   stat: 'kpi metric number sparkline trend statcard filter clickable link',
   stepper: 'progress steps wizard',
+  'swipe-list':
+    'swipeable row gesture slide reveal actions mail inbox archive delete swipe to delete dismiss undo',
   switch: 'on off toggle',
   table:
     'datatable data grid rows sortable sort columns title order server tabular figures digits numbers date column align saved views createList createColumns selection pages',

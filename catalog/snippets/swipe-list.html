@@ -1,0 +1,172 @@
+<div data-fui="stack" style="inline-size: 34rem; max-inline-size: 100%">
+  <ul id="inbox" data-fui="swipe-list" role="list" aria-label="Inbox">
+    <li>
+      <div data-fui="item">
+        <span data-part="leading">
+          <span data-fui="avatar" data-tone="sage" aria-hidden="true">AF</span>
+        </span>
+        <span data-part="content">
+          <strong>Ana Freitas</strong>
+          <small>I leave the keys with Rui at the café</small>
+        </span>
+        <span data-part="trailing">9:41</span>
+        <div data-part="actions">
+          <button
+            type="button"
+            value="archive"
+            aria-label="Archive"
+            data-leaves
+            data-fui="button"
+            data-size="sm"
+            data-appearance="ghost"
+            data-icon-only
+          >
+            <span data-fui="icon" data-icon="archive" aria-hidden="true"></span>
+          </button>
+          <button
+            type="button"
+            value="delete"
+            aria-label="Delete"
+            data-tone="danger"
+            data-leaves
+            data-fui="button"
+            data-size="sm"
+            data-appearance="ghost"
+            data-icon-only
+          >
+            <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div data-fui="item">
+        <span data-part="leading">
+          <span data-fui="avatar" data-tone="sea" aria-hidden="true">TV</span>
+        </span>
+        <span data-part="content">
+          <strong>Tomás Vale</strong>
+          <small>The photos from the harbor are ready</small>
+        </span>
+        <span data-part="trailing">9:12</span>
+        <div data-part="actions">
+          <button
+            type="button"
+            value="archive"
+            aria-label="Archive"
+            data-leaves
+            data-fui="button"
+            data-size="sm"
+            data-appearance="ghost"
+            data-icon-only
+          >
+            <span data-fui="icon" data-icon="archive" aria-hidden="true"></span>
+          </button>
+          <button
+            type="button"
+            value="delete"
+            aria-label="Delete"
+            data-tone="danger"
+            data-leaves
+            data-fui="button"
+            data-size="sm"
+            data-appearance="ghost"
+            data-icon-only
+          >
+            <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div data-fui="item">
+        <span data-part="leading">
+          <span data-fui="avatar" data-tone="rose" aria-hidden="true">IM</span>
+        </span>
+        <span data-part="content">
+          <strong>Inês Moura</strong>
+          <small>Lunch on Thursday at the usual place?</small>
+        </span>
+        <span data-part="trailing">8:30</span>
+        <div data-part="actions">
+          <button
+            type="button"
+            value="archive"
+            aria-label="Archive"
+            data-leaves
+            data-fui="button"
+            data-size="sm"
+            data-appearance="ghost"
+            data-icon-only
+          >
+            <span data-fui="icon" data-icon="archive" aria-hidden="true"></span>
+          </button>
+          <button
+            type="button"
+            value="delete"
+            aria-label="Delete"
+            data-tone="danger"
+            data-leaves
+            data-fui="button"
+            data-size="sm"
+            data-appearance="ghost"
+            data-icon-only
+          >
+            <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div data-fui="item">
+        <span data-part="leading">
+          <span data-fui="avatar" data-tone="ochre" aria-hidden="true">RC</span>
+        </span>
+        <span data-part="content">
+          <strong>Rui Carvalho</strong>
+          <small>Your bike has a new chain</small>
+        </span>
+        <span data-part="trailing">Yesterday</span>
+        <div data-part="actions">
+          <button
+            type="button"
+            value="archive"
+            aria-label="Archive"
+            data-leaves
+            data-fui="button"
+            data-size="sm"
+            data-appearance="ghost"
+            data-icon-only
+          >
+            <span data-fui="icon" data-icon="archive" aria-hidden="true"></span>
+          </button>
+          <button
+            type="button"
+            value="delete"
+            aria-label="Delete"
+            data-tone="danger"
+            data-leaves
+            data-fui="button"
+            data-size="sm"
+            data-appearance="ghost"
+            data-icon-only
+          >
+            <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </li>
+  </ul>
+  <div id="inbox-notices" data-fui="toast-region" data-stack role="status" aria-atomic="true"></div>
+</div>
+<script type="module">
+  // Use the address that your page loads Forma from.
+  import { notifyUndo } from '/forma/src/undo.js';
+
+  document.getElementById('inbox').addEventListener('fui:swipe-action', ({ detail }) => {
+    notifyUndo(detail.value === 'archive' ? 'Archived' : 'Deleted', {
+      region: document.getElementById('inbox-notices'),
+      undo: detail.undo,
+    });
+  });
+</script>

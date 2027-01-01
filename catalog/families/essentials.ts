@@ -10,6 +10,7 @@ import {
   Hexagon,
   Hourglass,
   Link2,
+  MoveHorizontal,
   ListOrdered,
   MessageSquareWarning,
   PanelTop,
@@ -326,6 +327,96 @@ export const essentials = [
         html: '<a>',
         react: 'linkAs',
         detail: 'Render a row with an href through the link component of your router.',
+      },
+    ],
+  },
+  {
+    id: 'swipe-list',
+    name: 'Swipe list',
+    category: 'Data display',
+    icon: MoveHorizontal,
+    description: 'Pull a row aside to see what can be done with it.',
+    api: [
+      {
+        html: 'ul > li > [data-fui="item"]',
+        react: '<SwipeList>, <SwipeListItem>, <Item>',
+        detail:
+          'A plain list with an Item in every row. A little pull opens the actions. A far one lets the outermost action take the whole width, and letting go does it.',
+      },
+      {
+        html: 'button[value] in [data-part="actions"]',
+        react: '<SwipeAction value> in actions of the Item',
+        detail:
+          'Real buttons, which a pointer, a key and a screen reader find at the end of the row. The script makes the tiles beside a pulled row from them.',
+      },
+      {
+        html: 'aria-label, data-label',
+        react: 'label, aria-label',
+        detail:
+          'The name of the button. Its tile says the same, or the shorter words of data-label. In React, label is for the tile, and aria-label can say more.',
+      },
+      {
+        html: 'data-side="start"',
+        react: 'side="start"',
+        detail: 'This action is on the other side of the row, where reading begins.',
+      },
+      {
+        html: 'data-leaves',
+        react: 'leaves',
+        detail:
+          'The row leaves the list with this action. In HTML the script takes it out. In React take it out of your data, and the others close over it. Without the attribute the row goes back to its place.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail:
+          'What the color of a tile means: accent, info, success, warning or danger. Without it the tile is gray. The button at the end of the row is always quiet.',
+      },
+      {
+        html: 'fui:swipe-action',
+        react: 'onAction',
+        detail:
+          'Comes from the row. event.detail has the value of the button, leaves, and the reason: swipe for a far pull, press for a button or a tile. Call preventDefault(), or return false in React, and the row goes back.',
+      },
+      {
+        html: 'event.detail.waitUntil()',
+        react: 'onAction, returning a promise',
+        detail:
+          'Hand over a promise for your server, and the tile shows that it is busy. If the promise fails or answers false, the row comes back.',
+      },
+      {
+        html: 'event.detail.undo()',
+        react: 'Put the row back in your data',
+        detail:
+          'The row opens its gap again and comes from the side to which it left. Offer it with notifyUndo from Toast.',
+      },
+      {
+        html: 'data-shape="round"',
+        react: 'shape="round"',
+        detail: 'Round buttons without words in place of the tiles.',
+      },
+      {
+        html: '[data-part="actions"], data-actions-label',
+        react: 'actionsLabel',
+        detail:
+          'The buttons are a toolbar with a name, such as “Actions for Ana Freitas”. Write other words on the list, with {name} where the title of the item belongs.',
+      },
+      {
+        html: 'Touch',
+        react: 'Touch',
+        detail:
+          'Scrolling up and down always stays with the page. On touch nothing shows that a row can be pulled, and not everybody can pull. Offer the same actions on the page that the row opens too.',
+      },
+      {
+        html: 'Trackpad',
+        react: 'Trackpad',
+        detail:
+          'Two fingers open and close a row, but never do what it offers. No browser says when they let go.',
+      },
+      {
+        html: 'Without the script',
+        react: 'Before the script',
+        detail: 'The buttons stand at the end of every row.',
       },
     ],
   },

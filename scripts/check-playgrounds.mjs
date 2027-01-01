@@ -272,6 +272,7 @@ const interactive = new Set([
   'meter',
   'autocomplete',
   'rolling-number',
+  'swipe-list',
   'timer',
   'tags-input',
   'otp-input',
@@ -324,6 +325,17 @@ async function probe(root, live, family, group, value) {
     });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     return ways;
+  }
+  if (family === 'swipe-list' && group === 'Shape') {
+    // At rest both look the same. Two fingers open a row, and Escape closes it.
+    const row = root.locator('[data-fui="swipe-list"] > li').first();
+    await row.hover();
+    await row.page().mouse.wheel(200, 0);
+    const label = row.locator('[data-part="tile"] [data-part="label"]').first();
+    await expect(label).toBeAttached();
+    const shown = await label.isVisible();
+    await row.press('Escape');
+    return shown;
   }
   if (family === 'timer') {
     if (group !== 'State') return null;

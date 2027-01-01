@@ -396,6 +396,8 @@ export const english: WordList = {
     upcomingLabel: 'Not started',
     errorLabel: 'Needs attention',
   },
+  // The name is that of the row.
+  'swipe-list': { actionsLabel: 'Actions for {name}' },
   table: {
     sortLabel: 'Sortable',
     ascendingLabel: 'Sorted by {name}, ascending',

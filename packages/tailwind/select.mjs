@@ -37,7 +37,16 @@ export const groups = {
     'tags-input',
     'time-picker',
   ],
-  $tips: ['tooltip', 'hold-button', 'input-group', 'composer', 'segmented', 'editor', 'sidebar'],
+  $tips: [
+    'tooltip',
+    'hold-button',
+    'input-group',
+    'composer',
+    'segmented',
+    'editor',
+    'sidebar',
+    'swipe-list',
+  ],
   $menus: ['dropdown', 'context'],
   // Whatever rolls its text to the next one, with roll.ts.
   $rolls: ['chart', 'knob', 'rolling-number', 'rolling-text', 'timer'],

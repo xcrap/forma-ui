@@ -23,6 +23,9 @@ import {
   Skeleton,
   Slider,
   Stack,
+  SwipeAction,
+  SwipeList,
+  SwipeListItem,
   TabLinks,
   Text,
   Timeline,
@@ -279,6 +282,55 @@ export const essentialLabs = {
       >
         Draft stories
       </Item>
+    ),
+  ),
+  'swipe-list': defineLab(
+    [
+      choice('Shape', ['Tiles', 'Round']),
+      choice('At the start', ['Nothing', 'One action']),
+      choice('At the end', ['One action', 'Two actions'], 'Two actions'),
+      choice('Picture', ['Shown', 'Hidden']),
+      choice('Rows', ['Medium', 'Small']),
+    ],
+    ([shape, start, end, picture, size]) => (
+      <SwipeList
+        aria-label="Albums"
+        shape={shape === 'Round' ? 'round' : undefined}
+        style={{ inlineSize: '28rem', maxInlineSize: '100%' }}
+      >
+        {[
+          ['Harbor at six', '48 photos'],
+          ['Working the black sand', '31 photos'],
+          ['Night over Pico', '12 photos'],
+        ].map(([name, count]) => (
+          <SwipeListItem key={name}>
+            <Item
+              size={size === 'Small' ? 'sm' : undefined}
+              leading={picture === 'Shown' ? <Icon name="image" /> : undefined}
+              description={count}
+              actions={
+                <>
+                  {start === 'One action' && (
+                    <SwipeAction
+                      side="start"
+                      value="star"
+                      label="Star"
+                      icon={<Icon name="star" />}
+                      tone="warning"
+                    />
+                  )}
+                  {end === 'Two actions' && (
+                    <SwipeAction value="copy" label="Copy" icon={<Icon name="copy" />} />
+                  )}
+                  <SwipeAction value="send" label="Send" icon={<Icon name="send" />} tone="info" />
+                </>
+              }
+            >
+              {name}
+            </Item>
+          </SwipeListItem>
+        ))}
+      </SwipeList>
     ),
   ),
   link: defineLab(

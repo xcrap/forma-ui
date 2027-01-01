@@ -29,6 +29,12 @@ interface Options {
   box: HTMLElement;
   /** The part of a row that carries its color. */
   ground: (row: Row) => { element: Element; pseudoElement?: string };
+  /**
+   * With this, a row that is taken out of the page stays in sight until the others have closed over
+   * it, with the mark `data-leaving`. The answer is how long they wait before they do. Without one
+   * the row is gone at once, and nothing moves.
+   */
+  leaves?: (row: Row) => number | undefined;
   signal: AbortSignal;
 }
 
@@ -49,7 +55,7 @@ function hearClicks(doc: Document) {
 }
 const isDetail = (row: Row) => row.dataset.part === 'detail';
 
-export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Options) {
+export function glideRows(root: HTMLElement, { rowsOf, box, ground, leaves, signal }: Options) {
   const doc = root.ownerDocument;
   const win = doc.defaultView!;
   hearClicks(doc);
@@ -58,6 +64,9 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
   // Only a root that is positioned is what its rows measure from.
   const topOf = (row: Row) => row.offsetTop - (row.offsetParent === root ? 0 : root.offsetTop);
   const marks = new WeakMap<Row, Animation>();
+  // Rows that are no longer part of the page, and which one stood below a row that has left.
+  const ghosts = new Set<Row>();
+  const below = new WeakMap<Row, Row | undefined>();
   let places = new Map<Row, Place>();
   // Of the last row, and where the first one begins, below the heading of a table.
   let end = 0;
@@ -75,7 +84,7 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
   }
   function note() {
     look();
-    const rows = rowsOf();
+    const rows = rowsOf().filter((row) => !ghosts.has(row));
     places = new Map();
     end = head;
     isLong = rows.length > LONGEST;
@@ -95,6 +104,7 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
     for (const row of leaving) {
       row.removeAttribute('data-leaving');
       row.inert = false;
+      if (ghosts.delete(row)) row.remove();
     }
   }
 
@@ -111,6 +121,7 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
       const { off = 0, from = 1, to = 1, height } = last?.rows.get(row) ?? ({} as Partial<Way>);
       return { off: off * rest, share: to + (from - to) * rest, height };
     };
+    const fading = [...ghosts];
     // One that opens again has to be back in its place before anything is measured.
     if (last) stop(last);
     const known = head;
@@ -121,7 +132,14 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
     const kept = [...places.keys()].filter((row) => before.has(row));
     const came = [...places.keys()].filter((row) => !before.has(row));
     const news = came.filter((row) => !isDetail(row));
-    const gone = [...before.keys()].filter((row) => !places.has(row) && !isDetail(row));
+    const order = [...before.keys()];
+    const gone = order.filter((row) => !places.has(row) && !isDetail(row));
+    for (const row of gone) below.set(row, order[order.indexOf(row) + 1]);
+    const waits = leaves ? gone.map(leaves) : [];
+    // One that stands in another list now has not left.
+    const ending = [...fading, ...(leaves ? gone : [])].filter(
+      (row) => !row.isConnected && now(row).share > 0.01,
+    );
     // What a row had opened stays in sight until the rows below have closed over it.
     const leaving = [...new Set([...before.keys(), ...(last?.leaving ?? [])])].filter(
       (row) =>
@@ -143,7 +161,7 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
       news.length > MOST ||
       gone.length > MOST ||
       (!kept.length && before.size + places.size !== 1 && !leaving.length);
-    if (canGlide && time > 0 && !byKey() && !mixed && !isNew) {
+    if (canGlide && time > 0 && !byKey() && !waits.includes(undefined) && !mixed && !isNew) {
       const start = root.getBoundingClientRect().top;
       const inSight = (top: number, height: number) =>
         start + top + height > 0 && start + top < win.innerHeight;
@@ -183,13 +201,29 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
         const own = rows.get(row.previousElementSibling as Row)!;
         rows.set(row, { top: own.top + own.height, height, off: own.off, from: share, to: 0 });
       }
+      for (const row of ending) {
+        const { top: stood, height } = before.get(row) ?? last!.rows.get(row)!;
+        const { off: far, share } = now(row);
+        // It ends on the edge of the next row that is still there.
+        let next = below.get(row);
+        while (next && !places.has(next)) next = below.get(next);
+        const top = next ? places.get(next)!.top : end;
+        const off = stood + far - top + held;
+        if (!inSight(top, height) && !inSight(top + off, height)) continue;
+        rows.set(row, { top, height, off, from: share, to: 0 });
+        leaving.push(row);
+        ghosts.add(row);
+        root.append(row);
+      }
+      // In the middle of a trip nobody waits.
+      const delay = last ? 0 : Math.max(0, ...(waits as number[]));
 
       const all: Animation[] = [];
       const move = (
         element: Element,
         frames: PropertyIndexedKeyframes,
         composite?: CompositeOperation,
-      ) => all.push(play(element, frames, time, easing, { fill: 'both', composite }));
+      ) => all.push(play(element, frames, time, easing, { fill: 'both', composite, delay }));
       const slide = (row: Row, from: number, to = 0) =>
         move(row, { '--_slide': [`0px ${from}px`, `0px ${to}px`] });
       for (const [row, { top, height, off, from, to }] of rows) {
@@ -201,8 +235,11 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
         } else if (Math.abs(off) >= 0.5) slide(row, off);
         if (from === to) continue;
         // The edge of the row below uncovers it. Its sides may reach out. One that leaves has no
-        // height of its own any more, so that nothing scrolls because of it.
-        const cut = (share: number) => `inset(0 -2rem ${height * (to - share)}px)`;
+        // height of its own any more, so that nothing scrolls because of it. Only a whole row does.
+        const cut = (share: number) =>
+          ghosts.has(row)
+            ? `inset(0 0 ${height * (1 - share)}px round var(--_round))`
+            : `inset(0 -2rem ${height * (to - share)}px)`;
         // Added to nothing, because Chrome draws it apart otherwise and finds no button in it.
         move(row, { clipPath: [cut(from), cut(to)] }, 'add');
         move(row, { opacity: [String(from), String(to)] });
@@ -219,6 +256,8 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
           () => run === mine && stop(mine),
         );
       }
+      // What came and went here was not the page.
+      changes.takeRecords();
     }
 
     // Says where a row has landed that somebody asked for, also when nothing slides.
@@ -236,6 +275,8 @@ export function glideRows(root: HTMLElement, { rowsOf, box, ground, signal }: Op
   const holds = (node: Node | null) =>
     node === root || (node?.parentElement === root && (node as Element).localName === 'tbody');
   const changes = new win.MutationObserver((all) => {
+    // The page has taken one back that was on its way out.
+    for (const { addedNodes } of all) for (const node of addedNodes) ghosts.delete(node as Row);
     if (all.some(({ type, target }) => holds(type === 'childList' ? target : target.parentElement)))
       follow();
   });

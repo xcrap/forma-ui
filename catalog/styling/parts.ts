@@ -423,6 +423,14 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     { name: 'trailing', detail: 'What stands at the end' },
     actions,
   ],
+  'swipe-list': [
+    root,
+    native('row', 'One row', 'li'),
+    { name: 'actions', detail: 'The buttons at the end of a row', inside: 'item' },
+    made('tile', 'An action beside a pulled row'),
+    made('face', 'The icon and the words of a tile'),
+    made('label', 'The words of a tile'),
+  ],
   gallery: [
     { name: 'items', detail: 'The grid' },
     { name: 'item', detail: 'One item' },

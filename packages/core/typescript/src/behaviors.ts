@@ -5,6 +5,7 @@
 import type { BehaviorList } from './enhance.js';
 import { holdButtonBehaviors as holdButton } from './on-demand/hold-button.js';
 import { knobBehaviors as knob } from './on-demand/knob.js';
+import { swipeListBehaviors as swipeList } from './on-demand/swipe-list.js';
 
 export { enhanceWith } from './enhance.js';
 export * from './common.js';
@@ -15,3 +16,4 @@ export * from './insights/index.js';
 // A constant of this file, for the reason that advanced-forms/index.ts gives.
 export const holdButtonBehaviors: BehaviorList = holdButton;
 export const knobBehaviors: BehaviorList = knob;
+export const swipeListBehaviors: BehaviorList = swipeList;

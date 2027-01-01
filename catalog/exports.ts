@@ -22,6 +22,7 @@ const exportNames: Partial<Record<EntryId, readonly string[]>> = {
   select: ['Select', 'SelectMenu'],
   sidebar: ['Sidebar', 'SidebarTrigger'],
   stat: ['Stat', 'StatGroup'],
+  'swipe-list': ['SwipeList', 'SwipeListItem', 'SwipeAction'],
   switch: ['Switch', 'SettingsGroup', 'SettingsRow', 'SettingsOptions'],
   table: ['Table', 'TableScroll', 'TableFrame'],
   tabs: ['Tabs', 'TabLinks'],

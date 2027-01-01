@@ -19,7 +19,7 @@ async function touchable({ page, mode, assert }) {
       ];
       return windows
         .flatMap((view) => view.performance.getEntriesByType('resource'))
-        .some(({ name }) => /\/swipe\b[^/]*\.js/.test(name));
+        .some(({ name }) => /\/swipe\b(?!-list)[^/]*\.js/.test(name));
     });
   assert.equal(await loaded(), false, 'nothing to swipe with a mouse');
   await page.addInitScript(() =>

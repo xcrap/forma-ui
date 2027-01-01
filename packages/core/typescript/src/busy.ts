@@ -20,17 +20,17 @@ export function showBusy(button: Element, busy: boolean) {
  * Asks the page with a cancelable event that takes promises in `detail.waitUntil()`. Returns those
  * promises, or nothing when the page has prevented the event.
  */
-export function askForWork(
+export function askForWork<Type extends 'fui:action' | 'fui:confirm' | 'fui:swipe-action'>(
   element: Element,
-  type: 'fui:action' | 'fui:confirm',
-  detail?: Omit<Detail<'fui:action'>, 'waitUntil'>,
+  type: Type,
+  detail?: Omit<Detail<Type>, 'waitUntil'>,
 ) {
   const work: Promise<unknown>[] = [];
   const waitUntil: Detail<'fui:action'>['waitUntil'] = (promise) => void work.push(promise);
   const event = new CustomEvent(type, {
     bubbles: true,
     cancelable: true,
-    detail: { ...detail, waitUntil } satisfies Detail<typeof type>,
+    detail: { ...detail, waitUntil },
   });
   return element.dispatchEvent(event) ? work : undefined;
 }

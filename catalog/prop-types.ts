@@ -961,6 +961,18 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     disabled: 'boolean',
     linkAs: 'string | ComponentClass<any, any> | FunctionComponent<any>',
   },
+  'swipe-list': {
+    shape: "'round'",
+    actionsLabel: 'string',
+    onAction:
+      "(value: string, details: { reason: 'swipe' | 'press'; leaves: boolean }) => boolean | void | Promise<unknown>",
+    value: 'string',
+    label: 'string',
+    icon: 'ReactNode',
+    side: "'end' | 'start'",
+    tone: "'accent' | 'danger' | 'info' | 'success' | 'warning'",
+    leaves: 'boolean',
+  },
   link: {
     href: 'string',
     children: 'ReactNode',

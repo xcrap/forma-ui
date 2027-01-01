@@ -53,6 +53,26 @@ const scenes = {
     hide: (root) =>
       root.locator('dialog[open]').evaluateAll((all) => all.forEach((dialog) => dialog.close())),
   },
+  // The tiles show beside a row that is pulled. This hand pulls it all the way, and then stays.
+  'swipe-list': {
+    async show(root) {
+      const row = root.locator('[data-fui="swipe-list"] > li').first();
+      await row.scrollIntoViewIfNeeded();
+      const { x, y, width, height } = await row.boundingBox();
+      const { mouse } = row.page();
+      await mouse.move(x + width - 8, y + height / 2);
+      await mouse.down();
+      await mouse.move(x + 8, y + height / 2, { steps: 4 });
+      await expect(row.locator('[data-taken]')).toBeAttached();
+    },
+    async hide(root) {
+      const row = root.locator('[data-fui="swipe-list"] > li').first();
+      const { x, y, width, height } = await row.boundingBox();
+      const { mouse } = row.page();
+      await mouse.move(x + width - 8, y + height / 2, { steps: 4 });
+      await mouse.up();
+    },
+  },
   table: {
     show: (root) =>
       root

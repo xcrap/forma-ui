@@ -525,6 +525,19 @@ export const scenes = {
       ~Delete
     </F.HoldButton>
   ),
+  'swipe-list': (own) => (
+    <F.SwipeList {...own} actionsLabel="~Act on {name}">
+      <F.SwipeListItem>
+        <F.Item
+          actions={
+            <F.SwipeAction value="delete" label="~Delete" icon={icon} tone="danger" leaves />
+          }
+        >
+          ~Row
+        </F.Item>
+      </F.SwipeListItem>
+    </F.SwipeList>
+  ),
   toggle: (own) => (
     <F.Toggle {...own} count={3}>
       ~Like
