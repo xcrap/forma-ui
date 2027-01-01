@@ -570,7 +570,7 @@ A short script in the head shows the saved choice before the first paint. It is 
 
 `--fui-radius` drives the small and large corner scales. `--fui-space-unit` sets the spacing scale used by padding and gaps. `--fui-control-height` sets the base height for controls and their compact and large variants. Override `--fui-motion-duration` and `--fui-ease` to tune motion. The library honors reduced-motion preferences. Theme defaults live in the `fui.tokens` layer and component styles in `fui.components`. [Token definitions](packages/core/styles/tokens.css)
 
-`index.css` holds every component. To load less, start from `base.css` and add the files you use. `base.css` leaves out the components of `workspace.css` (Sidebar, Tree, Resizable, Stepper), `inputs.css` (Segmented control, Number input, Password input, Rating, Button group), `insights.css` (Stat, Meter, Heatmap, Description list) `surfaces.css` (Alert dialog, Hover card, Banner, Card stack, Empty state, Image compare, Keyboard key) `action-bar.css` (Action bar) and `gallery.css` (Gallery).
+`index.css` holds every component. To load less, start from `base.css` and add the files you use. `base.css` leaves out the components of `workspace.css` (Sidebar, Tree, Resizable, Stepper, Contents rail), `inputs.css` (Segmented control, Number input, Password input, Rating, Button group), `insights.css` (Stat, Rolling number, Meter, Dial, Timer, Heatmap, Description list, Live activity), `surfaces.css` (Alert dialog, Hover card, Banner, Card stack, Empty state, Image compare, Keyboard key), `action-bar.css` (Action bar) and `gallery.css` (Gallery).
 
 ```css
 @import 'formafui/styles/base.css';

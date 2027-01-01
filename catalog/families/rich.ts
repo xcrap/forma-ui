@@ -581,8 +581,9 @@ export const rich = [
       },
       {
         html: '<small>, and <ol> in an <li>',
-        react: 'steps[].detail, steps[].steps',
-        detail: 'What a step has found or why it failed, and the smaller steps that it is made of.',
+        react: 'steps[].detail, steps[].steps, steps[].props',
+        detail:
+          'What a step has found or why it failed, and the smaller steps that it is made of. In React, props has more attributes for its <li>.',
       },
       {
         html: 'form[data-part="ask"]',
@@ -627,10 +628,10 @@ export const rich = [
           'The steps are open until the work is done. Who opens or closes them by hand keeps them that way. fui:before-open-change can refuse the fold with preventDefault().',
       },
       {
-        html: 'data-…-label',
-        react: 'FormaProvider words',
+        html: 'data-working-label, data-waiting-label, data-done-label, data-stopped-label, data-failed-label, data-next-label, data-skipped-label, data-answer-label',
+        react: '<Words>',
         detail:
-          'The words that are only heard, and those of a line without a label, can be changed or translated. A screen reader hears “Working”, the question and “Answer ready”, and never every word of the answer.',
+          'The words that are only heard, and those of a line without a label. A screen reader hears “Working”, the question and “Answer ready”, and never every word of the answer. In React, sourceLabel is what a SourceMark is called.',
       },
     ],
   },
@@ -1158,6 +1159,12 @@ export const rich = [
           'Buttons above the days. New event finds the next free hour. actions puts more of yours in front of it.',
       },
       {
+        html: '<h2 data-part="title">, and <h3> in each day',
+        react: 'level',
+        detail:
+          'Pick the level of the title that fits the page, from 2 to 4. The days are one below it. React uses h2 and h3.',
+      },
+      {
         html: 'fui:event-open',
         react: 'onEventOpen(event)',
         detail:
@@ -1174,6 +1181,12 @@ export const rich = [
         react: 'undo={false}',
         detail:
           'A deletion shows a message with Undo in the toast region of the page. Turn it off if you show one of your own.',
+      },
+      {
+        html: 'data-new-label, data-name-label, data-kind-label, data-when-label, data-day-label, data-start-label, data-end-label, data-rename-label, data-delete-label, data-undo-label, data-added-label, data-changed-label, data-deleted-label, data-keys-label',
+        react: '<Words>',
+        detail:
+          'The words of the menu and the small fields, and what a screen reader hears about a change, such as “{name} is now {when}”. In React, todayLabel, previousLabel and nextLabel are those of the buttons above the days. Days and times come in the language of the page.',
       },
       {
         html: 'data-size="sm", --fui-week-planner-hour',

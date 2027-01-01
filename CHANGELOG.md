@@ -37,6 +37,7 @@
 5. A **Date picker** with one button shows the name of the period that was pressed, also when two periods have the same days. On 1 January, Year to date was shown as Today.
 6. The bar for chosen rows or pictures, an **Action bar** in a Table or a Gallery, stays in Safari. It went and came again several times a second, and took the focus away from its buttons.
 7. An **Action bar** in a Table also stays when all chosen rows are on other pages.
+8. A **Dialog** that is a sheet stays where it is while the same finger drags something inside it, such as a card.
 
 ## 0.7.1 (2026-12-28)
 

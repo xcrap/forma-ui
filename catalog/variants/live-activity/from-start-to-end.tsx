@@ -20,7 +20,7 @@ export default function Example() {
   const stop = () => setShare(undefined);
   return (
     <Stack style={{ '--fui-stack-gap': '1.5rem', justifyItems: 'center' }}>
-      <LiveActivity aria-label="Photos">
+      <LiveActivity label="Photos">
         {isAdding && (
           <LiveActivityItem
             key="adding"

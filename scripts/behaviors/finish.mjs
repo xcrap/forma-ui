@@ -108,9 +108,12 @@ async function checkWithoutReset({ page, expect }) {
   const folder = new URL('../../catalog/', import.meta.url);
   const examples = [];
   const variants = await readdir(new URL('variants/', folder));
-  // The scripts of the examples only show how an app would answer.
+  // The scripts of the examples only show how an app would answer. A clock that runs has its hand
+  // somewhere else the second time.
   const read = async (file) =>
-    (await readFile(file, 'utf8')).replace(/<script[\s\S]*?<\/script>/g, '');
+    (await readFile(file, 'utf8'))
+      .replace(/<script[\s\S]*?<\/script>/g, '')
+      .replace(/\sdata-running(?=[\s>])/g, '');
   for (const file of await readdir(new URL('snippets/', folder))) {
     if (!file.endsWith('.html')) continue;
     const id = file.slice(0, -5);
@@ -155,11 +158,10 @@ async function checkWithoutReset({ page, expect }) {
           .filter((animation) => animation.effect.getComputedTiming().endTime < Infinity)
           .map((animation) => animation.finished),
       );
-      // The hand of a running clock turns, and the box around it with it.
       const read = () =>
         Array.from(
           doc.querySelectorAll(
-            'section :is([data-fui], [data-fui] :is([data-part]:not([data-part="hand"]), [data-card], [data-lane], li, label))',
+            'section :is([data-fui], [data-fui] :is([data-part], [data-card], [data-lane], li, label))',
           ),
           (element) => {
             // One list that opens can close another, and what is closed has another size.

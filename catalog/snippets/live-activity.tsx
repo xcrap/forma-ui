@@ -5,7 +5,7 @@ export default function Example() {
   const [adding, setAdding] = useState(true);
   const [paused, setPaused] = useState(false);
   return (
-    <LiveActivity aria-label="Going on">
+    <LiveActivity label="Going on">
       {adding && (
         <LiveActivityItem
           leading={<Progress layout="ring" value={0.64} aria-label="Photos added" />}

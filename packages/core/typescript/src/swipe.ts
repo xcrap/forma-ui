@@ -142,6 +142,14 @@ export function enableSwipe(
     if (!drag) return;
     const touch = Array.from(event.touches).find(({ identifier }) => identifier === drag!.id);
     if (!touch) return;
+    // Something inside moves with this finger, such as a card that was held first.
+    if (event.defaultPrevented) {
+      const { held } = drag;
+      drag = undefined;
+      if (!held) return;
+      release();
+      return stay?.();
+    }
     const { vertical, sign } = drag!;
     const x = touch.clientX - drag.x;
     const y = touch.clientY - drag.y;

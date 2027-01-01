@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import { expand } from '../packages/tailwind/detect.mjs';
 import { select } from '../packages/tailwind/select.mjs';
+import * as behaviors from '../packages/core/src/behaviors.js';
+import { javascript } from './fui-javascript.mjs';
 
 const button = new Set(['button']);
 const cases = `
@@ -58,4 +60,18 @@ original.walkComments((comment) => {
   if (!comment.text.startsWith('!')) comment.remove();
 });
 assert.equal(select(css, all) === original.toString(), true, 'Full component cascade');
+
+// The fui command finds the script of every component that has one, also of two that share a file.
+const { entries } = await javascript();
+const names = Object.values(behaviors).flatMap((list) =>
+  Array.isArray(list)
+    ? list.flatMap(([selector]) => /^\[data-fui="([\w-]+)"\]$/.exec(selector)?.[1] ?? [])
+    : [],
+);
+assert.ok(names.length > 50, 'The components with a script were found');
+for (const name of names) {
+  const list = behaviors[entries[name]?.slice(2, -3)];
+  const own = list?.some(([selector]) => selector.includes(`[data-fui="${name}"]`));
+  assert.ok(own, `${name} starts with ${entries[name]}, which does not know it`);
+}
 console.log(`Selective CSS passed for ${all.size} component names and shared rules.`);

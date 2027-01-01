@@ -1139,7 +1139,7 @@
       /* The shape of a payment card. Large text in a narrow one needs more lines. */
       --_high: var(--fui-card-stack-height, max(100cqi / 1.586, 12rem, 21rem - 70cqi));
       --_far: max(0, var(--_n) - 6);
-      --_foot: calc(var(--_far) * var(--_close) + (min(var(--_n), 6) - 1) * var(--_peek));
+      --_heads: calc(var(--_far) * var(--_close) + (min(var(--_n), 6) - 1) * var(--_peek));
       --_card-rest: calc(
         min(var(--_i), var(--_far)) * var(--_close) + max(0, var(--_i) - var(--_far)) * var(--_peek)
       );
@@ -1150,7 +1150,7 @@
       --_below: calc(
         min(1, var(--_n) - 1) * (var(--_air) + var(--_peek) + var(--_edges) * var(--_edge))
       );
-      --_card-front: var(--_sight, calc(max(0px, var(--_foot) - var(--_below)) / 2));
+      --_card-front: var(--_sight, calc(max(0px, var(--_heads) - var(--_below)) / 2));
       /* How many of those set aside lie over it, and behind which edge it is. */
       --_over: calc(var(--_n) - 1 - var(--_i) - var(--_later, 0));
       --_deep: min(var(--_over), var(--_edges));
@@ -1168,7 +1168,7 @@
       @apply relative pointer-events-none;
       block-size: var(--_high);
       /* Both ways of lying take the same room, so nothing around them moves. */
-      margin-block-end: max(var(--_foot), var(--_below));
+      margin-block-end: max(var(--_heads), var(--_below));
       translate: 0 var(--_card-rest);
       transform-origin: 50% 0;
       transition:

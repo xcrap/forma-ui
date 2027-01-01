@@ -178,7 +178,7 @@ export const insightsLabs = {
     ([what, beside, panel]) => {
       const { note, actions, ...rest } = activities[what]!;
       return (
-        <LiveActivity aria-label="Now">
+        <LiveActivity label="Now">
           <LiveActivityItem
             id="activity"
             {...rest}

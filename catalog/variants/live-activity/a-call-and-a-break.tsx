@@ -23,7 +23,7 @@ export default function Example() {
   const rest = { duration: length, left: 200, running: true } as const;
   return (
     <Stack style={{ '--fui-stack-gap': '1.5rem', justifyItems: 'center' }}>
-      <LiveActivity aria-label="Call and break">
+      <LiveActivity label="Call and break">
         {on.call && (
           <LiveActivityItem
             key="call"

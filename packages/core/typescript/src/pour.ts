@@ -19,7 +19,7 @@ export type AnswerParts<N> =
   | AsyncIterable<Chunk<N>>
   | Iterable<Chunk<N> | Promise<Chunk<N>>>;
 /** `stopped` is an answer that somebody has cut short. */
-export type AnswerEnd = 'done' | 'stopped';
+export type PourEnd = 'done' | 'stopped';
 
 /** An element, the way into one that is written from the inside, and the way out of it. */
 export type AnswerPiece<N> = string | { node: N; way?: 'in' } | { way: 'out' };
@@ -182,7 +182,7 @@ export async function write<N>(
   writer: AnswerWriter<N>,
   signal?: AbortSignal,
   piecesOf: (node: N) => Iterable<AnswerPiece<N>> = (node) => [{ node }],
-): Promise<AnswerEnd> {
+): Promise<PourEnd> {
   writing.get(answer)?.abort();
   const life = new AbortController();
   writing.set(answer, life);
@@ -261,7 +261,7 @@ export function pour(
   answer: HTMLElement,
   parts: AnswerParts<Node>,
   { signal }: { signal?: AbortSignal | undefined } = {},
-): Promise<AnswerEnd> {
+): Promise<PourEnd> {
   const doc = answer.ownerDocument;
   const groups: HTMLElement[] = [];
   const inside: Node[] = [];

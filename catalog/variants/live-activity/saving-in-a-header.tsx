@@ -13,7 +13,7 @@ export default function Example() {
   return (
     <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>
       <strong>Harbor notes</strong>
-      <LiveActivity aria-label="Draft" style={{ flex: '1 1 7rem', inlineSize: 'auto' }}>
+      <LiveActivity label="Draft" style={{ flex: '1 1 7rem', inlineSize: 'auto' }}>
         {/* Without a panel it is a line to read. */}
         {state === 'saving' && (
           <LiveActivityItem key="saving" leading={<Progress layout="ring" />} label="Saving" />

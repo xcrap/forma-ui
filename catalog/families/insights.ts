@@ -345,13 +345,13 @@ export const insights = [
       },
       {
         html: 'fui:before-open-change, fui:open-change',
-        react: 'open, defaultOpen, onOpenChange(open)',
+        react: 'open, defaultOpen, onOpenChange(open, { reason })',
         detail:
           'Sent by the whole component when a panel is about to open or close, and when it has. The detail has the activity in target and why in reason. A panel stays open while another activity begins, and that one speaks afterwards. When the open one ends, the one that follows it in the same moment takes over its panel.',
       },
       {
         html: 'aria-label',
-        react: 'aria-label',
+        react: 'label',
         detail:
           'Name the region, such as "Going on". A screen reader hears the label of an activity when it begins and when the label changes, and that it has ended. It never hears the figures, but finds them in the panel.',
       },

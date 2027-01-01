@@ -622,8 +622,9 @@ export function enhanceContentsRail(root: HTMLElement) {
   });
   function listen(box: HTMLElement) {
     listening?.abort();
+    // Safari forgets what AbortSignal.any() returns, so the end of the rail says it to this one too.
     listening = new AbortController();
-    const signal = AbortSignal.any([life.signal, listening.signal]);
+    const { signal } = listening;
     scroller = box;
     isPage = box === (doc.scrollingElement ?? doc.documentElement);
     const place = isPage ? doc : box;
@@ -667,6 +668,7 @@ export function enhanceContentsRail(root: HTMLElement) {
 
   return () => {
     life.abort();
+    listening?.abort();
     trip?.abort();
     clearTimeout(timer);
     win.cancelAnimationFrame(frame);

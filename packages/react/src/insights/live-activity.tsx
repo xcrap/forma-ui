@@ -16,6 +16,8 @@ import { useOpenState, type OpenStateProps } from '../use-open-state.js';
 export type LiveActivityProps = Omit<ComponentPropsWithRef<'section'>, 'ref'> &
   OpenStateProps & {
     ref?: Ref<HTMLElement> | undefined;
+    /** What screen readers call the region, such as "Going on". */
+    label?: string | undefined;
     /**
      * Keeps it in sight at this edge while the page scrolls, without taking any room. Put it first
      * in its column for `top`, and last for `bottom`. Without it, it stands where you put it.
@@ -25,6 +27,7 @@ export type LiveActivityProps = Omit<ComponentPropsWithRef<'section'>, 'ref'> &
 
 /** What is going on, in a small pill that grows into a panel. Put a `LiveActivityItem` in for each. */
 export function LiveActivity({
+  label,
   placement,
   open,
   defaultOpen,
@@ -36,7 +39,13 @@ export function LiveActivity({
   useOpenState(root, { open, defaultOpen, onOpenChange });
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
-    <section {...props} {...styleOptions({ placement })} ref={root} data-fui="live-activity" />
+    <section
+      aria-label={label}
+      {...props}
+      {...styleOptions({ placement })}
+      ref={root}
+      data-fui="live-activity"
+    />
   );
 }
 

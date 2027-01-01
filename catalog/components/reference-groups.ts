@@ -12,7 +12,8 @@ const isOption = ({ react, html }: ReferenceRow) =>
 
 /** Text the component says by itself, so there is a word to translate. */
 const isWords = ({ html }: ReferenceRow) =>
-  html !== 'data-label="hidden"' &&
+  // These two only choose which words are shown.
+  !['data-label="hidden"', 'data-labels'].includes(html) &&
   html
     .split(/\s*[,/|]\s*/)
     .every((name) =>

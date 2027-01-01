@@ -46,7 +46,7 @@ import { useState } from 'react';
 import { createList } from 'formafui/list';
 import { createColumns } from 'formafui/columns';
 import { notifyUndo } from 'formafui/undo';
-import { pour, type AnswerEnd } from 'formafui/pour';
+import { pour, type PourEnd } from 'formafui/pour';
 
 export function articles(table: HTMLTableElement, panel: HTMLElement) {
   const columns = createColumns(table, { panel, storageKey: 'articles', narrowHidden: ['reads'] });
@@ -64,7 +64,7 @@ export function articles(table: HTMLTableElement, panel: HTMLElement) {
 }
 
 export async function answers(box: HTMLElement, response: Response, signal: AbortSignal) {
-  const end: AnswerEnd = await pour(box, response.body!, { signal });
+  const end: PourEnd = await pour(box, response.body!, { signal });
   if (end === 'done') await pour(box, ['Twice', document.createElement('sup'), '.']);
 }
 

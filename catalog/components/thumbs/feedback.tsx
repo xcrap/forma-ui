@@ -136,7 +136,7 @@ export const feedback = {
     </Card>
   ),
   'live-activity': (
-    <LiveActivity aria-label="Going on">
+    <LiveActivity label="Going on">
       <LiveActivityItem
         leading={<Progress layout="ring" value={0.64} aria-label="Photos added" />}
         label="Adding 18 photos"

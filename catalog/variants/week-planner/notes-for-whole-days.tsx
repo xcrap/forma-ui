@@ -12,7 +12,7 @@ export default function Example() {
       from="09:00"
       to="17:00"
       notes={{
-        '2027-04-05': 'Closed for Easter',
+        '2027-04-05': 'Closed all day',
         '2027-04-06': 'Marta is away',
         '2027-04-07': 'Marta is away',
         '2027-04-09': 'Sale begins',

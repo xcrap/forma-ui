@@ -50,7 +50,7 @@ export default function Example() {
       {/* Last before the bar. The offset is the height of the bar and a little air. */}
       <LiveActivity
         placement="bottom"
-        aria-label="Your trip"
+        label="Your trip"
         style={{ '--fui-live-activity-offset': '4.75rem', marginBlockEnd: '0.75rem' }}
       >
         <LiveActivityItem

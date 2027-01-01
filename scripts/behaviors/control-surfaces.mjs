@@ -119,6 +119,22 @@ export default {
     await expect(dialog).toBeVisible();
     assert.deepEqual(await written(dialog), ['', '', undefined]);
     const { height } = await dialog.boundingBox();
+    // What takes the finger inside, at once or after a moment, leaves the sheet where it is.
+    for (const from of [1, 4]) {
+      await dialog.evaluate((element, from) => {
+        const piece = document.createElement('p');
+        piece.id = 'piece';
+        piece.textContent = 'Hold me';
+        let moves = 0;
+        piece.addEventListener('touchmove', (event) => ++moves >= from && event.preventDefault());
+        element.prepend(piece);
+      }, from);
+      await swipe(dialog.locator('#piece'), { y: height * 0.6, rest: 150 });
+      await still(dialog);
+      await expect(dialog).toBeVisible();
+      assert.deepEqual(await written(dialog), ['', '', undefined], 'taken at move ' + from);
+      await dialog.locator('#piece').evaluate((piece) => piece.remove());
+    }
     await swipe(dialog, { y: height * 0.6, rest: 150 });
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
