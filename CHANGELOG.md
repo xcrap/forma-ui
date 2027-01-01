@@ -35,6 +35,8 @@
 3. Code in a `pre` inside an article **Text** has the code face of the library. Before, it had the one of the browser.
 4. A **Slider** that your page moves while somebody holds it lets go of the thumb. Before, the thumb could follow the mouse after the button was up.
 5. A **Date picker** with one button shows the name of the period that was pressed, also when two periods have the same days. On 1 January, Year to date was shown as Today.
+6. The bar for chosen rows or pictures, an **Action bar** in a Table or a Gallery, stays in Safari. It went and came again several times a second, and took the focus away from its buttons.
+7. An **Action bar** in a Table also stays when all chosen rows are on other pages.
 
 ## 0.7.1 (2026-12-28)
 

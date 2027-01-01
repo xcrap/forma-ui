@@ -68,8 +68,9 @@ export function enhanceGallery(root: HTMLElement) {
     const values = all.filter((box) => box.checked).map((box) => box.value);
     const bar = root.querySelector<HTMLElement>(':scope > [data-part="selection"]');
     bar?.toggleAttribute('data-instant', byKey());
-    // Safari does not tell the bar when the last item is unchecked, or leaves the page.
+    // Safari does not tell the bar when an item is checked, or the last one of them leaves the page.
     bar?.toggleAttribute('data-empty', !values.length);
+    bar?.toggleAttribute('data-chosen', values.length > 0);
     root.toggleAttribute('data-choosing', values.length > 0);
     if (bar) standIn(bar, firstBox);
     // The buttons go with the bar.

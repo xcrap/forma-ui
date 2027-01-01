@@ -708,6 +708,46 @@ const checks = {
     },
   },
   'action-bar': {
+    'stays, and keeps the focus, for as long as something is chosen': async ({ page, expect }) => {
+      const box = (name) =>
+        `<input type="checkbox" data-fui="checkbox" aria-label="${name}" value="${name}">`;
+      const bar = (name) =>
+        `<div data-fui="action-bar" role="group" aria-label="${name}" data-part="selection">
+          <p data-part="message"><span data-part="count">0</span> selected</p><div data-part="actions">
+          <button type="button" data-fui="button">${name}</button></div></div>`;
+      const orders = (chosen = '') =>
+        `<section data-fui="table-frame" ${chosen}><div data-fui="table-scroll"><table data-fui="table" data-selectable aria-label="Orders">
+          <thead><tr><th>${box('All')}</th><th>Name</th></tr></thead><tbody><tr><td>${box('One')}</td><td>One</td></tr></tbody></table></div>${bar('Archive')}</section>`;
+      await plain(
+        page,
+        `${orders()}<div data-fui="gallery"><ul data-part="items"><li data-part="item">
+          <label data-part="select">${box('Dawn')}</label></li></ul>${bar('Delete')}</div>`,
+      );
+      for (const [name, action] of [
+        ['One', 'Archive'],
+        ['Dawn', 'Delete'],
+      ]) {
+        await page.getByRole('checkbox', { name }).check({ force: true });
+        const button = page.getByRole('button', { name: action });
+        await expect(button).toBeVisible();
+        // In Safari it went and came at the end of every transition.
+        const gone = await button.evaluate(async (button) => {
+          const heights = [];
+          const bar = button.closest('[data-part="selection"]');
+          const observer = new ResizeObserver(([one]) => heights.push(one.contentRect.height));
+          observer.observe(bar);
+          button.focus();
+          await new Promise((done) => setTimeout(done, 900));
+          observer.disconnect();
+          return heights.filter((height) => !height).length;
+        });
+        expect(gone, 'it is there all the time').toBe(0);
+        await expect(button).toBeFocused();
+      }
+      // Rows that are chosen on another page count as well.
+      await plain(page, orders('data-selection-count="3"'));
+      await expect(page.getByRole('button', { name: 'Archive' })).toBeVisible();
+    },
     'F6 goes to the messages, to the open bars and back': async ({ page, expect }) => {
       const row = (name) =>
         `<tr><td><input type="checkbox" data-fui="checkbox" aria-label="${name}" value="${name}"></td><td>${name}</td></tr>`;

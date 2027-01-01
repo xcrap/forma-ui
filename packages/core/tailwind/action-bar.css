@@ -128,6 +128,7 @@
     :has() to the bar, Chrome would style every cell of the table again for each row.
   */
   [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked),
+  [data-fui='table-frame'][data-selection-count]:not([data-selection-count='0']),
   [data-fui='gallery']:has([data-part='select'] > :checked) {
     --_frame-display: flex;
     --_frame-opacity: 1;
@@ -159,15 +160,47 @@
     }
   }
   /*
-    Safari does not hand on what :has() has changed. With a script, `data-empty` makes the bar ask
-    again. Without it, something does that everybody in the frame inherits.
+    Safari does not hand on what :has() has changed, and at the end of every transition it loses for
+    a frame what `inherit` has brought. The bar would then go and come for as long as it is there.
+    So the script says on the bar that something is chosen. Before the script is here, something
+    changes that everybody in the frame inherits. Where there is none, a rule goes on from the boxes
+    to the bar: with a script that would be much work for each row of a long table.
   */
   @supports (-webkit-nbsp-mode: space) {
+    :is([data-fui='table-frame'], [data-fui='gallery'])
+      > [data-fui='action-bar'][data-part='selection'][data-chosen]:not([hidden]) {
+      @apply flex;
+      opacity: 1;
+      @apply transform-none;
+      transition-duration: var(--fui-duration-fade), var(--fui-motion-duration), 0s;
+      @starting-style {
+        opacity: 0;
+        transform: translateY(var(--_rise));
+      }
+    }
     [data-fui='table-frame']:not(:has(> [data-mounted])):has(
         tbody > tr > :first-child > [data-fui='checkbox']:checked
       ),
     [data-fui='gallery']:not([data-mounted]):has([data-part='select'] > :checked) {
       --_again: 1;
+    }
+    @media (scripting: none) {
+      [data-fui='table-frame']:is(
+          :has(tbody > tr > :first-child > [data-fui='checkbox']:checked),
+          [data-selection-count]:not([data-selection-count='0'])
+        )
+        > [data-fui='action-bar'][data-part='selection']:not([hidden]),
+      [data-fui='gallery']:has([data-part='select'] > :checked)
+        > [data-fui='action-bar'][data-part='selection']:not([hidden]) {
+        @apply flex;
+        opacity: 1;
+        @apply transform-none;
+        transition-duration: var(--fui-duration-fade), var(--fui-motion-duration), 0s;
+        @starting-style {
+          opacity: 0;
+          transform: translateY(var(--_rise));
+        }
+      }
     }
   }
   @media (scripting: none) {
