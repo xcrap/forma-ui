@@ -261,9 +261,15 @@ function compare() {
   const found = (window.swaps = { faults: [], done: 0 });
   const pictures = new Map();
   const pictured = (window.pictured = new WeakSet());
-  /** Every component in the example: where it is, how large it is, and all of the words. */
+  /**
+   * Every component in the example: where it is, how large it is, and all of the words. Not those of a
+   * clock that runs, which says something else a second later.
+   */
   const shape = (content, { left, top }) => ({
-    words: content.innerText.replace(/\s+/g, ' ').trim(),
+    words: [...content.querySelectorAll('[data-fui="timer"][data-running] time')]
+      .reduce((words, { innerText }) => words.replace(innerText, ''), content.innerText)
+      .replace(/\s+/g, ' ')
+      .trim(),
     boxes: [...content.querySelectorAll('[data-fui]')]
       .filter(
         (element) =>
