@@ -122,6 +122,7 @@ const late = Object.fromEntries(
     'kanban',
     'contents-rail',
     'knob',
+    'live-activity',
     'navbar',
     'ruler',
     'slider',

@@ -339,6 +339,8 @@ export const english: WordList = {
   },
   // After the words of a link that leaves the site.
   link: { newTabLabel: 'opens in a new tab', externalLabel: 'leaves this site' },
+  // Read out when nothing takes the place of what was going on.
+  'live-activity': { endedLabel: '{name}: ended' },
   navbar: { menuLabel: 'Menu' },
   'number-input': { incrementLabel: 'Increase', decrementLabel: 'Decrease' },
   pagination: {

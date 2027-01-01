@@ -30,6 +30,7 @@ const behaviors = [
   onDemand('[data-fui="hold-button"]', () => import('./on-demand/hold-button.js')),
   onDemand('[data-fui="kanban"]', () => import('./on-demand/kanban.js')),
   onDemand('[data-fui="knob"]', () => import('./on-demand/knob.js')),
+  onDemand('[data-fui="live-activity"]', () => import('./on-demand/live-activity.js')),
   onDemand('[data-fui="rolling-number"], [data-fui="rolling-text"]', async () => {
     const { rollingNumberBehaviors } = await import('./on-demand/rolling-number.js');
     return { rollingNumberBehaviors };

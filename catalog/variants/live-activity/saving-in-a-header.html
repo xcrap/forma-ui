@@ -1,0 +1,58 @@
+<header id="draft-header" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem">
+  <strong>Harbor notes</strong>
+  <section data-fui="live-activity" aria-label="Draft" style="flex: 1 1 7rem; inline-size: auto">
+    <!-- Without a panel it is a line to read. -->
+    <div data-part="activity" id="draft-saving" hidden>
+      <span data-part="pill">
+        <span data-part="leading" aria-hidden="true">
+          <progress data-fui="progress" data-layout="ring"></progress>
+        </span>
+        <span data-part="label">Saving</span>
+      </span>
+    </div>
+    <div data-part="activity" id="draft-failed" popover data-tone="danger" hidden>
+      <button type="button" data-part="pill" popovertarget="draft-failed">
+        <span data-part="leading" aria-hidden="true">
+          <span data-fui="icon" data-icon="circle-alert"></span>
+        </span>
+        <span data-part="label">Not saved</span>
+      </button>
+      <div data-part="panel">
+        <span data-part="leading" aria-hidden="true">
+          <span data-fui="icon" data-icon="circle-alert"></span>
+        </span>
+        <strong data-part="label">Not saved</strong>
+        <span data-part="note">
+          The newsroom could not be reached. Your text is safe on this computer.
+        </span>
+        <div data-part="actions">
+          <button type="button" data-fui="button" data-do="save">Try again</button>
+        </div>
+      </div>
+    </div>
+    <div data-part="activity" data-rest>
+      <span data-part="pill"><span data-part="label">Saved</span></span>
+    </div>
+  </section>
+  <button type="button" data-fui="button" data-variant="secondary" data-size="sm" data-do="save">
+    Save
+  </button>
+</header>
+<script type="module">
+  const header = document.getElementById('draft-header');
+  const saving = document.getElementById('draft-saving');
+  const failed = document.getElementById('draft-failed');
+  let tries = 0;
+
+  // Stands in for a request to your server, which answers the second time.
+  const save = () => new Promise((resolve) => setTimeout(() => resolve(++tries % 2 === 0), 1400));
+
+  header.addEventListener('click', async ({ target }) => {
+    if (!target.closest('[data-do="save"]') || !saving.hidden) return;
+    failed.hidden = true;
+    saving.hidden = false;
+    const isSaved = await save();
+    saving.hidden = true;
+    failed.hidden = isSaved;
+  });
+</script>

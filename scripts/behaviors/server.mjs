@@ -86,6 +86,7 @@ const components = {
   heatmap: 'table',
   'hold-button': undefined,
   knob: 'input',
+  'live-activity': '[data-part="activity"]',
   'otp-input': 'input',
   'password-input': 'input',
   pillbox: '[data-part="choices"]',

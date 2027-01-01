@@ -35,6 +35,7 @@ const lines: Partial<Record<EntryId, string>> = {
   kanban: 'Organize work by stage and move it on.',
   knob: 'Turn a dial to set an amount.',
   link: 'Lead to another page or site.',
+  'live-activity': 'Keep what is going on in sight.',
   meter: 'Show an amount within a known range.',
   navbar: 'Link the main sections of a site.',
   'otp-input': 'Enter or paste a verification code.',

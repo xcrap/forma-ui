@@ -1034,6 +1034,529 @@
   }
 
   /*
+    Live activity. One body floats over the page and is as large as what it has to say. Each activity
+    has a pill and a panel, which lie in that body at their full size. Only the body changes: its
+    width, its height and where it starts, in the same time, so its corners are always right. It holds
+    no room in the page and nothing outside depends on it, so that costs one small box.
+  */
+  [data-fui='live-activity'] {
+    --_high: var(--fui-live-activity-height, 2.25rem);
+    --_gap: var(--fui-space-2);
+    --_offset: var(--fui-live-activity-offset, var(--fui-space-3));
+    @apply box-border relative z-fui-overlay flex flex-wrap justify-center pointer-events-none;
+    gap: var(--_gap);
+    inline-size: 100%;
+    min-block-size: var(--_high);
+    container-type: inline-size;
+    @apply text-fui-text;
+    font: var(--fui-type-sm) / 1.25rem sans-serif;
+    @apply font-fui;
+    anchor-name: --_live;
+    anchor-scope: --_live;
+
+    /* Over the page: it takes no room, and stays in sight while the page scrolls. */
+    &[data-placement] {
+      @apply sticky;
+      @media (scripting: enabled) {
+        flex-wrap: nowrap;
+        block-size: 0;
+        min-block-size: 0;
+      }
+    }
+    &[data-placement='top'] {
+      --_edge: max(var(--_offset), env(safe-area-inset-top, 0px));
+      inset-block-start: var(--_edge);
+    }
+    &[data-placement='bottom'] {
+      --_edge: max(var(--_offset), env(safe-area-inset-bottom, 0px));
+      align-items: end;
+      inset-block-end: var(--_edge);
+    }
+  }
+  [data-fui='live-activity'] > [data-part='activity'] {
+    --_ground: var(--fui-live-activity-bg, var(--fui-overlay));
+    --_round: var(--fui-live-activity-radius, calc(var(--fui-radius) + var(--fui-space-3)));
+    --_time: var(--fui-duration-slow);
+    /* Never wider than the place for it, and still there where that has no width. */
+    --_most: max(100cqi, 8rem);
+    @apply box-border relative grid flex-none pointer-events-auto;
+    grid-template-columns: 100%;
+    align-items: start;
+    justify-items: start;
+    inset: auto;
+    inline-size: fit-content;
+    block-size: var(--_high);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    /* A low body takes as much of this as it has room for. */
+    border-radius: var(--_round);
+    background: var(--_ground);
+    box-shadow: var(--fui-live-activity-shadow, var(--fui-shadow));
+    color: inherit;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      inline-size var(--_time) var(--fui-ease-settle),
+      block-size var(--_time) var(--fui-ease-settle),
+      margin-inline-start var(--_time) var(--fui-ease-settle),
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      scale var(--fui-duration-fast) var(--fui-ease),
+      background-color var(--fui-duration-fast) var(--fui-ease);
+    @media (forced-colors: active) {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+  }
+  [data-fui='live-activity'][data-placement='bottom'] > [data-part='activity'] {
+    align-items: end;
+  }
+
+  /* The pill. Its ::after is what a finger hits, whatever the body looks like. */
+  [data-fui='live-activity'] > [data-part='activity'] > [data-part='pill'] {
+    --_mark: 1.5rem;
+    --_side: calc((var(--_high) - var(--_mark)) / 2);
+    @apply box-border flex items-center appearance-none text-inherit;
+    gap: var(--fui-space-2);
+    inline-size: max-content;
+    max-inline-size: var(--_most);
+    block-size: var(--_high);
+    margin: 0;
+    padding: 0;
+    padding-inline: var(--_side) var(--fui-space-4);
+    border: 0;
+    background: none;
+    font: inherit;
+    white-space: nowrap;
+    outline: none;
+    @apply pointer-events-none select-none;
+    touch-action: manipulation;
+    &:not(:has(> [data-part='leading'])) {
+      padding-inline-start: var(--fui-space-4);
+    }
+  }
+  [data-fui='live-activity'] > [data-part='activity'] > button[data-part='pill'] {
+    @apply cursor-pointer;
+    &::after {
+      content: '';
+      @apply absolute pointer-events-auto;
+      inset: min(0px, (var(--_high) - var(--fui-touch-target)) / 2) 0;
+      border-radius: var(--_round);
+    }
+  }
+  [data-fui='live-activity'] > [data-part='activity'] > * {
+    > [data-part='leading'] {
+      --fui-avatar-size: var(--_mark);
+      @apply grid flex-none;
+      place-items: center;
+      inline-size: var(--_mark);
+      block-size: var(--_mark);
+      /* Of a Timer in here only the ring is seen, and in the place for the value only the time. */
+      > [data-fui='timer'] {
+        font-size: 1.1875rem;
+        > [data-part='time'] {
+          @apply hidden;
+        }
+      }
+    }
+    > [data-part='label'] {
+      min-inline-size: 0;
+      font-weight: var(--fui-weight-medium);
+    }
+    > [data-part='value'] {
+      @apply flex-none text-fui-muted tabular-nums;
+      > [data-fui='timer'] > [data-part='ring'] {
+        @apply hidden;
+      }
+    }
+  }
+  [data-fui='live-activity'] > [data-part='activity'] > [data-part='pill'] {
+    > [data-part='label'] {
+      @apply truncate;
+    }
+    /* With large text on a small phone the name needs all the room. The panel has the figure too. */
+    > [data-part='value'] {
+      @container (inline-size < 11rem) {
+        @apply hidden;
+      }
+    }
+    > [data-part='leading'] > [data-fui='progress'][data-layout='ring'] {
+      --fui-progress-height: 1.25rem;
+      --_thick: 0.15625rem;
+    }
+  }
+  [data-fui='live-activity'] > [data-part='activity'][data-tone] > * > [data-part='leading'] {
+    color: var(--_tint);
+  }
+  /* What went well has a tick, and a pen writes it. */
+  [data-fui='live-activity'] > [data-tone='success'] > * > [data-part='leading']:empty {
+    inline-size: calc(var(--_mark) * 5 / 6);
+    block-size: calc(var(--_mark) * 5 / 6);
+    margin-inline: calc(var(--_mark) / 12);
+    border-radius: 50%;
+    background: var(--_tint-solid);
+    &::before {
+      content: '';
+      inline-size: 65%;
+      block-size: 65%;
+      background: var(--_on-tint);
+      mask: var(--fui-check-mask) center / contain no-repeat;
+      animation: fui-live-tick var(--fui-duration-slow) var(--fui-ease-settle)
+        var(--fui-duration-fast) backwards;
+    }
+    @media (forced-colors: active) {
+      @apply forced-color-adjust-none;
+    }
+  }
+  @keyframes fui-live-tick {
+    from {
+      clip-path: var(--_tick-off);
+    }
+    to {
+      clip-path: var(--_tick-on);
+    }
+  }
+
+  /* The panel. */
+  [data-fui='live-activity'] > [data-part='activity'] > [data-part='panel'] {
+    --_mark: 2.5rem;
+    /* No wider than the window, with the same air on both sides. */
+    --_full: min(
+      var(--fui-live-activity-width, 20rem),
+      100 * var(--_vw, 1vw) - 2 * var(--fui-space-3)
+    );
+    @apply box-border hidden items-center pointer-events-none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--fui-space-3);
+    container-type: inline-size;
+    inline-size: var(--_full);
+    max-block-size: max(12rem, 100dvh - var(--_top, 0px) - var(--fui-space-3));
+    padding: var(--fui-space-4) var(--fui-space-4) var(--fui-space-3);
+
+    &:has(> [data-part='leading']) {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    > * {
+      grid-column: 1 / -1;
+      justify-self: center;
+      margin: 0;
+    }
+    > [data-part='leading'] {
+      grid-row: span 2;
+      grid-column: 1;
+      ~ [data-part='note'] {
+        grid-column-start: 2;
+      }
+      ~ [data-part='label'] {
+        grid-column: 2;
+      }
+      --fui-icon-size: 1.5rem;
+    }
+    > [data-part='label'] {
+      grid-column: 1;
+      justify-self: start;
+      font-size: var(--fui-type-base);
+      @apply wrap-anywhere text-pretty;
+    }
+    > [data-part='value'] {
+      grid-column: -2;
+      justify-self: end;
+    }
+    > [data-part='note'] {
+      justify-self: start;
+      @apply text-fui-muted wrap-anywhere text-pretty;
+    }
+    /* For large text the words get the whole width, below what leads them and the figure. */
+    @container (inline-size < 14rem) {
+      > [data-part='leading'] {
+        grid-row: auto;
+        margin-block-end: var(--fui-space-2);
+        ~ :is([data-part='label'], [data-part='note']) {
+          grid-column: 1 / -1;
+        }
+        ~ [data-part='value'] {
+          grid-row: 1;
+          margin-block-end: var(--fui-space-2);
+        }
+      }
+    }
+    /*
+      They share the line, and take another one when their words need it. The room around them is
+      theirs, so a press that just misses one does not close the panel.
+    */
+    > [data-part='actions'] {
+      @apply flex flex-wrap;
+      gap: var(--fui-space-2);
+      inline-size: calc(100% + 2 * var(--fui-space-4));
+      margin: 0 calc(-1 * var(--fui-space-4)) calc(-1 * var(--fui-space-3));
+      padding: var(--fui-space-4) var(--fui-space-3) var(--fui-space-3);
+      > * {
+        flex: 1 1 0;
+        min-inline-size: fit-content;
+      }
+    }
+    /* What has a name here is for reading. Anything else can be a control. */
+    > [data-part='actions'],
+    > :not([data-part], [data-fui='timer']) {
+      @apply pointer-events-auto;
+    }
+    /* A window can be too low for it. */
+    &[data-tall] {
+      @apply overflow-x-hidden overflow-y-auto overscroll-contain pointer-events-auto scrollbar-thin;
+    }
+  }
+  [data-fui='live-activity'][data-placement='bottom']
+    > [data-part='activity']
+    > [data-part='panel'] {
+    max-block-size: max(12rem, 100dvh - var(--_bottom, 0px) - var(--fui-space-3));
+  }
+
+  /*
+    In the top layer it stands exactly where it stood. In the text it holds on to that place. A root
+    that sticks cannot be held on to: Chrome says the right place and paints another one. But it does
+    not move either, and the script knows where it is.
+  */
+  [data-fui='live-activity'] > [data-part='activity']:popover-open {
+    position: fixed;
+    inset-block: var(--_top, var(--_edge)) auto;
+    inset-inline: var(--_center, 50%) auto;
+  }
+  [data-fui='live-activity'][data-placement='bottom'] > [data-part='activity']:popover-open {
+    inset-block: auto var(--_bottom, var(--_edge));
+  }
+  @supports (left: anchor(left)) {
+    [data-fui='live-activity']:not([data-placement]) > [data-part='activity']:popover-open {
+      position-anchor: --_live;
+      position-visibility: always;
+      inset-block: anchor(top) auto;
+      inset-inline: anchor(center) auto;
+    }
+  }
+
+  /*
+    Until the script runs, and where there is none, the browser opens it. All that counts here has its
+    name: without one, a change anywhere on the page would make the browser ask these rules again.
+  */
+  [data-fui='live-activity']:not([data-ready]) {
+    > [data-part='activity'][hidden],
+    &:has(> [data-part='activity']:not([data-rest], [hidden])) > [data-rest],
+    > [data-rest] ~ [data-rest] {
+      @apply hidden;
+    }
+    > [data-part='activity']:popover-open {
+      block-size: auto;
+      translate: -50%;
+      &:dir(rtl) {
+        translate: 50%;
+      }
+      > [data-part='pill'] {
+        @apply absolute opacity-0;
+      }
+      > button[data-part='pill']::after {
+        inset: 0;
+      }
+      > [data-part='panel'] {
+        @apply grid;
+      }
+    }
+    /* What the script will show, so nothing jumps when it comes. */
+    @media (scripting: enabled) {
+      @apply flex-nowrap;
+      > [data-part='activity']:nth-child(
+          n + 3 of [data-part='activity']:not([data-rest], [hidden])
+        ) {
+        @apply hidden;
+      }
+      > [data-part='activity']:nth-child(2 of [data-part='activity']:not([data-rest], [hidden])) {
+        inline-size: var(--_high);
+        overflow: clip;
+        > [data-part='pill'] > :is([data-part='label'], [data-part='value']) {
+          @apply opacity-0;
+        }
+      }
+      &:has(
+          > [data-part='activity']:nth-child(2 of [data-part='activity']:not([data-rest], [hidden]))
+        )
+        > [data-part='activity']:nth-child(1 of [data-part='activity']:not([data-rest], [hidden])) {
+        --_most: calc(max(100cqi, 8rem) - var(--_high) - var(--_gap));
+      }
+    }
+  }
+
+  /* With its script the sizes are known, and everything lies on everything. */
+  [data-fui='live-activity'][data-ready] {
+    @apply block;
+    > [data-part='activity'] {
+      &:not(:popover-open) {
+        @apply absolute;
+        inset-block: 0 auto;
+        inset-inline: 50% auto;
+      }
+      margin-inline-start: var(--_x);
+      inline-size: var(--_w);
+      block-size: var(--_h);
+      contain: size layout;
+      &:not([data-role]) {
+        @apply hidden;
+      }
+      > [data-part='panel'] {
+        @apply absolute grid invisible;
+        inset-block: 0 auto;
+        inset-inline: calc(50% - var(--_full) / 2) auto;
+        transition: visibility 0s var(--fui-duration-exit);
+      }
+      > * > * {
+        transition: opacity var(--fui-duration-fade) var(--fui-ease);
+      }
+      > [data-part='panel'] > *,
+      &:is([data-open], [data-leaving]) > [data-part='pill'] > * {
+        opacity: 0;
+        transition-duration: var(--fui-duration-exit);
+      }
+    }
+    /* A Timer that does not run yet has switched its transitions off. */
+    > [data-part='activity']
+      > [data-part='panel']
+      > [data-fui='timer'][data-instant][data-instant] {
+      transition-property: opacity;
+    }
+    &[data-placement='bottom'] > [data-part='activity'] {
+      &:not(:popover-open) {
+        inset-block: auto 0;
+      }
+      > [data-part='panel'] {
+        inset-block: auto 0;
+      }
+    }
+    &[data-pair] > [data-part='activity'] {
+      --_most: calc(max(100cqi, 8rem) - var(--_high) - var(--_gap));
+    }
+    > [data-role='main'] {
+      z-index: 1;
+    }
+    /* On its way the body cuts off what does not fit yet. */
+    > [data-moving] {
+      overflow: clip;
+    }
+    /* Next to its neighbor a body grows from where it starts. One that opens does it from its middle. */
+    > :is([data-open], [data-turning]) > [data-part='pill'] {
+      margin-inline-start: calc(50% - var(--_p) / 2);
+    }
+
+    /* The second one is as wide as it is high, and shows what it leads with. */
+    > [data-role='side'] > [data-part='pill'] {
+      inline-size: var(--_high);
+      > * {
+        @apply flex-none;
+      }
+      > :not([data-part='leading']) {
+        opacity: 0;
+      }
+      &::after {
+        inset-inline: min(0px, (var(--_high) - var(--fui-touch-target)) / 2);
+      }
+      &:not(:has(> [data-part='leading']))::before {
+        content: '';
+        @apply absolute;
+        inline-size: 0.5rem;
+        block-size: 0.5rem;
+        border-radius: 50%;
+        background: currentcolor;
+        inset: calc(50% - 0.25rem) auto auto calc(50% - 0.25rem);
+      }
+    }
+    /* When it comes back it can take the focus at once, so only the way out waits. */
+    > [data-tucked] {
+      opacity: 0;
+      @apply invisible;
+      transition-property: inline-size, block-size, margin-inline-start, opacity, visibility;
+    }
+
+    > [data-open] {
+      --_time: var(--fui-duration-settle);
+      > [data-part='panel'] {
+        @apply visible;
+        transition-delay: 0s;
+        > * {
+          opacity: 1;
+          transition-duration: max(var(--fui-duration-slow), var(--fui-duration-fade));
+          transition-delay: calc(var(--fui-duration-exit) / 2);
+        }
+      }
+      /* Behind what is in the panel, all of it is the button that closes it again. */
+      > [data-part='pill']::after {
+        inset: 0;
+      }
+    }
+    /* From below, the words climb past the note to their place. It waits until they are there. */
+    &[data-placement='bottom'] > [data-open] > [data-part='panel'] > [data-part='note'] {
+      transition-delay: var(--fui-duration-fast);
+    }
+
+    > [data-leaving] {
+      @apply pointer-events-none;
+    }
+    > [data-leaving='under'] {
+      opacity: 0;
+    }
+    /* Somebody else has the body now. Only the old words go, in front of the new ones. */
+    > [data-leaving='over'] {
+      z-index: 2;
+      background: none;
+      box-shadow: none;
+      outline: none;
+    }
+    > [data-heir] > * > * {
+      transition-delay: calc(var(--fui-duration-exit) / 3);
+    }
+    /* An open one lies over the old words, so there is nothing to wait for. */
+    > [data-heir][data-open] > [data-part='panel'] > * {
+      transition-delay: 0s;
+    }
+    > [data-placing][data-placing] {
+      &,
+      > *,
+      > * > * {
+        transition-property: none;
+      }
+      > * > * {
+        opacity: 0;
+      }
+    }
+  }
+  [data-fui='live-activity'][data-instant] > [data-part='activity'] {
+    &,
+    > *,
+    > * > * {
+      transition-property: none !important;
+    }
+  }
+
+  [data-fui='live-activity'] > [data-part='activity'] {
+    @media (hover: hover) {
+      &:not([data-open]):has(> button[data-part='pill']:hover) {
+        background-color: color-mix(in srgb, var(--fui-text) 4%, var(--_ground));
+      }
+    }
+    &:not([data-open]):has(> button[data-part='pill']:active) {
+      scale: var(--fui-press-scale);
+    }
+    &:not([data-open]):has(> button[data-part='pill']:focus-visible) {
+      outline: var(--fui-ring-width) solid var(--fui-focus);
+      outline-offset: var(--fui-ring-offset);
+    }
+    &:is([data-open], :popover-open) > button[data-part='pill']:focus-visible::after {
+      outline: var(--fui-ring-width) solid var(--fui-focus);
+      outline-offset: calc(-1 * var(--fui-space-1));
+    }
+  }
+  @media print {
+    [data-fui='live-activity'] {
+      display: none !important;
+    }
+  }
+
+  /*
     Meter. The native element carries the amount, the range and its thresholds, and browsers
     color the bar by them. One selector per engine: an unknown one would drop the whole rule.
   */

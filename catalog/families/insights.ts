@@ -1,4 +1,5 @@
 import {
+  Activity,
   CalendarDays,
   ChartNoAxesColumn,
   CircleGauge,
@@ -283,6 +284,87 @@ export const insights = [
         react: 'style',
         detail:
           'How wide the ring is, the color of its hand and its end, and the weight of the number. The marks have a color, a width and an opacity of their own: --fui-timer-mark-color, --fui-timer-mark-width and --fui-timer-mark-opacity.',
+      },
+    ],
+  },
+  {
+    id: 'live-activity',
+    name: 'Live activity',
+    category: 'Feedback',
+    icon: Activity,
+    description:
+      'Show what is going on, such as an upload or a call, in a small pill that grows into a panel.',
+    api: [
+      {
+        html: '[data-part="activity"]',
+        react: '<LiveActivityItem>',
+        detail:
+          'One for each thing that is going on. It is a popover that holds its own button, so give it an id, the popover attribute and a button with popovertarget. Then it opens without any script. In React, render one while it goes on.',
+      },
+      {
+        html: 'hidden',
+        react: 'hidden',
+        detail:
+          'Shows and hides an activity, and that is all a page has to do. The newest one speaks, and the one before it stands beside it as a circle. Press the circle to hear more of that one. When one ends and another begins in the same moment, it is one pill that changes. Taking an activity out of the page works as well.',
+      },
+      {
+        html: 'data-rest',
+        react: 'rest',
+        detail:
+          'What shows while nothing else is going on, such as "Saved". Without one there is nothing to see then.',
+      },
+      {
+        html: '[data-part="pill"]',
+        react: 'leading, label, value',
+        detail:
+          'The small form, in three parts that can each be left out. Leading is a Progress ring, an Avatar, an Icon or a Timer, and the circle shows nothing else. The label says what is going on in two or three words. The value is a figure that changes. Hide the first and the last one from screen readers with aria-hidden, as React does.',
+      },
+      {
+        html: '[data-part="panel"]',
+        react: 'heading, note, actions, children',
+        detail:
+          'The large form. It has the same three parts, which travel there from the pill, a note and a few buttons. A Timer in the place of the three works too. An activity without a panel is a line to read: write a span for its pill, and leave out the popover.',
+      },
+      {
+        html: 'data-placement',
+        react: 'placement',
+        detail:
+          'Choose top or bottom, and it floats over the page and stays in sight while that scrolls. Put it first in the body or in its column for top, and last for bottom. Without it, it stands where you put it, such as in a header. Its container needs a width.',
+      },
+      {
+        html: '--fui-live-activity-offset',
+        react: 'style',
+        detail:
+          'How far it stays from that edge, 0.75rem by itself. The safe area of a phone counts as well. Above a Navbar at the bottom, give it the height of that bar and a little more. Where people type on a phone, the top is better, because the keyboard covers the bottom. Messages of a Toast come at the bottom end of the window, so leave them another edge.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail:
+          'On an activity. It colors the icon that leads it. With success and nothing in the leading part, a tick is drawn there.',
+      },
+      {
+        html: 'fui:before-open-change, fui:open-change',
+        react: 'open, defaultOpen, onOpenChange(open)',
+        detail:
+          'Sent by the whole component when a panel is about to open or close, and when it has. The detail has the activity in target and why in reason. A panel stays open while another activity begins, and that one speaks afterwards. When the open one ends, the one that follows it in the same moment takes over its panel.',
+      },
+      {
+        html: 'aria-label',
+        react: 'aria-label',
+        detail:
+          'Name the region, such as "Going on". A screen reader hears the label of an activity when it begins and when the label changes, and that it has ended. It never hears the figures, but finds them in the panel.',
+      },
+      {
+        html: 'data-ended-label',
+        react: '<Words>',
+        detail: 'What is said when an activity has ended: "{name}: ended".',
+      },
+      {
+        html: '--fui-live-activity-width, --fui-live-activity-height',
+        react: 'style',
+        detail:
+          'How wide the panel is and how high the pill, 20rem and 2.25rem by themselves. The panel never gets wider than the window. On one activity the width is only for that one. There are also --fui-live-activity-bg, --fui-live-activity-radius and --fui-live-activity-shadow. With data-theme="invert" it is dark on a light page, and light on a dark one.',
       },
     ],
   },

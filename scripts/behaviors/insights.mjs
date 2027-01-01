@@ -254,6 +254,54 @@ export default {
     await expect(time(recipe)).toHaveText(['0:40', '1:15', '0:50']);
   },
 
+  'live-activity': async ({ page, example, expect }) => {
+    const press = (root, name) => root.getByRole('button', { name, exact: true }).click();
+    // The circle that leaves keeps its words until it is gone.
+    const pill = (root, name) => root.locator('[data-role="main"] > button').getByText(name);
+    const note = (root, text) => root.locator('[data-open] [data-part="note"]').getByText(text);
+    const draft = example();
+    await pill(draft, 'Adding 18 photos').click();
+    await press(draft, 'Pause');
+    await expect(note(draft, '7 are waiting')).toBeVisible();
+    await expect(draft.getByRole('progressbar', { name: 'Photos added' })).toBeVisible();
+    await press(draft, 'Cancel');
+    await pill(draft, 'Saved').click();
+    await press(draft, 'Add 18 photos');
+    await expect(pill(draft, 'Adding 18 photos')).toBeVisible();
+
+    const two = await reach(page, example, 'a-call-and-a-break');
+    await pill(two, 'Inês Moura').click();
+    await press(two, 'Mute');
+    await expect(two.getByRole('button', { name: 'Mute' })).toHaveAttribute('aria-pressed', 'true');
+    await press(two, 'End call');
+    await pill(two, 'Break').click();
+    const left = two.locator('[data-open] [data-size="sm"] > time');
+    await expect(left).toHaveText(/^3:/);
+    await press(two, '+1 min');
+    await expect(left).toHaveText(/^4:/);
+    await press(two, 'End');
+    await press(two, 'Call Inês');
+    await expect(pill(two, 'Inês Moura')).toBeVisible();
+
+    const ferry = await reach(page, example, 'above-a-bottom-bar');
+    await pill(ferry, 'Ferry to Velas').click();
+    await expect(note(ferry, 'Boarding at gate 2')).toBeVisible();
+
+    // One ends and the next begins, and the panel stays open.
+    const photos = await reach(page, example, 'from-start-to-end');
+    await press(photos, 'Add 18 photos');
+    await pill(photos, 'Adding 18 photos').click();
+    await expect(note(photos, 'They are at the end of the story')).toBeVisible();
+    await press(photos, 'Done');
+    await expect(photos.locator('[data-role]')).toHaveCount(0);
+
+    const header = await reach(page, example, 'saving-in-a-header');
+    await press(header, 'Save');
+    await pill(header, 'Not saved').click();
+    await press(header, 'Try again');
+    await expect(header.locator('[data-role="main"] > span')).toHaveText('Saved');
+  },
+
   heatmap: async ({ page, example, expect, assert }) => {
     const root = example();
     // Asked for its name each time, the Firefox of Playwright crashes further down.

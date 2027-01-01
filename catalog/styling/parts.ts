@@ -505,6 +505,17 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     { name: 'label', detail: 'The word of a link in a floating bar' },
     actions,
   ],
+  'live-activity': [
+    root,
+    { name: 'activity', detail: 'One thing that is going on' },
+    { name: 'pill', detail: 'The button, as it is while closed' },
+    { name: 'leading', detail: 'The ring, the picture or the icon' },
+    { name: 'label', detail: 'What is going on' },
+    { name: 'value', detail: 'The figure' },
+    { name: 'panel', detail: 'What it grows into' },
+    { name: 'note', detail: 'The line below the label in the panel' },
+    { name: 'actions', detail: 'The row of buttons' },
+  ],
   timer: [
     { name: 'label', detail: 'The words above the time' },
     { name: 'time', detail: 'The number' },

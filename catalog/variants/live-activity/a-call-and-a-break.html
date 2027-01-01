@@ -1,0 +1,142 @@
+<div data-fui="stack" id="call-and-break" style="--fui-stack-gap: 1.5rem; justify-items: center">
+  <section data-fui="live-activity" aria-label="Call and break">
+    <div data-part="activity" id="ines-call" popover>
+      <button type="button" data-part="pill" popovertarget="ines-call">
+        <span data-part="leading" aria-hidden="true">
+          <span data-fui="avatar" data-tone="iris">IM</span>
+        </span>
+        <span data-part="label">Inês Moura</span>
+        <span data-part="value" aria-hidden="true">
+          <span
+            data-fui="timer"
+            data-layout="inline"
+            data-count="up"
+            data-duration="1:00:00"
+            data-left="0:55:48"
+            data-running
+          >
+            <time data-part="time" datetime="PT252S">4:12</time>
+          </span>
+        </span>
+      </button>
+      <div data-part="panel">
+        <span data-part="leading" aria-hidden="true">
+          <span data-fui="avatar" data-tone="iris">IM</span>
+        </span>
+        <strong data-part="label">Inês Moura</strong>
+        <span data-part="value">
+          <span
+            data-fui="timer"
+            role="timer"
+            aria-label="Call"
+            data-layout="inline"
+            data-count="up"
+            data-duration="1:00:00"
+            data-left="0:55:48"
+            data-running
+          >
+            <time data-part="time" datetime="PT252S">4:12</time>
+          </span>
+        </span>
+        <span data-part="note">Photographer, on the phone</span>
+        <div data-part="actions">
+          <button
+            type="button"
+            data-fui="button"
+            data-appearance="soft"
+            aria-pressed="false"
+            data-do="mute"
+          >
+            Mute
+          </button>
+          <button
+            type="button"
+            data-fui="button"
+            data-appearance="soft"
+            data-tone="danger"
+            data-do="end"
+          >
+            End call
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div data-part="activity" id="short-break" popover style="--fui-live-activity-width: 15rem">
+      <button type="button" data-part="pill" popovertarget="short-break">
+        <span data-part="leading" aria-hidden="true">
+          <span
+            data-fui="timer"
+            data-layout="inline"
+            data-duration="5:00"
+            data-left="3:20"
+            data-running
+          >
+            <time data-part="time" datetime="PT200S">3:20</time>
+          </span>
+        </span>
+        <span data-part="label">Break</span>
+        <span data-part="value" aria-hidden="true">
+          <span
+            data-fui="timer"
+            data-layout="inline"
+            data-duration="5:00"
+            data-left="3:20"
+            data-running
+          >
+            <time data-part="time" datetime="PT200S">3:20</time>
+          </span>
+        </span>
+      </button>
+      <!-- A Timer has the same parts, so it takes their place here. -->
+      <div data-part="panel">
+        <div
+          data-fui="timer"
+          id="break-timer"
+          role="timer"
+          aria-label="Break"
+          data-size="sm"
+          data-duration="5:00"
+          data-left="3:20"
+          data-running
+        >
+          <span data-part="label">Break</span>
+          <time data-part="time" datetime="PT200S">3:20</time>
+          <span data-part="note">of 5:00</span>
+        </div>
+        <div data-part="actions">
+          <button
+            type="button"
+            data-fui="button"
+            data-appearance="soft"
+            commandfor="break-timer"
+            command="--add"
+            value="1:00"
+          >
+            +1 min
+          </button>
+          <button type="button" data-fui="button" data-appearance="soft" data-do="end">End</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div data-fui="cluster">
+    <button type="button" data-fui="button" data-variant="secondary" data-begin="ines-call">
+      Call Inês
+    </button>
+    <button type="button" data-fui="button" data-variant="secondary" data-begin="short-break">
+      Take a break
+    </button>
+  </div>
+</div>
+<script type="module">
+  const example = document.getElementById('call-and-break');
+  example.addEventListener('click', ({ target }) => {
+    const button = target.closest('button');
+    const { do: action, begin } = button?.dataset ?? {};
+    if (action === 'mute') button.ariaPressed = String(button.ariaPressed !== 'true');
+    if (action === 'end') button.closest('[data-part="activity"]').hidden = true;
+    // The newest one speaks, and the one before it stands beside it.
+    if (begin) document.getElementById(begin).hidden = false;
+  });
+</script>

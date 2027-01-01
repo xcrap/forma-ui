@@ -153,6 +153,12 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['ArrowLeft ArrowRight', 'Move between the pills. Home and End go to the first and the last.'],
     ['Delete', 'Remove the pill that has focus and go to the next one.'],
   ],
+  'live-activity': [
+    ['F6', 'Go to the pill from anywhere on the page, and back.'],
+    ['Enter Space', 'Open the panel, or close it.'],
+    ['Tab', 'Go to the buttons in the open panel.'],
+    ['Escape', 'Close the panel and return to the pill.'],
+  ],
   popover: [
     ['Enter Space', 'Open it from its button.'],
     ['Tab Shift+Tab', 'Move between controls inside a modal panel.'],

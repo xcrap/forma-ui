@@ -138,7 +138,7 @@ function filesOf(document: Document) {
  * What opens below its trigger and takes the next click. An autocomplete is left out: its list stays
  * open while typing, and the frame would cover the controls below.
  */
-const menus = `[data-fui='dropdown'] > [popover], [data-fui='popover'] > [popover], [data-fui='select-menu'] [data-placement='floating']`;
+const menus = `[data-fui='dropdown'] > [popover], [data-fui='popover'] > [popover], [data-fui='live-activity'] > [popover], [data-fui='select-menu'] [data-placement='floating']`;
 /** Taller than a menu, each by its own measure: the panel of a date, a time or a color. */
 const panels = `[data-part='date-surface'], [data-part='mixer'][popover]`;
 const plain: Stage = {};

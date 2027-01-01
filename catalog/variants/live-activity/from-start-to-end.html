@@ -1,0 +1,85 @@
+<div data-fui="stack" id="photo-upload" style="--fui-stack-gap: 1.5rem; justify-items: center">
+  <section data-fui="live-activity" aria-label="Photos">
+    <div data-part="activity" id="photos-adding" popover hidden>
+      <button type="button" data-part="pill" popovertarget="photos-adding">
+        <span data-part="leading" aria-hidden="true">
+          <progress data-fui="progress" data-layout="ring" value="0"></progress>
+        </span>
+        <span data-part="label">Adding 18 photos</span>
+        <span data-part="value" data-fui="rolling-number" aria-hidden="true">0%</span>
+      </button>
+      <div data-part="panel">
+        <span data-part="leading">
+          <progress
+            data-fui="progress"
+            data-layout="ring"
+            value="0"
+            aria-label="Photos added"
+          ></progress>
+        </span>
+        <strong data-part="label">Adding 18 photos</strong>
+        <span data-part="value" data-fui="rolling-number">0%</span>
+        <span data-part="note">You can go on writing</span>
+        <div data-part="actions">
+          <button type="button" data-fui="button" data-appearance="soft" data-do="stop">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+    <div data-part="activity" id="photos-added" popover data-tone="success" hidden>
+      <button type="button" data-part="pill" popovertarget="photos-added">
+        <span data-part="leading" aria-hidden="true"></span>
+        <span data-part="label">18 photos added</span>
+      </button>
+      <div data-part="panel">
+        <span data-part="leading" aria-hidden="true"></span>
+        <strong data-part="label">18 photos added</strong>
+        <span data-part="note">They are at the end of the story</span>
+        <div data-part="actions">
+          <button type="button" data-fui="button" data-appearance="soft" data-do="stop">
+            Undo
+          </button>
+          <button type="button" data-fui="button" data-do="stop">Done</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <button type="button" data-fui="button" data-variant="secondary" data-do="start">
+    Add 18 photos
+  </button>
+</div>
+<script type="module">
+  const example = document.getElementById('photo-upload');
+  const adding = document.getElementById('photos-adding');
+  const added = document.getElementById('photos-added');
+  let timer;
+
+  function show(share) {
+    for (const ring of adding.querySelectorAll('progress')) ring.value = share;
+    for (const value of adding.querySelectorAll('[data-part="value"]'))
+      value.textContent = Math.round(share * 100) + '%';
+  }
+  // Stands in for the answers of your server.
+  function start() {
+    let share = 0;
+    show(share);
+    adding.hidden = false;
+    added.hidden = true;
+    timer = setInterval(() => {
+      show((share = Math.min(1, share + 0.12)));
+      if (share < 1) return;
+      clearInterval(timer);
+      // One ends as the other begins, so it is one pill that changes.
+      adding.hidden = true;
+      added.hidden = false;
+    }, 500);
+  }
+  example.addEventListener('click', ({ target }) => {
+    const action = target.closest('[data-do]')?.dataset.do;
+    if (!action) return;
+    clearInterval(timer);
+    if (action === 'start') start();
+    else adding.hidden = added.hidden = true;
+  });
+</script>

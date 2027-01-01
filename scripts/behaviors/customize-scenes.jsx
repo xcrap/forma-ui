@@ -700,6 +700,18 @@ export const scenes = {
   timer: (own, parts) => (
     <F.Timer {...own} parts={parts} label="~Focus" duration={600} note="~Ten minutes" />
   ),
+  'live-activity': (own, parts) => (
+    <F.LiveActivity {...own} aria-label="~On">
+      <F.LiveActivityItem
+        parts={parts}
+        leading={icon}
+        label="~Upload"
+        value="~5"
+        note="~Two left"
+        actions={<Button>~Stop</Button>}
+      />
+    </F.LiveActivity>
+  ),
   dial: (own, parts) => (
     <F.Dial
       {...own}

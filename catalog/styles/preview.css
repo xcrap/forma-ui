@@ -64,6 +64,10 @@
 ) {
   inline-size: min(100%, 45rem);
 }
+/* A pill has the width of what it floats over, and its own words give it none. */
+[data-preview-content]:has([data-fui='live-activity']) {
+  inline-size: min(100%, 30rem);
+}
 [data-preview-content] > form:not([data-fui]),
 [data-preview-content] > label:not([data-fui]) {
   display: grid;

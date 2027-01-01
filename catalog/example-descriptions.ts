@@ -68,6 +68,7 @@ export const overviewNames: Record<string, string> = {
   'rolling-number': 'A balance that changes',
   ruler: 'A weight, to one decimal',
   timer: 'A focus session',
+  'live-activity': 'Photos on their way',
   dial: 'Upload speed',
 };
 
@@ -241,6 +242,16 @@ export const notes: Record<string, string> = {
     'The same rest, as the time that is left or the time that is over. Change it while it runs.',
   'timer/steps-of-a-recipe':
     'When a step ends, the next one begins. A script listens to the end and starts it.',
+  'live-activity/':
+    'Press the pill, and press it again or anywhere else to close it. Cancel, and the pill says that everything is saved.',
+  'live-activity/a-call-and-a-break':
+    'Two at a time. The newest one speaks, and the other one is a circle beside it until you press it.',
+  'live-activity/above-a-bottom-bar':
+    'Scroll the list. The pill stays above the bar, and opens upward.',
+  'live-activity/from-start-to-end':
+    'The same pill says that the photos are there. Open it while they come, and it stays open for the result.',
+  'live-activity/saving-in-a-header':
+    'In a header it takes its place in the row. Only what needs an answer has a panel.',
   'table/with-a-title':
     'The title starts where the first column does, and names the table for a screen reader.',
   'editor/in-a-form-field':

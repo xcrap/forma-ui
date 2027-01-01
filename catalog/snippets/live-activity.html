@@ -1,0 +1,73 @@
+<section data-fui="live-activity" id="draft-activity" aria-label="Going on">
+  <div data-part="activity" id="adding-photos" popover>
+    <button type="button" data-part="pill" popovertarget="adding-photos">
+      <span data-part="leading" aria-hidden="true">
+        <progress data-fui="progress" data-layout="ring" value="0.64"></progress>
+      </span>
+      <span data-part="label">Adding 18 photos</span>
+      <span data-part="value" aria-hidden="true">64%</span>
+    </button>
+    <div data-part="panel">
+      <span data-part="leading">
+        <progress
+          data-fui="progress"
+          data-layout="ring"
+          value="0.64"
+          aria-label="Photos added"
+        ></progress>
+      </span>
+      <strong data-part="label">Adding 18 photos</strong>
+      <span data-part="value">64%</span>
+      <span data-part="note">11 done, about 20 seconds left</span>
+      <div data-part="actions">
+        <button type="button" data-fui="button" data-appearance="soft" data-do="pause">
+          <span data-fui="rolling-text">Pause</span>
+        </button>
+        <button type="button" data-fui="button" data-appearance="soft" data-do="cancel">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shows while nothing else is going on. -->
+  <div data-part="activity" id="draft-saved" popover data-rest>
+    <button type="button" data-part="pill" popovertarget="draft-saved">
+      <span data-part="label">Saved</span>
+    </button>
+    <div data-part="panel">
+      <strong data-part="label">Everything is saved</strong>
+      <span data-part="note">Last change at 14:02</span>
+      <div data-part="actions">
+        <button type="button" data-fui="button" data-appearance="soft" data-do="add">
+          Add 18 photos
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+<script type="module">
+  const activity = document.getElementById('draft-activity');
+  const adding = document.getElementById('adding-photos');
+  let isPaused = false;
+
+  function pause(next) {
+    isPaused = next;
+    for (const label of adding.querySelectorAll('[data-part="label"]'))
+      label.textContent = isPaused ? 'Photos paused' : 'Adding 18 photos';
+    adding.querySelector('[data-part="note"]').textContent = isPaused
+      ? '11 done, 7 are waiting'
+      : '11 done, about 20 seconds left';
+    adding.querySelector('[data-fui="rolling-text"]').textContent = isPaused ? 'Go on' : 'Pause';
+  }
+  activity.addEventListener('click', ({ target }) => {
+    const action = target.closest('[data-do]')?.dataset.do;
+    if (action === 'pause') pause(!isPaused);
+    // An activity begins when it is shown, and ends when it is hidden.
+    if (action === 'cancel') adding.hidden = true;
+    if (action === 'add') {
+      pause(false);
+      adding.hidden = false;
+    }
+  });
+</script>

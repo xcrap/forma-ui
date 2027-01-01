@@ -127,6 +127,7 @@ try {
     ['add a confirmation before deleting an article', 'alert-dialog'],
     ['hold to delete', 'hold-button'],
     ['countdown', 'timer'],
+    ['dynamic island', 'live-activity'],
     ['thermostat', 'knob'],
     ['streaming answer', 'work-steps'],
     ['table of contents', 'contents-rail'],

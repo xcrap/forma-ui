@@ -1112,7 +1112,9 @@ async function openAll(section) {
   ].filter(
     (trigger) =>
       trigger.checkVisibility({ visibilityProperty: true }) &&
-      !trigger.closest('[popover], dialog, a'),
+      // The button of a live activity stands in what it opens.
+      !trigger.closest('[popover]:not([data-part="activity"]), dialog, a') &&
+      !trigger.closest('[data-part="activity"] > [data-part="panel"]'),
   );
   for (const trigger of triggers) {
     trigger.scrollIntoView({ block: 'center', behavior: 'instant' });

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -7,10 +8,15 @@ import {
   DescriptionList,
   Dial,
   Heatmap,
+  Icon,
+  LiveActivity,
+  LiveActivityItem,
   Meter,
+  Progress,
   RollingNumber,
   Stat,
   Timer,
+  type LiveActivityItemProps,
   type StatChange,
 } from 'formafui/react';
 import { choice, defineLab, unless, type Lab } from './model';
@@ -29,6 +35,53 @@ const orders = [
   4, 9, 7, 11, 5, 2, 1, 6, 8, 12, 10, 7, 3, 0, 5, 11, 9, 14, 8, 2, 2, 7, 10, 13, 16, 9, 4, 1,
   3, 8, 6, 12, 7, 0, 2, 9, 12, 15, 18, 11, 5, 3, 6, 10, 8, 13, 9, 3, 1, 4, 7, 11, 9, 6, 2, 0,
 ];
+
+const activities: Record<string, LiveActivityItemProps> = {
+  'An upload': {
+    leading: <Progress layout="ring" value={0.64} aria-label="Photos added" />,
+    label: 'Adding 18 photos',
+    value: '64%',
+    note: '11 done, about 20 seconds left',
+    actions: (
+      <>
+        <Button appearance="soft">Pause</Button>
+        <Button appearance="soft">Cancel</Button>
+      </>
+    ),
+  },
+  'A call': {
+    leading: <Avatar name="Inês Moura" tone="iris" />,
+    label: 'Inês Moura',
+    value: '4:12',
+    note: 'Photographer, on the phone',
+    actions: (
+      <>
+        <Button appearance="soft">Mute</Button>
+        <Button appearance="soft" tone="danger">
+          End call
+        </Button>
+      </>
+    ),
+  },
+  'Something done': {
+    tone: 'success',
+    label: '18 photos added',
+    note: 'They are at the end of the story',
+    actions: (
+      <>
+        <Button appearance="soft">Undo</Button>
+        <Button>Done</Button>
+      </>
+    ),
+  },
+  'A warning': {
+    tone: 'warning',
+    leading: <Icon name="triangle-alert" />,
+    label: '3 photos are too large',
+    note: 'The other 15 are in the story',
+    actions: <Button>Choose others</Button>,
+  },
+};
 
 /** The same three amounts, as what they can be. */
 const kinds: Record<string, [Intl.NumberFormatOptions, readonly number[]]> = {
@@ -115,6 +168,35 @@ export const insightsLabs = {
         running={state === 'Runs' || undefined}
       />
     ),
+  ),
+  'live-activity': defineLab(
+    [
+      choice('Going on', ['An upload', 'A call', 'Something done', 'A warning']),
+      choice('Beside it', ['Nothing', 'A break']),
+      choice('Panel', ['With actions', 'A note', 'None']),
+    ],
+    ([what, beside, panel]) => {
+      const { note, actions, ...rest } = activities[what]!;
+      return (
+        <LiveActivity aria-label="Now">
+          <LiveActivityItem
+            id="activity"
+            {...rest}
+            note={panel === 'None' ? undefined : note}
+            actions={panel === 'With actions' ? actions : undefined}
+          />
+          {beside === 'A break' && (
+            <LiveActivityItem
+              id="break"
+              leading={<Icon name="clock" />}
+              label="Break"
+              value="3 min"
+              note="Until 14:05"
+            />
+          )}
+        </LiveActivity>
+      );
+    },
   ),
   meter: defineLab(
     [

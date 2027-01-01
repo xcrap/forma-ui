@@ -490,6 +490,7 @@ async function checkLargeText(page, draw) {
     'variants/dial/warns-when-full',
     'variants/kanban/limits-and-actions',
     'variants/knob/form-with-reset',
+    'variants/live-activity/saving-in-a-header',
     'variants/ruler/form-with-reset',
     'variants/calendar/crossing-prices',
     'snippets/swipe-list',
@@ -517,6 +518,7 @@ async function checkSmallPhone(page, draw) {
     'variants/icon/sizes',
     'variants/knob/small-ones-in-a-row',
     'snippets/ruler',
+    'variants/live-activity/a-call-and-a-break',
     'variants/meter/rings',
     'variants/navbar/bottom-of-a-phone',
     'variants/navbar/day-planner',
@@ -586,7 +588,11 @@ async function checkWords(page, draw, paths) {
           .map((part) => part.dataset.part)
           .concat(
             words
-              .filter(({ parent }) => !cut(parent))
+              // A closed panel has its place, and takes another one when it opens.
+              .filter(
+                ({ parent }) =>
+                  parent.checkVisibility({ visibilityProperty: true }) && !cut(parent),
+              )
               .filter(({ boxes }) => boxes.some((box) => box.right > end + 1))
               .map(({ text }) => text),
           ),

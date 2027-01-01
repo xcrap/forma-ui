@@ -619,6 +619,45 @@ export const surfaces = {
       '600',
     ),
   ],
+  'live-activity': [
+    length('--fui-live-activity-width', 'Panel width', 'How wide the panel is.', '20rem', '400px', {
+      min: 200,
+      max: 560,
+    }),
+    length('--fui-live-activity-height', 'Height', 'How high the pill is.', '2.25rem', '48px', {
+      min: 28,
+      max: 72,
+    }),
+    round(
+      '--fui-live-activity-radius',
+      'Radius',
+      'How round the panel is. The pill takes as much of it as it has room for.',
+      'calc(var(--fui-radius) + var(--fui-space-3))',
+      '8px',
+    ),
+    color(
+      '--fui-live-activity-bg',
+      'Fill',
+      'The ground of the pill and the panel.',
+      'var(--fui-overlay)',
+      '#fef3c7',
+    ),
+    shadow(
+      '--fui-live-activity-shadow',
+      'Shadow',
+      'What lifts it off the page.',
+      'var(--fui-shadow)',
+      'none',
+    ),
+    length(
+      '--fui-live-activity-offset',
+      'Offset',
+      'How far it stays from the edge where it floats.',
+      'var(--fui-space-3)',
+      '88px',
+      { max: 120, when: { 'data-placement': 'top' } },
+    ),
+  ],
   separator: [
     length('--fui-separator-width', 'Line width', 'How thick the line is.', '1px', '4px', {
       min: 1,

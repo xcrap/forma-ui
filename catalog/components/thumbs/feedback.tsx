@@ -11,6 +11,8 @@ import {
   FormField,
   Icon,
   Input,
+  LiveActivity,
+  LiveActivityItem,
   Progress,
   Skeleton,
   Timer,
@@ -132,6 +134,15 @@ export const feedback = {
         </div>
       </CardBody>
     </Card>
+  ),
+  'live-activity': (
+    <LiveActivity aria-label="Going on">
+      <LiveActivityItem
+        leading={<Progress layout="ring" value={0.64} aria-label="Photos added" />}
+        label="Adding 18 photos"
+        value="64%"
+      />
+    </LiveActivity>
   ),
   timer: <Timer label="Focus" duration={600} left={400} size="sm" />,
 } satisfies Record<string, ReactNode>;

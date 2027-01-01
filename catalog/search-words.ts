@@ -122,6 +122,8 @@ export const searchWords: Partial<
   textarea: 'multiline text box field textfield',
   'time-picker': '24 hours clock am pm military format data-format',
   timeline: 'activity events history',
+  'live-activity':
+    'dynamic island status pill upload call progress ongoing background task saving now playing floating',
   timer: 'countdown stopwatch clock pomodoro time left seconds minutes interval deadline undo',
   toast: 'message notification notify undo notifyUndo snackbar flash saved after redirect',
   toggle: 'pressed button',
