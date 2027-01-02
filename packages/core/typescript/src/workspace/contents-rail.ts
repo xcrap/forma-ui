@@ -477,13 +477,23 @@ export function enhanceContentsRail(root: HTMLElement) {
     (event) => {
       const target = event.target as Element;
       if (pill.contains(target) || event.defaultPrevented || event.button) return;
+      let node = target.closest('a');
+      // While the list opens its rows still lie on one another, and the browser takes the upper one.
+      const isMoving = node
+        ?.getAnimations()
+        .some((one) => (one as CSSTransition).transitionProperty === 'transform');
+      const near = isMoving && event.detail ? nearest(event.clientY).node : node;
+      if (near && near !== node) {
+        event.preventDefault();
+        near.dispatchEvent(new win.MouseEvent('click', event));
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       // Safari does not say with a click what has pressed.
       const isTouch = !byKey() && pressed === 'touch';
-      let node = target.closest('a');
       // A finger opens the folded lines first. A mouse can be faster than the list.
       if (!node && mode === 'lines' && !isOpen && isTouch) return show(true);
-      if (!node && target === root) node = nearest(event.clientY)?.node;
+      if (!node && mode === 'lines') node = nearest(event.clientY)?.node;
       const row = known.find((row) => row.node === node);
       if (!row) return;
       event.preventDefault();

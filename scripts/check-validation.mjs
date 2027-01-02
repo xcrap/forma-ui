@@ -267,19 +267,33 @@ function checkIcons() {
 }
 
 /** A damaged or very long file must not stop a build. */
+/** How long a command works, in milliseconds. What it waits for on a busy machine does not count. */
+function working(args) {
+  const options = { cwd: project, encoding: 'utf8', timeout: patience };
+  const start = performance.now();
+  const onWindows = process.platform === 'win32';
+  const script = '"$@" > /dev/null 2>&1; status=$?; times; exit $status';
+  const { status, error, stdout } = onWindows
+    ? spawnSync(binary, args, { ...options, stdio: 'ignore' })
+    : spawnSync('sh', ['-c', script, 'sh', binary, ...args], options);
+  assert.ifError(error);
+  assert.ok(status < 2, args.join(' '));
+  if (onWindows) return performance.now() - start;
+  // The second line is for what the shell has started: its own work, and that of the system for it.
+  const spent = stdout
+    .trim()
+    .split('\n')[1]
+    .matchAll(/(\d+)m([\d.]+)s/g);
+  const seconds = Array.from(spent, ([, minutes, rest]) => minutes * 60 + Number(rest));
+  assert.equal(seconds.length, 2, stdout);
+  return Math.max(1, (seconds[0] + seconds[1]) * 1000);
+}
+
 function checkGrowth() {
   for (const [name, make] of shapes) {
     const times = growth(make, (text) => {
       write('growth/' + name, text);
-      const start = performance.now();
-      const { status, error } = spawnSync(binary, ['check', '-i', 'growth/' + name, '--json'], {
-        cwd: project,
-        stdio: 'ignore',
-        timeout: patience,
-      });
-      assert.ifError(error);
-      assert.ok(status < 2, name);
-      return performance.now() - start;
+      return working(['check', '-i', 'growth/' + name, '--json']);
     });
     assert.ok(times < 24, `${name} takes ${times.toFixed(1)} times as long with 8 times the size`);
   }

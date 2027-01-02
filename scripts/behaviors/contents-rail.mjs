@@ -300,6 +300,37 @@ async function checkHand(tools) {
   await press(page, x, y);
   await expect.poll(() => page.evaluate(() => topOf('numbers'))).toBe(20);
 
+  // Also while the list opens, when its rows still lie on one another.
+  await page.mouse.move(300, 300);
+  await expect(nav).not.toHaveAttribute('data-open', '');
+  await expect.poll(() => page.evaluate(() => moves())).toEqual([]);
+  await scrollTo(page, 0);
+  await page.evaluate(() => {
+    window.held = new Promise((done) => {
+      const seen = new MutationObserver(() => {
+        seen.disconnect();
+        const moving = nav.getAnimations({ subtree: true });
+        for (const one of moving) one.pause();
+        done(moving);
+      });
+      seen.observe(nav, { attributeFilter: ['data-open'] });
+    });
+  });
+  await page.mouse.move(x, y);
+  const upper = await page.evaluate(
+    async ([x, y]) => {
+      await held;
+      return document.elementFromPoint(x, y).textContent;
+    },
+    [x, y],
+  );
+  expect(upper, 'another row is above it').not.toBe('The four numbers');
+  await press(page, x, y);
+  await expect.poll(() => page.evaluate(() => topOf('numbers'))).toBe(20);
+  await page.evaluate(async () => {
+    for (const one of await held) one.play();
+  });
+
   // In a column as narrow as the text it stands outside, and opens away from it.
   for (const placement of ['end', 'start']) {
     const { nav } = await open(tools, {

@@ -64,6 +64,37 @@ async function stacks(page) {
   return ', see ' + folder;
 }
 
+/**
+ * Looks at every page of a browser now and then, also at those that a check opens for itself. Tells
+ * of the first one that does not answer, with what the browser was doing. Ends with the browser.
+ */
+export function lookOut(browser) {
+  if (!inChromium) return;
+  let isBusy = false;
+  const timer = setInterval(async () => {
+    if (isBusy) return;
+    isBusy = true;
+    const pages = browser.contexts().flatMap((context) => context.pages());
+    const silent = await Promise.all(
+      pages.map(async (page) => {
+        const answer = page.evaluate(() => true).catch(() => true);
+        return !(await inTime(answer, 15_000)) && !page.isClosed() && page;
+      }),
+    );
+    const page = silent.find(Boolean);
+    if (page) {
+      clearInterval(timer);
+      const busy = await inTime(busiest(page), 5_000);
+      console.log(
+        `No answer in 15 s from ${page.url()} (${busy})${await inTime(stacks(page), 60_000)}`,
+      );
+    }
+    isBusy = false;
+  }, 3_000);
+  timer.unref();
+  browser.once('disconnected', () => clearInterval(timer));
+}
+
 /** Follows a page, to tell what it was doing in case it stops to answer. */
 export async function watch(page) {
   const session = inChromium && (await page.context().newCDPSession(page));

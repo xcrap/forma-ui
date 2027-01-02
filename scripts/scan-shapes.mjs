@@ -58,7 +58,7 @@ export const shapes = [
 export function growth(make, read) {
   const [short, long] = [make(60_000), make(480_000)];
   let [first, second] = [Infinity, Infinity];
-  for (let round = 0; round < 20; round++) {
+  for (let round = 0; round < 5; round++) {
     first = Math.min(first, read(short));
     second = Math.min(second, read(long));
     if (second < first * 16) break;

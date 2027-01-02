@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { parseAst } from 'vite';
 import { fixtureScripts } from './behavior-fixture.mjs';
 import { isHarmless } from './engine.mjs';
-import { expect, leave, patience, watch } from './patience.mjs';
+import { expect, leave, lookOut, patience, watch } from './patience.mjs';
 import {
   openComponent,
   previewRoot,
@@ -96,6 +96,7 @@ const fixturePage = {
 const plugins = [fixturePage, fixtureScripts, ...modules.flatMap((module) => module.plugins ?? [])];
 await withCatalog(
   async (browser, origin) => {
+    lookOut(browser);
     async function worker() {
       for (let job; (job = jobs.shift());) {
         const { id, mode, run, file, fixture } = job;
