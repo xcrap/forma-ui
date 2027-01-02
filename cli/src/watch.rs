@@ -1,9 +1,10 @@
 use crate::scan::{Hints, Template};
 use crate::sources::{RECURSIVE_WATCH, WatchPlan};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use notify::{
     Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher, event::ModifyKind,
@@ -78,6 +79,20 @@ pub struct Output {
     pub js: String,
 }
 
+/// When a file or a folder was written, how long it is and which one it is. None if it is gone.
+type Mark = Option<(SystemTime, u64, u64)>;
+
+fn mark(path: &Path) -> Mark {
+    let info = fs::metadata(path).ok()?;
+    #[cfg(unix)]
+    let id = std::os::unix::fs::MetadataExt::ino(&info);
+    #[cfg(not(unix))]
+    let id = 0;
+    Some((info.modified().ok()?, info.len(), id))
+}
+
+const LOOK: Duration = Duration::from_secs(1);
+
 pub struct Changes {
     watcher: RecommendedWatcher,
     events: Receiver<notify::Result<Event>>,
@@ -95,6 +110,26 @@ pub struct Changes {
     pub closed: BTreeMap<PathBuf, String>,
     // Nothing matched yet.
     pub idle: bool,
+    // A busy system tells of a change late, or never. So we look for ourselves now and then.
+    marks: BTreeMap<PathBuf, Mark>,
+    pause: Duration,
+}
+
+/// A path and all that is in it.
+fn below<T>(known: &BTreeMap<PathBuf, T>, path: &Path) -> Vec<PathBuf> {
+    known
+        .range(path.to_owned()..)
+        .map(|(key, _)| key)
+        .take_while(|key| key.starts_with(path))
+        .cloned()
+        .collect()
+}
+
+fn is_output(path: &Path) -> bool {
+    matches!(
+        path.file_name().and_then(|name| name.to_str()),
+        Some(crate::output::CSS | crate::output::JS)
+    )
 }
 
 impl Changes {
@@ -120,7 +155,83 @@ impl Changes {
             absent: Vec::new(),
             closed: BTreeMap::new(),
             idle: false,
+            marks: BTreeMap::new(),
+            pause: LOOK,
         })
+    }
+
+    /// Remember how everything that has been read is now, except what is known already.
+    pub fn note(&mut self) {
+        let folders = self.cached.keys().filter_map(|file| file.parent());
+        let paths = self.plan.entries().chain(folders);
+        let now = paths
+            .chain(self.cached.keys().map(PathBuf::as_path))
+            .collect::<BTreeSet<_>>();
+        let mut old = std::mem::take(&mut self.marks);
+        self.marks = now
+            .into_iter()
+            .map(|path| {
+                let known = old.remove(path).unwrap_or_else(|| mark(path));
+                (path.to_owned(), known)
+            })
+            .collect();
+    }
+
+    /// Whether something has changed that nobody told us about.
+    fn look(&mut self) -> bool {
+        let start = Instant::now();
+        let mut replaced = None;
+        let mut marks = std::mem::take(&mut self.marks);
+        let changed = marks.iter_mut().any(|(path, old)| {
+            let now = mark(path);
+            if now == *old {
+                return false;
+            }
+            let was = std::mem::replace(old, now);
+            // In a folder only a new template counts. Those that were there have marks of their own.
+            if was.zip(now).is_none_or(|(was, now)| was.2 != now.2) {
+                replaced = Some(path.clone());
+            }
+            replaced.is_some() || !path.is_dir() || self.has_new(path)
+        });
+        self.marks = marks;
+        if let Some(path) = replaced {
+            self.leave(&path);
+        }
+        // In a project with very many files it takes longer, and then it looks less often.
+        self.pause = LOOK.max(start.elapsed() * 100);
+        changed
+    }
+
+    // A replacement may have the same path but a new inode. Its old watch no longer receives the
+    // next edit.
+    fn leave(&mut self, path: &Path) {
+        self.roots.retain(|dir, _| {
+            if !dir.starts_with(path) {
+                return true;
+            }
+            let _ = self.watcher.unwatch(dir);
+            false
+        });
+    }
+
+    fn has_new(&self, folder: &Path) -> bool {
+        fs::read_dir(folder).is_ok_and(|entries| {
+            entries.flatten().map(|entry| entry.path()).any(|file| {
+                !self.cached.contains_key(&file)
+                    && !is_output(&file)
+                    && file.is_file()
+                    && self.plan.relevant(&file)
+            })
+        })
+    }
+
+    /// What we are told of is read again, so it gets a new mark after that.
+    fn forget(&mut self, path: &Path) {
+        let gone = below(&self.marks, path);
+        for path in gone.iter().map(PathBuf::as_path).chain(path.parent()) {
+            self.marks.remove(path);
+        }
     }
 
     pub fn track(&mut self, plan: WatchPlan) -> Result<(), String> {
@@ -195,10 +306,7 @@ impl Changes {
             return false;
         }
         event.paths.iter().any(|path| {
-            if matches!(
-                path.file_name().and_then(|s| s.to_str()),
-                Some(crate::output::CSS | crate::output::JS)
-            ) {
+            if is_output(path) {
                 return false;
             }
             self.plan.relevant(path)
@@ -213,6 +321,7 @@ impl Changes {
     // Editors often rename a temporary file over the original. Wait for the
     // complete batch, including events affecting the directory itself.
     pub fn wait(&mut self) -> Result<(), String> {
+        self.note();
         let mut deadline = None;
         loop {
             let event = if let Some(end) = deadline {
@@ -227,13 +336,28 @@ impl Changes {
                     Err(_) => return Err("File watcher disconnected".into()),
                 }
             } else {
-                self.events.recv().map_err(|e| e.to_string())?
+                match self.events.recv_timeout(self.pause) {
+                    Ok(event) => event,
+                    Err(RecvTimeoutError::Timeout) => {
+                        if self.look() {
+                            deadline = Some(Instant::now() + Duration::from_millis(200));
+                            self.index = None;
+                            self.cached.clear();
+                            self.marks.clear();
+                        }
+                        continue;
+                    }
+                    Err(_) => return Err("File watcher disconnected".into()),
+                }
             };
             let event = event.map_err(|e| e.to_string())?;
             if !self.relevant(&event) {
                 continue;
             }
             deadline.get_or_insert_with(|| Instant::now() + Duration::from_millis(200));
+            for path in &event.paths {
+                self.forget(path);
+            }
             if event.need_rescan() {
                 self.index = None;
                 self.cached.clear();
@@ -244,15 +368,7 @@ impl Changes {
                         EventKind::Remove(_) | EventKind::Modify(ModifyKind::Name(_))
                     ) && self.roots.contains_key(&path)
                     {
-                        // A replacement may have the same path but a new inode.
-                        // Its old watch no longer receives the next edit.
-                        self.roots.retain(|dir, _| {
-                            if !dir.starts_with(&path) {
-                                return true;
-                            }
-                            let _ = self.watcher.unwatch(dir);
-                            false
-                        });
+                        self.leave(&path);
                     }
                     if let Some(index) = &mut self.index {
                         // FSEvents can report a save as Create(File), Metadata and Data,
@@ -275,14 +391,7 @@ impl Changes {
                     }
                     if self.cached.remove(&path).is_none() {
                         // A directory can be moved or replaced as a unit.
-                        let descendants = self
-                            .cached
-                            .range(path.clone()..)
-                            .map(|(key, _)| key)
-                            .take_while(|key| key.starts_with(&path))
-                            .cloned()
-                            .collect::<Vec<_>>();
-                        for file in descendants {
+                        for file in below(&self.cached, &path) {
                             self.cached.remove(&file);
                         }
                     }
@@ -404,5 +513,60 @@ mod tests {
         assert!(changes.relevant(&edit("node_modules/widgets/dialog.html")));
         assert!(changes.roots.contains_key(&nested));
         assert_eq!(changes.roots.len(), if cfg!(windows) { 2 } else { 1 });
+    }
+
+    #[test]
+    fn a_change_is_found_when_the_system_says_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path().canonicalize().unwrap();
+        let input = base.join("views");
+        let page = input.join("page.html");
+        let output = base.join("out");
+        fs::create_dir(&input).unwrap();
+        fs::write(&page, "<p>Words</p>").unwrap();
+        let opts = crate::Options {
+            inputs: vec![input.clone()],
+            mode: crate::Mode::Build(output.clone()),
+            include: BTreeSet::new(),
+            watch: true,
+        };
+        let library = serde_json::from_slice(include_bytes!("../generated/library.json")).unwrap();
+        let mut changes = Changes::new().unwrap();
+        // Nothing is ever sent here.
+        let (_sender, events) = channel();
+        changes.events = events;
+        let build = |changes: &mut Changes| {
+            // One that fails has told so, and the watcher goes on.
+            let _ = crate::compile(&opts, &library, Some(changes));
+            changes.note();
+            fs::read_to_string(output.join(crate::output::JS)).unwrap()
+        };
+        assert!(!build(&mut changes).contains("dialogBehaviors"));
+
+        fs::write(&page, r#"<dialog data-fui="dialog"></dialog>"#).unwrap();
+        changes.wait().unwrap();
+        assert!(build(&mut changes).contains("dialogBehaviors"));
+        // A new template, and one that goes.
+        let other = input.join("other.html");
+        fs::write(&other, r#"<div data-fui="tabs"></div>"#).unwrap();
+        changes.wait().unwrap();
+        assert!(build(&mut changes).contains("tabsBehaviors"));
+        fs::remove_file(&page).unwrap();
+        changes.wait().unwrap();
+        assert!(!build(&mut changes).contains("dialogBehaviors"));
+        // The whole folder is replaced.
+        fs::remove_dir_all(&input).unwrap();
+        changes.wait().unwrap();
+        build(&mut changes);
+        fs::create_dir(&input).unwrap();
+        fs::write(&page, r#"<dialog data-fui="dialog"></dialog>"#).unwrap();
+        changes.wait().unwrap();
+        assert!(build(&mut changes).contains("dialogBehaviors"));
+
+        // Neither its own output nor another file in the folder is a reason to build.
+        fs::write(input.join("notes.log"), "Words").unwrap();
+        fs::write(input.join(crate::output::CSS), "").unwrap();
+        assert!(!changes.look());
+        assert!(!changes.look());
     }
 }

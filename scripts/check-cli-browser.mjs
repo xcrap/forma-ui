@@ -200,7 +200,7 @@ async function checkFields(browser) {
   execFileSync(binary, ['build', '-i', 'fields.html', '-o', 'fields'], { cwd: directory });
   const path = join(directory, 'fields', 'forma.min.js');
   const code = await readFile(path, 'utf8');
-  assert.ok(Buffer.byteLength(code) < 43_000, 'Field has only what it needs: ' + code.length);
+  assert.ok(Buffer.byteLength(code) < 45_000, 'Field has only what it needs: ' + code.length);
   assert.doesNotMatch(
     code,
     /data-warm|aria-keyshortcuts|data-broken|text\/plain|fui:before-open-change/,

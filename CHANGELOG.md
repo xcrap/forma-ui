@@ -30,6 +30,10 @@ Nine new components: Card stack, Swipe list, Ruler, Wheel, Work steps, Contents 
 6. `pour` from `formafui/pour` writes an answer as it arrives, from a stream of text and elements. Text is never read as HTML. In React, give the stream to `answer` of **Work steps**.
 7. `data-tap="open"` on a **Hover card** lets the first tap show the card and the next one follow the link. In React that is `tap="open"`. `SourceMark` is a small mark for a source that has it built in.
 
+### Tailwind and the fui command
+
+1. `fui build --watch` also notices your changes while the system is too busy to report them. Before, it could miss one for good on a Mac under heavy load.
+
 ### Fixed in components
 
 1. Two thumbs of a **Slider** at the same value come apart in the direction you pull. Before, one of them could be stuck.

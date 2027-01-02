@@ -414,6 +414,11 @@ pub struct WatchPlan {
 }
 
 impl WatchPlan {
+    /// The sheets, the links and the folders that everything else is found from.
+    pub fn entries(&self) -> impl Iterator<Item = &Path> {
+        self.exact.iter().chain(&self.roots).map(PathBuf::as_path)
+    }
+
     fn pending(&mut self, path: &Path) -> Result<(), String> {
         let (parent, tail) = prefix(path);
         let root = canonical(parent)?;

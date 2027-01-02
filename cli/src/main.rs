@@ -616,6 +616,7 @@ fn run(command: &str, args: &[OsString]) -> Result<ExitCode, String> {
         Ok(code) if code != ExitCode::SUCCESS => return Ok(code),
         Ok(_) => {}
     }
+    watcher.note();
     print("Watching for changes. Press Ctrl+C to stop.\n")?;
     loop {
         watcher.wait()?;
