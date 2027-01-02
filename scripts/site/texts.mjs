@@ -81,7 +81,11 @@ async function checkTexts() {
   );
   assert.ok(events.size > 40, 'the events were found');
   for (const name of events)
-    if (!['fui:refresh', 'fui:set-open', 'fui:put-away', 'fui:hydrated'].includes(name))
+    if (
+      !['fui:refresh', 'fui:set-open', 'fui:put-away', 'fui:hydrated', 'fui:answered'].includes(
+        name,
+      )
+    )
       assert.match(told, new RegExp(name + '(?![\\w-])'), name + ' is not in the reference');
 
   // The line to copy on the page of a component is in its first example.

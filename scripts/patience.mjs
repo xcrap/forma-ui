@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect as plain } from '@playwright/test';
 import { inChromium } from './engine.mjs';
 
@@ -44,6 +48,22 @@ async function busiest(page) {
     .join(', ');
 }
 
+/** Where each part of the browser stands still, in files to read afterwards. Only macOS can tell. */
+async function stacks(page) {
+  if (process.platform !== 'darwin') return '';
+  const session = await page.context().browser().newBrowserCDPSession();
+  const { processInfo } = await session.send('SystemInfo.getProcessInfo');
+  const folder = mkdtempSync(join(tmpdir(), 'forma-frozen-'));
+  for (const { id, type } of processInfo)
+    try {
+      const file = join(folder, `${type}-${id}.txt`);
+      execFileSync('sample', [String(id), '1', '-mayDie', '-file', file], { stdio: 'ignore' });
+    } catch {
+      // One that has ended since.
+    }
+  return ', see ' + folder;
+}
+
 /** Follows a page, to tell what it was doing in case it stops to answer. */
 export async function watch(page) {
   const session = inChromium && (await page.context().newCDPSession(page));
@@ -74,7 +94,10 @@ export async function watch(page) {
       const paused = new Promise((resolve) => session.once('Debugger.paused', resolve));
       session.send('Debugger.pause').catch(() => {});
       const place = await inTime(paused, 5_000);
-      if (!place) return `froze, and no script was running (${await inTime(busiest(page), 5_000)})`;
+      if (!place) {
+        const busy = await inTime(busiest(page), 5_000);
+        return `froze, and no script was running (${busy})${await inTime(stacks(page), 60_000)}`;
+      }
       const steps = place.callFrames.slice(0, 12).map(({ functionName, url, location }) => {
         const file = url.split('/').pop() || 'inline';
         return `${functionName || '(anonymous)'} ${file}:${location.lineNumber + 1}:${location.columnNumber + 1}`;

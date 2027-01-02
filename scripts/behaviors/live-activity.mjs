@@ -336,6 +336,7 @@ const checks = {
     await page.locator('#before').focus();
     await page.keyboard.press('F6');
     await page.keyboard.press('Enter');
+    await told(page, expect, 'live true trigger upload');
     await page.locator('#upload-end').focus();
     await page.evaluate(() => {
       window.$('upload').removeAttribute('popover');
@@ -414,22 +415,21 @@ const checks = {
     await on(page, 'upload');
     await on(page, 'upload', 'call');
     await still(page, expect);
-    const left = await page.evaluate(() => {
-      window.taken = window.$('upload');
-      const { left } = window.box('upload');
-      window.taken.remove();
-      return left;
-    });
+    // In one go, because on a busy machine it has left before a second look.
     const way = await page.evaluate(async () => {
+      window.taken = window.$('upload');
+      const { left: start } = window.box('upload');
+      window.taken.remove();
       await null;
       for (const run of window.taken.getAnimations()) {
         run.pause();
         run.currentTime = 30;
       }
       const { opacity } = getComputedStyle(window.taken);
-      return { left: window.taken.getBoundingClientRect().left, opacity: Number(opacity) };
+      const { left } = window.taken.getBoundingClientRect();
+      return { start, left, opacity: Number(opacity) };
     });
-    expect(way.left, 'the first one goes to the start').toBeLessThanOrEqual(left);
+    expect(way.left, 'the first one goes to the start').toBeLessThanOrEqual(way.start);
     expect(way.opacity, 'and fades').toBeGreaterThan(0);
     await page.evaluate(() => window.taken.getAnimations().forEach((run) => run.play()));
 

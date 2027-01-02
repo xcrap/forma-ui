@@ -93,7 +93,9 @@ export function settle() {
 }
 
 history.scrollRestoration = 'manual';
-window.addEventListener('scroll', () => (seen = scrollY), { passive: true });
+// A busy page tells of a scroll late, and somebody may have pressed a link by then.
+for (const event of ['scroll', 'click'])
+  window.addEventListener(event, () => (seen = scrollY), { passive: true, capture: true });
 enter();
 // Registered first, so everything else that hears about a new address can ask isReturning().
 onAddress(() => {
