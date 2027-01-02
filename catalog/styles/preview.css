@@ -328,7 +328,7 @@ main[data-preview-content][data-menu-above]:not(:has(dialog[open])) {
 }
 [data-part='handbook'] {
   > article {
-    padding: 2rem min(1.25rem, 5vw) 7rem;
+    padding: 2rem min(1.25rem, 5 * var(--_vw, 1vw)) 7rem;
   }
   @media (width >= 36rem) {
     display: grid;

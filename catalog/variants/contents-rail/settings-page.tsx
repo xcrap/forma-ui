@@ -7,7 +7,7 @@ const sections = [
     rows: [
       { title: 'Show my name', detail: 'Readers see who wrote a story.', name: 'name', on: true },
       {
-        title: 'Show my photograph',
+        title: 'Show my photo',
         detail: 'A small one, beside the name.',
         name: 'photo',
         on: true,

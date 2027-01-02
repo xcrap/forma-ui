@@ -1862,7 +1862,7 @@
     /* The most that one place needs. */
     --_place: 6.5rem;
     /* It does not grow with large text, because the words need the room. */
-    --_side: min(var(--fui-space-4), 4.25vw);
+    --_side: min(var(--fui-space-4), 4.25 * var(--_vw, 1vw));
     /* Round, unless the theme is square. */
     --_round: var(
       --fui-navbar-radius,
