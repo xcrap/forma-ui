@@ -190,7 +190,8 @@ export function enableTrackDrag(
   track.addEventListener(
     'click',
     (event) => {
-      if (!thrown) return;
+      // One of a key has no count. On a busy page it can come before the timer.
+      if (!thrown || !event.detail) return;
       thrown = false;
       event.preventDefault();
       event.stopPropagation();

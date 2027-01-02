@@ -1,4 +1,5 @@
 import { made } from '../enhance.js';
+import { ignoreClick } from '../ignore-click.js';
 import { scrollStep } from './edge-scroll.js';
 import { placesOf, rest, shiftOf, slide, type Places } from './flip.js';
 
@@ -333,7 +334,7 @@ export function enableCardDrag(root: HTMLElement, { signal, timing, drop }: Card
         'pointerup',
         (e) => {
           if (!mine(e)) return;
-          if (drag) ignoreClick();
+          if (drag) ignoreClick(doc);
           forget();
           release();
         },
@@ -344,19 +345,6 @@ export function enableCardDrag(root: HTMLElement, { signal, timing, drop }: Card
     },
     { signal },
   );
-  /** The end of a drag is not a click on the link or the summary the card was held by. */
-  function ignoreClick() {
-    const life = new AbortController();
-    doc.addEventListener(
-      'click',
-      (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-      },
-      { capture: true, signal: life.signal },
-    );
-    win.setTimeout(() => life.abort());
-  }
   // Safari selects the text a card passes over.
   doc.addEventListener('selectstart', (event) => press && event.preventDefault(), { signal });
   // The browser's own drag would take a picture of the card and leave the card where it was.
@@ -436,7 +424,11 @@ export function enableCardDrag(root: HTMLElement, { signal, timing, drop }: Card
   /** The button is still down. Letting go of it later should not click what is under it. */
   function ignoreRelease() {
     if (!press || press.byTouch) return;
-    doc.addEventListener('pointerup', ignoreClick, { capture: true, once: true, signal });
+    doc.addEventListener('pointerup', () => ignoreClick(doc), {
+      capture: true,
+      once: true,
+      signal,
+    });
   }
   win.addEventListener('blur', () => drag && cancel(), { signal });
   doc.addEventListener(

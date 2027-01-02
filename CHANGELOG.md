@@ -44,6 +44,7 @@ Nine new components: Card stack, Swipe list, Ruler, Wheel, Work steps, Contents 
 6. The bar for chosen rows or pictures, an **Action bar** in a Table or a Gallery, stays in Safari. It went and came again several times a second, and took the focus away from its buttons.
 7. An **Action bar** in a Table also stays when all chosen rows are on other pages.
 8. A **Dialog** that is a sheet stays where it is while the same finger drags something inside it, such as a card.
+9. Kanban: a key that you press right after you drop a card is no longer lost while the page is busy.
 
 ## 0.7.1 (2026-12-28)
 

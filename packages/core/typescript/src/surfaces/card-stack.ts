@@ -331,7 +331,8 @@ export function enhanceCardStack(root: HTMLElement) {
   root.addEventListener(
     'click',
     (event) => {
-      if (!swallow) return;
+      // One of a key has no count. On a busy page it can come before the timer.
+      if (!swallow || !event.detail) return;
       swallow = false;
       event.preventDefault();
       event.stopPropagation();

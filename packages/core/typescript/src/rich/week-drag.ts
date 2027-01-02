@@ -1,5 +1,6 @@
 import { byKey } from '../by-key.js';
 import { made } from '../enhance.js';
+import { ignoreClick } from '../ignore-click.js';
 import { curveOf, play, timeOf } from '../motion.js';
 import { part } from '../part.js';
 import { scrollStep } from './edge-scroll.js';
@@ -388,26 +389,13 @@ export function bindWeekDrag(planner: Planner) {
       );
       doc.addEventListener(
         'pointerup',
-        (up) => mine(up) && !up.button && end() && ignoreClick(),
+        (up) => mine(up) && !up.button && end() && ignoreClick(doc),
         options,
       );
       doc.addEventListener('pointercancel', (gone) => mine(gone) && end(true), options);
     },
     { signal },
   );
-  /** The end of a drag is not a click on what is under it. */
-  function ignoreClick() {
-    const life = new AbortController();
-    doc.addEventListener(
-      'click',
-      (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-      },
-      { capture: true, signal: life.signal },
-    );
-    win.setTimeout(() => life.abort());
-  }
   // Safari selects the text that an event passes over.
   doc.addEventListener('selectstart', (event) => press?.isOn && event.preventDefault(), { signal });
   scroller.addEventListener(
@@ -508,7 +496,11 @@ export function bindWeekDrag(planner: Planner) {
       end(true);
       // The button is still down. Letting go of it later should not click what is under it.
       if (!byTouch)
-        doc.addEventListener('pointerup', ignoreClick, { capture: true, once: true, signal });
+        doc.addEventListener('pointerup', () => ignoreClick(doc), {
+          capture: true,
+          once: true,
+          signal,
+        });
     },
     { signal, capture: true },
   );
