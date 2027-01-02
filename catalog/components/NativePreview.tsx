@@ -6,6 +6,7 @@ import typeface from '../styles/waka-sans.css?inline';
 import previewStyles from '../styles/preview.css?raw';
 import utilities from '../styles/utilities.css?inline';
 import { placed } from '../addresses';
+import { holdForms } from '../held-forms';
 import type { Stage } from '../playground/address';
 import type { KnobValues } from '../playground/knobs';
 import { handleSearchShortcut } from '../search-shortcut';
@@ -300,6 +301,7 @@ export function NativePreview({
     dress.current();
     const view = document.defaultView as SampleWindow;
     document.addEventListener('keydown', handleSearchShortcut);
+    holdForms(view);
     // The options of the playground can make any dialog. An example has its room from the styles.
     const dialogs = stage === plain ? [] : [...content.querySelectorAll('dialog')];
     let dialogRoom = 0;

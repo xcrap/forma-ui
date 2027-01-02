@@ -11,7 +11,10 @@ export type Lab = {
   choices: readonly Choice[];
   render: (values: readonly string[]) => ReactElement;
   nativeScript?: string;
+  /** What the sample does when one of its buttons sends a form: values of a choice, one by one. */
+  reply?: Reply;
 };
+export type Reply = { choice: string; to: (value: string) => readonly string[] };
 
 export function choice(
   label: string,
@@ -34,7 +37,7 @@ export function unless<Option extends string>(standard: string, value: string) {
 export function defineLab(
   choices: Lab['choices'],
   render: Lab['render'],
-  nativeScript?: string,
+  { nativeScript, reply }: Pick<Lab, 'nativeScript' | 'reply'> = {},
 ): Lab {
-  return { choices, render, nativeScript };
+  return { choices, render, nativeScript, reply };
 }

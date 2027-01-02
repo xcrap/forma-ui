@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import { compileFunction } from 'node:vm';
 import { expect, patience } from './patience.mjs';
 import { transform } from 'esbuild';
@@ -15,6 +17,7 @@ import {
   previewRoot,
   selectLanguage,
   share,
+  site,
   visitEntries,
   withCatalog,
 } from './catalog-browser.mjs';
@@ -704,6 +707,37 @@ function checkHints({ choices }, draw, id) {
       );
 }
 
+/** A link that only some options show leads somewhere too. */
+function checkLinks({ choices }, draw, id) {
+  const defaults = choices.map(({ initial }) => initial);
+  for (const [i, { label, values }] of choices.entries())
+    for (const value of values)
+      for (const [, link] of draw(defaults.with(i, value)).matchAll(/<a\b[^>]* href="(\/[^"?#]*)/g))
+        assert.ok(
+          existsSync(join(site, link, link.endsWith('/') ? 'index.html' : '')),
+          `${id}: ${label} ${value} leads to ${link}`,
+        );
+}
+
+/** What the buttons of Work steps send is answered here, for there is no server. */
+async function checkReply(browser, origin) {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  for (const language of ['HTML', 'React']) {
+    await page.goto(origin + addressOf('work-steps'));
+    await selectLanguage(page, language);
+    const lab = page.locator('[data-playground="work-steps"]');
+    const state = (value) => lab.getByRole('button', { name: 'State: ' + value, exact: true });
+    const sample = previewRoot(lab, language);
+    await sample.getByRole('button', { name: 'Not now', exact: true }).click();
+    await expect(state('Stopped')).toBeVisible();
+    await lab.getByRole('button', { name: 'Reset', exact: true }).click();
+    await sample.getByRole('button', { name: 'Allow', exact: true }).click();
+    await expect(state('Done')).toBeVisible();
+    await expect(sample.getByText('The rent was paid twice in April')).toBeVisible();
+  }
+  await page.close();
+}
+
 /** Its control cannot be used then, keeps its value, and comes back with the other option. */
 async function checkIdleControl(browser, origin) {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
@@ -740,10 +774,12 @@ try {
     const sample = memoize((values) => render(model.render(values, 'sample')));
     checkIdle(model, sample, id);
     checkHints(model, sample, id);
+    checkLinks(model, sample, id);
   }
   entries.sort((a, b) => costs.get(b.id) - costs.get(a.id));
   await withCatalog(async (browser, origin) => {
     if (entries.some(({ id }) => id === 'checkbox')) await checkIdleControl(browser, origin);
+    if (entries.some(({ id }) => id === 'work-steps')) await checkReply(browser, origin);
     await visitEntries(browser, origin, entries, async (page, { id }) => {
       const model = await getLab(id);
       const renders = {

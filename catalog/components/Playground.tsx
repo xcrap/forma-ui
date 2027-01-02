@@ -5,6 +5,7 @@ import { readSetup, shareSetup, writeSetup, type Setup, type Stage } from '../pl
 import { targetIn } from '../playground/knobs';
 import { addressOf } from '../addresses';
 import { currentRoute, onAddress, rewriteAddress } from '../navigate';
+import { onHeld } from '../held-forms';
 import { htmlCode, reactCode } from '../playground/source';
 import type { Knob } from '../styling';
 import { SourceFold } from './SourceFold';
@@ -140,6 +141,32 @@ export default function Playground({
       window.removeEventListener('resize', measure);
     };
   }, []);
+
+  /* A button of the sample can answer, and the choices above say what it has done. */
+  useEffect(() => {
+    const { reply, choices } = lab;
+    if (!reply) return;
+    const index = choices.findIndex(({ label }) => label === reply.choice);
+    let timer = 0;
+    // Unless the reader has chosen something else in the meantime.
+    const show = ([next, ...later]: readonly string[], from?: string) => {
+      setSetup((current) =>
+        from && current.options[index] !== from
+          ? current
+          : { ...current, options: current.options.map((old, at) => (at === index ? next : old)) },
+      );
+      clearTimeout(timer);
+      if (later.length) timer = window.setTimeout(show, 1200, later, next);
+    };
+    const stop = onHeld((button, value) => {
+      const frame = button.ownerDocument.defaultView?.frameElement;
+      if (tray.current?.contains(frame ?? button)) show(reply.to(value));
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
+  }, [lab]);
 
   // Beside the controls the source has room from the start. Above them it waits to be opened.
   const [roomy] = useState(() => matchMedia('(width >= 62rem)').matches);

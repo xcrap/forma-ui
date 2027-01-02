@@ -726,7 +726,7 @@ export const richLabs = {
                 <SourceMark
                   count={1}
                   name="bank account"
-                  href={addressOf('/examples/html/saldo/payments/')}
+                  href="/examples/html/saldo/payments/"
                   content="Two payments of €940, on 1 and on 3 April."
                 />
                 .
@@ -735,6 +735,12 @@ export const richLabs = {
           }
         />
       );
+    },
+    {
+      reply: {
+        choice: 'State',
+        to: (value) => (value === 'yes' ? ['At work', 'Done'] : ['Stopped']),
+      },
     },
   ),
 };

@@ -55,6 +55,47 @@ const server = createServer(async (request, response) => {
   response.end(await readFile(file ?? join(site, '404.html')));
 });
 
+/**
+ * Sends every form of a page and of the examples in it, and stops what would leave. A page of such
+ * a place can only be read, so a form may lead to another one, as a search does, and never post.
+ */
+async function send(page) {
+  const sent = await Promise.all(
+    page.frames().map((frame) =>
+      frame
+        .evaluate(() => {
+          const leaves = [];
+          // Hears of it last, after the page itself.
+          const hear = (event) => {
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            const { target, submitter } = event;
+            if (target.getAttribute('action') && target.method === 'get') return;
+            leaves.push(submitter?.textContent.trim() || target.outerHTML.slice(0, 80));
+          };
+          window.addEventListener('submit', hear);
+          for (const form of [...document.forms]) {
+            if (form.closest('[inert]') || form.method === 'dialog') continue;
+            form.noValidate = true;
+            const buttons = [...form.elements].filter(
+              ({ type, disabled, formMethod }) =>
+                type === 'submit' && !disabled && formMethod !== 'dialog',
+            );
+            for (const button of buttons.length ? buttons : [null])
+              if (form.isConnected && (!button || button.form === form)) form.requestSubmit(button);
+          }
+          window.removeEventListener('submit', hear);
+          return leaves;
+        })
+        .catch((error) => {
+          if (!frame.isDetached()) throw error;
+          return [];
+        }),
+    ),
+  );
+  return sent.flat();
+}
+
 /** Every link of a page and of the examples in it, and what its code to copy says. */
 async function look(page) {
   const seen = { links: [], code: [] };
@@ -137,6 +178,12 @@ try {
         for (const language of languages ? ['HTML', 'React'] : ['']) {
           if (language) await selectLanguage(page, language);
           await quiet();
+          // A sample cannot be used before it has taken the place of its picture.
+          await expect(
+            page
+              .locator('.native-preview:not([data-drawn])')
+              .filter({ has: page.locator('iframe') }),
+          ).toHaveCount(0);
           const seen = await look(page);
           links += seen.links.length;
           for (const link of seen.links) {
@@ -146,6 +193,10 @@ try {
           }
           for (const text of seen.code)
             faults.add(`${path} ${language} shows our own address: ${text.slice(0, 200)}`);
+          // The finished examples are pages for a server of their own.
+          if (!path.includes('/examples/'))
+            for (const button of await send(page))
+              faults.add(`${path} ${language} sends a form away: ${button}`);
         }
       }
     } catch (error) {

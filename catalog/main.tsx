@@ -13,6 +13,7 @@ import { TitleAlone } from './intros';
 import { entries, guides } from './registry';
 import { guideIds, routeIn } from './addresses';
 import { currentRoute, onAddress } from './navigate';
+import { holdForms } from './held-forms';
 import { fetchFile, fetchPage, isHere, isPage, pageFor, type PageName } from './pages';
 
 /** A page whose file comes on its own. It is drawn at once when the file is here already. */
@@ -182,6 +183,8 @@ const keepCss = (theme: ThemeSettings) => {
 };
 keepCss(readTheme());
 watchTheme(keepCss);
+// The samples of React send from here. Those of HTML have a window of their own.
+holdForms(window);
 /*
   The header stands since the first paint. The rest comes in one piece with the page, unless a slow
   line would keep the reader waiting for it.
