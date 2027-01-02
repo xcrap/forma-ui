@@ -2,24 +2,24 @@ import type { EntryId } from './registry';
 
 /** The day on which a component came in, for all that were not in the first version. */
 export const added: Partial<Record<EntryId, `${number}-${number}-${number}`>> = {
-  'card-stack': '2027-01-01',
-  'contents-rail': '2027-01-01',
+  'card-stack': '2027-01-02',
+  'contents-rail': '2027-01-02',
   dial: '2026-12-27',
   gallery: '2026-12-26',
   'hold-button': '2026-12-27',
   knob: '2026-12-27',
   link: '2026-12-26',
-  'live-activity': '2027-01-01',
+  'live-activity': '2027-01-02',
   'page-header': '2026-12-26',
   'rolling-number': '2026-12-27',
-  ruler: '2027-01-01',
-  signature: '2027-01-01',
-  'swipe-list': '2027-01-01',
+  ruler: '2027-01-02',
+  signature: '2027-01-02',
+  'swipe-list': '2027-01-02',
   'tags-input': '2026-12-26',
   timer: '2026-12-27',
-  'week-planner': '2027-01-01',
-  wheel: '2027-01-01',
-  'work-steps': '2027-01-01',
+  'week-planner': '2027-01-02',
+  wheel: '2027-01-02',
+  'work-steps': '2027-01-02',
 };
 
 /** A component is new for a month. The day is asked in the browser, so nobody has to end it. */
