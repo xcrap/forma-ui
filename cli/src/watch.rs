@@ -79,16 +79,39 @@ pub struct Output {
     pub js: String,
 }
 
-/// When a file or a folder was written, how long it is and which one it is. None if it is gone.
-type Mark = Option<(SystemTime, u64, u64)>;
+/// What tells one state of a file or a folder from the next.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Mark {
+    written: SystemTime,
+    length: u64,
+    id: u64,
+    // Also changes with the permissions, and with a tool that keeps the time of writing.
+    changed: (i64, i64),
+}
 
-fn mark(path: &Path) -> Mark {
+/// None if it is gone.
+pub fn mark(path: &Path) -> Option<Mark> {
     let info = fs::metadata(path).ok()?;
     #[cfg(unix)]
-    let id = std::os::unix::fs::MetadataExt::ino(&info);
+    let (id, changed) = {
+        use std::os::unix::fs::MetadataExt;
+        (info.ino(), (info.ctime(), info.ctime_nsec()))
+    };
     #[cfg(not(unix))]
-    let id = 0;
-    Some((info.modified().ok()?, info.len(), id))
+    let (id, changed) = (0, (0, 0));
+    Some(Mark {
+        written: info.modified().ok()?,
+        length: info.len(),
+        id,
+        changed,
+    })
+}
+
+#[derive(Clone, Copy)]
+struct Seen {
+    mark: Option<Mark>,
+    // Taken before the file was read, so what was read is at least as new.
+    before: bool,
 }
 
 const LOOK: Duration = Duration::from_secs(1);
@@ -111,8 +134,8 @@ pub struct Changes {
     // Nothing matched yet.
     pub idle: bool,
     // A busy system tells of a change late, or never. So we look for ourselves now and then.
-    marks: BTreeMap<PathBuf, Mark>,
-    pause: Duration,
+    marks: BTreeMap<PathBuf, Seen>,
+    next: Instant,
 }
 
 /// A path and all that is in it.
@@ -156,14 +179,65 @@ impl Changes {
             closed: BTreeMap::new(),
             idle: false,
             marks: BTreeMap::new(),
-            pause: LOOK,
+            next: Instant::now() + LOOK,
         })
+    }
+
+    /// Remember how these files are, right before they are read.
+    pub fn read(&mut self, files: &[PathBuf]) {
+        for file in files {
+            let seen = Seen {
+                mark: mark(file),
+                before: true,
+            };
+            self.marks.insert(file.clone(), seen);
+        }
+    }
+
+    /// The same for the links and packages of the last build, which are always read again.
+    pub fn read_entries(&mut self) {
+        let entries = self.plan.entries();
+        let again = entries
+            .filter(|path| !self.cached.contains_key(*path))
+            .map(Path::to_owned)
+            .collect::<Vec<_>>();
+        self.read(&again);
+    }
+
+    /// Whether the system tells late of what the last build has read already.
+    fn is_read(&self, event: &Event) -> bool {
+        let is_same =
+            |known: Vec<PathBuf>| !known.is_empty() && known.iter().all(|path| self.is_same(path));
+        if event.need_rescan() {
+            // It has lost some of them, so this is about everything.
+            return is_same(self.marks.keys().cloned().collect());
+        }
+        let mut paths = event.paths.iter();
+        !event.paths.is_empty() && paths.all(|path| is_same(below(&self.marks, path)))
+    }
+
+    /// Whether it still is what the last build has read, as far as that can be known.
+    fn is_same(&self, path: &Path) -> bool {
+        let (now, seen) = (mark(path), self.marks[path]);
+        if !seen.before {
+            return false;
+        }
+        let (Some(now), Some(old)) = (now, seen.mark) else {
+            return now == seen.mark;
+        };
+        if path.is_dir() {
+            // Only something new counts. What was there has a mark of its own.
+            return cfg!(unix) && now.id == old.id && !self.has_new(path);
+        }
+        // Some disks only count whole seconds, and then two edits can look the same.
+        let time = old.written.duration_since(SystemTime::UNIX_EPOCH);
+        now == old && time.is_ok_and(|time| time.subsec_nanos() != 0)
     }
 
     /// Remember how everything that has been read is now, except what is known already.
     pub fn note(&mut self) {
-        let folders = self.cached.keys().filter_map(|file| file.parent());
-        let paths = self.plan.entries().chain(folders);
+        let read = self.plan.seen.keys().map(PathBuf::as_path);
+        let paths = self.plan.entries().chain(read);
         let now = paths
             .chain(self.cached.keys().map(PathBuf::as_path))
             .collect::<BTreeSet<_>>();
@@ -171,8 +245,11 @@ impl Changes {
         self.marks = now
             .into_iter()
             .map(|path| {
-                let known = old.remove(path).unwrap_or_else(|| mark(path));
-                (path.to_owned(), known)
+                let seen = old.remove(path).unwrap_or_else(|| Seen {
+                    mark: mark(path),
+                    before: false,
+                });
+                (path.to_owned(), seen)
             })
             .collect();
     }
@@ -181,25 +258,31 @@ impl Changes {
     fn look(&mut self) -> bool {
         let start = Instant::now();
         let mut replaced = None;
-        let mut marks = std::mem::take(&mut self.marks);
-        let changed = marks.iter_mut().any(|(path, old)| {
+        let mut same = Vec::new();
+        let mut changed = false;
+        for (path, seen) in &self.marks {
             let now = mark(path);
-            if now == *old {
-                return false;
+            if now == seen.mark {
+                continue;
             }
-            let was = std::mem::replace(old, now);
-            // In a folder only a new template counts. Those that were there have marks of their own.
-            if was.zip(now).is_none_or(|(was, now)| was.2 != now.2) {
+            // In a folder only something new counts. What was there has a mark of its own.
+            if now.zip(seen.mark).is_none_or(|(now, was)| now.id != was.id) {
                 replaced = Some(path.clone());
             }
-            replaced.is_some() || !path.is_dir() || self.has_new(path)
-        });
-        self.marks = marks;
+            if replaced.is_some() || !path.is_dir() || self.has_new(path) {
+                changed = true;
+                break;
+            }
+            same.push((path.clone(), now));
+        }
+        for (path, now) in same {
+            self.marks.get_mut(&path).unwrap().mark = now;
+        }
         if let Some(path) = replaced {
             self.leave(&path);
         }
         // In a project with very many files it takes longer, and then it looks less often.
-        self.pause = LOOK.max(start.elapsed() * 100);
+        self.next = Instant::now() + (start.elapsed() * 50).clamp(LOOK, 5 * LOOK);
         changed
     }
 
@@ -215,22 +298,24 @@ impl Changes {
         });
     }
 
+    /// Whether there is something in a folder that the last build has not seen, and would read.
     fn has_new(&self, folder: &Path) -> bool {
         fs::read_dir(folder).is_ok_and(|entries| {
-            entries.flatten().map(|entry| entry.path()).any(|file| {
-                !self.cached.contains_key(&file)
-                    && !is_output(&file)
-                    && file.is_file()
-                    && self.plan.relevant(&file)
+            entries.flatten().map(|entry| entry.path()).any(|path| {
+                !self.marks.contains_key(&path)
+                    && !is_output(&path)
+                    && self.plan.relevant(&path)
+                    && path
+                        .canonicalize()
+                        .is_ok_and(|real| !self.marks.contains_key(&real))
             })
         })
     }
 
     /// What we are told of is read again, so it gets a new mark after that.
     fn forget(&mut self, path: &Path) {
-        let gone = below(&self.marks, path);
-        for path in gone.iter().map(PathBuf::as_path).chain(path.parent()) {
-            self.marks.remove(path);
+        for path in below(&self.marks, path) {
+            self.marks.remove(&path);
         }
     }
 
@@ -279,6 +364,13 @@ impl Changes {
                 .watch(&dir, mode)
                 .map_err(|e| format!("Cannot watch {}: {e}", dir.display()))?;
             self.roots.insert(dir, mode);
+        }
+        for (path, mark) in &plan.seen {
+            let seen = Seen {
+                mark: *mark,
+                before: true,
+            };
+            self.marks.insert(path.clone(), seen);
         }
         self.plan = plan;
         Ok(())
@@ -336,7 +428,9 @@ impl Changes {
                     Err(_) => return Err("File watcher disconnected".into()),
                 }
             } else {
-                match self.events.recv_timeout(self.pause) {
+                // Other files can change all the time, so the next look has a time of its own.
+                let left = self.next.saturating_duration_since(Instant::now());
+                match self.events.recv_timeout(left) {
                     Ok(event) => event,
                     Err(RecvTimeoutError::Timeout) => {
                         if self.look() {
@@ -351,7 +445,7 @@ impl Changes {
                 }
             };
             let event = event.map_err(|e| e.to_string())?;
-            if !self.relevant(&event) {
+            if !self.relevant(&event) || self.is_read(&event) {
                 continue;
             }
             deadline.get_or_insert_with(|| Instant::now() + Duration::from_millis(200));
@@ -361,6 +455,7 @@ impl Changes {
             if event.need_rescan() {
                 self.index = None;
                 self.cached.clear();
+                self.marks.clear();
             } else {
                 for path in event.paths {
                     if matches!(
@@ -562,6 +657,61 @@ mod tests {
         fs::write(&page, r#"<dialog data-fui="dialog"></dialog>"#).unwrap();
         changes.wait().unwrap();
         assert!(build(&mut changes).contains("dialogBehaviors"));
+
+        // The system tells of it after all. Only what has changed since is a reason to build.
+        let late = Event::new(EventKind::Any).add_path(page.clone());
+        assert!(changes.relevant(&late));
+        assert!(changes.is_read(&late));
+        fs::write(&page, r#"<dialog data-fui="drawer"></dialog>"#).unwrap();
+        assert!(!changes.is_read(&late));
+        build(&mut changes);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            changes.wait().unwrap();
+            build(&mut changes);
+            assert!(changes.is_read(&late));
+            fs::set_permissions(&page, fs::Permissions::from_mode(0o600)).unwrap();
+            assert!(!changes.is_read(&late));
+            changes.wait().unwrap();
+            build(&mut changes);
+        }
+
+        let lost = Event::new(EventKind::Other).set_flag(notify::event::Flag::Rescan);
+        assert!(lost.need_rescan());
+        assert!(!cfg!(unix) || changes.is_read(&lost));
+        fs::write(&page, r#"<dialog data-fui="dialog"> </dialog>"#).unwrap();
+        assert!(!changes.is_read(&lost));
+        changes.wait().unwrap();
+        build(&mut changes);
+
+        // A folder that is new, and then one that could not be read.
+        let deep = input.join("deep");
+        fs::create_dir(&deep).unwrap();
+        fs::write(deep.join("tabs.html"), r#"<div data-fui="tabs"></div>"#).unwrap();
+        changes.wait().unwrap();
+        assert!(build(&mut changes).contains("tabsBehaviors"));
+        let folder = Event::new(EventKind::Any).add_path(deep.clone());
+        assert!(changes.relevant(&folder));
+        assert!(!cfg!(unix) || changes.is_read(&folder));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&deep, fs::Permissions::from_mode(0o000)).unwrap();
+            let is_closed = fs::read_dir(&deep).is_err();
+            fs::remove_file(&page).unwrap();
+            changes.wait().unwrap();
+            assert!(!is_closed || !build(&mut changes).contains("tabsBehaviors"));
+            fs::set_permissions(&deep, fs::Permissions::from_mode(0o700)).unwrap();
+            if is_closed {
+                changes.wait().unwrap();
+            }
+            assert!(build(&mut changes).contains("tabsBehaviors"));
+        }
+        // New rules for what is read.
+        fs::write(input.join(".gitignore"), "").unwrap();
+        changes.wait().unwrap();
+        build(&mut changes);
 
         // Neither its own output nor another file in the folder is a reason to build.
         fs::write(input.join("notes.log"), "Words").unwrap();

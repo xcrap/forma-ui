@@ -1,5 +1,6 @@
 //! Resolve files relative to the sheet that names them. A site and an admin
 //! sheet can point into the same tree without inheriting each other's scopes.
+use crate::watch::{Mark, mark};
 use globset::{GlobBuilder, GlobMatcher};
 use regex::Regex;
 use serde_json::Value;
@@ -269,6 +270,7 @@ impl Walk<'_> {
 
     /// `path` can go through a link. `real` is where the folder is.
     fn folder(&mut self, path: &Path, real: PathBuf, depth: usize) -> Result<(), String> {
+        self.plan.seen.insert(real.clone(), mark(path));
         let entries = match fs::read_dir(path).and_then(Iterator::collect::<io::Result<Vec<_>>>) {
             Ok(entries) => entries,
             // It was there a moment ago.
@@ -283,6 +285,13 @@ impl Walk<'_> {
         if !RECURSIVE_WATCH {
             // Include empty directories too so the first new template is noticed.
             self.plan.roots.insert(real.clone());
+        }
+        if entries
+            .iter()
+            .any(|entry| entry.file_name() == ".gitignore")
+        {
+            let rules = real.join(".gitignore");
+            self.plan.seen.insert(rules.clone(), mark(&rules));
         }
         let outside = self.ignore.enter(path, self.source.scope == Scope::Project);
         self.within.push(real);
@@ -394,6 +403,8 @@ impl Sheet {
 #[derive(Default)]
 pub struct WatchPlan {
     pub roots: BTreeSet<PathBuf>,
+    /// The folders, sheets and rules that were read, as they were right before that.
+    pub seen: BTreeMap<PathBuf, Option<Mark>>,
     exact: BTreeSet<PathBuf>,
     scopes: Vec<Sheet>,
     // Folders that a link leads to, with the path through the link.
@@ -783,6 +794,7 @@ impl Sheet {
         }
         plan.roots.insert(file.parent().unwrap().to_owned());
         plan.exact.insert(file.clone());
+        plan.seen.insert(file.clone(), mark(&file));
         let css = text(&file).map_err(|error| format!("{}: {error}", file.display()))?;
         plan.icons.extend(crate::scan::icons(&css));
         // Skip comments and strings as whole tokens so commented @source rules

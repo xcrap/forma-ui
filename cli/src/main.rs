@@ -238,6 +238,9 @@ fn discover(
     if why.is_some() {
         plan.origins = Some(BTreeSet::new());
     }
+    if let Some(watch) = &mut changes {
+        watch.read_entries();
+    }
     let discovered = sources::discover(&opts.inputs, &mut plan);
     if let Some(why) = why {
         for name in &opts.include {
@@ -396,10 +399,13 @@ fn compile(
     let mut behaviors = explicit.clone();
     let mut once = BTreeMap::new();
     let templates = match &mut changes {
-        Some(watch) => &mut watch.cached,
+        Some(watch) => {
+            files.retain(|file| !watch.cached.contains_key(file));
+            watch.read(&files);
+            &mut watch.cached
+        }
         None => &mut once,
     };
-    files.retain(|file| !templates.contains_key(file));
     let parts = &library["parts"];
     let scanned = parallel(&files, |file| {
         let text = sources::text(file)?;
