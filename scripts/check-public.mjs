@@ -63,7 +63,11 @@ async function send(page) {
   const sent = await Promise.all(
     page.frames().map((frame) =>
       frame
-        .evaluate(() => {
+        .evaluate(async () => {
+          // One that has come just now cannot be used before it takes the place of its picture.
+          const preview = window.frameElement?.closest('.native-preview');
+          while (preview?.isConnected && !preview.hasAttribute('data-drawn'))
+            await new Promise((resolve) => setTimeout(resolve, 50));
           const leaves = [];
           // Hears of it last, after the page itself.
           const hear = (event) => {
